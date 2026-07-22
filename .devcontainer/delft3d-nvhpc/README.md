@@ -47,3 +47,21 @@ Then reopen/rebuild the devcontainer using `.devcontainer/delft3d-nvhpc/devconta
 
 - Build tasks source `build_*/conan/generators/conanrun.sh` before `cmake --build` so test discovery/runtime can find shared libs.
 - If you update local `.vscode` behavior and want to share it, mirror changes into `.devcontainer/delft3d-nvhpc/examples/.vscode-example/`.
+
+
+## Profiling
+You can profile by running something like
+
+```
+# Profile with CPU sampling to capture call stacks
+nsys profile \
+  --trace=cuda,nvtx,osrt \
+  --sample=cpu \
+  --cpuctxsw=none \
+  --backtrace=dwarf \
+  --stats=true \
+  -o profile_with_sampling \
+  /workspaces/Delft3D/build_fm-suite_release/dflowfm_cli_exe/dflowfm FlowFM.mdu
+  ```
+
+  And then open the output with Nsight Systems (this can be installed on Windows)
