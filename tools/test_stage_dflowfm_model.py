@@ -1,11 +1,183 @@
+import argparse
+import io
+import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
-from stage_dflowfm_model import ModelCollector, copy_file, file_inventory, stage_model
+from stage_dflowfm_model import (
+    ModelCollector,
+    copy_file,
+    file_inventory,
+    main,
+    parse_file_size,
+    stage_model,
+)
 
 
 class ModelCollectorTest(unittest.TestCase):
+    def test_parse_file_size(self) -> None:
+        for value, expected in (
+            ("0", 0),
+            ("100", 100),
+            ("1KB", 1000),
+            ("1KiB", 1024),
+            ("500MB", 500_000_000),
+            (" 1.5 gib ", 3 * 1024**3 // 2),
+            ("5GiB", 5 * 1024**3),
+            ("2TB", 2 * 1000**4),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(expected, parse_file_size(value))
+        for value in ("-1", "nan", "inf", "5GBjunk", "0.1B", "", "2XB"):
+            with self.subTest(value=value):
+                with self.assertRaises(argparse.ArgumentTypeError):
+                    parse_file_size(value)
+
+    def test_size_limit_excludes_only_files_strictly_over_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            source = root / "source"
+            destination = root / "local"
+            source.mkdir()
+            mdu = source / "model.mdu"
+            mdu.write_text("NetFile = exact.nc large.nc\n", encoding="utf-8")
+            (source / "exact.nc").write_bytes(b"x" * 100)
+            large = source / "large.nc"
+            large.write_bytes(b"x" * 101)
+
+            collector, _ = stage_model(mdu, destination, max_file_size=100)
+
+            self.assertTrue((destination / "exact.nc").is_file())
+            self.assertFalse((destination / "large.nc").exists())
+            self.assertEqual({large: 101}, collector.oversized_files)
+            self.assertNotIn(large, collector.files)
+            self.assertEqual(2, collector.copied_files)
+            self.assertEqual(mdu.stat().st_size + 100, collector.copied_bytes)
+            self.assertEqual(mdu.read_bytes(), (destination / "model.mdu").read_bytes())
+            manifest = json.loads((destination / "stage_manifest.json").read_text())
+            self.assertEqual(100, manifest["max_file_size"])
+            self.assertEqual(
+                [{"path": str(large), "size": 101}], manifest["oversized_files"]
+            )
+            self.assertFalse(collector.missing)
+
+    def test_size_limit_still_discovers_dependencies_of_oversized_container(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            source = root / "source"
+            destination = root / "local"
+            source.mkdir()
+            mdu = source / "model.mdu"
+            mdu.write_text("ExtForceFile = large.ext\n", encoding="utf-8")
+            container = source / "large.ext"
+            container.write_text("forcingFile = child.bc\n" + "#" * 100, encoding="utf-8")
+            (source / "child.bc").write_bytes(b"forcing")
+
+            collector, _ = stage_model(mdu, destination, max_file_size=100)
+
+            self.assertIn(container, collector.oversized_files)
+            self.assertFalse((destination / "large.ext").exists())
+            self.assertEqual(b"forcing", (destination / "child.bc").read_bytes())
+
+    def test_size_limit_does_not_remove_existing_destination_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            source = root / "source"
+            destination = root / "local"
+            source.mkdir()
+            destination.mkdir()
+            mdu = source / "model.mdu"
+            mdu.write_text("NetFile = large.nc\n", encoding="utf-8")
+            (source / "large.nc").write_bytes(b"x" * 101)
+            (destination / "large.nc").write_bytes(b"existing")
+
+            stage_model(mdu, destination, max_file_size=100, overwrite=True)
+
+            self.assertEqual(b"existing", (destination / "large.nc").read_bytes())
+
+    def test_cli_reports_oversized_files_for_dry_run_and_unattended_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            source = root / "source"
+            source.mkdir()
+            mdu = source / "model.mdu"
+            mdu.write_text("NetFile = large.nc\n", encoding="utf-8")
+            (source / "large.nc").write_bytes(b"x" * 101)
+            for mode in ("--dry-run", "--yes"):
+                with self.subTest(mode=mode):
+                    destination = root / mode.lstrip("-")
+                    output = io.StringIO()
+                    with patch("sys.argv", [
+                        "stage_dflowfm_model.py", str(mdu), str(destination),
+                        "--max-file-size", "100B", "--no-progress", mode,
+                    ]), redirect_stdout(output):
+                        self.assertEqual(0, main())
+                    self.assertIn("Excluded by file-size limit: 1 files", output.getvalue())
+                    self.assertIn("model references are unchanged", output.getvalue())
+                    self.assertFalse((destination / "large.nc").exists())
+                    if mode == "--dry-run":
+                        self.assertFalse(destination.exists())
+                    else:
+                        self.assertTrue((destination / "model.mdu").exists())
+
+    def test_negative_size_limit_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "non-negative"):
+            stage_model(Path("model.mdu"), Path("destination"), max_file_size=-1)
+
+    def test_repeated_references_are_queued_and_resolved_only_once(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            mdu = root / "model.mdu"
+            forcing = root / "forcing.ext"
+            boundary = root / "shared.bc"
+            mdu.write_text(
+                "forcingFile = shared.bc\nExtForceFileNew = forcing.ext\n",
+                encoding="utf-8",
+            )
+            forcing.write_text(
+                "forcingFile = shared.bc\n" * 1000
+                + "ExtForceFile = model.mdu\n",
+                encoding="utf-8",
+            )
+            boundary.write_text("[Forcing]\n", encoding="utf-8")
+            scans: list[tuple[int, int, Path]] = []
+            collector = ModelCollector(
+                mdu, on_scan=lambda found, queued, path: scans.append((found, queued, path))
+            )
+            with patch.object(Path, "resolve", autospec=True, side_effect=Path.resolve) as resolve:
+                files = collector.collect()
+
+            self.assertEqual({mdu, forcing, boundary}, files)
+            self.assertEqual(3, len(scans))
+            self.assertLessEqual(max(queued for _, queued, _ in scans), 1)
+            boundary_resolutions = [
+                call for call in resolve.call_args_list if call.args[0] == boundary
+            ]
+            self.assertEqual(1, len(boundary_resolutions))
+
+    def test_shapefile_sidecars_are_collected_only_once(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            mdu = root / "model.mdu"
+            shape = root / "boundary.shp"
+            index = root / "boundary.shx"
+            mdu.write_text(
+                "ShapeFile = boundary.shp\nIndexFile = boundary.shx\n",
+                encoding="utf-8",
+            )
+            shape.write_bytes(b"shape")
+            index.write_bytes(b"index")
+            scanned: list[Path] = []
+            collector = ModelCollector(
+                mdu, on_scan=lambda _found, _queued, path: scanned.append(path)
+            )
+
+            self.assertEqual({mdu, shape, index}, collector.collect())
+            self.assertEqual(3, len(scanned))
+
     def test_collects_backslash_continued_file_list(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)

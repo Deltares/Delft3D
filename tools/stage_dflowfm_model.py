@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Copy the input files needed by a D-Flow FM MDU to a local directory."""
+"""Copy the input files needed by a D-Flow FM MDU to a local directory.
+
+Repeated references are queued once per resolved file, including shared forcing
+files referenced by many boundaries.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +16,8 @@ import shlex
 import shutil
 import sys
 from dataclasses import dataclass
+from decimal import Decimal
+from itertools import chain
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -92,6 +98,7 @@ class ModelCollector:
         self.paths_relative_to_parent = self._read_parent_relative_setting()
         self.files: set[Path] = set()
         self.file_sizes: dict[Path, int] = {}
+        self.oversized_files: dict[Path, int] = {}
         self.copied_files = 0
         self.copied_bytes = 0
         self.skipped_files = 0
@@ -101,19 +108,20 @@ class ModelCollector:
 
     def collect(self) -> set[Path]:
         pending = [self.mdu]
+        scheduled = {self.mdu}
         while pending:
             path = pending.pop()
-            path = path.resolve()
-            if path in self.files:
-                continue
             self.files.add(path)
             if self.on_scan:
                 self.on_scan(len(self.files), len(pending), path)
-            self._add_sidecars(path, pending)
-            if path.suffix.lower() not in REFERENCE_CONTAINER_FORMATS:
-                continue
-            for referenced in self._references_in(path):
-                if referenced not in self.files:
+            references = (
+                self._references_in(path)
+                if path.suffix.lower() in REFERENCE_CONTAINER_FORMATS
+                else ()
+            )
+            for referenced in chain(self._sidecars(path), references):
+                if referenced not in scheduled:
+                    scheduled.add(referenced)
                     pending.append(referenced)
         return self.files
 
@@ -238,13 +246,13 @@ class ModelCollector:
                 yield match.group(1).strip(), match.group(2).strip()
 
     @staticmethod
-    def _add_sidecars(path: Path, pending: list[Path]) -> None:
+    def _sidecars(path: Path) -> Iterable[Path]:
         if path.suffix.lower() != ".shp":
             return
         for suffix in SHAPEFILE_SIDECARS:
             sidecar = path.with_suffix(suffix)
             if sidecar.is_file():
-                pending.append(sidecar)
+                yield sidecar.resolve()
 
 
 def common_source_root(files: Iterable[Path]) -> Path:
@@ -265,6 +273,22 @@ def format_size(size: int) -> str:
             return f"{value:.2f} {unit}"
         value /= 1024
     raise AssertionError("unreachable")
+
+
+def parse_file_size(value: str) -> int:
+    match = re.fullmatch(
+        r"\s*(\d+(?:\.\d+)?)\s*(B|[KMGT]i?B)?\s*", value, re.IGNORECASE
+    )
+    if match is None:
+        raise argparse.ArgumentTypeError(
+            "Expected a non-negative size in bytes or with a unit, e.g. 5GiB or 500MB"
+        )
+    unit = (match.group(2) or "B").upper()
+    power = "BKMGT".index(unit[0])
+    size = Decimal(match.group(1)) * (1024 if "I" in unit else 1000) ** power
+    if size != size.to_integral_value():
+        raise argparse.ArgumentTypeError("File size must be a whole number of bytes")
+    return int(size)
 
 
 def file_inventory(
@@ -394,7 +418,10 @@ def stage_model(
     show_progress: bool = False,
     overwrite: bool = False,
     confirm_copy: Callable[[ModelCollector, Path], bool] | None = None,
+    max_file_size: int | None = None,
 ) -> tuple[ModelCollector, Path]:
+    if max_file_size is not None and max_file_size < 0:
+        raise ValueError("Maximum file size must be non-negative.")
     scan_progress = ScanProgress(show_progress)
     collector = ModelCollector(mdu, exclude_patterns, scan_progress.update)
     files = collector.collect()
@@ -412,8 +439,13 @@ def stage_model(
     sizing_progress = SizingProgress(len(files), show_progress)
     for file_number, path in enumerate(sorted(files), start=1):
         sizing_progress.update(file_number, path)
-        collector.file_sizes[path] = path.stat().st_size
+        size = path.stat().st_size
+        if max_file_size is not None and size > max_file_size:
+            collector.oversized_files[path] = size
+        else:
+            collector.file_sizes[path] = size
     sizing_progress.finish()
+    files.difference_update(collector.oversized_files)
 
     copies: list[dict[str, str]] = []
     total_bytes = sum(collector.file_sizes.values())
@@ -463,6 +495,11 @@ def stage_model(
         "paths_relative_to_parent": collector.paths_relative_to_parent,
         "copied_files": copied_files,
         "skipped_files": skipped_files,
+        "max_file_size": max_file_size,
+        "oversized_files": [
+            {"path": str(path), "size": size}
+            for path, size in sorted(collector.oversized_files.items())
+        ],
         "files": copies,
         "missing_references": [
             {"referrer": str(item.referrer), "key": item.key, "value": item.value}
@@ -506,6 +543,9 @@ def parse_arguments() -> argparse.Namespace:
             "  Omit meteo inputs intentionally (references remain in copied inputs):\n"
             "    stage_dflowfm_model.py model.mdu D:\\models\\case "
             "--exclude \"*/meteo/*\" --allow-missing\n\n"
+            "  Omit files larger than 5 GiB (references remain in copied inputs):\n"
+            "    stage_dflowfm_model.py model.mdu D:\\models\\case "
+            "--max-file-size 5GiB\n\n"
             "  Refresh every destination file regardless of size:\n"
             "    stage_dflowfm_model.py model.mdu D:\\models\\case --overwrite"
         ),
@@ -564,6 +604,18 @@ def parse_arguments() -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--max-file-size",
+        type=parse_file_size,
+        metavar="SIZE",
+        help=(
+            "Do not copy files larger than SIZE (e.g. 5GiB, 500MB, or bytes; "
+            "default: no limit). Files exactly at the limit are included. "
+            "Oversized files are reported and recorded in the manifest; copied "
+            "input references are not changed. Referenced input files are still "
+            "scanned for dependencies."
+        ),
+    )
+    parser.add_argument(
         "--allow-missing",
         action="store_true",
         help=(
@@ -584,6 +636,7 @@ def print_plan(collector: ModelCollector) -> None:
     print("Files (largest first):")
     for line in file_inventory(collector.files, collector.file_sizes):
         print(f"  {line}")
+    print_oversized_files(collector)
     if collector.excluded:
         print(f"Intentionally excluded references: {len(collector.excluded)}")
         for excluded in sorted(collector.excluded, key=lambda item: str(item.path)):
@@ -593,6 +646,18 @@ def print_plan(collector: ModelCollector) -> None:
         print(f"Unresolved path-like references: {len(collector.missing)}", file=sys.stderr)
         for missing in sorted(collector.missing, key=lambda item: str(item.referrer)):
             print(f"  {missing.referrer}: {missing.key} = {missing.value}", file=sys.stderr)
+
+
+def print_oversized_files(collector: ModelCollector) -> None:
+    if not collector.oversized_files:
+        return
+    print(f"Excluded by file-size limit: {len(collector.oversized_files)} files")
+    for line in file_inventory(collector.oversized_files, collector.oversized_files):
+        print(f"  {line}")
+    print(
+        "Warning: model references are unchanged; remove or replace these inputs "
+        "locally before running. Existing destination copies are not removed."
+    )
 
 
 def confirm_copy_interactively(collector: ModelCollector, _source_root: Path) -> bool:
@@ -622,6 +687,7 @@ def main() -> int:
             not arguments.no_progress,
             arguments.overwrite,
             confirm_copy,
+            max_file_size=arguments.max_file_size,
         )
     except (OSError, RuntimeError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
@@ -645,6 +711,8 @@ def main() -> int:
     )
     if collector.skipped_files:
         print(f"Skipped {collector.skipped_files} existing same-sized files")
+    if arguments.yes:
+        print_oversized_files(collector)
     if collector.excluded and arguments.yes:
         print(f"Intentionally excluded references: {len(collector.excluded)}")
         for excluded in sorted(collector.excluded, key=lambda item: str(item.path)):
