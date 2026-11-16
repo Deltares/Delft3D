@@ -52,8 +52,8 @@ contains
    !! The node velocity is the mean of the discharge-weighted inflow and outflow velocities, signed by the
    !! first connected link. Nodes with non-1D links, and junctions when jaJunction1D == 0, are skipped.
    subroutine setuc1d_perot()
-      use m_flow, only: jaJunction1D, uc1D, u1, qa, u1Du
-      use m_flowgeom, only: ndx2D, ndxi, nd, kcu, lnxi, lnx, ln
+      use m_flow, only: jaJunction1D, uc1D, u1, qa, u1Du, kmx
+      use m_flowgeom, only: ndx2D, ndxi, nd, kcu, lnxi, lnx, ln, lnx1d
       use network_data, only: LINK_1D_BOUNDARY
       use precision, only: dp
       implicit none
@@ -65,22 +65,6 @@ contains
       real(kind=dp) :: qu_in !< [m4/s2] sum of Q*u over inflowing links of node n
       real(kind=dp) :: qu_out !< [m4/s2] sum of Q*u over outflowing links of node n (u = Q/A)
       real(kind=dp) :: uc !< [m/s] representative velocity magnitude at node n
-
-      integer :: L1 !< index of first link
-      integer :: k !< node index: 1 for link start node, and 2 for link end node
-      real(kind=dp) :: h !< [m] local water depth
-      real(kind=dp) :: half_link_length !< [m] half link length
-      real(kind=dp) :: u !< [m/s] velocity
-      real(kind=dp) :: q !< [m3/s] discharge
-      real(kind=dp) :: perim !< [m] dummy variable for wetted perimeter
-      real(kind=dp) :: flow_cs_area !< [m2] cross-sectional flow area
-      real(kind=dp) :: total_cs_area !< [m2] cross-sectional total (flow + storage) area
-      real(kind=dp) :: link_surface_area !< [m2] surface area of half link
-      real(kind=dp) :: surface_area !< [m2] total surface area of node -- equal to a1(n)
-      real(kind=dp) :: flow_cs_width !< [m] surface width of flow area
-      real(kind=dp) :: total_width !< [m] surface width of total (flow + storage) area
-      real(kind=dp) :: dzw_dt !< [m/s] water level change rate
-      real(kind=dp) :: lateral_flow !< [m3/s] lateral flow into the node
 
       if (kmx /= 0 .or. lnx1D == 0) then
          return
@@ -316,7 +300,6 @@ contains
       qu_out = 0.0_dp
       qu2_in = 0.0_dp
       qu2_out = 0.0_dp
-
       dzw_dt = q_net_in / surface_area
       do LL = 1, nd(n)%lnx ! loop over all links connected to the node
          L = nd(n)%ln(LL) ! positive if link points to node, negative if links points from node
@@ -402,18 +385,6 @@ contains
                   lateral_correction(La) = lateral_correction(La) + lateral_flow / (real(nx, kind=dp) * au(La) * dx(La))
                end if
 
-               h = max(0.0_dp, s1(n) - bob(k, La)) ! cross sectional area
-               call getprof_1D(La, h, total_cs_area, total_width, JACSTOT, CALCCONV, perim)
-               call getprof_1D(La, h, flow_cs_area, flow_cs_width, JACSFLW, CALCCONV, perim)
-               link_surface_area = total_width * half_link_length
-               wu1D(k, La) = total_width
-               au1D(k, La) = flow_cs_area
-               sar1D(k, La) = link_surface_area
-
-               surface_area = surface_area + link_surface_area
-               volu1D(La) = volu1D(La) + flow_cs_area * half_link_length
-
-               q_net_in = q_net_in + real(sign(1, L), kind=dp) * qa(La)
             end do
          end do
       end if
