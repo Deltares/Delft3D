@@ -55,6 +55,7 @@ contains
       use m_flowtimes, only: dts
       use m_sobekdfm, only: nbnd1d2d, kbnd1d2d
       use m_source_sink, only: source_sinks, FLOWCELL_SINK, FLOWCELL_SOURCE
+      use m_pure1d_advection, only: pure1d_momentum_conserving, pure1d_weighted_momentum_energy_conserving, pure1d_energy_conserving
 
       integer :: k, kk, kb, kt, Lf, i, k1, k2
 
@@ -237,12 +238,15 @@ contains
          end if
       end if
 
-      if (jaPure1D >=3) then
+      select case (japure1D)
+      case (pure1d_momentum_conserving, &
+            pure1d_weighted_momentum_energy_conserving, &
+            pure1d_energy_conserving)
          ! this step is necessary to compute the volume change for 1D flow, because of
          ! the update of vol0.
          volume_change = vol1 - vol0
          vol0_f = vol1_f ! array
-      end if
+      end select
       vol0 = vol1 ! array
 
       vol0tot = vol1tot ! scalar
