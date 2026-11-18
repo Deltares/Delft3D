@@ -26,3 +26,11 @@ include(GoogleTest)
 gtest_discover_tests(dflowfm_io_api_tests
     DISCOVERY_MODE PRE_TEST
 )
+
+if(Python3_FOUND)
+    cmake_path(SET PYTHON_TEST_DIR NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../wrappers/python/tests")
+    add_test(
+        NAME dflowfm_io_python_tests
+        COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${PYTHON_TEST_DIR} -p "test_*.py" -v
+    )
+endif()
