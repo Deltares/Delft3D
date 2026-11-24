@@ -642,6 +642,8 @@ The fit runs only for cells owned by the local MPI partition (\texttt{flow\_geom
 
 After a restart, \texttt{update\_ibm\_wet\_bed\_after\_restart} (\texttt{flow\_flowinit.f90}) repeats the fit, so the reconstructed values are not read from the restart file. The bed levels on faces are then set with \texttt{setbobs}, which is called after the IBM block. The face bed level uses the existing \texttt{BedlevType}~$=1$ rule, $b_{f} = \max(b_{k_1}, b_{k_2})$ (m), where $b_{k_1}$ and $b_{k_2}$ are the bed levels of the two cells adjacent to the face and $b_f$ is the face bed level. The rule itself is not changed by the IBM.
 
+The fit is kept enabled by default, without a flag. For \texttt{BedlevType}~$=1$ the bed is piecewise constant within a cell, but the supplied value of a cut cell is sampled at its uncut centre $\mathbf{x}_k$, which may lie inside the solid (for example a bank top). That value then describes the solid rather than the wet part of the cell, and the face bed level $b_f$ inherits the bias. Disabling the fit would bring this bank-top bias back. A lake at rest with a bank top of +10~m inside the solid would then not be well balanced. The fit should be revisited only if the bed input is sampled at the wet centroid of cut cells.
+
 %
 \gensection{\isreport}{1}{Storage floor and time step}
 \label{sec:storage}
@@ -672,7 +674,7 @@ The clamp is load-bearing for the time step. The plan records the following figu
 \gensection{\isreport}{1}{Small-cell merging (opt-in)}
 \label{sec:merge}
 
-Small-cell merging is off by default (\texttt{ImmersedBoundaryMergeAreaFrac} $=0$). When enabled, the routine \texttt{cutcelwu\_merge\_small\_cells} in \texttt{cutcelwu.f90} is applied. It is rejected for parallel runs with \texttt{jampi} $>0$. The symbols are the following.
+Small-cell merging is on by default (\texttt{ImmersedBoundaryMergeAreaFrac} $=0.01$). When enabled, the routine \texttt{cutcelwu\_merge\_small\_cells} in \texttt{cutcelwu.f90} is applied. In parallel runs (\texttt{jampi} $>0$) the owning rank decides each merge, ghost copies within two cell layers apply that decision, and the merged wet polygon is copied to the ghosts. A stencil that reaches further is reported as an error, collectively on all ranks. The symbols are the following.
 \begin{itemize}
   \item $f_{\text{merge}}$ (-): merge threshold (key \texttt{ImmersedBoundaryMergeAreaFrac}, range $[0,1]$).
   \item $S$, $T$ (-): source cell (the small cell that is merged) and target cell (the neighbour that receives the merge).
@@ -685,7 +687,7 @@ A source cell is a flow cell with $A^{\text{wet}}_S \le f_{\text{merge}}\,A^{\te
 
 The storage of the source is not transferred to the target. The source is set to $A_S = 0$ and $\text{kfs}_S = 0$. This introduces an area bias, because the target keeps only its own storage. For the example in the plan, the omitted area would be about 0.29~m$^2$ on a target of 182~m$^2$, about 0.16\%. This bias is relevant for the morphodynamic use of the model and is a review point.
 
-The plan records the following effect on a test case (not re-run for this memo). With a threshold $f_{\text{merge}} = 0.01$, 24 cells are merged. The maximum speed over 8 hours reduced from 3.57~m/s to 2.09~m/s. The remaining high speed is a general feature of clamped cut cells and is not removed by merging.
+The plan records the following effect on a test case (not re-run for this memo). With a threshold $f_{\text{merge}} = 0.01$, 24 cells are merged. The maximum speed over 8 hours reduced from 3.57~m/s to 2.09~m/s. The remaining high speed is a general feature of clamped cut cells and is not removed by merging. On the two-rank case c06, the merge runs without error. Serial and two-rank results differ by about $1.6\times10^{-2}$~m/s with merging off as well, so this difference is not caused by the merge. Its cause is not yet identified.
 
 %
 \gensection{\isreport}{1}{Configuration keys and requirements}
@@ -700,7 +702,7 @@ Key & Default & Allowed & Effect \\
 \midrule
 \texttt{ImmersedBoundary} & 0 & 0 or 1 & Switches the IBM on. \\
 \texttt{ImmersedBoundaryMinAreaFrac} & 0.1 & $(0,1]$ & Sets the storage floor fraction $f_{\min}$ if it is zero (Section~\ref{sec:storage}). \\
-\texttt{ImmersedBoundaryMergeAreaFrac} & 0 & $[0,1]$ & Small-cell merge threshold (Section~\ref{sec:merge}). \\
+\texttt{ImmersedBoundaryMergeAreaFrac} & 0.01 & $[0,1]$ & Small-cell merge threshold (Section~\ref{sec:merge}). \\
 \texttt{ImmersedBoundaryCartesianTol} & $10^{-6}$ & $(0,10^{-3}]$ & Tolerance of the Cartesian check (Section~\ref{sec:cartesian}). \\
 \texttt{ImmersedBoundaryTangentialCorrection} & 0 & must be 0 & Not implemented; non-zero is rejected. \\
 \texttt{ImmersedBoundaryProjection} & 0 & must be 0 & Not implemented; non-zero is rejected. \\

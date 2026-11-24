@@ -3450,7 +3450,7 @@ contains
       if (writeall .or. comparereal(immersed_boundary_min_area_frac, 0.1_dp) /= 0) then
          call prop_set(prop_ptr, 'numerics', 'ImmersedBoundaryMinAreaFrac', immersed_boundary_min_area_frac, 'Minimum active area fraction for IBM cut cells')
       end if
-      if (writeall .or. comparereal(immersed_boundary_merge_area_frac, 0.0_dp) /= 0) then
+      if (writeall .or. comparereal(immersed_boundary_merge_area_frac, 0.01_dp) /= 0) then
          call prop_set(prop_ptr, 'numerics', 'ImmersedBoundaryMergeAreaFrac', immersed_boundary_merge_area_frac, &
                        'Wet area fraction below which an IBM small cell is merged into its wet neighbour (0: off)')
       end if

@@ -709,7 +709,7 @@ contains
 
       immersed_boundary = 0
       immersed_boundary_min_area_frac = 0.1_dp
-      immersed_boundary_merge_area_frac = 0.0_dp
+      immersed_boundary_merge_area_frac = 0.01_dp
       immersed_boundary_cartesian_tol = 1.0e-6_dp
       immersed_boundary_tangential_correction = 0
       immersed_boundary_small_edge_frac = 0.5_dp

@@ -100,7 +100,7 @@ contains
       call f90_assert_eq(ierr, DFM_NOERR, 'Error when reading MDU file.')
       call f90_assert_eq(immersed_boundary, 0, 'ImmersedBoundary default must be off.')
       call F90_ASSERT_NEAR(immersed_boundary_min_area_frac, 0.1_dp, 1.0e-12_dp, 'Unexpected default IBM area fraction.')
-      call F90_ASSERT_NEAR(immersed_boundary_merge_area_frac, 0.0_dp, 1.0e-12_dp, 'Unexpected default IBM merge fraction.')
+      call F90_ASSERT_NEAR(immersed_boundary_merge_area_frac, 0.01_dp, 1.0e-12_dp, 'Unexpected default IBM merge fraction.')
       call F90_ASSERT_NEAR(immersed_boundary_cartesian_tol, 1.0e-6_dp, 1.0e-12_dp, 'Unexpected default IBM Cartesian tolerance.')
       call f90_assert_eq(immersed_boundary_tangential_correction, 0, 'Unexpected default IBM tangential correction.')
       call F90_ASSERT_NEAR(immersed_boundary_small_edge_frac, 0.5_dp, 1.0e-12_dp, 'Unexpected default IBM small-edge fraction.')

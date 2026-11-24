@@ -40,6 +40,8 @@ module m_cutcelwu
    private
 
    integer, parameter :: ibm_union_disconnected = -1
+   !> Deepest ghost layer whose cells may lie in a small-cell merge region. Cells deeper than this are not allowed in the region.
+   integer, parameter :: ibm_merge_max_ghost_level = 2
 
    public :: cutcelwu, cutcelwu_ibm_union
 
@@ -1192,12 +1194,13 @@ contains
    !!
    !! The shared link between the two cells is kept in the link list with zero width.
    !! The removed wet area is not added to the target, because the target polygon is not updated.
-   subroutine cutcelwu_apply_small_cell_merges(merge_target, merge_link)
-      use m_flowgeom, only: nd, ln, wu, kfs, ba, bai, tnode
+   subroutine cutcelwu_apply_small_cell_merges(merge_target, merge_link, owned)
+      use m_flowgeom, only: nd, ln, wu, kfs, ba, bai
       use m_immersed_boundary, only: ibm_state
 
       integer, dimension(:), intent(in) :: merge_target !< Target cell per source cell, zero otherwise.
       integer, dimension(:), intent(in) :: merge_link !< Shared link per source cell, zero otherwise.
+      logical, dimension(:), intent(in) :: owned !< Cells owned by this rank, counted in nmerged.
 
       integer, dimension(:), allocatable :: moved
       integer :: icell, itgt, l0, i, lk, v, k
@@ -1245,9 +1248,97 @@ contains
             deallocate (nd(icell)%y)
          end if
          allocate (nd(icell)%x(0), nd(icell)%y(0))
-         ibm_state%nmerged = ibm_state%nmerged + 1
+         if (owned(icell)) then
+            ibm_state%nmerged = ibm_state%nmerged + 1
+         end if
       end do
    end subroutine cutcelwu_apply_small_cell_merges
+
+   !> Share the owned small-cell merge decisions with the ghost cells of every rank.
+   !!
+   !! Each owned source sends the global id of its target through the ghost exchange. A ghost copy of a source
+   !! applies the owner's decision and finds the shared link in its own link list. ok is cleared when a ghost copy
+   !! within ibm_merge_max_ghost_level cannot apply it. Deeper copies stay unmerged, since they are outside the stencil.
+   subroutine cutcelwu_share_small_cell_merges(merge_target, merge_link, owned, ok)
+      use m_flowgeom, only: ndx
+      use m_netw, only: nump
+      use m_partitioninfo, only: my_rank, idomain, iglobal_s, ighostlev_cellbased, ITYPE_Sall, update_ghosts
+
+      integer, dimension(:), intent(inout) :: merge_target !< Target cell per source cell, zero otherwise.
+      integer, dimension(:), intent(inout) :: merge_link !< Shared link per source cell, zero otherwise.
+      logical, dimension(:), intent(out) :: owned !< Whether this rank owns the cell.
+      integer, intent(inout) :: ok !< Set to zero when a decision cannot be applied on this rank.
+
+      real(kind=dp), allocatable :: gid_send(:)
+      integer, allocatable :: loc_of_gid(:)
+      integer :: n, t, lk, g, ierror
+
+      owned = .false.
+      do n = 1, nump
+         owned(n) = idomain(n) == my_rank
+      end do
+      merge_target(nump + 1:) = 0
+      merge_link(nump + 1:) = 0
+
+      allocate (gid_send(ndx))
+      gid_send = 0.0_dp
+      do n = 1, nump
+         if (owned(n) .and. merge_target(n) > 0) then
+            gid_send(n) = real(iglobal_s(merge_target(n)), kind=dp)
+         end if
+      end do
+      call update_ghosts(ITYPE_Sall, 1, ndx, gid_send, ierror)
+
+      allocate (loc_of_gid(max(0, maxval(iglobal_s(1:nump)))))
+      loc_of_gid = 0
+      do n = 1, nump
+         if (iglobal_s(n) > 0) then
+            loc_of_gid(iglobal_s(n)) = n
+         end if
+      end do
+
+      do n = 1, nump
+         if (owned(n)) cycle
+         merge_target(n) = 0
+         merge_link(n) = 0
+         g = nint(gid_send(n))
+         if (g <= 0) cycle
+         t = 0
+         if (g <= size(loc_of_gid)) then
+            t = loc_of_gid(g)
+         end if
+         lk = 0
+         if (t > 0) then
+            lk = ibm_link_between(n, t)
+         end if
+         if (lk > 0) then
+            merge_target(n) = t
+            merge_link(n) = lk
+         else if (ighostlev_cellbased(n) <= ibm_merge_max_ghost_level) then
+            ok = 0
+         end if
+      end do
+      deallocate (gid_send, loc_of_gid)
+   end subroutine cutcelwu_share_small_cell_merges
+
+   !> Return the flow link between two cells, or zero when they are not connected.
+   integer function ibm_link_between(icell, jcell)
+      use m_flowgeom, only: nd, ln
+
+      integer, intent(in) :: icell !< First flow cell.
+      integer, intent(in) :: jcell !< Second flow cell.
+
+      integer :: i, lk
+
+      ibm_link_between = 0
+      do i = 1, nd(icell)%lnx
+         lk = abs(nd(icell)%ln(i))
+         if (ln(1, lk) == jcell .or. ln(2, lk) == jcell) then
+            ibm_link_between = lk
+            return
+         end if
+      end do
+   end function ibm_link_between
 
    !> Select small-cell merges for the current IBM cut-cell state and apply them. Opt-in via ImmersedBoundaryMergeAreaFrac.
    !!
@@ -1260,7 +1351,7 @@ contains
       use m_netw
       use m_flow, only: baorgfracmin
       use m_flowparameters, only: immersed_boundary_merge_area_frac
-      use m_partitioninfo, only: jampi
+      use m_partitioninfo, only: jampi, reduce_int_min
       use m_tpoly, only: tpoly
       use m_immersed_boundary, only: ibm_state, ibm_select_small_cell_merges
       use messagehandling, only: LEVEL_ERROR, mess
@@ -1269,23 +1360,30 @@ contains
       real(kind=dp), intent(in) :: snap_tol !< Snapping tolerance for polygon clipping.
 
       integer, allocatable :: merge_target(:), merge_link(:)
-      logical, allocatable :: in_group(:), done(:)
-      real(kind=dp), allocatable :: region_x(:), region_y(:), wet_x(:), wet_y(:), next_x(:), next_y(:)
-      real(kind=dp) :: xmin, xmax, ymin, ymax, cx, cy, area, cell_x(4), cell_y(4)
-      integer :: s, t, m, k, k2, ll, l, n_region, n_wet, n_next, ierror
-      type(tpoly) :: cell_solid
+      logical, allocatable :: done(:), owned(:), is_target(:)
+      real(kind=dp), allocatable :: wet_x(:), wet_y(:)
+      real(kind=dp) :: area
+      integer :: s, t, ierror, ok
 
-      if (jampi > 0) then
-         call mess(LEVEL_ERROR, 'ImmersedBoundaryMergeAreaFrac > 0 is not supported with MPI partitioning.')
-         return
-      end if
-
-      allocate (merge_target(size(kfs)), merge_link(size(kfs)), in_group(size(kfs)), done(size(kfs)))
+      allocate (merge_target(size(kfs)), merge_link(size(kfs)), done(size(kfs)), owned(size(kfs)), is_target(size(kfs)))
       call ibm_select_small_cell_merges(kcu, ln, wu, kfs, ibm_state%ba_wet, ibm_state%ba_full, &
                                         immersed_boundary_merge_area_frac, merge_target, merge_link)
+      is_target = .false.
+      ok = 1
 
+      if (jampi > 0) then
+         call cutcelwu_share_small_cell_merges(merge_target, merge_link, owned, ok)
+      else
+         owned = .false.
+         owned(1:nump) = .true.
+      end if
+
+      ! Validate every owned target before changing any geometry, so that all ranks agree on the outcome.
       done = .false.
       do s = 1, size(merge_target)
+         if (ok == 0) then
+            exit
+         end if
          t = merge_target(s)
          if (t <= 0) then
             cycle
@@ -1294,109 +1392,285 @@ contains
             cycle
          end if
          done(t) = .true.
+         if (.not. owned(t)) then
+            cycle
+         end if
+         call ibm_merged_wet_polygon(t, merge_target, polygons, snap_tol, wet_x, wet_y, area, ierror)
+         if (ierror /= 0) then
+            ok = 0
+         else
+            deallocate (wet_x, wet_y)
+         end if
+      end do
 
-         in_group = .false.
-         in_group(t) = .true.
-         do m = 1, size(merge_target)
-            if (merge_target(m) == t) then
-               in_group(m) = .true.
-            end if
-         end do
+      if (jampi > 0) then
+         call reduce_int_min(ok)
+      end if
+      if (ok == 0) then
+         call mess(LEVEL_ERROR, 'ImmersedBoundaryMergeAreaFrac: merge stencil or merge target is not available on a rank.')
+      end if
 
-         xmin = huge(1.0_dp)
-         ymin = huge(1.0_dp)
-         xmax = -huge(1.0_dp)
-         ymax = -huge(1.0_dp)
-         do m = 1, nump
-            if (.not. in_group(m)) then
+      if (ok == 1) then
+         done = .false.
+         do s = 1, size(merge_target)
+            t = merge_target(s)
+            if (t <= 0) then
                cycle
             end if
-            do ll = 1, 4
-               l = netcell(m)%nod(ll)
-               xmin = min(xmin, xk(l))
-               xmax = max(xmax, xk(l))
-               ymin = min(ymin, yk(l))
-               ymax = max(ymax, yk(l))
-            end do
-         end do
-
-         allocate (region_x(4), region_y(4))
-         region_x = [xmin, xmax, xmax, xmin]
-         region_y = [ymin, ymin, ymax, ymax]
-         n_region = 4
-
-         ! Remove flow cells inside the bounding box that do not belong to this group.
-         do m = 1, nump
-            if (in_group(m)) then
+            if (done(t)) then
                cycle
             end if
-            do ll = 1, 4
-               l = netcell(m)%nod(ll)
-               cell_x(ll) = xk(l)
-               cell_y(ll) = yk(l)
-            end do
-            cx = sum(cell_x) / 4.0_dp
-            cy = sum(cell_y) / 4.0_dp
-            if (cx <= xmin .or. cx >= xmax .or. cy <= ymin .or. cy >= ymax) then
+            done(t) = .true.
+            if (.not. owned(t)) then
                cycle
             end if
-            cell_solid%len = 4
-            cell_solid%x = cell_x
-            cell_solid%y = cell_y
-            cell_solid%xmin = minval(cell_x)
-            cell_solid%xmax = maxval(cell_x)
-            cell_solid%ymin = minval(cell_y)
-            cell_solid%ymax = maxval(cell_y)
-            call ibm_subtract_solid_polygon(cell_solid, region_x, region_y, n_region, snap_tol, next_x, next_y, &
-                                            n_next, ierror)
-            if (ierror /= 0) then
-               call mess(LEVEL_ERROR, 'ImmersedBoundaryMergeAreaFrac: merged region of flow cell could not be clipped, cell ', t)
-               return
+            call ibm_merged_wet_polygon(t, merge_target, polygons, snap_tol, wet_x, wet_y, area, ierror)
+
+            ibm_state%ba_wet(t) = area
+            ba(t) = max(area, baorgfracmin * ibm_state%ba_full(t))
+            ba(t) = max(ba(t), bamin)
+            if (allocated(nd(t)%x)) then
+               deallocate (nd(t)%x)
             end if
-            call move_alloc(next_x, region_x)
-            call move_alloc(next_y, region_y)
-            n_region = n_next
+            if (allocated(nd(t)%y)) then
+               deallocate (nd(t)%y)
+            end if
+            allocate (nd(t)%x(size(wet_x)), nd(t)%y(size(wet_y)))
+            nd(t)%x = wet_x
+            nd(t)%y = wet_y
+            is_target(t) = .true.
+            deallocate (wet_x, wet_y)
          end do
 
+         call cutcelwu_apply_small_cell_merges(merge_target, merge_link, owned)
+         if (jampi > 0) then
+            call ibm_share_merged_targets(is_target, ba)
+            call ibm_share_merged_targets(is_target, ibm_state%ba_wet)
+            call ibm_share_merged_polygons(is_target)
+         end if
+      end if
+      deallocate (merge_target, merge_link, done, owned, is_target)
+   end subroutine cutcelwu_merge_small_cells
+
+   !> Wet polygon of a merge target: its own wet region plus the cells merged into it, clipped by the solids.
+   !!
+   !! The region is the bounding box of the group, minus the other flow cells whose centroid lies in that box, minus
+   !! the solids. On error the wet polygon is not allocated and error_code is non-zero.
+   subroutine ibm_merged_wet_polygon(t, merge_target, polygons, snap_tol, wet_x, wet_y, wet_area, error_code)
+      use precision, only: dp
+      use m_netw, only: nump, netcell, xk, yk
+      use m_partitioninfo, only: jampi, ighostlev_cellbased
+      use m_tpoly, only: tpoly
+      use messagehandling, only: LEVEL_ERROR, mess
+
+      integer, intent(in) :: t !< Target flow cell.
+      integer, dimension(:), intent(in) :: merge_target !< Target cell per source cell, zero otherwise.
+      type(tpoly), dimension(:), intent(in) :: polygons !< All solid components from Cutcelllist.
+      real(kind=dp), intent(in) :: snap_tol !< Snapping tolerance for polygon clipping.
+      real(kind=dp), dimension(:), allocatable, intent(out) :: wet_x !< Wet-polygon x coordinates.
+      real(kind=dp), dimension(:), allocatable, intent(out) :: wet_y !< Wet-polygon y coordinates.
+      real(kind=dp), intent(out) :: wet_area !< Wet area of the merged region.
+      integer, intent(out) :: error_code !< Non-zero if the region cannot be used.
+
+      logical, allocatable :: in_group(:)
+      real(kind=dp), allocatable :: region_x(:), region_y(:), next_x(:), next_y(:)
+      real(kind=dp) :: xmin, xmax, ymin, ymax, cx, cy, cell_x(4), cell_y(4)
+      integer :: m, k, k2, ll, l, n_region, n_wet, n_next, ierror
+      type(tpoly) :: cell_solid
+
+      error_code = 0
+      wet_area = 0.0_dp
+      allocate (in_group(size(merge_target)))
+      in_group = merge_target == t
+      in_group(t) = .true.
+
+      xmin = huge(1.0_dp)
+      ymin = huge(1.0_dp)
+      xmax = -huge(1.0_dp)
+      ymax = -huge(1.0_dp)
+      do m = 1, nump
+         if (.not. in_group(m)) then
+            cycle
+         end if
+         do ll = 1, 4
+            l = netcell(m)%nod(ll)
+            xmin = min(xmin, xk(l))
+            xmax = max(xmax, xk(l))
+            ymin = min(ymin, yk(l))
+            ymax = max(ymax, yk(l))
+         end do
+      end do
+
+      allocate (region_x(4), region_y(4))
+      region_x = [xmin, xmax, xmax, xmin]
+      region_y = [ymin, ymin, ymax, ymax]
+      n_region = 4
+
+      do m = 1, nump
+         if (error_code /= 0) then
+            exit
+         end if
+         if (in_group(m)) then
+            cycle
+         end if
+         do ll = 1, 4
+            l = netcell(m)%nod(ll)
+            cell_x(ll) = xk(l)
+            cell_y(ll) = yk(l)
+         end do
+         cx = sum(cell_x) / 4.0_dp
+         cy = sum(cell_y) / 4.0_dp
+         if (cx <= xmin .or. cx >= xmax .or. cy <= ymin .or. cy >= ymax) then
+            cycle
+         end if
+         if (jampi > 0) then
+            if (ighostlev_cellbased(m) > ibm_merge_max_ghost_level) then
+               call mess(LEVEL_ERROR, 'ImmersedBoundaryMergeAreaFrac: flow cell in the merged region is beyond the ghost stencil, cell ', t)
+               error_code = 2
+               cycle
+            end if
+         end if
+         cell_solid%len = 4
+         cell_solid%x = cell_x
+         cell_solid%y = cell_y
+         cell_solid%xmin = minval(cell_x)
+         cell_solid%xmax = maxval(cell_x)
+         cell_solid%ymin = minval(cell_y)
+         cell_solid%ymax = maxval(cell_y)
+         call ibm_subtract_solid_polygon(cell_solid, region_x, region_y, n_region, snap_tol, next_x, next_y, &
+                                         n_next, ierror)
+         if (ierror /= 0) then
+            call mess(LEVEL_ERROR, 'ImmersedBoundaryMergeAreaFrac: merged region of flow cell could not be clipped, cell ', t)
+            error_code = 1
+            cycle
+         end if
+         call move_alloc(next_x, region_x)
+         call move_alloc(next_y, region_y)
+         n_region = n_next
+      end do
+
+      if (error_code == 0) then
          call ibm_clip_region_by_solids(region_x, region_y, n_region, polygons, snap_tol, wet_x, wet_y, n_wet, ierror)
          if (ierror /= 0) then
             call mess(LEVEL_ERROR, 'ImmersedBoundaryMergeAreaFrac: merged wet region is invalid or disconnected for flow cell ', t)
-            return
+            error_code = 1
          end if
+      end if
 
-         area = 0.0_dp
+      if (error_code == 0) then
          do k = 1, n_wet
             k2 = k + 1
             if (k2 > n_wet) then
                k2 = 1
             end if
-            area = area + wet_x(k) * wet_y(k2) - wet_x(k2) * wet_y(k)
+            wet_area = wet_area + wet_x(k) * wet_y(k2) - wet_x(k2) * wet_y(k)
          end do
-         area = 0.5_dp * abs(area)
-         if (n_wet < 3 .or. area <= 0.0_dp) then
+         wet_area = 0.5_dp * abs(wet_area)
+         if (n_wet < 3 .or. wet_area <= 0.0_dp) then
             call mess(LEVEL_ERROR, 'ImmersedBoundaryMergeAreaFrac: merged wet region has no area for flow cell ', t)
-            return
+            error_code = 1
          end if
+      end if
 
-         ibm_state%ba_wet(t) = area
-         ba(t) = max(area, baorgfracmin * ibm_state%ba_full(t))
-         ba(t) = max(ba(t), bamin)
-         if (allocated(nd(t)%x)) then
-            deallocate (nd(t)%x)
+      if (error_code /= 0) then
+         if (allocated(wet_x)) then
+            deallocate (wet_x, wet_y)
          end if
-         if (allocated(nd(t)%y)) then
-            deallocate (nd(t)%y)
-         end if
-         allocate (nd(t)%x(n_wet), nd(t)%y(n_wet))
-         nd(t)%x = wet_x
-         nd(t)%y = wet_y
+         wet_area = 0.0_dp
+      end if
+      if (allocated(next_x)) then
+         deallocate (next_x)
+      end if
+      if (allocated(next_y)) then
+         deallocate (next_y)
+      end if
+      deallocate (in_group, region_x, region_y)
+   end subroutine ibm_merged_wet_polygon
 
-         deallocate (region_x, region_y, wet_x, wet_y)
+   !> Copy the merged target values of the owned cells to their ghost copies on the other ranks.
+   subroutine ibm_share_merged_targets(is_target, field)
+      use m_flowgeom, only: ndx
+      use m_netw, only: nump
+      use m_partitioninfo, only: ITYPE_Sall, update_ghosts
+
+      logical, dimension(:), intent(in) :: is_target !< Owned merge targets.
+      real(kind=dp), dimension(:), intent(inout) :: field !< Cell values to synchronise.
+
+      real(kind=dp), allocatable :: value_send(:)
+      integer :: n, ierror
+
+      allocate (value_send(ndx))
+      value_send = -1.0_dp
+      do n = 1, nump
+         if (is_target(n)) then
+            value_send(n) = field(n)
+         end if
       end do
+      call update_ghosts(ITYPE_Sall, 1, ndx, value_send, ierror)
+      do n = 1, nump
+         if (value_send(n) >= 0.0_dp) then
+            field(n) = value_send(n)
+         end if
+      end do
+      deallocate (value_send)
+   end subroutine ibm_share_merged_targets
 
-      call cutcelwu_apply_small_cell_merges(merge_target, merge_link)
-      deallocate (merge_target, merge_link, in_group, done)
-   end subroutine cutcelwu_merge_small_cells
+   !> Copy the merged wet polygon of each owned merge target to its ghost copies.
+   !!
+   !! Ghost copies keep the shared merged area, so they need the matching polygon for the area consistency check.
+   !! Every rank takes part in the exchange, so the vertex count is reduced to a common size first.
+   subroutine ibm_share_merged_polygons(is_target)
+      use m_flowgeom, only: ndx, nd
+      use m_netw, only: nump
+      use m_partitioninfo, only: ITYPE_Sall, update_ghosts, reduce_int_max
+
+      logical, dimension(:), intent(in) :: is_target !< Owned merge targets.
+
+      real(kind=dp), allocatable :: packed(:, :)
+      integer, dimension(1) :: nvmax
+      integer :: n, j, cnt, ierror
+
+      nvmax(1) = 0
+      do n = 1, nump
+         if (is_target(n)) then
+            nvmax(1) = max(nvmax(1), size(nd(n)%x))
+         end if
+      end do
+      call reduce_int_max(1, nvmax)
+
+      allocate (packed(1 + 2 * nvmax(1), ndx))
+      packed = 0.0_dp
+      do n = 1, nump
+         if (is_target(n)) then
+            cnt = size(nd(n)%x)
+            packed(1, n) = real(cnt, kind=dp)
+            do j = 1, cnt
+               packed(1 + j, n) = nd(n)%x(j)
+               packed(1 + nvmax(1) + j, n) = nd(n)%y(j)
+            end do
+         end if
+      end do
+      call update_ghosts(ITYPE_Sall, 1 + 2 * nvmax(1), ndx, packed, ierror)
+      do n = 1, nump
+         if (is_target(n)) then
+            cycle
+         end if
+         cnt = nint(packed(1, n))
+         if (cnt <= 0) then
+            cycle
+         end if
+         if (allocated(nd(n)%x)) then
+            deallocate (nd(n)%x)
+         end if
+         if (allocated(nd(n)%y)) then
+            deallocate (nd(n)%y)
+         end if
+         allocate (nd(n)%x(cnt), nd(n)%y(cnt))
+         nd(n)%x = packed(2:1 + cnt, n)
+         nd(n)%y = packed(2 + nvmax(1):1 + nvmax(1) + cnt, n)
+      end do
+      deallocate (packed)
+   end subroutine ibm_share_merged_polygons
 
    !> Subtract every solid from a region polygon. Returns the remaining wet polygon, or a non-zero error code.
    subroutine ibm_clip_region_by_solids(region_x, region_y, region_count, polygons, snap_tol, wet_x, wet_y, wet_count, &

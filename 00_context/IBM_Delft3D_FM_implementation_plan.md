@@ -20,7 +20,7 @@ Abbreviation: `K = src/engines_gpl/dflowfm/packages/dflowfm_kernel/src`.
 - **Decided (user, 2026‑11‑11): keep the threshold merge (24 cells in c05 at `ImmersedBoundaryMergeAreaFrac = 0.01`).** The 8 h result above is for this 24-cell set. **Decided: banks stay static for this phase** (no topology rebuild; see §9.1).
 - Flooding/drying and morphology challenges and the decisions they require are in §9.1.
 - Option-interaction matrix (§5.7) and self-check (§12) were merged from the planning prompt; this file is the only plan. Open self-check items are listed in §12.
-- Code: `ImmersedBoundaryMergeAreaFrac` (default 0, range [0, 1], opt-in) → `ibm_select_small_cell_merges` (m_immersed_boundary.f90), called from `cutcelwu_ibm_union` (cutcelwu.f90) via `cutcelwu_merge_small_cells`. MPI (`jampi > 0`) is rejected.
+- Code: `ImmersedBoundaryMergeAreaFrac` (default 0.01, range [0, 1]; 0 disables) → `ibm_select_small_cell_merges` (m_immersed_boundary.f90), called from `cutcelwu_ibm_union` (cutcelwu.f90) via `cutcelwu_merge_small_cells`. MPI (`jampi > 0`) is supported: the owner decides each merge, ghost copies within 2 cell layers apply the decision, merged wet polygons are copied to ghosts, and an out-of-reach stencil is a collective error.
 - Geometry fix (option (a)): the merge target's wet polygon is the union of its own wet region and the merged cells' wet regions. The region is built as the group bounding box minus other flow cells minus solids (`ibm_clip_region_by_solids`).
 - Failures on the way:
   - Index 15 (`wet link face could not be recovered`): a rewired link kept the face of the original cell, which was not on the target's wet polygon. Fixed by the union above.
@@ -731,6 +731,11 @@ near‑bank velocity through the friction balance.
   - Morphodynamics (future): in type 1 the bed evolves at cell centres, including cut cells,
     through the sediment balance over the wet faces. M2 is applied at initialisation only and must
     not overwrite morphological updates. `setbobs` after `bathyupdate` keeps `bob = max(bl)`.
+  - Review (2026-11-22): the M2 bed reconstruction stays enabled by default, without a flag. A
+    type-1 bed is piecewise constant within a cell, but a cut cell's value is sampled at `xz`, which
+    may lie inside the solid. Its wet part is then not represented, so the bed at the wet centroid is
+    the value that should drive `bob`. Disabling M2 brings back the bank-top bias above and makes
+    I8 fail. Revisit only if the bed input is sampled at the wet centroid of cut cells.
   - Other `BedlevType` values are rejected when IBM is on.
 
 **M3 — wet‑polygon Perot reconstruction (free slip built in).** For a polygon Ω with wet area
@@ -861,7 +866,7 @@ MDU files of existing models do not change):
 |---|---|---|---|
 | `[numerics]` | `ImmersedBoundary` | `0` | 0 off; 1 = POC IBM (Cartesian 2D, free slip). |
 | `[numerics]` | `ImmersedBoundaryMinAreaFrac` | `0.1` | Floor on cut‑cell area fraction (sets `Baorgfracmin` if that is 0). |
-| `[numerics]` | `ImmersedBoundaryMergeAreaFrac` | `0` | Opt-in small-cell merging (mechanism (i)). A cut cell with wet area below this fraction of its full area is merged into the wet neighbour across its narrowest shared wet edge (its links are rewired). Range [0, 1]. Not supported with MPI (`jampi > 0`, error). |
+| `[numerics]` | `ImmersedBoundaryMergeAreaFrac` | `0.01` | Small-cell merging (mechanism (i)), on by default. A cut cell with wet area below this fraction of its full area is merged into the wet neighbour across its narrowest shared wet edge (its links are rewired). Range [0, 1]. Supported with MPI (see §5.6). |
 | `[numerics]` | `ImmersedBoundaryCartesianTol` | `1e‑6` | Relative tolerance of the Cartesian check. |
 | `[numerics]` | `ImmersedBoundaryTangentialCorrection` | `0` (slice 1) | M1 step 2 on/off. The default becomes 1 only if the stability study passes. |
 | `[numerics]` | `ImmersedBoundarySmallEdgeFrac` | `0.5` | M4 threshold `f_se` for small‑edge advection treatment. |
@@ -980,7 +985,7 @@ status must be re-checked before the work package is closed.
 | Mixed or non-quad cells (triangles, pentagons) | Rejected by Cartesian criterion 2 | Implemented (W2) | U1–U8 |
 | Rotated or non-uniform grid | Rejected by Cartesian criteria 4–5 | Implemented (W2) | U1–U8; U3/U4 rejection messages |
 | Multiple polygons in `Cutcelllist` | Required: each polygon is closed and searched separately (F13) | Required (F13); check in U9–U16 | U9–U16 (`test_ibm_geometry`); multi-polygon test (target) |
-| Small-cell merge (`ImmersedBoundaryMergeAreaFrac > 0`) | Supported with IBM on; rejected with MPI (`jampi > 0`); not re-applied on map restart | Implemented (opt-in) | `test_ibm_geometry` merge tests (3); `test_mdu_file_read_write` round trip; c05 1 h and 8 h runs |
+| Small-cell merge (`ImmersedBoundaryMergeAreaFrac > 0`) | Supported with IBM on, serial and MPI; default 0.01; not re-applied on map restart | Implemented (on by default) | `test_ibm_geometry` merge tests (3); `test_mdu_file_read_write` round trip; c05 1 h and 8 h runs; c06 serial and 2-rank runs complete without error |
 | `ImmersedBoundaryTangentialCorrection = 1` | Rejected until W7 (F5) | Planned (rejection implemented as in §5.5) | Rejection message test (target) |
 | `ImmersedBoundaryProjection = 1` | Rejected until `ibm_apply_velocity_bc` exists (W4) | Planned | Rejection message test (target) |
 | `ImmersedBoundarySmallEdgeFrac ≠ default` | Rejected or warned until W8 | Planned | Rejection/warning test (target) |
@@ -990,7 +995,7 @@ status must be re-checked before the work package is closed.
 | Morphology (bed update) | Out of scope for this phase; banks static (decision recorded in §0) | Out of scope | §9.1 |
 | IBM off | Bit-identical to the pre-IBM code (§5.5) | Verified: 33/33 f600 cases bit-identical to `8079e737ae` (§0). MPI IBM-off not covered | Done; MPI IBM-off run open |
 | Hot-loop overhead, IBM off | `furu`/`advec` hooks must cost < 1 % (F11) | Not measured | Timing run (target, §8) |
-| MPI (`jampi > 0`) | Owner-only fitting and reductions (§5.6); merge rejected | Partly implemented (W2, F10); c06 2-rank smoke run passes | I5 serial/MPI equivalence (§7.2) |
+| MPI (`jampi > 0`) | Owner-only fitting and reductions (§5.6); owner-decided merge shared with ghosts | Partly implemented (W2, F10); c06 2-rank smoke and merge runs pass. Serial vs 2-rank c06 differs by 1.6e-2 m/s with merge off too (cause not identified) | I5 serial/MPI equivalence (§7.2), not yet met |
 
 ## 6. File‑ and symbol‑level implementation work plan
 
