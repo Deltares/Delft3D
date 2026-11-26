@@ -211,20 +211,8 @@ namespace pre_c_sumo
                                   const std::vector<double>& constituents, precice::SourceSinkConnections& connections)
         {
             const bool single_nf2ff_source = diffuser.sources.size() == 1;
-            // momentum_magnitude must be scaled by weight_fraction^2 to match the behavior of the original
-            // DIMR-exchange:
-            // - In the FM adapter: source_sinks%area = sources_sinks_discharge / sources_momentum_magnitude_weighted
-            // - Comment copied from nearfield.f90::dischargeToSrc, line 828:
-            //       Area of this fraction is total area divided by the weight factor:
-            //       Qtot**2/Atot must be conserved when dividing it over multiple cells (where we can choose a1, a2,
-            //       ...):
-            //                  Qtot**2/Atot                         = (Qtot*w1)**2/a1 + (Qtot*w2)**2/a2 + ...
-            //       Since w1+w2+...=1.0, we can write this as:
-            //               w1*Qtot**2/Atot + w2*Qtot**2/Atot + ... = (Qtot*w1)**2/a1 + (Qtot*w2)**2/a2 + ...
-            //       =>
-            //               wi*Qtot**2/Atot  = (Qtot*wi)**2/ai
-            //       =>
-            //               ai = Atot / wi
+            // Add explicit source discharges independently of entrainment. Weight only the discharge:
+            // FM computes each source area as discharge / speed, so the momentum flux is discharge * speed.
             for (const auto& source : sources)
             {
                 const double weight_fraction = source.weight.value_or(1.0) / source_weight_norm;
@@ -233,11 +221,10 @@ namespace pre_c_sumo
                     single_nf2ff_source ? (-source.z_coordinate + source.half_plume_height) : -source.z_coordinate;
                 const double source_z_bottom =
                     single_nf2ff_source ? (-source.z_coordinate - source.half_plume_height) : -source.z_coordinate;
-                const double source_moment_magnitude_weighted =
-                    source.velocity ? source.velocity->magnitude * (weight_fraction * weight_fraction) : 0.0;
+                const double source_speed = source.velocity ? source.velocity->magnitude : 0.0;
                 const double source_moment_direction = source.velocity ? source.velocity->direction : 0.0;
                 connections.add_entry(0.0, 0.0, 0.0, 0.0, source.x_coordinate, source.y_coordinate, source_z_bottom,
-                                      source_z_top, discharge, source_moment_magnitude_weighted,
+                                      source_z_top, discharge, source_speed,
                                       source_moment_direction, constituents);
             }
         }
