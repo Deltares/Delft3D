@@ -2,7 +2,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                & icy       ,nsrc      ,kcs       ,kcs45     ,kcscut    , &
                & kcu       ,kfu       ,kfuz0     ,kfumn0    ,kfumx0    , &
                & kfv       ,kfvz0     ,kfvmn0    ,kfvmx0    ,dzv0      , &
-               & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    , &
+               & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    ,kfushr    ,kfvshr    , &
                & u0        ,v0        ,w0        ,hu        ,hv        ,dzu0      ,dzs0      , &
                & guu       ,gvv       ,gvu       ,guv       ,gsqs      , &
                & gud       ,gvd       ,guz       ,gvz       ,gsqiu     , &
@@ -12,7 +12,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                & bdxuy     ,bdxdy     ,uvdwk     ,vvdwk     ,circ2d    ,circ3d    , &
                & vicuv     ,vnu2d     ,vicww     ,tgfsep    ,dps       , &
                & dfu       ,deltau    ,tp        ,rlabda    ,fxw       ,wsbodyu   , &
-               & drhodx    ,wsu       ,taubpu    ,taubsu    ,rxx       , &
+               & vicmud    ,drhodx    ,wsu       ,taubpu    ,taubsu    ,rxx       , &
                & rxy       ,windsu    ,patm      ,fcorio    ,p0        , &
                & ubrlsu    ,pship     ,diapl     ,rnpl      ,cfurou    , &
                & u1        ,s0        ,dpu       ,qxk       ,qyk       , &
@@ -107,9 +107,11 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     integer                      , pointer :: ibaroc
     logical                      , pointer :: cstbnd
     logical                      , pointer :: old_corio
+    logical                      , pointer :: stressStrainRelation
     character(6)                 , pointer :: momsol
     logical                      , pointer :: slplim
     real(fp)                     , pointer :: rhofrac
+    real(fp)                     , pointer :: vicThresh
     logical                      , pointer :: wind
     logical                      , pointer :: wave
     logical                      , pointer :: roller
@@ -146,6 +148,8 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: kfs     !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)          , intent(in) :: kfsmn0  !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)          , intent(in) :: kfsmx0  !  Description and declaration in esm_alloc_int.f90
+    integer     , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)  , intent(in) :: kfushr  !  Description and declaration in esm_alloc_int.f90
+    integer     , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)  , intent(in) :: kfvshr  !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: kfu     !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: kfumn0  !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: kfumx0  !  Description and declaration in esm_alloc_int.f90
@@ -194,6 +198,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     real(fp)    , dimension(gdp%d%nmlb:gdp%d%nmub)          , intent(in) :: windsu  !  Description and declaration in esm_alloc_real.f90
     real(fp)    , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: wsu     !  Description and declaration in esm_alloc_real.f90
     real(fp)    , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: wsbodyu !  Description and declaration in esm_alloc_real.f90
+    real(fp)    , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)               :: vicmud  !  Description and declaration in esm_alloc_real.f90
     real(fp)    , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)  , intent(in) :: vicww   !  Description and declaration in esm_alloc_real.f90
     real(fp)    , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)  , intent(in) :: w0      !  Description and declaration in esm_alloc_real.f90
     real(fp)    , dimension(gdp%d%nmlb:gdp%d%nmub, kmax + 2)             :: vicuv   !  Description and declaration in esm_alloc_real.f90
@@ -255,6 +260,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     integer            :: idifd
     integer            :: idifu
     integer            :: idis
+    integer            :: irobed
     integer            :: isrc
     integer            :: iter
     integer            :: itr
@@ -341,6 +347,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     real(fp)           :: uuu
     real(fp)           :: uweir
     real(fp)           :: vih
+    real(fp)           :: vicmax
     real(fp)           :: viznm
     real(fp)           :: viznmd
     real(fp)           :: vvvc     ! Tangential velocity component used in Coriolis term
@@ -673,7 +680,20 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                 h0fac = (s0(nmu)+real(dps(nmu),fp)) / (2.0_fp*dryflc)
              endif          
              qwind          = h0fac*windsu(nm) / max(dzu0(nm, kkmax),drytrsh)
-             cbot           = taubpu(nm)
+             if (stressStrainRelation) then
+                if (vicmud(nm,kmax) > vicThresh) then
+                   irobed = 0
+                else
+                   irobed = 1
+                endif
+             else
+                irobed = 1
+             endif
+             if (irobed == 0) then
+                cbot = 0.0_fp
+             else
+                cbot = taubpu(nm)
+             endif
              bdmwrp         = cbot / max(dzu0(nm, kmin),drytrsh)
              bdmwrs         = taubsu(nm) / max(dzu0(nm, kmin),drytrsh)
              bbk(nm, kmin)  = bbk(nm, kmin) + bdmwrp
@@ -887,14 +907,19 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                    !
                    viznmd = 0.25_fp * (2 - kfad*(1 + kfad))                 &
                           & * (2.0_fp*vicmol + redvic(vicww(nm , kdo), gdp) &
-                          &                  + redvic(vicww(nmu, kdo), gdp))
+                          &                  + redvic(vicww(nmu, kdo), gdp)) &
+                          & + 0.50_fp*(2 - kfad*(1 + kfad))*max(vicmud(nm ,kdo),vicmud(nmu, kdo))
                    !
                    ! viznm calculation 
                    ! restriction is moved from Z_TURCLO to here
                    !
+                   if (k==kmax .and. irobed==0) then
+                      kfad = 0
+                   endif
                    viznm  = 0.25_fp * (2 + kfad*(1 - kfad))               &
                           & * (2.0_fp*vicmol + redvic(vicww(nm , k), gdp) &
-                          &                  + redvic(vicww(nmu, k), gdp))
+                          &                  + redvic(vicww(nmu, k), gdp)) &
+                          & + 0.50_fp*(2 + kfad*(1 - kfad))*max(vicmud(nm ,k),vicmud(nmu, k))
                    dz    = dzu0(nm, k)
                    !
                    ddza = iada * 2.0_fp * viznmd / (dzdo*dz)
@@ -962,7 +987,14 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                       ! (2*VIH*(D2U/DX2 + D2U/DY2)
                       ! Vih multiplied by 1.0 (instead of 0.5) because it is included here for the whole time step
                       !
-                      vih        = vicuv(nm, k) + vicuv(nmu, k) + vnu2d(nm) + vnu2d(ndm)
+                      if (stressStrainRelation) then
+                         vicmax = 1.0_fp/(guv(nm)*guv(nm)) + 1.0_fp/(gvu(nm)*gvu(nm))
+                         vicmax = 0.9_fp/(4.0_fp*hdt*vicmax)
+                         vih    = vicuv(nm, k) + vicuv(nmu, k) + vnu2d(nm) + vnu2d(ndm) + 2.0_fp*max(vicmud(nm,k),vicmud(nmu,k))
+                         vih    = min(vih, vicmax)
+                      else
+                         vih = vicuv(nm, k) + vicuv(nmu, k) + vnu2d(nm) + vnu2d(ndm)
+                      endif
                       bbk(nm, k) = bbk(nm, k)                    &
                                  & + 2.0_fp*vih/(gksid*gksiu)*idifc  &
                                  & +        vih/(getau*geta) *idifu  &

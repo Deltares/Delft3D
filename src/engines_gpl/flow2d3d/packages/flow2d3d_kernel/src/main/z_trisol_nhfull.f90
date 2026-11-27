@@ -1407,7 +1407,7 @@ subroutine z_trisol_nhfull(dischy    ,solver    ,icreep   ,ithisc    , &
                            & r(wrkb12) ,r(wrkb13) ,r(wrkb14) , &
                            & r(sig)    ,r(p0)     ,r(crbc)   , &
                            & r(pship)  ,r(diapl)  ,r(rnpl)   ,r(cfurou) ,r(cfvrou) , &
-                           & r(precip) ,gdp       )
+                           & r(precip) ,r(vicmud) ,i(kfushr) ,i(kfvshr) ,gdp       )
        !
        ! Non hydrostatic pressure
        ! w0 = non-hydrostatic vertical velocity after complete time step

@@ -1497,7 +1497,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                 & r(p0)     ,r(crbc)   ,r(hu0)    ,r(hv0)    ,r(wrkb11) , &
                 & r(wrkb12) ,r(wrkb13) ,r(wrkb14) ,r(pship)  ,r(diapl)  , &
                 & r(rnpl)   ,sbkol     ,r(cfurou) ,r(cfvrou) ,r(r0)     , &
-                & lstsci    ,r(precip)  ,gdp       )
+                & lstsci    ,r(precip)  ,r(vicmud) ,i(kfushr) ,i(kfvshr) ,gdp       )
        call timer_stop(timer_1stadi, gdp)
        !
        ! Calculate tau_bottom values using local 'updated' values for
@@ -2309,7 +2309,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                 & r(p0)     ,r(crbc)   ,r(hu0)    ,r(hv0)    ,r(wrkb11) , &
                 & r(wrkb12) ,r(wrkb13) ,r(wrkb14) ,r(pship)  ,r(diapl)  , &
                 & r(rnpl)   ,sbkol     ,r(cfurou) ,r(cfvrou) ,r(r0)     , &
-                & lstsci    ,r(precip)  ,gdp       )
+                & lstsci    ,r(precip)  ,r(vicmud) ,i(kfushr) ,i(kfvshr) ,gdp       )
        call timer_stop(timer_2ndadi, gdp)
        !
        ! Calculate tau_bottom values using local values for HU and HV
