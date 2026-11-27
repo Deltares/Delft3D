@@ -203,6 +203,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     integer(pntrsize)                    , pointer :: entr
     integer(pntrsize)                    , pointer :: wstau
     logical                              , pointer :: flmd2l
+    logical                              , pointer :: stressStrainRelation
     integer(pntrsize)                    , pointer :: depchg
     logical                              , pointer :: bedupd
     logical                              , pointer :: eqmbcsand
@@ -368,6 +369,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     integer(pntrsize)                    , pointer :: v1
     integer(pntrsize)                    , pointer :: vicuv
     integer(pntrsize)                    , pointer :: vicww
+    integer(pntrsize)                    , pointer :: vicmud
     integer(pntrsize)                    , pointer :: vmdis
     integer(pntrsize)                    , pointer :: vmean
     integer(pntrsize)                    , pointer :: vmnflc
@@ -443,6 +445,8 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     integer(pntrsize)                    , pointer :: kspu
     integer(pntrsize)                    , pointer :: kspv
     integer(pntrsize)                    , pointer :: kstp
+    integer(pntrsize)                    , pointer :: kfushr
+    integer(pntrsize)                    , pointer :: kfvshr
     integer(pntrsize)                    , pointer :: mnbar
     integer(pntrsize)                    , pointer :: mnbnd
     integer(pntrsize)                    , pointer :: mndro
@@ -679,6 +683,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     nfl                 => gdp%gdprocs%nfl
     bubble              => gdp%gdprocs%bubble
     lfsdu               => gdp%gdprocs%lfsdu
+    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
     alfas               => gdp%gdr_i_ch%alfas
     alpha               => gdp%gdr_i_ch%alpha
     areau               => gdp%gdr_i_ch%areau
@@ -839,6 +844,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     v1                  => gdp%gdr_i_ch%v1
     vicuv               => gdp%gdr_i_ch%vicuv
     vicww               => gdp%gdr_i_ch%vicww
+    vicmud              => gdp%gdr_i_ch%vicmud
     vmdis               => gdp%gdr_i_ch%vmdis
     vmean               => gdp%gdr_i_ch%vmean
     vmnflc              => gdp%gdr_i_ch%vmnflc
@@ -914,6 +920,8 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     kspu                => gdp%gdr_i_ch%kspu
     kspv                => gdp%gdr_i_ch%kspv
     kstp                => gdp%gdr_i_ch%kstp
+    kfushr              => gdp%gdr_i_ch%kfushr
+    kfvshr              => gdp%gdr_i_ch%kfvshr
     mnbar               => gdp%gdr_i_ch%mnbar
     mnbnd               => gdp%gdr_i_ch%mnbnd
     mndro               => gdp%gdr_i_ch%mndro
@@ -1353,6 +1361,19 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
        call timer_stop(timer_turclo, gdp)
        call timer_stop(timer_turbulence, gdp)
        !
+       ! for mud layer, Bingham model for eddy viscosity
+       !
+       if (stressStrainRelation) then
+          call timer_start(timer_trisol_rest, gdp)
+          call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
+                    & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                    & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
+                    & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
+                    & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
+                    & r(sndint),gdp       )
+          call timer_stop(timer_trisol_rest, gdp)
+       endif
+       !
        ! Check horizontal eddy viscosity and diffusivity
        !
        if (htur2d .or. irov>0) then
@@ -1658,6 +1679,16 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           icy = 1
           !
           if (lsed > 0) then
+             if (stressStrainRelation) then
+                call timer_start(timer_trisol_rest, gdp)
+                call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
+                          & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                          & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
+                          & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
+                          & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
+                          & r(sndint),gdp       )
+                call timer_stop(timer_trisol_rest, gdp)
+             endif
              call timer_start(timer_fallve, gdp)
              call d3d4_flocculate(nmmax, kmax, lstsci, lsal, ltem, zmodel, &
                      & r(r0), i(kfs), i(kfsmn0), i(kfsmx0), hdt, gdp)
@@ -2460,6 +2491,16 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           icy = 1
           !
           if (lsed > 0) then
+             if (stressStrainRelation) then
+                call timer_start(timer_trisol_rest, gdp)
+                call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
+                          & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                          & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
+                          & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
+                          & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
+                          & r(sndint),gdp       )
+                call timer_stop(timer_trisol_rest, gdp)
+             endif
              call timer_start(timer_fallve, gdp)
              call d3d4_flocculate(nmmax, kmax, lstsci, lsal, ltem, zmodel, &
                      & r(r0), i(kfs), i(kfsmn0), i(kfsmx0), hdt, gdp)
