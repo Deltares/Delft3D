@@ -907,15 +907,15 @@ type sedtra_type
     real(fp)         , dimension(:,:)    , pointer :: e_ssnc   !(nu1:nu2,lsed)    ssuuc in structured Delft3D-FLOW
     real(fp)         , dimension(:,:)    , pointer :: e_sstc   !(nu1:nu2,lsed)    ssvvc in structured Delft3D-FLOW
     !
-      real(fp), dimension(:), pointer :: poros    !< effective porosity in the part of the bed exposed to transport (nc1:nc2)
+    real(fp)         , dimension(:)      , pointer :: poros    !< effective porosity in the part of the bed exposed to transport (nc1:nc2)
     real(fp)         , dimension(:,:)    , pointer :: frac_he  !(nu1:nu2,lsedtot) effective fraction of sediment for computing hiding exposure (transport)
     real(fp)         , dimension(:)      , pointer :: dm_he    !(nu1:nu2)         arithmetic mean sediment diameter for computing hiding exposure (transport)
     real(fp)         , dimension(:)      , pointer :: dg_he    !(nu1:nu2)         geometric mean sediment diameter for computing hiding exposure (transport) (dummy, not used)
     real(fp)         , dimension(:,:)    , pointer :: frac     !< (nc1:nc2,lsedtot) effective fraction of sediment in bed available for transport
     real(fp)         , dimension(:)      , pointer :: mudfrac  !< (nc1:nc2)         effective mud fraction in the part of the bed exposed to transport
     real(fp)         , dimension(:)      , pointer :: sandfrac !< (nc1:nc2)         effective sand fraction in the part of the bed exposed to transport (mud excluded)
-      real(fp), dimension(:), pointer :: tcrero_bed !< effective crtitical shear stress for erosion in the part of the bed exposed to transport (nc1:nc2)
-      real(fp), dimension(:), pointer :: eropar_bed !< effective erosion parameter in the part of the bed exposed to transport (nc1:nc2)
+    real(fp)         , dimension(:)      , pointer :: tcrero_bed !< effective crtitical shear stress for erosion in the part of the bed exposed to transport (nc1:nc2)
+    real(fp)         , dimension(:)      , pointer :: eropar_bed !< effective erosion parameter in the part of the bed exposed to transport (nc1:nc2)
     real(fp)         , dimension(:)      , pointer :: dm       !< (nc1:nc2)         arithmetic mean sediment diameter of the part of the bed exposed to transport (mud excluded)
     real(fp)         , dimension(:)      , pointer :: dg       !< (nc1:nc2)         geometric mean sediment diameter of the part of the bed exposed to transport (mud excluded)
     real(fp)         , dimension(:)      , pointer :: dgsd     !(nu1:nu2)         geometric standard deviation of particle size mix of the part of the bed exposed to transport (mud excluded)
