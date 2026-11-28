@@ -746,6 +746,7 @@ contains
          end do
       end if
       if ((jawave == WAVE_SURFBEAT) .and. (swave == 1) .and. (roller == 1)) then
+         call realloc(drl, lnx)
          do L = L1, L2
             k1 = ln(1, L)
             k2 = ln(2, L)
