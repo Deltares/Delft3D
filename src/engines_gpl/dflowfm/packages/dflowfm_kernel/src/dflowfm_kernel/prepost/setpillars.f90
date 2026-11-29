@@ -42,7 +42,7 @@ contains
 
    subroutine setpillars()
       use precision, only: dp
-      use m_flowgeom, only: ndx, lnx, ba, wu, nd
+      use m_flowgeom, only: ndx, lnx, ba, wu, nd, acl
       use fm_external_forcings_data, only: pillar, Cpil
       use m_vegetation, only: rnveg, diaveg, stemheight
       use gridoperations
@@ -50,12 +50,15 @@ contains
       use m_crspath
       use m_crspath_on_flowgeom
       use unstruc_model, only: md_pillar_use_far_field_velocity
+      use m_mathconstants, only: PI_HP
 
       integer :: i, j, k, L, Lf, La, m, n
-      real(kind=dp) :: pi
       integer, dimension(:), allocatable :: npil
       real(kind=dp), dimension(:), allocatable :: cdeq !< combined pillar drag coefficient per cell or link 
-      real(kind=dp), dimension(:), allocatable :: Aeff !< effective area of cell (pillartype=1) of width of link (pillartype=3) available for flow (not occupied by pillars)
+      real(kind=dp), dimension(:,:), allocatable :: cdeq_blocked !< combined pillar drag coefficient per link considering cell blocked
+      real(kind=dp), dimension(:), allocatable :: ba_pillar !< effective area of cell 
+      real(kind=dp), dimension(:), allocatable :: wu_pillar !< effective width of link
+      real(kind=dp), dimension(:,:), allocatable :: wu_blocked !< effective width of link considering cell blocked
       real(kind=dp) :: velocity_squared_correction_per_width !< correction factor for velocity squared per unit width to be used in pillar drag calculation
       integer, dimension(:), allocatable :: linktype
       integer :: nPath
@@ -78,14 +81,16 @@ contains
       allocate (idum(1))
       idum = 0
 
-      pi = 4.0_dp * atan(1.0_dp)
-
       select case (pillar_type)
       case (PILLAR_VEGETATION_BAPTIST)
          if (allocated(cdeq)) then
-            deallocate (cdeq, npil)
+            deallocate (cdeq)
          end if
-         allocate (cdeq(ndx), npil(ndx))
+         if (allocated(npil)) then
+            deallocate (npil)
+         end if
+         allocate (cdeq(ndx))
+         allocate (npil(ndx))
          cdeq = 0.0_dp
          npil = 0
          do m = 1, size(pillar)
@@ -97,7 +102,7 @@ contains
                if (j == 0) then
                   cycle
                end if
-               rnveg(j) = rnveg(j) + pillar(m)%dia(i)**2 * pi * 0.25_dp / ba(j)
+               rnveg(j) = rnveg(j) + pillar(m)%dia(i)**2 * PI_HP * 0.25_dp / ba(j)
                cdeq(j) = cdeq(j) + pillar(m)%cd(i) * pillar(m)%dia(i)
                npil(j) = npil(j) + 1
             end do
@@ -113,12 +118,16 @@ contains
          deallocate (npil)
 
       case (PILLAR_DELFT3D_FLOWNODE) ! Delft3D implimentation, but modified version on flow cells
-         if (allocated(Aeff)) then
-            deallocate (Aeff, cdeq)
+         if (allocated(ba_pillar)) then
+            deallocate (ba_pillar)
          end if
-         allocate (Aeff(ndx), cdeq(ndx))
+         if (allocated(cdeq)) then
+            deallocate (cdeq)
+         end if
+         allocate (ba_pillar(ndx))
+         allocate (cdeq(ndx))
          do j = 1, ndx
-            Aeff(j) = ba(j)
+            ba_pillar(j) = ba(j)
          end do
          cdeq = 0.0_dp
          do m = 1, size(pillar)
@@ -131,7 +140,7 @@ contains
                   cycle
                end if
                cdeq(j) = cdeq(j) + pillar(m)%cd(i) * pillar(m)%dia(i)
-               Aeff(j) = Aeff(j) - pillar(m)%dia(i)**2 * pi * 0.25_dp
+               ba_pillar(j) = ba_pillar(j) - pillar(m)%dia(i)**2 * PI_HP * 0.25_dp
             end do
          end do
          Cpil = 0.0_dp
@@ -139,18 +148,18 @@ contains
             if (cdeq(j) == 0) then
                cycle
             end if
-            if (Aeff(j) <= 0.0_dp) then
+            if (ba_pillar(j) <= 0.0_dp) then
                Cpil(j) = 1.0e30_dp
                cycle
             end if
-            Cpil(j) = cdeq(j) * 0.25_dp / Aeff(j) * sqrt(ba(j) * pi)
+            Cpil(j) = cdeq(j) * 0.25_dp / ba_pillar(j) * sqrt(ba(j) * PI_HP)
          end do
-         deallocate (Aeff)
+         deallocate (ba_pillar)
          deallocate (cdeq)
 
       case (PILLAR_DELFT3D_FLOWLINK) ! Based on D3D approach on flow links
-         if (allocated(Aeff)) then
-            deallocate (Aeff)
+         if (allocated(wu_pillar)) then
+            deallocate (wu_pillar)
          end if
          if (allocated(cdeq)) then
             deallocate (cdeq)
@@ -158,9 +167,11 @@ contains
          if (allocated(linktype)) then
             deallocate (linktype)
          end if
-         allocate (Aeff(lnx), cdeq(lnx), linktype(lnx))
+         allocate (wu_pillar(lnx))
+         allocate (cdeq(lnx))
+         allocate (linktype(lnx))
          linktype = 0
-         Aeff = wu
+         wu_pillar = wu
          cdeq = 0.0_dp
          do m = 1, size(pillar)
             call pol_to_flowlinks(pillar(m)%xcor, pillar(m)%ycor, pillar(m)%xcor * 0.0_dp, pillar(m)%np, nPath, Path)
@@ -187,7 +198,7 @@ contains
                      cycle
                   end if
                   cdeq(La) = cdeq(La) + pillar(m)%cd(i) * pillar(m)%dia(i)
-                  Aeff(La) = Aeff(La) - pillar(m)%dia(i)
+                  wu_pillar(La) = wu_pillar(La) - pillar(m)%dia(i)
                end do
             end do
          end do
@@ -196,29 +207,40 @@ contains
             if (cdeq(L) == 0) then
                cycle
             end if
-            if (Aeff(L) <= 0.0_dp) then
+            if (wu_pillar(L) <= 0.0_dp) then
                Cpil(L) = 1.0e30_dp
                cycle
             end if
             if (md_pillar_use_far_field_velocity == 1) then
                velocity_squared_correction_per_width = 1.0_dp / wu(L)
             else
-               velocity_squared_correction_per_width = wu(L) / Aeff(L)**2
+               velocity_squared_correction_per_width = wu(L) / wu_pillar(L)**2
             end if
             Cpil(L) = cdeq(L) * 0.5_dp * velocity_squared_correction_per_width
          end do
-         deallocate (Aeff)
+         deallocate (wu_pillar)
          deallocate (cdeq)
          deallocate (linktype)
       case(PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
-         if (allocated(Aeff)) then
-            deallocate (Aeff)
+         if (allocated(wu_pillar)) then
+            deallocate (wu_pillar)
+         end if
+         if (allocated(wu_blocked)) then
+            deallocate (wu_blocked)
          end if
          if (allocated(cdeq)) then
             deallocate (cdeq)
          end if
-         allocate (Aeff(lnx), cdeq(lnx))
-         Aeff = wu
+         if (allocated(cdeq_blocked)) then
+            deallocate (cdeq_blocked)
+         end if
+         allocate (wu_pillar(lnx))
+         allocate (wu_blocked(lnx, 2))
+         allocate (cdeq(lnx))
+         allocate (cdeq_blocked(lnx, 2))
+         cdeq_blocked = 0.0_dp
+         wu_pillar = wu
+         wu_blocked = 0.0_dp
          do m = 1, size(pillar)
             do i = 1, pillar(m)%np
                if (pillar(m)%dia(i) == -999.0_dp .or. pillar(m)%cd(i) == -999.0_dp) then
@@ -230,29 +252,44 @@ contains
                end if
                do L = 1, nd(j)%lnx
                   Lf = nd(j)%ln(L)
-                  La = abs(Lf)
-                  cdeq(La) = cdeq(La) + pillar(m)%cd(i) * pillar(m)%dia(i)
-                  Aeff(La) = Aeff(La) - pillar(m)%dia(i)**2 * pi * 0.25_dp
+                  if (Lf > 0) then
+                     wu_blocked(Lf, 1) = wu_blocked(Lf, 1) + pillar(m)%dia(i) 
+                     cdeq_blocked(Lf, 1) = cdeq_blocked(Lf, 1) + pillar(m)%cd(i) * pillar(m)%dia(i) * (1.0_dp - acl(Lf))
+                  else if (Lf < 0) then
+                     La = abs(Lf)
+                     wu_blocked(La, 2) = wu_blocked(La, 2) + pillar(m)%dia(i) 
+                     cdeq_blocked(La, 2) = cdeq_blocked(La, 2) + pillar(m)%cd(i) * pillar(m)%dia(i) * acl(La)
+                  end if
                end do
             end do
          end do
+         !
+         ! combine cell based contributions at links 
+         do L = 1, lnx
+            cdeq(L) = cdeq_blocked(L, 1) + cdeq_blocked(L, 2)
+            wu_pillar(L) = wu_pillar(L) - max(wu_blocked(L, 1), wu_blocked(L, 2))
+         end do
+         !
          Cpil = 0.0_dp
          do L = 1, lnx
             if (cdeq(L) == 0) then
                cycle
             end if
-            if (Aeff(L) <= 0.0_dp) then
+            if (wu_pillar(L) <= 0.0_dp) then
                Cpil(L) = 1.0e30_dp
                cycle
             end if
             if (md_pillar_use_far_field_velocity == 1) then
                velocity_squared_correction_per_width = 1.0_dp / wu(L)
             else
-               velocity_squared_correction_per_width = wu(L) / Aeff(L)**2
+               velocity_squared_correction_per_width = wu(L) / wu_pillar(L)**2
             end if
             Cpil(L) = cdeq(L) * 0.5_dp * velocity_squared_correction_per_width
          end do
-
+         deallocate (wu_pillar)
+         deallocate (cdeq)
+         deallocate (wu_blocked)
+         deallocate (cdeq_blocked)
       end select
 
    end subroutine setpillars
