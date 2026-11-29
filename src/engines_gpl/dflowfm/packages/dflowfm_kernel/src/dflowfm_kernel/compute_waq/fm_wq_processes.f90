@@ -74,6 +74,10 @@ contains
          call timstrt("fm_wq_processes_ini_sub", ithndl)
       end if
 
+      write(*,*) 'fm_wq_processes_ini_sub'
+      write(88,*) 'fm_wq_processes_ini_sub'
+      flush(88)
+
       ibflag = 0
 
       substance_file = md_subfile
@@ -426,6 +430,12 @@ contains
       integer :: number_of_layers
       real(dp) :: global_segment_number
 
+
+      write(*,*) 'finalize_waq_spatial_fields'
+      write(88,*) 'finalize_waq_spatial_fields'
+      flush(88)
+
+
       if (.not. allocated(waq_segment_number_indices)) then
          return
       end if
@@ -586,6 +596,13 @@ contains
       if (timon) then
          call timstrt("fm_wq_processes_ini_proc", ithndl)
       end if
+
+
+      write(*,*) 'fm_wq_processes_ini_proc'
+      write(88,*) 'fm_wq_processes_ini_proc'
+      flush(88)
+
+
 
       ! Register pointers to MPI subroutines
       wq_processes_mpi = wq_processes_mpi_subroutines(wq_processes_mpi_mydomain, wq_processes_mpi_reduce_sum, wq_processes_mpi_reduce_int_max)
@@ -948,6 +965,10 @@ contains
       bloom_output_file = defaultfilename('bloom')
 
       call mess(LEVEL_INFO, 'Initialising water quality processes.')
+
+      write(*,*) 'wq_processes_initialise'
+      write(88,*) 'wq_processes_initialise'
+
       call wq_processes_initialise(lunlsp, proc_def_file, proc_dllso_file, bloom_file, bloom_output_file, statistics_file, statprocesdef, outputs, &
                                    nomult, imultp, constants, refdayNr, no_reflection_wq, noinfo, nowarn, ierr)
       call mess(LEVEL_INFO, 'Number of warnings during initialisation of the processes : ', nowarn)
@@ -1081,6 +1102,12 @@ contains
       call mess(LEVEL_INFO, '==========================================================================')
       jawaqproc = 2 ! processes succesfully initiated
 
+
+      write(*,*) 'fm_wq_processes_ini_proc done'
+      write(88,*) 'fm_wq_processes_ini_proc done'
+      flush(88)
+
+
       deallocate (coname_sub)
       deallocate (covalue_sub)
       deallocate (ouname_sub)
@@ -1131,6 +1158,13 @@ contains
       if (timon) then
          call timstrt("dfm_waq_initexternalforcings", ithndl)
       end if
+
+
+      write(*,*) 'dfm_waq_initexternalforcings'
+      write(88,*) 'dfm_waq_initexternalforcings'
+      flush(88)
+
+
 
       iresult = DFM_NOERR
 
@@ -1492,6 +1526,13 @@ contains
          call timstrt("fm_wq_processes_step", ithand0)
       end if
 
+
+      write(*,*) 'fm_wq_processes_step', size(vol_wq_processes)
+      write(88,*) 'fm_wq_processes_step', size(vol_wq_processes)
+      flush(88)
+
+
+
       select case (process_selection)
       case (WQ_RUNADSSEDTRA)
          run_process = is_always_process .or. is_ads_sed_tra_process
@@ -1505,6 +1546,12 @@ contains
       if (timon) then
          call timstrt("copy_data_from_fm_to_wq_processes", ithand1)
       end if
+
+      write(*,*) 'Fm_process_step:', size(vol_wq_processes)
+      write(88,*) 'Fm_process_step:', size(vol_wq_processes)
+      flush(88)
+
+
       call copy_data_from_fm_to_wq_processes(time, vol_wq_processes)
       if (timon) then
          call timstop(ithand1)
@@ -1524,6 +1571,12 @@ contains
          allocate (mbadefdomain(ktx), source=-999)
       end if
 
+
+      write(*,*) 'call wq_processes_proces', size(vol_wq_processes), kbx, ktx, ktx-kbx
+      write(88,*) 'call wq_processes_proces', size(vol_wq_processes), kbx, ktx, ktx-kbx
+      flush(88)
+
+
       call wq_processes_proces(num_substances_total, num_cells, process_space_real(ipoiconc), vol_wq_processes(kbx:ktx - kbx), time, dt, deriv, ndmpar, &
                                num_processes_activated, num_fluxes, process_space_int, prvnio, promnr, iflux, increm, process_space_real(ipoiflux), flxdmp, stochi, &
                                ibflag, bloom_status_ind, bloom_ind, amass, num_substances_transported, isfact, itfact, iexpnt, iknmrk, num_exchanges_u_dir, &
@@ -1536,6 +1589,12 @@ contains
       if (timon) then
          call timstrt("copy_data_from_wq_processes_to_fm", ithand2)
       end if
+
+      write(*,*) 'call copy_data_from_wq_processes_to_fm', size(vol_wq_processes)
+      write(88,*) 'call copy_data_from_wq_processes_to_fm', size(vol_wq_processes)
+      flush(88)
+
+
       call copy_data_from_wq_processes_to_fm(dt, time, vol_wq_processes, process_space_real(ipoivelx))
       if (timon) then
          call timstop(ithand2)
@@ -1581,6 +1640,12 @@ contains
       integer :: L
 
       logical, save :: first = .true.
+
+
+      write(*,*) 'copy_data_from_fm_to_wq_processes', size(vol_wq_processes)
+      write(88,*) 'copy_data_from_fm_to_wq_processes', size(vol_wq_processes)
+      flush(88)
+
 
       if (num_time_functions > 0) then
          do ifun = 1, num_time_functions
@@ -1632,6 +1697,14 @@ contains
             end do
          end if
       end if
+
+
+      if ( kbx < 1 .or. ktx > size(vol_wq_processes) ) then
+          write(*,*) 'Copy fm-to-wq:', kbx, ktx, size(vol_wq_processes)
+          write(88,*) 'Copy fm-to-wq:', kbx, ktx, size(vol_wq_processes)
+          flush(88)
+      endif
+
 
       ipoivol = arrpoi(iivol)
       do k = 0, ktx - kbx
@@ -1799,6 +1872,13 @@ contains
       ! determine cells where processes can be active above a minimum volume and depth (the switch wqdoproc can overrule this)
       do kk = 1, Ndxi
          call getkbotktopmax(kk, kb, kt, ktmax)
+
+         if ( kb < 0 .or. kt > size(vol_wq_processes) ) then
+             write(*,*) 'Copy fm-to-wq (2):', kk, kb, kt, ktmax, size(vol_wq_processes)
+             write(88,*) 'Copy fm-to-wq (2):', kk, kb, kt, ktmax, size(vol_wq_processes)
+             flush(88)
+         endif
+
          do k = kb, ktmax
             wqactive(k) = vol_wq_processes(k) > waq_vol_dry_thr .and. (vol_wq_processes(k) / ba(kk)) > waq_dep_dry_thr
          end do
@@ -1909,7 +1989,8 @@ contains
 
       real(kind=dp), intent(in) :: dt
       real(kind=dp), intent(in) :: tim
-      real(kind=dp), intent(in) :: vol_wq_processes(num_cells) !< [m3] total volume to be used by waq processes (vol0 or vol1)
+    !!real(kind=dp), intent(in) :: vol_wq_processes(num_cells) !< [m3] total volume to be used by waq processes (vol0 or vol1)
+      real(kind=dp), intent(in) :: vol_wq_processes(:) !< [m3] total volume to be used by waq processes (vol0 or vol1)
       real(kind=real_wp), intent(in) :: velowaq(num_velocity_arrays_extra, num_exchanges_z_dir) !< array with additional velocities
 
       integer :: isys, iconst, iwqbot
@@ -1925,12 +2006,28 @@ contains
       integer(4), save :: ithand2 = 0
       integer(4), save :: ithand3 = 0
 
+
+      write(*,*) 'copy_data_from_wq_processes_to_fm', size(vol_wq_processes)
+      write(88,*) 'copy_data_from_wq_processes_to_fm', size(vol_wq_processes)
+      flush(88)
+
+
+
       ! fill concentrations (transported)
       if (timon) then
          call timstrt("copy_const", ithand1)
       end if
       do kk = 1, Ndxi
          call getkbotktopmax(kk, kb, kt, ktmax)
+
+         if ( kb < 1 .or. kt > size(vol_wq_processes) ) then
+             write(*,*) 'Copy volumes: ', kk, kb, kt
+             write(88,*) 'Copy volumes: ', kk, kb, kt
+             flush(88)
+         endif
+
+
+
          do k = kb, kt
             if (wqactive(k)) then
                do isys = 1, num_substances_transported
