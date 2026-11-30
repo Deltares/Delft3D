@@ -10,7 +10,7 @@ string(CONCAT ncgen_bin_dir
     "$<$<CONFIG:Release>:${netcdf_BIN_DIRS_RELEASE}>"
 )
 # The netcdf target's INTERFACE_LINK_DIRECTORIES need to be added to PATH on Windows and LD_LIBRARY_PATH on Linux.
-set(path_sep "$<IF:$<BOOL:${WIN32}>,$<SEMICOLON>,:>")
+set(path_sep "$<IF:$<BOOL:${WIN32}>,\\$<SEMICOLON>,:>")
 set(ncgen_lib_dirs "$<JOIN:$<REMOVE_DUPLICATES:$<TARGET_PROPERTY:netCDF::netcdf,INTERFACE_LINK_DIRECTORIES>>,${path_sep}>")
 
 set_source_files_properties(src/test_dflowfm_version.F90 PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")
