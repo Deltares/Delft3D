@@ -7,6 +7,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -30,7 +31,7 @@ namespace
         case dflowfm_io::Severity::Debug:
             return MDU_SEVERITY_DEBUG;
         default:
-            return MDU_SEVERITY_INFO;
+            throw std::logic_error("Unknown issue severity");
         }
     }
 } // namespace
