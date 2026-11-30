@@ -2,68 +2,21 @@
 #include <dflowfm_io/MduDocument.h>
 #include <dflowfm_io/Value.h>
 
+#include "ErrorHandling.h"
+#include "StringStorage.h"
+
 #include <chrono>
-#include <exception>
 #include <filesystem>
-#include <functional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-#define ENSURE_ARGUMENT_NOT_NULL(arg) \
-    do { \
-        if (!(arg)) \
-        { \
-            last_error = std::string(__func__) + ": invalid argument '" #arg "' is null"; \
-            return DFLOWFM_IO_RESULT_ERROR; \
-        } \
-    } while (0)
-
-#define ENSURE_ARRAY_ARGUMENT_NOT_NULL(arg, size) \
-    do { \
-        if ((size) != 0 && !(arg)) \
-        { \
-            last_error = std::string(__func__) + ": invalid argument '" #arg "' is null"; \
-            return DFLOWFM_IO_RESULT_ERROR; \
-        } \
-    } while (0)
-
-#define ENSURE_ARRAY_ELEMENTS_NOT_NULL(arg, size) \
-    do { \
-        for (uint64_t i = 0; i < (size); ++i) \
-        { \
-            if (!(arg)[i]) \
-            { \
-                last_error = std::string(__func__) + ": invalid argument '" #arg "[" + std::to_string(i) + "]' is null"; \
-                return DFLOWFM_IO_RESULT_ERROR; \
-            } \
-        } \
-    } while (0)
+using dflowfm_io_api::helpers::exceptionToResult;
+using dflowfm_io_api::helpers::last_error;
 
 namespace
 {
-    thread_local std::string last_error;
-
-    dflowfm_io_result_t exceptionToResult(const std::function<void()>& func)
-    {
-        try
-        {
-            func();
-            return DFLOWFM_IO_RESULT_SUCCESS;
-        }
-        catch (const std::exception& e)
-        {
-            last_error = e.what();
-            return DFLOWFM_IO_RESULT_ERROR;
-        }
-        catch (...)
-        {
-            last_error = "unknown error";
-            return DFLOWFM_IO_RESULT_ERROR;
-        }
-    }
-
     mdu_severity_t toCSeverity(dflowfm_io::Severity severity)
     {
         switch (severity)
@@ -80,32 +33,6 @@ namespace
             return MDU_SEVERITY_INFO;
         }
     }
-
-    class StringStorage
-    {
-    public:
-        [[nodiscard]] const char* clearAndStore(std::string str)
-        { 
-            uint64_t dummy_size = 0;
-            return *clearAndStore({std::move(str)}, dummy_size);
-        }
-
-        [[nodiscard]] const char** clearAndStore(std::vector<std::string>&& strings, uint64_t& size_out)
-        { 
-            stored_strings = std::move(strings);
-            string_ptrs.clear();
-            for (const auto& str : stored_strings)
-            {
-                string_ptrs.push_back(str.c_str());
-            }
-            size_out = string_ptrs.size();
-            return string_ptrs.data();
-        }
-
-    private:
-        std::vector<std::string> stored_strings;
-        std::vector<const char*> string_ptrs;
-    };
 } // namespace
 
 struct mdu_handle_t
@@ -113,7 +40,7 @@ struct mdu_handle_t
     dflowfm_io::MduDocument mduDocument;
     dflowfm_io::IssueReport lastIssueReport;
 
-    StringStorage stringStorage;
+    dflowfm_io_api::helpers::StringStorage stringStorage;
     std::vector<mdu_issue_t> storedIssues;
 };
 
