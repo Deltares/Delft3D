@@ -2,23 +2,14 @@ if(TARGET GDAL::GDAL)
     set(geotiff_test_source src/test_bilinear_geotiff.f90)
 endif()
 
-# Some variable names have either _DEBUG, _RELWITHDEBINFO or _RELEASE as their suffix
-# depending on the build type (Which on Windows is unknown at configuration time).
-# This function returns a generator expression that evaluates the variable with
-# the matching build type suffix in it's name.
-function(build_type_suffix_generator variable_prefix result_generator)
-    string(CONCAT generator
-        "$<$<CONFIG:Debug>:${${variable_prefix}_DEBUG}>"
-        "$<$<CONFIG:RelWithDebInfo>:${${variable_prefix}_RELWITHDEBINFO}>"
-        "$<$<CONFIG:Release>:${${variable_prefix}_RELEASE}>"
-    )
-    set(${result_generator} "${generator}" PARENT_SCOPE)
-endfunction()
-
-# Retrieve generator expressions for the bin dir of `ncgen` and it's required libraries.
-build_type_suffix_generator(netcdf_BIN_DIRS ncgen_bin_dir)
-build_type_suffix_generator(netcdf_LIB_DIRS netcdf_lib_dir)
-build_type_suffix_generator(hdf5_LIB_DIRS hdf5_lib_dir)
+# The variable name for the netcdf bin dir containing `ncgen` depends on the build type.
+# This generator expression always resolves the right one, because only one of them is non-empty.
+string(CONCAT ncgen_bin_dir
+    "$<$<CONFIG:Debug>:${netcdf_BIN_DIRS_DEBUG}>"
+    "$<$<CONFIG:RelWithDebInfo>:${netcdf_BIN_DIRS_RELWITHDEBINFO}>"
+    "$<$<CONFIG:Release>:${netcdf_BIN_DIRS_RELEASE}>"
+)
+set(ncgen_lib_dirs "$<JOIN:$<REMOVE_DUPLICATES:$<TARGET_PROPERTY:netCDF::netcdf,INTERFACE_LINK_DIRECTORIES>>,:>")
 
 set_source_files_properties(src/test_dflowfm_version.F90 PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")
 add_fortran_gtest(test_dflowfm_kernel_gtest
@@ -71,10 +62,9 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
         src/test_temporal_statistics.f90
     LIBRARIES dflowfm_kernel test_helpers netCDF::netcdff
     VISUAL_STUDIO_PATH engines_gpl/dflowfm/test
-    PROPERTIES  # Some tests invoke `ncgen`. Make sure it's on the PATH, and it can find it's linked libraries.
+    PROPERTIES  # Some tests invoke `ncgen`. Make sure it's on the PATH and its libs can be found.
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${ncgen_bin_dir}"
-        ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:${netcdf_lib_dir}"
-        ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:${hdf5_lib_dir}"
+        ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:${ncgen_lib_dirs}"
 )
 add_subdirectory(helpers)
 

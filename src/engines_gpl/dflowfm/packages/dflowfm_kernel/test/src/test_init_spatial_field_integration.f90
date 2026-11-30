@@ -98,20 +98,20 @@ contains
       call create_netcdf_from_cdl( &
          file_name, &
          [character(len=CDL_LEN) :: &
-         'netcdf scalar_timeseries {', &
-         'dimensions:', &
-         '    time = 2 ;', &
-         'variables:', &
-         '    double time(time) ;', &
-         '        time:standard_name = "time" ;', &
-         '        time:units = "seconds since 2000-01-01 00:00:00" ;', &
-         '    double ssrd(time) ;', &
-         '        ssrd:standard_name = "surface_downwelling_shortwave_flux_in_air" ;', &
-         '        ssrd:units = "W m-2" ;', &
-         'data:', &
-         '    time = 0, 100 ;', &
-         '    ssrd = 100, 300 ;', &
-         '}' &
+            'netcdf scalar_timeseries {', &
+            'dimensions:', &
+            '    time = 2 ;', &
+            'variables:', &
+            '    double time(time) ;', &
+            '        time:standard_name = "time" ;', &
+            '        time:units = "seconds since 2000-01-01 00:00:00" ;', &
+            '    double ssrd(time) ;', &
+            '        ssrd:standard_name = "surface_downwelling_shortwave_flux_in_air" ;', &
+            '        ssrd:units = "W m-2" ;', &
+            'data:', &
+            '    time = 0, 100 ;', &
+            '    ssrd = 100, 300 ;', &
+            '}' &
          ], success)
       call f90_expect_true(success, 'Could not create the NetCDF fixture '//file_name)
    end subroutine create_scalar_netcdf
@@ -237,27 +237,27 @@ contains
       call create_netcdf_from_cdl( &
          file_name, &
          [character(len=CDL_LEN) :: &
-         'netcdf located_timeseries {', &
-         'dimensions:', &
-         '    time = 2 ;', &
-         'variables:', &
-         '    double time(time) ;', &
-         '        time:standard_name = "time" ;', &
-         '        time:units = "seconds since 2000-01-01 00:00:00" ;', &
-         '    double x(time) ;', &
-         '        x:standard_name = "projection_x_coordinate" ;', &
-         '    double y(time) ;', &
-         '        y:standard_name = "projection_y_coordinate" ;', &
-         '    double ssrd(time) ;', &
-         '        ssrd:standard_name = "surface_downwelling_shortwave_flux_in_air" ;', &
-         '        ssrd:units = "W m-2" ;', &
-         '        ssrd:coordinates = "x y" ;', &
-         'data:', &
-         '    time = 0, 100 ;', &
-         '    x = 1, 2 ;', &
-         '    y = 3, 4 ;', &
-         '    ssrd = 100, 300 ;', &
-         '}' &
+            'netcdf located_timeseries {', &
+            'dimensions:', &
+            '    time = 2 ;', &
+            'variables:', &
+            '    double time(time) ;', &
+            '        time:standard_name = "time" ;', &
+            '        time:units = "seconds since 2000-01-01 00:00:00" ;', &
+            '    double x(time) ;', &
+            '        x:standard_name = "projection_x_coordinate" ;', &
+            '    double y(time) ;', &
+            '        y:standard_name = "projection_y_coordinate" ;', &
+            '    double ssrd(time) ;', &
+            '        ssrd:standard_name = "surface_downwelling_shortwave_flux_in_air" ;', &
+            '        ssrd:units = "W m-2" ;', &
+            '        ssrd:coordinates = "x y" ;', &
+            'data:', &
+            '    time = 0, 100 ;', &
+            '    x = 1, 2 ;', &
+            '    y = 3, 4 ;', &
+            '    ssrd = 100, 300 ;', &
+            '}' &
          ], success)
       call f90_expect_true(success, 'Could not create the NetCDF fixture '//file_name)
    end subroutine create_netcdf_timeseries_with_coordinates
@@ -270,25 +270,25 @@ contains
       call create_netcdf_from_cdl( &
          file_name, &
          [character(len=CDL_LEN) :: &
-         'netcdf windxy {', &
-         'dimensions:', &
-         '    time = 3 ;', &
-         'variables:', &
-         '    double time(time) ;', &
-         '        time:standard_name = "time" ;', &
-         '        time:units = "seconds since 2000-01-01 00:00:00" ;', &
-         '    double u10(time) ;', &
-         '        u10:standard_name = "eastward_wind" ;', &
-         '        u10:units = "m s-1" ;', &
-         '    double v10(time) ;', &
-         '        v10:standard_name = "northward_wind" ;', &
-         '        v10:units = "m s-1" ;', &
-         '        v10:_FillValue = -999. ;', &
-         'data:', &
-         '    time = 0, 100, 200 ;', &
-         '    u10 = 2, 6, 10 ;', &
-         '    v10 = -4, -999, 4 ;', &
-         '}' &
+            'netcdf windxy {', &
+            'dimensions:', &
+            '    time = 3 ;', &
+            'variables:', &
+            '    double time(time) ;', &
+            '        time:standard_name = "time" ;', &
+            '        time:units = "seconds since 2000-01-01 00:00:00" ;', &
+            '    double u10(time) ;', &
+            '        u10:standard_name = "eastward_wind" ;', &
+            '        u10:units = "m s-1" ;', &
+            '    double v10(time) ;', &
+            '        v10:standard_name = "northward_wind" ;', &
+            '        v10:units = "m s-1" ;', &
+            '        v10:_FillValue = -999. ;', &
+            'data:', &
+            '    time = 0, 100, 200 ;', &
+            '    u10 = 2, 6, 10 ;', &
+            '    v10 = -4, -999, 4 ;', &
+            '}' &
          ], success)
       call f90_expect_true(success, 'Could not create the NetCDF fixture '//file_name)
    end subroutine create_windxy_netcdf
