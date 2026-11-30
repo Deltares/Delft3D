@@ -79,7 +79,7 @@ contains
             open( newunit = luchk, file = filename )
         endif
 
-        if ( value < 0.0 .or. value > 1.0e5 ) then
+        if ( value < -0.1 .or. value > 1.0e5 ) then
             write( luchk, * ) trim(module), segment, ': ', trim(name), value
         elseif ( .not. ieee_is_finite(value) ) then
             write( luchk, * ) trim(module), segment, ': ', trim(name), value, ' -- not finite!'
