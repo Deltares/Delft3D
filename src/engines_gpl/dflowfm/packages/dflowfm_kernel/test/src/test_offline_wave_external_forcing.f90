@@ -1,4 +1,5 @@
 module test_offline_wave_external_forcing
+   use m_message_helpers, only: t_abort_threshold_guard
    use assertions_gtest
    use precision, only: dp
 
@@ -159,7 +160,7 @@ contains
       if (allocated(sywav)) deallocate (sywav)
    end subroutine teardown_offline_radiation_stress_case
 
-   !$f90tw TESTCODE(TEST, test_offline_wave_external_forcing, test_radiation_stress_accepts_bcascii_without_inactive_inputs, test_radiation_stress_accepts_bcascii_without_inactive_inputs,
+   !$gtest
    !> A Wavemodelnr=7 radiation-stress configuration needs only the two force
    !! components. This verifies that current-format bcascii fields can supply
    !! those inputs without NetCDF or inactive wave-kinematics fields.
@@ -170,16 +171,16 @@ contains
       use m_waveconst, only: WAVE_INPUT_DIRECTION, WAVE_INPUT_FORCE_X, WAVE_INPUT_FORCE_Y, WAVE_INPUT_PERIOD, &
                              WAVE_INPUT_SIGNIFICANT_HEIGHT, wave_input_is_required
       use m_waves, only: offline_wave_input_providers, offline_wave_input_requirements, sxwav, sywav
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL
 
+      type(t_abort_threshold_guard) :: abort_threshold
       integer :: iresult
       logical :: success
 
       call create_scalar_bc_file(FORCE_X_BC_FILE, 'xwaveforce', 'N/m2', 1.0_dp, 3.0_dp)
       call create_scalar_bc_file(FORCE_Y_BC_FILE, 'ywaveforce', 'N/m2', -2.0_dp, 2.0_dp)
       call create_offline_wave_ext_file(POSITIVE_EXT_FILE, include_y_force=.true.)
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_offline_radiation_stress_case(POSITIVE_EXT_FILE)
 
       iresult = DFM_NOERR
@@ -190,7 +191,7 @@ contains
       call f90_expect_eq(offline_wave_input_providers, offline_wave_input_requirements, &
                          'configured wave providers should match the active requirements exactly')
       call f90_expect_false(wave_input_is_required(offline_wave_input_providers, WAVE_INPUT_PERIOD), &
-                   'waveperiod provider should remain optional')
+                            'waveperiod provider should remain optional')
       call f90_expect_true(wave_input_is_required(offline_wave_input_providers, WAVE_INPUT_FORCE_X), &
                            'xwaveforce provider should be registered')
       call f90_expect_true(wave_input_is_required(offline_wave_input_providers, WAVE_INPUT_FORCE_Y), &
@@ -209,24 +210,23 @@ contains
 
       call teardown_offline_radiation_stress_case()
    end subroutine test_radiation_stress_accepts_bcascii_without_inactive_inputs
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_offline_wave_external_forcing, test_radiation_stress_promotes_supplied_period, test_radiation_stress_promotes_supplied_period,
+   !$gtest
    subroutine test_radiation_stress_promotes_supplied_period() bind(C)
       use dfm_error, only: DFM_NOERR
       use fm_external_forcings, only: finalize_offline_wave_input_requirements, init_new
       use m_waveconst, only: WAVE_INPUT_PERIOD, wave_input_is_required
       use m_waves, only: offline_wave_input_providers, offline_wave_input_requirements
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL
 
+      type(t_abort_threshold_guard) :: abort_threshold
       integer :: iresult
 
       call create_scalar_bc_file(PERIOD_BC_FILE, 'waveperiod', 's', 4.0_dp, 6.0_dp)
       call create_scalar_bc_file(FORCE_X_BC_FILE, 'xwaveforce', 'N/m2', 1.0_dp, 3.0_dp)
       call create_scalar_bc_file(FORCE_Y_BC_FILE, 'ywaveforce', 'N/m2', -2.0_dp, 2.0_dp)
       call create_offline_wave_ext_file_with_period(OPTIONAL_PERIOD_EXT_FILE)
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_offline_radiation_stress_case(OPTIONAL_PERIOD_EXT_FILE)
 
       iresult = DFM_NOERR
@@ -241,9 +241,8 @@ contains
 
       call teardown_offline_radiation_stress_case()
    end subroutine test_radiation_stress_promotes_supplied_period
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_offline_wave_external_forcing, test_radiation_stress_detects_missing_active_force_provider, test_radiation_stress_detects_missing_active_force_provider,
+   !$gtest
    !> Omitting an inactive quantity is allowed, but omitting an active quantity
    !! leaves the provider set incomplete after current-format forcing initialization.
    subroutine test_radiation_stress_detects_missing_active_force_provider() bind(C)
@@ -251,14 +250,14 @@ contains
       use fm_external_forcings, only: init_new
       use m_waveconst, only: WAVE_INPUT_FORCE_Y, wave_input_is_required
       use m_waves, only: offline_wave_input_providers, offline_wave_input_requirements
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL
 
+      type(t_abort_threshold_guard) :: abort_threshold
       integer :: iresult
 
       call create_scalar_bc_file(FORCE_X_BC_FILE, 'xwaveforce', 'N/m2', 1.0_dp, 3.0_dp)
       call create_offline_wave_ext_file(NEGATIVE_EXT_FILE, include_y_force=.false.)
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_offline_radiation_stress_case(NEGATIVE_EXT_FILE)
 
       iresult = DFM_NOERR
@@ -274,9 +273,8 @@ contains
 
       call teardown_offline_radiation_stress_case()
    end subroutine test_radiation_stress_detects_missing_active_force_provider
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_offline_wave_external_forcing, test_flow_without_waves_recalculates_derived_ht, test_flow_without_waves_recalculates_derived_ht,
+   !$gtest
    !> Raw EC wave height and period must remain unchanged while FM recalculates
    !! the derived fields for the current water depth. FlowWithoutWaves keeps
    !! boundary fields local because its external inputs are passed through to D-WAQ.
@@ -364,9 +362,8 @@ contains
       flow_without_waves = .false.
       call default_waves()
    end subroutine test_flow_without_waves_recalculates_derived_ht
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_offline_wave_external_forcing, test_online_wave_boundary_uses_local_raw_values, test_online_wave_boundary_uses_local_raw_values,
+   !$gtest
    !> Online wave coupling must keep EC-owned source H/T unchanged and derive
    !! every cell, including boundaries, from its local external source value.
    subroutine test_online_wave_boundary_uses_local_raw_values() bind(C)
@@ -436,9 +433,8 @@ contains
       nbndz = 0
       call default_waves()
    end subroutine test_online_wave_boundary_uses_local_raw_values
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_offline_wave_external_forcing, test_wave_requirements_survive_flow_state_reset, test_wave_requirements_survive_flow_state_reset,
+   !$gtest
    subroutine test_wave_requirements_survive_flow_state_reset() bind(C)
       use m_waveconst, only: WAVE_INPUT_FORCE_X, WAVE_INPUT_FORCE_Y
       use m_waves, only: default_waves, reset_waves, offline_wave_input_requirements
@@ -458,6 +454,5 @@ contains
       call f90_expect_eq(offline_wave_input_requirements, 0, &
                          'full model reset must clear offline wave requirements')
    end subroutine test_wave_requirements_survive_flow_state_reset
-   !$f90tw)
 
 end module test_offline_wave_external_forcing

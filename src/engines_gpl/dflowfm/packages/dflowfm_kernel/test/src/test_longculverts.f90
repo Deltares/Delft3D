@@ -1,4 +1,5 @@
 module test_longculverts
+   use m_message_helpers, only: t_abort_threshold_guard
    use assertions_gtest
    use m_longculverts, only: convert1D2DLongCulverts, default_longculverts
    use m_network_helpers, only: t_grid_helper
@@ -97,7 +98,7 @@ contains
       call create_file(filename, lines)
    end subroutine create_longculvert_structure_file
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_convert1d2dlongculverts__single_four_point, test_convert1d2dlongculverts__single_four_point,
+   !$gtest
    subroutine test_convert1d2dlongculverts__single_four_point() bind(C)
       use precision, only: dp
       use network_data, only: numk, numl, kn
@@ -133,21 +134,23 @@ contains
       call convert1D2DLongCulverts(x_coords, y_coords, z_coords, COORD_COUNT)
 
       ! Assert
-      call F90_ASSERT_DOUBLE_EQ(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
-      call F90_ASSERT_DOUBLE_EQ(y_coords(1), 5._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(COORD_COUNT), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(y_coords(COORD_COUNT), 5._dp)
+      call f90_expect_double_eq(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
+      call f90_expect_double_eq(y_coords(1), 5._dp)
+      call f90_expect_double_eq(x_coords(COORD_COUNT), 15._dp)
+      call f90_expect_double_eq(y_coords(COORD_COUNT), 5._dp)
 
-      call F90_ASSERT_EQ(numk, 10) ! 6 Netnodes for the grid, 4 For the long culvert.
-      call F90_ASSERT_EQ(numl, 10) ! 7 Netlinks for the grid, 3 For the long culvert.
+      call f90_expect_eq(numk, 10) ! 6 Netnodes for the grid, 4 For the long culvert.
+      if (.not. f90_assert_eq(numl, 10)) then ! 7 Netlinks for the grid, 3 For the long culvert.
+         call default_longculverts()
+         return
+      end if
 
-      call F90_ASSERT_EQ(kn(3, longculverts(1)%netlinks(1)), 5, cstr("Expected first new link to be a 1D2D link."))
-      call F90_ASSERT_EQ(kn(3, longculverts(1)%netlinks(2)), 1, cstr("Expected middle link to be a 1D link."))
-      call F90_ASSERT_EQ(kn(3, longculverts(1)%netlinks(3)), 5, cstr("Expected last new link to be a 1D2D link."))
+      call f90_expect_eq(kn(3, longculverts(1)%netlinks(1)), 5, cstr("Expected first new link to be a 1D2D link."))
+      call f90_expect_eq(kn(3, longculverts(1)%netlinks(2)), 1, cstr("Expected middle link to be a 1D link."))
+      call f90_expect_eq(kn(3, longculverts(1)%netlinks(3)), 5, cstr("Expected last new link to be a 1D2D link."))
    end subroutine test_convert1d2dlongculverts__single_four_point
-   !$f90tw )
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_convert1d2dlongculverts__single_two_point, test_convert1d2dlongculverts__single_two_point,
+   !$gtest
    subroutine test_convert1d2dlongculverts__single_two_point() bind(C)
       use precision, only: dp
       use network_data, only: numk, numl, kn
@@ -188,19 +191,21 @@ contains
       call convert1D2DLongCulverts(x_coords, y_coords, z_coords, COORD_COUNT)
 
       ! Assert
-      call F90_ASSERT_DOUBLE_EQ(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
-      call F90_ASSERT_DOUBLE_EQ(y_coords(1), 5._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(COORD_COUNT), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(y_coords(COORD_COUNT), 5._dp)
+      call f90_expect_double_eq(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
+      call f90_expect_double_eq(y_coords(1), 5._dp)
+      call f90_expect_double_eq(x_coords(COORD_COUNT), 15._dp)
+      call f90_expect_double_eq(y_coords(COORD_COUNT), 5._dp)
 
-      call F90_ASSERT_EQ(numk, 8) ! 6 Netnodes for the grid, 2 For the long culvert.
-      call F90_ASSERT_EQ(numl, 8) ! 7 Netlinks for the grid, 1 For the long culvert.
+      call f90_expect_eq(numk, 8) ! 6 Netnodes for the grid, 2 For the long culvert.
+      if (.not. f90_assert_eq(numl, 8)) then ! 7 Netlinks for the grid, 1 For the long culvert.
+         call default_longculverts()
+         return
+      end if
 
-      call F90_ASSERT_EQ(kn(3, longculverts(1)%netlinks(1)), 5, cstr("Expected first new link to be a 1D2D link."))
+      call f90_expect_eq(kn(3, longculverts(1)%netlinks(1)), 5, cstr("Expected first new link to be a 1D2D link."))
    end subroutine test_convert1d2dlongculverts__single_two_point
-   !$f90tw )
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_convert1d2dlongculverts__multiple_culverts, test_convert1d2dlongculverts__multiple_culverts,
+   !$gtest
    subroutine test_convert1d2dlongculverts__multiple_culverts() bind(C)
       use precision, only: dp
       use network_data, only: numk, numl, kn
@@ -253,19 +258,18 @@ contains
       call convert1D2DLongCulverts(x_coords, y_coords, z_coords, ARRAY_SIZE)
 
       ! Assert
-      call F90_ASSERT_DOUBLE_EQ(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
-      call F90_ASSERT_DOUBLE_EQ(y_coords(1), 5._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(COORD_COUNT_LC1), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(y_coords(COORD_COUNT_LC1), 5._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(COORD_COUNT_LC1 + 2), 5._dp) ! First and last point snapped to cell centers.
-      call F90_ASSERT_DOUBLE_EQ(y_coords(COORD_COUNT_LC1 + 2), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(ARRAY_SIZE), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(y_coords(ARRAY_SIZE), 15._dp)
+      call f90_expect_double_eq(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
+      call f90_expect_double_eq(y_coords(1), 5._dp)
+      call f90_expect_double_eq(x_coords(COORD_COUNT_LC1), 15._dp)
+      call f90_expect_double_eq(y_coords(COORD_COUNT_LC1), 5._dp)
+      call f90_expect_double_eq(x_coords(COORD_COUNT_LC1 + 2), 5._dp) ! First and last point snapped to cell centers.
+      call f90_expect_double_eq(y_coords(COORD_COUNT_LC1 + 2), 15._dp)
+      call f90_expect_double_eq(x_coords(ARRAY_SIZE), 15._dp)
+      call f90_expect_double_eq(y_coords(ARRAY_SIZE), 15._dp)
 
-      call F90_ASSERT_EQ(numk, 9 + 4 + 2) ! 9 Netnodes for the grid, 4 for LC1, 2 for LC2.
-      call F90_ASSERT_EQ(numl, 12 + 3 + 1) ! 12 Netlinks for the grid, 3 for LC1, 1 for LC2.
+      call f90_expect_eq(numk, 9 + 4 + 2) ! 9 Netnodes for the grid, 4 for LC1, 2 for LC2.
+      call f90_expect_eq(numl, 12 + 3 + 1) ! 12 Netlinks for the grid, 3 for LC1, 1 for LC2.
    end subroutine test_convert1d2dlongculverts__multiple_culverts
-   !$f90tw )
 
    !> Create a minimal UGRID 2D net file: a simple channel of 4 quads in a row.
    !! Nodes form a 5x2 grid (10 nodes), edges connect them into 4 rectangular cells.
@@ -407,7 +411,7 @@ contains
                                   "    dtInit                = 1.0"])
    end subroutine create_mdu_file
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_flow_modelinit_with_longculvert, test_flow_modelinit_with_longculvert,
+   !$gtest
    !> Verifies that flow_modelinit succeeds for a minimal 2D model containing
    !! a long culvert, and that flow is driven through it by a water level gradient.
    !! The two middle cells have a raised bed level (barrier), forcing all flow
@@ -420,7 +424,6 @@ contains
       use m_flow, only: s1, q1
       use m_longculverts_data, only: nlongculverts, longculverts
       use dfm_error, only: DFM_NOERR
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL
       use m_inidat, only: inidat
       use Timers, only: timini, timon
@@ -431,6 +434,7 @@ contains
       use m_flow_spatietimestep, only: flow_spatietimestep
       use precision, only: dp
 
+      type(t_abort_threshold_guard) :: abort_threshold
       integer :: ierr, iresult, i
 
       character(len=*), parameter :: NET_FILE = "test_lc_net.nc"
@@ -442,13 +446,15 @@ contains
 
       ! ARRANGE: Create all input files
       call create_minimal_netfile(NET_FILE, ierr)
-      call f90_assert_eq(ierr, nf90_noerr, cstr("NetCDF net file creation should succeed"))
+      if (.not. f90_assert_eq(ierr, nf90_noerr, cstr("NetCDF net file creation should succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       call create_longculvert_structure_file(TEST_STR_FILE, LC2_X(:, :1), LC2_Y(:, :1), LC2_Z(:, :1))
       call create_mdu_file(TEST_MDU_FILE, NET_FILE, TEST_STR_FILE)
       md_ident = TEST_MDU_FILE
-      threshold_abort = LEVEL_FATAL
-
+      call abort_threshold%set(LEVEL_FATAL)
       call resetFullFlowModel()
       call inidat()
       call timini()
@@ -459,8 +465,14 @@ contains
       call loadModel(mdu_local)
       iresult = flow_modelinit()
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should return DFM_NOERR for a valid model with a long culvert"))
-      call f90_expect_eq(nlongculverts, 1, cstr("one long culvert should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should return DFM_NOERR for a valid model with a long culvert"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 1, cstr("one long culvert should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, ndx
          if (xz(i) > 75.0_dp .and. xz(i) < 325.0_dp) then
@@ -479,13 +491,15 @@ contains
 
       ! ASSERT: Flow should pass through the culvert from left to right.
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid (> 0)"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid (> 0)"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) > 0.0_dp, cstr("discharge through culvert should be positive (left to right)"))
 
       call default_longculverts()
 
    end subroutine test_flow_modelinit_with_longculvert
-   !$f90tw)
 
    !> Shared helper: initializes the model from the test MDU file.
    !! Returns flow_modelinit result in iresult.
@@ -493,7 +507,6 @@ contains
       use m_flow_modelinit, only: flow_modelinit
       use unstruc_model, only: loadModel, md_ident
       use dfm_error, only: DFM_NOERR
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL
       use m_inidat, only: inidat
       use Timers, only: timini, timon
@@ -501,6 +514,7 @@ contains
       use MessageHandling, only: SetMessageHandling
       use m_resetfullflowmodel, only: resetfullflowmodel
       use netcdf, only: nf90_noerr
+      type(t_abort_threshold_guard) :: abort_threshold
       integer, intent(out) :: iresult
 
       character(len=*), parameter :: NET_FILE = "test_lc_net.nc"
@@ -510,11 +524,14 @@ contains
       integer :: ierr
 
       call create_minimal_netfile(NET_FILE, ierr)
+      if (ierr /= nf90_noerr) then
+         iresult = ierr
+         return
+      end if
       call create_longculvert_structure_file(TEST_STR_FILE, LC2_X(:, :1), LC2_Y(:, :1), LC2_Z(:, :1))
       call create_mdu_file(TEST_MDU_FILE, NET_FILE, TEST_STR_FILE)
       md_ident = TEST_MDU_FILE
-      threshold_abort = LEVEL_FATAL
-
+      call abort_threshold%set(LEVEL_FATAL)
       call resetFullFlowModel()
       call inidat()
       call timini()
@@ -526,7 +543,7 @@ contains
       iresult = flow_modelinit()
    end subroutine setup_longculvert_model
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_modelinit_succeeds, test_modelinit_succeeds,
+   !$gtest
    !> Verifies that flow_modelinit succeeds for a minimal 2D model with a long culvert.
    subroutine test_modelinit_succeeds() bind(C)
       use m_flowgeom, only: ndx, lnx
@@ -537,17 +554,22 @@ contains
 
       call setup_longculvert_model(iresult)
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should return DFM_NOERR"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should return DFM_NOERR"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(ndx > 0, cstr("ndx should be > 0"))
       call f90_expect_true(lnx > 0, cstr("lnx should be > 0"))
-      call f90_expect_eq(nlongculverts, 1, cstr("one long culvert should be registered"))
+      if (.not. f90_assert_eq(nlongculverts, 1, cstr("one long culvert should be registered"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(longculverts(1)%flowlinks(1) > 0, cstr("culvert should have a valid flow link"))
 
       call default_longculverts()
    end subroutine test_modelinit_succeeds
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_flow_head_difference_drives_discharge, test_flow_head_difference_drives_discharge,
+   !$gtest
    !> With a bed level barrier in the middle cells and a water level gradient,
    !! flow should pass through the culvert from the high-head side to the low-head side.
    subroutine test_flow_head_difference_drives_discharge() bind(C)
@@ -563,7 +585,10 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_longculvert_model(iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Raise bed level on middle cells to block overland flow.
       do i = 1, ndx
@@ -583,14 +608,16 @@ contains
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) > 0.0_dp, cstr("discharge should be positive (left to right)"))
 
       call default_longculverts()
    end subroutine test_flow_head_difference_drives_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_flow_no_head_difference_no_discharge, test_flow_no_head_difference_no_discharge,
+   !$gtest
    !> With a uniform water level across all cells there should be no discharge
    !! through the culvert.
    subroutine test_flow_no_head_difference_no_discharge() bind(C)
@@ -604,7 +631,10 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_longculvert_model(iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Uniform water level everywhere no driving force.
       do i = 1, ndx
@@ -614,14 +644,16 @@ contains
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_near(q1(lc_link), 0.0_dp, 1.0e-10_dp, cstr("discharge should be ~zero with no head difference"))
 
       call default_longculverts()
    end subroutine test_flow_no_head_difference_no_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_valve_closed_blocks_flow, test_valve_closed_blocks_flow,
+   !$gtest
    !> With the valve fully closed (valve_relative_opening = 0), no flow should
    !! pass through the culvert even with a head difference.
    subroutine test_valve_closed_blocks_flow() bind(C)
@@ -636,7 +668,10 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_longculvert_model(iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Close the valve completely.
       longculverts(1)%valve_relative_opening = 0.0_dp
@@ -658,14 +693,16 @@ contains
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_near(q1(lc_link), 0.0_dp, 1.0e-10_dp, cstr("discharge should be ~zero when valve is closed"))
 
       call default_longculverts()
    end subroutine test_valve_closed_blocks_flow
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_flow_reverse_head_gives_negative_discharge, test_flow_reverse_head_gives_negative_discharge,
+   !$gtest
    !> With the head gradient reversed (right higher than left), the discharge
    !! through the culvert should be negative.
    subroutine test_flow_reverse_head_gives_negative_discharge() bind(C)
@@ -680,7 +717,10 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_longculvert_model(iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Raise barrier in middle cells.
       do i = 1, ndx
@@ -700,14 +740,16 @@ contains
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) < 0.0_dp, cstr("discharge should be negative (right to left)"))
 
       call default_longculverts()
    end subroutine test_flow_reverse_head_gives_negative_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_allowed_flowdir_follows_coordinate_order, test_allowed_flowdir_follows_coordinate_order,
+   !$gtest
    !> Verifies that direction reconstruction and allowedFlowDir follow the
    !! input-coordinate order when the local flow-link orientation changes.
    subroutine test_allowed_flowdir_follows_coordinate_order() bind(C)
@@ -732,7 +774,10 @@ contains
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("converted model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("converted model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       call find1d2dculvertlinks(network, longculverts(1), size(longculverts(1)%xcoords))
       lc_link = longculverts(1)%flowlinks(1)
@@ -765,9 +810,8 @@ contains
 
       call default_longculverts()
    end subroutine test_allowed_flowdir_follows_coordinate_order
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_converted_allowed_flowdir_controls_discharge, test_converted_allowed_flowdir_controls_discharge,
+   !$gtest
    !> Verifies converted-culvert orientation using actual discharge, then checks
    !! the complete allowedFlowDir truth table on the initialized flow links.
    subroutine test_converted_allowed_flowdir_controls_discharge() bind(C)
@@ -783,8 +827,9 @@ contains
       integer :: flow_links(2)
       character(len=*), parameter :: STR_FILE = "test_lc_flowdir_str.ini"
       character(len=*), parameter :: NET_FILE = "test_lc_flowdir_net.nc"
-      character(len=256) :: mdu_file = "test_lc_flowdir.mdu"
+      character(len=256) :: mdu_file
 
+      mdu_file = "test_lc_flowdir.mdu"
       call create_longculvert_structure_file(STR_FILE, &
                                              reshape([50.0_dp, 350.0_dp, 350.0_dp, 50.0_dp, &
                                                       50.0_dp, 350.0_dp], [2, 3]), &
@@ -800,18 +845,34 @@ contains
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
 
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("converted positive-flow model init must succeed"))
-      call f90_assert_eq(nlongculverts, 3, cstr("three converted positive-flow culverts should be registered"))
-      call f90_assert_eq(longculverts(1)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("left-to-right culvert should retain allowedFlowDir=positive"))
-      call f90_assert_eq(longculverts(2)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("right-to-left culvert should retain allowedFlowDir=positive"))
-      call f90_assert_eq(longculverts(3)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("duplicate culvert should retain allowedFlowDir=positive"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("converted positive-flow model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 3, cstr("three converted positive-flow culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
+      call f90_expect_eq(longculverts(1)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("left-to-right culvert should retain allowedFlowDir=positive"))
+      call f90_expect_eq(longculverts(2)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("right-to-left culvert should retain allowedFlowDir=positive"))
+      call f90_expect_eq(longculverts(3)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("duplicate culvert should retain allowedFlowDir=positive"))
 
       call flow_spatietimestep()
       flow_links = [abs(longculverts(1)%flowlinks(1)), abs(longculverts(2)%flowlinks(1))]
       duplicate_flow_link = abs(longculverts(3)%flowlinks(1))
-      call f90_assert_true(duplicate_flow_link > 0 .and. duplicate_flow_link /= flow_links(1), &
-                           cstr("identical snapped culverts must retain distinct valid flow links"))
-      call f90_assert_eq(longculverts(3)%orientation, longculverts(1)%orientation, cstr("identical snapped culverts must have identical orientation"))
+      if (.not. f90_assert_true(all(flow_links > 0) .and. all(flow_links <= size(q1)), &
+                                "culvert flow links must index the discharge array")) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_true(duplicate_flow_link > 0 .and. duplicate_flow_link <= size(q1), &
+                                "duplicate culvert flow link must index the discharge array")) then
+         call default_longculverts()
+         return
+      end if
+      call f90_expect_ne(duplicate_flow_link, flow_links(1), &
+                         cstr("identical snapped culverts must retain distinct valid flow links"))
+      call f90_expect_eq(longculverts(3)%orientation, longculverts(1)%orientation, cstr("identical snapped culverts must have identical orientation"))
       call f90_expect_true(abs(q1(flow_links(1))) > 0.0_dp, cstr("positive must permit left-to-right flow for left-to-right coordinates"))
       call f90_expect_near(q1(duplicate_flow_link), q1(flow_links(1)), 1.0e-10_dp, cstr("identical snapped culverts must have identical discharge"))
       call f90_expect_near(q1(flow_links(2)), 0.0_dp, 1.0e-10_dp, cstr("positive must block left-to-right flow for right-to-left coordinates"))
@@ -859,7 +920,6 @@ contains
 
       call default_longculverts()
    end subroutine test_converted_allowed_flowdir_controls_discharge
-   !$f90tw)
 
    !> Create a 5x3-node UGRID net (4 cells wide, 2 rows).
    subroutine create_two_row_netfile(filename)
@@ -979,7 +1039,6 @@ contains
       use m_flow, only: s1
       use m_cell_geometry, only: xz
       use dfm_error, only: DFM_NOERR
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL, SetMessageHandling
       use m_inidat, only: inidat
       use Timers, only: timini, timon
@@ -987,6 +1046,7 @@ contains
       use m_resetfullflowmodel, only: resetfullflowmodel
       use precision, only: dp
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), intent(in) :: mdu_file
       integer, intent(out) :: iresult
 
@@ -994,7 +1054,7 @@ contains
       integer :: ierr, i
 
       md_ident = mdu_file
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call resetFullFlowModel()
       call inidat()
       call timini()
@@ -1004,6 +1064,10 @@ contains
       mdu_local = mdu_file
       call loadModel(mdu_local)
       iresult = flow_modelinit()
+
+      if (iresult /= DFM_NOERR) then
+         return
+      end if
 
       do i = 1, ndx2D
          if (xz(i) > 75.0_dp .and. xz(i) < 325.0_dp) then
@@ -1015,7 +1079,7 @@ contains
       end do
    end subroutine init_two_culvert_scenario
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_valve_half_open_reduces_discharge, test_valve_half_open_reduces_discharge,
+   !$gtest
    subroutine test_valve_half_open_reduces_discharge() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1036,8 +1100,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       call flow_spatietimestep()
 
@@ -1048,9 +1118,8 @@ contains
       call f90_expect_true(q_half < q_full, cstr("half-open discharge should be less than fully-open"))
       call default_longculverts()
    end subroutine test_valve_half_open_reduces_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_friction_higher_value_reduces_discharge, test_friction_higher_value_reduces_discharge,
+   !$gtest
    subroutine test_friction_higher_value_reduces_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1069,8 +1138,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4 !> multiple timesteps, from rest friction has no effect
          call flow_spatietimestep()
@@ -1083,9 +1158,8 @@ contains
       call f90_expect_true(q_high_friction < q_low_friction, cstr("higher Manning friction should produce less discharge"))
       call default_longculverts()
    end subroutine test_friction_higher_value_reduces_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_2pt_friction_converted, test_2pt_friction_converted,
+   !$gtest
    subroutine test_2pt_friction_converted() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1096,19 +1170,28 @@ contains
       integer :: iresult, i
       real(kind=dp) :: q_low_friction, q_high_friction
       character(len=*), parameter :: STR_FILE = "test_lc2pt_fric_str.ini"
-      character(len=256) :: MDU_FILE = "test_lc2pt_fric_converted.mdu"
+      character(len=256) :: MDU_FILE
       character(len=*), parameter :: NET_FILE = "test_lc_convert_2pt_net.nc"
 
+      MDU_FILE = "test_lc2pt_fric_converted.mdu"
       call create_longculvert_structure_file(STR_FILE, LC2_X, LC2_Y, LC2_Z, friction_values=[0.01_dp, 0.05_dp])
 
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 1, cstr("2-point culvert should have 1 link"))
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(longculverts(1)%numlinks, 1, cstr("2-point culvert should have 1 link"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4
          call flow_spatietimestep()
@@ -1121,9 +1204,8 @@ contains
       call f90_expect_true(q_high_friction < q_low_friction, cstr("higher Manning friction should produce less discharge"))
       call default_longculverts()
    end subroutine test_2pt_friction_converted
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_2pt_default_friction_converted, test_2pt_default_friction_converted,
+   !$gtest
    subroutine test_2pt_default_friction_converted() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1134,9 +1216,10 @@ contains
       integer :: iresult, i
       real(kind=dp) :: q_low_friction, q_high_friction
       character(len=*), parameter :: STR_FILE = "test_lc2pt_default_friction_str.ini"
-      character(len=256) :: MDU_FILE = "test_lc2pt_default_friction_converted.mdu"
+      character(len=256) :: MDU_FILE
       character(len=*), parameter :: NET_FILE = "test_lc_convert_2pt_net.nc"
 
+      MDU_FILE = "test_lc2pt_default_friction_converted.mdu"
       call create_file(STR_FILE, [character(len=64) :: &
                                   "[General]", &
                                   "    fileVersion     = 3.00", &
@@ -1172,10 +1255,18 @@ contains
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 1, cstr("2-point culvert should have 1 link"))
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(longculverts(1)%numlinks, 1, cstr("2-point culvert should have 1 link"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4
          call flow_spatietimestep()
@@ -1188,9 +1279,8 @@ contains
       call f90_expect_near(q_high_friction, q_low_friction, 1.0e-10_dp, cstr("discharge should be equal due to equal roughness"))
       call default_longculverts()
    end subroutine test_2pt_default_friction_converted
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_friction_type_affects_discharge, test_friction_type_affects_discharge,
+   !$gtest
    subroutine test_friction_type_affects_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1211,8 +1301,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4 !> multiple timesteps, from rest friction has no effect
          call flow_spatietimestep()
@@ -1225,9 +1321,8 @@ contains
       call f90_expect_true(abs(q_manning - q_colebrook) > 1.0e-6_dp, cstr("different friction types with same coefficient should give different discharge"))
       call default_longculverts()
    end subroutine test_friction_type_affects_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_larger_cross_section_increases_discharge, test_larger_cross_section_increases_discharge,
+   !$gtest
    subroutine test_larger_cross_section_increases_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1245,8 +1340,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, "model init must succeed")
-      call f90_assert_eq(nlongculverts, 2, "two long culverts should be registered")
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, "model init must succeed")) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, "two long culverts should be registered")) then
+         call default_longculverts()
+         return
+      end if
 
       call flow_spatietimestep()
 
@@ -1257,7 +1358,6 @@ contains
       call f90_expect_true(q_large > q_small, "larger cross-section should give more discharge")
       call default_longculverts()
    end subroutine test_larger_cross_section_increases_discharge
-   !$f90tw)
 
    ! ============================================================================
    ! 3-POINT LONG CULVERT TESTS
@@ -1281,7 +1381,7 @@ contains
 
    end subroutine setup_two_row_longculvert_model
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_modelinit_succeeds, test_3pt_modelinit_succeeds,
+   !$gtest
    subroutine test_3pt_modelinit_succeeds() bind(C)
       use m_flowgeom, only: ndx, lnx
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1291,15 +1391,20 @@ contains
 
       call setup_two_row_longculvert_model("test_lc3pt", LC3_X, LC3_Y, LC3_Z, iresult)
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed for 3-point culvert"))
-      call f90_expect_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed for 3-point culvert"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_eq(longculverts(1)%numlinks, 2, cstr("3-point culvert should have 2 links"))
 
       call default_longculverts()
    end subroutine test_3pt_modelinit_succeeds
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_head_difference_drives_discharge, test_3pt_head_difference_drives_discharge,
+   !$gtest
    subroutine test_3pt_head_difference_drives_discharge() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1312,19 +1417,24 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_two_row_longculvert_model("test_lc3pt", LC3_X, LC3_Y, LC3_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) > 0.0_dp, cstr("discharge should be positive (left to right)"))
 
       call default_longculverts()
    end subroutine test_3pt_head_difference_drives_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_valve_closed_blocks_flow, test_3pt_valve_closed_blocks_flow,
+   !$gtest
    subroutine test_3pt_valve_closed_blocks_flow() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1337,21 +1447,26 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_two_row_longculvert_model("test_lc3pt", LC3_X, LC3_Y, LC3_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       longculverts(1)%valve_relative_opening = 0.0_dp
 
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_near(q1(lc_link), 0.0_dp, 1.0e-10_dp, cstr("discharge should be ~zero when valve is closed"))
 
       call default_longculverts()
    end subroutine test_3pt_valve_closed_blocks_flow
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_friction_higher_value_reduces_discharge, test_3pt_friction_higher_value_reduces_discharge,
+   !$gtest
    subroutine test_3pt_friction_higher_value_reduces_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1370,8 +1485,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4
          call flow_spatietimestep()
@@ -1384,9 +1505,8 @@ contains
       call f90_expect_true(q_high_friction < q_low_friction, cstr("higher Manning friction should produce less discharge"))
       call default_longculverts()
    end subroutine test_3pt_friction_higher_value_reduces_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_friction_converted, test_3pt_friction_converted,
+   !$gtest
    subroutine test_3pt_friction_converted() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1397,29 +1517,34 @@ contains
       integer :: iresult, i
       real(kind=dp) :: q_low_friction, q_high_friction
       character(len=*), parameter :: STR_FILE = "test_lc3pt_fric_str.ini"
-      character(len=256) :: MDU_FILE = "test_lc3pt_fric.mdu"
+      character(len=256) :: MDU_FILE
       character(len=*), parameter :: NET_FILE = "test_lc_convert_3pt_net.nc"
 
+      MDU_FILE = "test_lc3pt_fric.mdu"
       call create_longculvert_structure_file(STR_FILE, LC3_X, LC3_Y, LC3_Z, friction_values=[0.01_dp, 0.05_dp])
 
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 2, cstr("3-point culvert should have 0 links"))
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
+      call f90_expect_eq(longculverts(1)%numlinks, 2, cstr("3-point culvert should have 0 links"))
       !> the test stops here, as a 3 PT culvert cannot be written to the netfile in a ugrid compliant way
 
    end subroutine test_3pt_friction_converted
-   !$f90tw)
 
    ! ============================================================================
    ! 4-POINT LONG CULVERT TESTS
    ! ============================================================================
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_modelinit_succeeds, test_4pt_modelinit_succeeds,
+   !$gtest
    subroutine test_4pt_modelinit_succeeds() bind(C)
       use m_flowgeom, only: ndx, lnx
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1429,15 +1554,20 @@ contains
 
       call setup_two_row_longculvert_model("test_lc4pt", LC4_X, LC4_Y, LC4_Z, iresult)
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed for 4-point culvert"))
-      call f90_expect_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed for 4-point culvert"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))
 
       call default_longculverts()
    end subroutine test_4pt_modelinit_succeeds
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_head_difference_drives_discharge, test_4pt_head_difference_drives_discharge,
+   !$gtest
    subroutine test_4pt_head_difference_drives_discharge() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1450,19 +1580,24 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_two_row_longculvert_model("test_lc4pt", LC4_X, LC4_Y, LC4_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) > 0.0_dp, cstr("discharge should be positive (left to right)"))
 
       call default_longculverts()
    end subroutine test_4pt_head_difference_drives_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_valve_closed_blocks_flow, test_4pt_valve_closed_blocks_flow,
+   !$gtest
    subroutine test_4pt_valve_closed_blocks_flow() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1475,21 +1610,26 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_two_row_longculvert_model("test_lc4pt", LC4_X, LC4_Y, LC4_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       longculverts(1)%valve_relative_opening = 0.0_dp
 
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_near(q1(lc_link), 0.0_dp, 1.0e-10_dp, cstr("discharge should be ~zero when valve is closed"))
 
       call default_longculverts()
    end subroutine test_4pt_valve_closed_blocks_flow
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_friction_higher_value_reduces_discharge, test_4pt_friction_higher_value_reduces_discharge,
+   !$gtest
    subroutine test_4pt_friction_higher_value_reduces_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1508,8 +1648,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4
          call flow_spatietimestep()
@@ -1523,9 +1669,8 @@ contains
       call default_longculverts()
 
    end subroutine test_4pt_friction_higher_value_reduces_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_flow_continuity_across_links, test_4pt_flow_continuity_across_links,
+   !$gtest
    !> For a 4-point culvert, verify that the discharge is consistent across all 3 links
    !! (mass conservation within the culvert pipe).
    subroutine test_4pt_flow_continuity_across_links() bind(C)
@@ -1540,8 +1685,14 @@ contains
       integer :: iresult, i, L1, L2, L3
 
       call setup_two_row_longculvert_model("test_lc4pt", LC4_X, LC4_Y, LC4_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 15
          call flow_spatietimestep()
@@ -1559,9 +1710,8 @@ contains
 
       call default_longculverts()
    end subroutine test_4pt_flow_continuity_across_links
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_flow_continuity_converted, test_4pt_flow_continuity_converted,
+   !$gtest
    !> For a 4-point culvert, verify that the discharge is consistent across all 3 links
    !! (mass conservation within the culvert pipe).
    subroutine test_4pt_flow_continuity_converted() bind(C)
@@ -1576,15 +1726,22 @@ contains
       integer :: iresult, i, L1, L2, L3
       character(len=*), parameter :: NET_FILE = "test_lc_convert_4pt_net.nc"
       character(len=*), parameter :: STR_FILE = "test_lc_convert_4pt_str.ini"
-      character(len=256) :: mdu_file = "test_lc_convert_4pt.mdu"
+      character(len=256) :: mdu_file
 
+      mdu_file = "test_lc_convert_4pt.mdu"
       call create_longculvert_structure_file(STR_FILE, LC4_X, LC4_Y, LC4_Z)
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 15
          call flow_spatietimestep()
@@ -1602,9 +1759,8 @@ contains
 
       call default_longculverts()
    end subroutine test_4pt_flow_continuity_converted
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_with_existing_1d_network, test_4pt_with_existing_1d_network,
+   !$gtest
    !> Verify that a 4-point long culvert works correctly when there is already
    !! an existing 1D network (branch + cross sections) in the model.
    !! This tests that meshgeom1d arrays are properly extended and that
@@ -1617,7 +1773,6 @@ contains
       use m_flowgeom, only: ndx, ndx2d, bl
       use m_cell_geometry, only: xz
       use dfm_error, only: DFM_NOERR
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL, SetMessageHandling
       use m_inidat, only: inidat
       use Timers, only: timini, timon
@@ -1635,7 +1790,10 @@ contains
 
       ! Create a net file that includes a 1D network (branch) alongside the 2D grid.
       call create_net_with_1d_branch(NET_FILE, ierr)
-      call f90_assert_eq(ierr, 0, cstr("Net file with 1D branch creation should succeed"))
+      if (.not. f90_assert_eq(ierr, 0, cstr("Net file with 1D branch creation should succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Create structure file with a 4-point long culvert
       call create_longculvert_structure_file(STR_FILE, LC4_X, LC4_Y, LC4_Z)
@@ -1643,8 +1801,14 @@ contains
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call init_two_culvert_scenario(MDU_FILE, iresult)
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed with existing 1D network + long culvert"))
-      call f90_expect_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed with existing 1D network + long culvert"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))
 
       call flow_spatietimestep()
@@ -1653,13 +1817,15 @@ contains
       L2 = abs(longculverts(1)%flowlinks(2))
       L3 = abs(longculverts(1)%flowlinks(3))
 
-      call f90_expect_true(L1 > 0, cstr("entry link should be valid"))
+      if (.not. f90_assert_true(L1 > 0 .and. L1 <= size(q1), cstr("entry link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(au(L2) > 0.0_dp, cstr("au on interior link should be > 0 with existing 1D network"))
       call f90_expect_true(q1(L1) > 0.0_dp, cstr("discharge at entry should be positive with existing 1D network"))
 
       call default_longculverts()
    end subroutine test_4pt_with_existing_1d_network
-   !$f90tw)
 
    !> Create a UGRID net file that has both a 2D grid (5x3 nodes, 8 cells)
    !! AND a pre-existing, network-backed 1D mesh: a single network1d branch
@@ -1994,7 +2160,7 @@ contains
       character(len=256) :: mdufile_local, netfile_local
       type(t_filenames) :: filenames
       integer :: ierr, iunit
-      logical :: file_exists
+      logical :: file_exists, converted_file_open
 
       ! Delete leftover converted_crsdef.ini from previous test runs
       inquire (file='converted_crsdef.ini', exist=file_exists, number=iunit)
@@ -2019,6 +2185,8 @@ contains
       md_japartition = 1 !> to make long culvert initialisation write the converted files
       jaSkipCmdLineArgs = 0
       call INIDAT()
+      inquire (file="converted_"//trim(structurefile), opened=converted_file_open)
+      call f90_expect_true(.not. converted_file_open, "Converted structures file should be closed")
       ! Write the updated net file (now includes culvert netlinks)
       netfile_local = "converted_"//trim(netfile)
       call findcells(0)

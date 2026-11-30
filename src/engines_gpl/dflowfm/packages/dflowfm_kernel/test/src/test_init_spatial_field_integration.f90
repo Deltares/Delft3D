@@ -1,4 +1,5 @@
 module test_init_spatial_fields_integration
+   use m_message_helpers, only: t_abort_threshold_guard
    use assertions_gtest
    use iso_c_utils, only: cstr
    use fm_external_forcings, only: init_spatial_fields
@@ -8,7 +9,6 @@ module test_init_spatial_fields_integration
    use m_flowgeom, only: kcs, ndxi
    use m_file_helpers, only: create_file
    use precision_basics, only: dp
-   use unstruc_messages, only: threshold_abort
    use messagehandling, only: LEVEL_FATAL
    use tree_data_types, only: tree_data
    use tree_structures, only: tree_create, tree_destroy
@@ -20,22 +20,22 @@ module test_init_spatial_fields_integration
    character(len=*), parameter :: EXT_FILENAME = "test_spatial.ext"
    character(len=*), parameter :: BC_FILENAME = "test_rain.bc"
    character(len=*), parameter :: BASE_DIR = "."
-   integer, parameter :: NUM_SCALAR_METEO_CASES = 15
+   integer, parameter :: NUM_SCALAR_METEO_CASES = 16
    character(len=32), dimension(NUM_SCALAR_METEO_CASES), parameter :: SCALAR_METEO_QUANTITIES = [character(len=32) :: &
                                                                                                  'airdensity', 'airpressure', 'airtemperature', 'cloudiness', 'dewpoint', 'humidity', &
                                                                                                  'latentheatflux', 'longwaveradiation', 'netsolarradiation', 'solarradiation', &
-                                                                                                 'sensibleheatflux', 'stressx', 'stressy', 'windx', 'windy']
+                                                                                                 'sensibleheatflux', 'stressx', 'stressy', 'windx', 'windy', 'seasurfacetemperature']
    character(len=48), dimension(NUM_SCALAR_METEO_CASES), parameter :: SCALAR_METEO_VARIABLES = [character(len=48) :: &
                                                                                                 'p140209', 'msl', 't2m', 'tcc', 'd2m', 'rhum', 'slhf', 'strd', 'ssr', 'ssrd', &
-                                                                                                'sshf', 'tauu', 'tauv', 'u10', 'v10']
+                                                                                                'sshf', 'tauu', 'tauv', 'u10', 'v10', 'sst']
    character(len=64), dimension(NUM_SCALAR_METEO_CASES), parameter :: SCALAR_METEO_STANDARD_NAMES = [character(len=64) :: &
                                                                                                      'air_density', 'air_pressure', 'air_temperature', 'cloud_area_fraction', 'dew_point_temperature', 'relative_humidity', &
                                                                                                      'surface_upward_latent_heat_flux', 'surface_net_downward_longwave_flux', 'surface_net_downward_shortwave_flux', &
                                                                                                      'surface_downwelling_shortwave_flux_in_air', 'surface_upward_sensible_heat_flux', &
-                                                                                                     'surface_downward_eastward_stress', 'surface_downward_northward_stress', 'eastward_wind', 'northward_wind']
+                                                                                                     'surface_downward_eastward_stress', 'surface_downward_northward_stress', 'eastward_wind', 'northward_wind', 'sea_surface_temperature']
    real(dp), dimension(NUM_SCALAR_METEO_CASES), parameter :: SCALAR_METEO_VALUES = [ &
                                                              1.2_dp, 101325.0_dp, 20.0_dp, 0.4_dp, 10.0_dp, 60.0_dp, 120.0_dp, 80.0_dp, 200.0_dp, 250.0_dp, &
-                                                             50.0_dp, 0.1_dp, 0.2_dp, 3.0_dp, 4.0_dp]
+                                                             50.0_dp, 0.1_dp, 0.2_dp, 3.0_dp, 4.0_dp, 15.0_dp]
 
 contains
 
@@ -274,7 +274,7 @@ contains
       if (status /= NF90_NOERR) error stop nf90_strerror(status)
    end subroutine check_netcdf
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_polygon_preserves_uncovered_values, test_polygon_preserves_uncovered_values,
+   !$gtest
    subroutine test_polygon_preserves_uncovered_values() bind(C)
       use fm_external_forcings_data, only: NTRANSFORMCOEF
       use fm_location_types, only: UNC_LOC_S
@@ -311,9 +311,8 @@ contains
       call f90_expect_eq(values(2), 7.0_dp, "an uncovered point should retain its existing value")
       ierr = m_polygon_destructor()
    end subroutine test_polygon_preserves_uncovered_values
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_waqparameter_polygon_preserves_uncovered_values, test_waqparameter_polygon_preserves_uncovered_values,
+   !$gtest
    subroutine test_waqparameter_polygon_preserves_uncovered_values() bind(C)
       use m_flow, only: kmx, ndkx
       use m_polygon, only: m_polygon_destructor
@@ -371,9 +370,8 @@ contains
       ierr = m_polygon_destructor()
       call teardown_minimal_grid()
    end subroutine test_waqparameter_polygon_preserves_uncovered_values
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_waqparameter_polygon_populates_3d_layers, test_waqparameter_polygon_populates_3d_layers,
+   !$gtest
    subroutine test_waqparameter_polygon_populates_3d_layers() bind(C)
       use m_flow, only: kmx, ndkx, kbot, ktop, kmxn, zws
       use m_polygon, only: m_polygon_destructor
@@ -441,9 +439,8 @@ contains
       ierr = m_polygon_destructor()
       call teardown_minimal_grid()
    end subroutine test_waqparameter_polygon_populates_3d_layers
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_waqsegmentnumber_finalization, test_waqsegmentnumber_finalization,
+   !$gtest
    !> Verifies that encoded serial WAQ segment numbers are converted to the local
    !! process-space layer index and copied over each target water column.
    subroutine test_waqsegmentnumber_finalization() bind(C)
@@ -510,9 +507,8 @@ contains
       if (allocated(kmxn)) deallocate (kmxn)
       call reset_waq_segment_number_indices()
    end subroutine test_waqsegmentnumber_finalization
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_field, test_averaging_params_defaults, test_averaging_params_defaults,
+   !$gtest
    !> When no averaging keywords are present, read_averaging_input must return
    !! the documented defaults: type=1 (mean), relSize=-1, numMin=1, percentile=0.
    subroutine test_averaging_params_defaults() bind(C)
@@ -539,9 +535,8 @@ contains
       call f90_expect_eq(avg%num_min, 1, "default num_min should be 1")
       call f90_expect_eq(avg%percentile, 0.0_dp, "default percentile should be 0")
    end subroutine test_averaging_params_defaults
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_field, test_averaging_params_to_transformcoef, test_averaging_params_to_transformcoef,
+   !$gtest
    !> averaging_params_to_transformcoef must write the four averaging values
    !! into the correct transformcoef slots (4, 5, 7, 8) without touching others.
    subroutine test_averaging_params_to_transformcoef() bind(C)
@@ -567,9 +562,8 @@ contains
       call f90_expect_eq(tc(1), -999.0_dp, "transformcoef(1) should be untouched")
       call f90_expect_eq(tc(2), -999.0_dp, "transformcoef(2) should be untouched")
    end subroutine test_averaging_params_to_transformcoef
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_rainfall_bcascii_registers_ec_connection, test_rainfall_bcascii_registers_ec_connection,
+   !$gtest
    !> Verifies that a [Spatial] block with forcingFileType=bcascii sets up the
    !! EC connection via the 'global' location path and activates jarain.
    !! This exercises the bcascii branch inside init_spatial_fields, which passes
@@ -579,6 +573,7 @@ contains
    subroutine test_rainfall_bcascii_registers_ec_connection() bind(C)
       use m_meteo, only: initialize_ec_module, jarain, ecInstancePtr
       use m_wind, only: rain, jaqin
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       ! ARRANGE: Create a bcascii forcing file for rainfall and an ext file that references it.
@@ -606,7 +601,7 @@ contains
 
       jarain = 0
       jaqin = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       ! ACT: Parse the block and initialize the spatial fields, which should set up the EC connection and activate jarain.
@@ -620,15 +615,15 @@ contains
       call f90_expect_true(ecInstancePtr%nItems > 0, "EC instance should have at least one registered item after init_spatial_fields")
       call teardown_minimal_grid()
    end subroutine test_rainfall_bcascii_registers_ec_connection
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_airpressure_bcascii_uses_generic_source_fallback, test_airpressure_bcascii_uses_generic_source_fallback,
+   !$gtest
    !> Verifies that a simple recognized scalar can use the generic source-item
    !! connection when its provider-specific source mapping does not support BC.
    subroutine test_airpressure_bcascii_uses_generic_source_fallback() bind(C)
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_meteo, only: ec_gettimespacevalue_by_itemID, ecInstancePtr, item_airpressure
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       real(dp) :: value_at_t0, value_at_t50
@@ -660,7 +655,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -681,14 +676,14 @@ contains
 
       call teardown_minimal_grid()
    end subroutine test_airpressure_bcascii_uses_generic_source_fallback
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_atmosphericpressure_alias_works_as_airpressure, test_atmosphericpressure_alias_works_as_airpressure,
+   !$gtest
    !> Verifies that the 'atmosphericpressure' ext alias correctly works with 'airpressure' .bc data.
    subroutine test_atmosphericpressure_alias_works_as_airpressure() bind(C)
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_meteo, only: ec_gettimespacevalue_by_itemID, ecInstancePtr, item_airpressure
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       real(dp) :: value_at_t0, value_at_t50
@@ -720,7 +715,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -741,13 +736,13 @@ contains
 
       call teardown_minimal_grid()
    end subroutine test_atmosphericpressure_alias_works_as_airpressure
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_unknown_quantity_returns_error, test_unknown_quantity_returns_error,
+   !$gtest
    !> Verifies that a [Spatial] block with an unrecognized quantity causes
    !! init_spatial_fields to return .false.. The 'default' branch in
    !! init_spatial_fields emits an error and returns .false..
    subroutine test_unknown_quantity_returns_error() bind(C)
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       ! ARRANGE: Create an ext file with a spatial block that references a quantity that init_spatial_fields does not recognize.
@@ -756,7 +751,7 @@ contains
                        "    quantity    = this_quantity_does_not_exist", &
                        "    forcingFile = dummy.nc"])
 
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -770,14 +765,14 @@ contains
 
       call teardown_minimal_grid()
    end subroutine test_unknown_quantity_returns_error
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_solarradiation_conflicts_with_netsolarradiation, test_solarradiation_conflicts_with_netsolarradiation,
+   !$gtest
    !> Verifies that enable_quantity returns .false. when netsolarradiation has
    !! already been registered. This guard in enable_quantity is only reachable
    !! after a successful EC connection, so integration tests never exercise it.
    subroutine test_solarradiation_conflicts_with_netsolarradiation() bind(C)
       use m_wind, only: net_solar_radiation_available, solar_radiation_available
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       character(len=*), parameter :: SOLAR_BC = "test_solar.bc"
@@ -806,7 +801,7 @@ contains
                        "    forcingFile     = "//SOLAR_BC, &
                        "    forcingFileType = bcascii"])
 
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       net_solar_radiation_available = .true.
@@ -821,9 +816,8 @@ contains
 
       call teardown_minimal_grid()
    end subroutine test_solarradiation_conflicts_with_netsolarradiation
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_qext_static_field_populated_at_init, test_qext_static_field_populated_at_init,
+   !$gtest
    !> Verifies that a qext [Spatial] block with forcingFileType=sample populates
    !! the qext array immediately at initialisation (static_field=.true. path).
    !! This is the regression test for the unified EC path introduced in Step 2:
@@ -833,6 +827,7 @@ contains
       use m_wind, only: qext, jaQext
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_polygon, only: m_polygon_destructor
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       character(len=*), parameter :: SAMPLE_FILE = "test_qext.xyz"
@@ -855,7 +850,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -867,17 +862,30 @@ contains
 
       ! ASSERT
       call f90_expect_true(success, "init_spatial_fields should succeed for a valid qext sample block")
-      call f90_assert_true(allocated(qext), "qext array should be allocated after init")
+      if (.not. f90_assert_true(allocated(qext), "qext array should be allocated after init")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(size(qext) > 0, "qext must not be empty")) then
+         call cleanup()
+         return
+      end if
       call f90_expect_near(qext(1), 1.5_dp, 1.0e-6_dp, "qext(1) should match the sample point value")
 
-      ! CLEANUP
-      jaQext = 0
-      if (allocated(qext)) deallocate (qext)
-      call teardown_minimal_grid()
-   end subroutine test_qext_static_field_populated_at_init
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_qext_bcascii_registers_ec_connection, test_qext_bcascii_registers_ec_connection,
+   contains
+
+      subroutine cleanup()
+         jaQext = 0
+         if (allocated(qext)) then
+            deallocate (qext)
+         end if
+         call teardown_minimal_grid()
+      end subroutine cleanup
+   end subroutine test_qext_static_field_populated_at_init
+
+   !$gtest
    !> Verifies that qext with forcingFileType=bcascii sets up a time-varying EC relation
    !! via the tgt_data1 bypass path (quantity not registered in fm_ext_force_name_to_ec_item).
    !! This proves that user freedom is preserved: qext is not locked to sample files.
@@ -887,6 +895,7 @@ contains
       use m_meteo, only: ecInstancePtr, ec_gettimespacevalue_by_itemID
       use m_ec_typedefs, only: tEcItemPtr
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tEcItemPtr), dimension(:), pointer :: ecItemsPtr => null()
       integer :: ec_item
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -921,7 +930,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -931,8 +940,18 @@ contains
       call tree_destroy(bnd_ptr)
 
       ! ASSERT: EC relation established
-      call f90_expect_true(success, "init_spatial_fields should succeed for qext bcascii block")
-      call f90_assert_true(allocated(qext), "qext should be allocated")
+      if (.not. f90_assert_true(success, "init_spatial_fields should succeed for qext bcascii block")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(allocated(qext), "qext should be allocated")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(size(qext) > 0, "qext must not be empty")) then
+         call cleanup()
+         return
+      end if
 
       ! Get the qext EC item ID directly from the instance after init
       ec_item = ecInstancePtr%ecItemsPtr(ecInstancePtr%nItems)%ptr%id
@@ -947,19 +966,27 @@ contains
       call f90_expect_near(value_at_t0, 1.0_dp, 1.0e-6_dp, "qext at t=0 should be 1.0")
       call f90_expect_near(value_at_t50, 2.0_dp, 1.0e-6_dp, "qext at t=50 should be 2.0 (linearly interpolated)")
 
-      jaQext = 0
-      if (allocated(qext)) deallocate (qext)
-      call teardown_minimal_grid()
-   end subroutine test_qext_bcascii_registers_ec_connection
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_solarradiation_scalar_netcdf_broadcast, test_solarradiation_scalar_netcdf_broadcast,
+   contains
+
+      subroutine cleanup()
+         jaQext = 0
+         if (allocated(qext)) then
+            deallocate (qext)
+         end if
+         call teardown_minimal_grid()
+      end subroutine cleanup
+   end subroutine test_qext_bcascii_registers_ec_connection
+
+   !$gtest
    subroutine test_solarradiation_scalar_netcdf_broadcast() bind(C)
       use m_meteo, only: ecInstancePtr, ec_gettimespacevalue_by_itemID, initialize_ec_module, item_solar_radiation
       use m_sferic, only: jsferic
       use m_wind, only: solar_radiation, solar_radiation_available
       use m_flowtimes, only: irefdate, tunit, tzone, tstart_user
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_solarradiation_uniform.nc'
       character(len=*), parameter :: EXT_FILE = 'test_solarradiation_uniform.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -979,7 +1006,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -1005,15 +1032,15 @@ contains
       if (allocated(solar_radiation)) deallocate (solar_radiation)
       call teardown_minimal_grid()
    end subroutine test_solarradiation_scalar_netcdf_broadcast
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_located_timeseries_netcdf_is_not_scalar, test_located_timeseries_netcdf_is_not_scalar,
+   !$gtest
    subroutine test_located_timeseries_netcdf_is_not_scalar() bind(C)
       use m_meteo, only: initialize_ec_module
       use m_sferic, only: jsferic
       use m_wind, only: solar_radiation, solar_radiation_available
       use m_flowtimes, only: irefdate, tzone, tstart_user
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_located_timeseries.nc'
       character(len=*), parameter :: EXT_FILE = 'test_located_timeseries.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -1033,7 +1060,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -1046,9 +1073,8 @@ contains
       if (allocated(solar_radiation)) deallocate (solar_radiation)
       call teardown_minimal_grid()
    end subroutine test_located_timeseries_netcdf_is_not_scalar
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_windxy_scalar_netcdf_override_and_multiply, test_windxy_scalar_netcdf_override_and_multiply,
+   !$gtest
    subroutine test_windxy_scalar_netcdf_override_and_multiply() bind(C)
       use dfm_error, only: DFM_NOERR
       use fm_external_forcings, only: init_new
@@ -1060,6 +1086,7 @@ contains
       use m_flowtimes, only: irefdate, tunit, tzone, tstart_user
       use m_unstruc_model_data, only: extfile_new_list
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_windxy_uniform.nc'
       character(len=*), parameter :: EXT_FILE = 'test_windxy_uniform.ext'
       character(len=*), parameter :: FACTOR_EXT_FILE = 'test_windxy_factor.ext'
@@ -1096,7 +1123,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       extfile_new_list = [character(len=64) :: EXT_FILE, FACTOR_EXT_FILE]
 
@@ -1131,9 +1158,8 @@ contains
       if (allocated(wdsu_y)) deallocate (wdsu_y)
       call teardown_minimal_grid()
    end subroutine test_windxy_scalar_netcdf_override_and_multiply
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_scalar_netcdf_target_index_updates_complete_coordinate, test_scalar_netcdf_target_index_updates_complete_coordinate,
+   !$gtest
    subroutine test_scalar_netcdf_target_index_updates_complete_coordinate() bind(C)
       use m_ec_converter, only: ecConverterPerformConversions
       use m_ec_parameters, only: convType_netcdf, EC_OPERAND_REPLACE, elmSetType_cartesian, elmSetType_scalar, &
@@ -1194,9 +1220,8 @@ contains
 
       deallocate (connection%sourceItemsPtr, connection%targetItemsPtr)
    end subroutine test_scalar_netcdf_target_index_updates_complete_coordinate
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_waqfunction_uses_global_ec_target, test_waqfunction_uses_global_ec_target,
+   !$gtest
    !> Verifies that a time-varying WAQ function uses a one-element global target,
    !! matching the dummy target used by the old external-forcings initialization.
    subroutine test_waqfunction_uses_global_ec_target() bind(C)
@@ -1206,6 +1231,7 @@ contains
       use time_module, only: ymd2modified_jul
       use unstruc_inifields, only: register_waq_target
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       character(len=*), parameter :: WAQ_TIM = "test_waqfunction.tim"
@@ -1224,10 +1250,13 @@ contains
 
       irefdate = 20000101
       success = ymd2modified_jul(irefdate, refdate_mjd)
-      call f90_assert_true(success, "the test reference date should convert to MJD")
+      if (.not. f90_assert_true(success, "the test reference date should convert to MJD")) then
+         call cleanup()
+         return
+      end if
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       num_time_functions = 0
       if (allocated(funame)) deallocate (funame)
       if (associated(funinp)) deallocate (funinp)
@@ -1240,44 +1269,77 @@ contains
       success = init_spatial_fields(block_ptr, BASE_DIR, WAQ_EXT, 'Spatial')
       call tree_destroy(bnd_ptr)
 
-      call f90_assert_true(success, "init_spatial_fields should succeed for a WAQ function")
-      call f90_assert_true(allocated(item_waqfun), "item_waqfun should be allocated")
-      call f90_assert_true(item_waqfun(1) > 0, "the WAQ function EC item should be registered")
+      if (.not. f90_assert_true(success, "init_spatial_fields should succeed for a WAQ function")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(allocated(item_waqfun), "item_waqfun should be allocated")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(size(item_waqfun) > 0, "item_waqfun must not be empty")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(item_waqfun(1) > 0, "the WAQ function EC item should be registered")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(associated(funinp), "WAQ function target storage should be allocated")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(size(funinp, 1) > 0 .and. size(funinp, 2) > 0, &
+                                "WAQ function target storage must not be empty")) then
+         call cleanup()
+         return
+      end if
 
       success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_waqfun(1), &
                                                irefdate, tzone, tunit, 0.0_dp)
-      call f90_assert_true(success, "the WAQ function should update at t=0")
+      call f90_expect_true(success, "the WAQ function should update at t=0")
       call f90_expect_near(funinp(1, 1), 10.0_dp, 1.0e-6_dp, &
                            "the WAQ function value at t=0 should be 10")
 
       success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_waqfun(1), &
                                                irefdate, tzone, tunit, 3000.0_dp)
-      call f90_assert_true(success, "the WAQ function should update at t=3000 seconds")
+      call f90_expect_true(success, "the WAQ function should update at t=3000 seconds")
       call f90_expect_near(funinp(1, 1), 15.0_dp, 1.0e-6_dp, &
                            "the WAQ function value at 50 minutes should be linearly interpolated")
 
-      num_time_functions = 0
-      if (allocated(funame)) deallocate (funame)
-      if (associated(funinp)) deallocate (funinp)
-      if (allocated(item_waqfun)) deallocate (item_waqfun)
-      call teardown_minimal_grid()
-   end subroutine test_waqfunction_uses_global_ec_target
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_register_waq_targets, test_register_waq_targets,
+   contains
+
+      subroutine cleanup()
+         num_time_functions = 0
+         if (allocated(funame)) then
+            deallocate (funame)
+         end if
+         if (associated(funinp)) then
+            deallocate (funinp)
+         end if
+         if (allocated(item_waqfun)) then
+            deallocate (item_waqfun)
+         end if
+         call teardown_minimal_grid()
+      end subroutine cleanup
+   end subroutine test_waqfunction_uses_global_ec_target
+
+   !$gtest
    !> Verifies that the new external-forcings pre-scan registers every WAQ input
    !! type handled by the legacy pre-scan before dependent arrays are sized.
    subroutine test_register_waq_targets() bind(C)
       use m_flow, only: ndkx
       use processes_input, only: painp, paname, num_spatial_parameters, &
                                  funinp, funame, num_time_functions, &
-                                 sfuninp, sfunname, num_spatial_time_fuctions
+                                 sfuninp, sfunname, num_spatial_time_functions
       use unstruc_inifields, only: register_waq_target
 
       ndkx = 2
       num_spatial_parameters = 0
       num_time_functions = 0
-      num_spatial_time_fuctions = 0
+      num_spatial_time_functions = 0
       if (allocated(paname)) deallocate (paname)
       if (allocated(painp)) deallocate (painp)
       if (allocated(funame)) deallocate (funame)
@@ -1293,33 +1355,70 @@ contains
       call register_waq_target('waqfunctionFunction')
       call register_waq_target('waqsegmentfunctionSegmentFunction')
 
-      call f90_expect_eq(num_spatial_parameters, 2, "two WAQ spatial parameters should be registered")
-      call f90_assert_streq(cstr(paname(1)), cstr("Parameter"), cstr("the WAQ parameter suffix should be retained"))
-      call f90_assert_streq(cstr(paname(2)), cstr("Segment"), cstr("the WAQ segment-number suffix should be retained"))
+      if (.not. f90_assert_eq(num_spatial_parameters, 2, "two WAQ spatial parameters should be registered")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(allocated(painp), "WAQ parameter target storage should be allocated")) then
+         call cleanup()
+         return
+      end if
+      call f90_expect_streq(cstr(paname(1)), cstr("Parameter"), cstr("the WAQ parameter suffix should be retained"))
+      call f90_expect_streq(cstr(paname(2)), cstr("Segment"), cstr("the WAQ segment-number suffix should be retained"))
       call f90_expect_eq(size(painp, 2), ndkx, "spatial parameter storage should cover all WAQ segments")
-      call f90_expect_eq(num_time_functions, 1, "one WAQ function should be registered")
-      call f90_assert_streq(cstr(funame(1)), cstr("Function"), cstr("the WAQ function suffix should be retained"))
+      if (.not. f90_assert_eq(num_time_functions, 1, "one WAQ function should be registered")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(associated(funinp), "WAQ function target storage should be allocated")) then
+         call cleanup()
+         return
+      end if
+      call f90_expect_streq(cstr(funame(1)), cstr("Function"), cstr("the WAQ function suffix should be retained"))
       call f90_expect_eq(size(funinp, 2), 1, "WAQ function storage should contain one global value")
-      call f90_expect_eq(num_spatial_time_fuctions, 1, "one WAQ segment function should be registered")
-      call f90_assert_streq(cstr(sfunname(1)), cstr("SegmentFunction"), cstr("the WAQ segment function suffix should be retained"))
-      call f90_assert_true(associated(sfuninp), "WAQ segment function target storage should be allocated")
+      if (.not. f90_assert_eq(num_spatial_time_functions, 1, "one WAQ segment function should be registered")) then
+         call cleanup()
+         return
+      end if
+      call f90_expect_streq(cstr(sfunname(1)), cstr("SegmentFunction"), cstr("the WAQ segment function suffix should be retained"))
+      if (.not. f90_assert_true(associated(sfuninp), "WAQ segment function target storage should be allocated")) then
+         call cleanup()
+         return
+      end if
       call f90_expect_eq(size(sfuninp, 1), 1, "target storage should contain one segment function")
       call f90_expect_eq(size(sfuninp, 2), ndkx, "target storage should cover all WAQ segments")
 
-      num_spatial_parameters = 0
-      num_time_functions = 0
-      num_spatial_time_fuctions = 0
-      if (allocated(paname)) deallocate (paname)
-      if (allocated(painp)) deallocate (painp)
-      if (allocated(funame)) deallocate (funame)
-      if (associated(funinp)) deallocate (funinp)
-      if (allocated(sfunname)) deallocate (sfunname)
-      if (associated(sfuninp)) deallocate (sfuninp)
-      ndkx = 0
-   end subroutine test_register_waq_targets
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initialwaterlevel_static_field_populated_at_init, test_initialwaterlevel_static_field_populated_at_init,
+   contains
+
+      subroutine cleanup()
+         num_spatial_parameters = 0
+         num_time_functions = 0
+         num_spatial_time_functions = 0
+         if (allocated(paname)) then
+            deallocate (paname)
+         end if
+         if (allocated(painp)) then
+            deallocate (painp)
+         end if
+         if (allocated(funame)) then
+            deallocate (funame)
+         end if
+         if (associated(funinp)) then
+            deallocate (funinp)
+         end if
+         if (allocated(sfunname)) then
+            deallocate (sfunname)
+         end if
+         if (associated(sfuninp)) then
+            deallocate (sfuninp)
+         end if
+         ndkx = 0
+      end subroutine cleanup
+   end subroutine test_register_waq_targets
+
+   !$gtest
    !> Verifies that an initialwaterlevel [Spatial] block populates s1 immediately at
    !! initialisation via the new init_spatial_fields static field path.
    !! This is the regression test proving the quantity was successfully migrated from
@@ -1332,6 +1431,7 @@ contains
       use m_polygon, only: m_polygon_destructor
       use fm_external_forcings, only: init_spatial_fields
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -1358,7 +1458,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -1369,20 +1469,37 @@ contains
 
       ! ASSERT
       call f90_expect_true(success, "init_spatial_fields should succeed for initialwaterlevel sample block")
-      call f90_assert_true(allocated(s1), "s1 should be allocated after init")
+      if (.not. f90_assert_true(allocated(s1), "s1 should be allocated after init")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(size(s1) > 0, "s1 must not be empty")) then
+         call cleanup()
+         return
+      end if
       call f90_expect_near(s1(1), 1.5_dp, 1.0e-6_dp, "s1(1) should match the sample value")
 
-      ! CLEANUP
-      ndxi = 0
-      ndx2D = 0
-      if (allocated(bl)) deallocate (bl)
-      if (allocated(s1)) deallocate (s1)
-      if (allocated(hs)) deallocate (hs)
-      call teardown_minimal_grid()
-   end subroutine test_initialwaterlevel_static_field_populated_at_init
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_frictioncoefficient_static_field_populated_at_init, test_frictioncoefficient_static_field_populated_at_init,
+   contains
+
+      subroutine cleanup()
+         ndxi = 0
+         ndx2D = 0
+         if (allocated(bl)) then
+            deallocate (bl)
+         end if
+         if (allocated(s1)) then
+            deallocate (s1)
+         end if
+         if (allocated(hs)) then
+            deallocate (hs)
+         end if
+         call teardown_minimal_grid()
+      end subroutine cleanup
+   end subroutine test_initialwaterlevel_static_field_populated_at_init
+
+   !$gtest
    !> Verifies that a frictioncoefficient [Spatial] block populates frcu immediately at
    !! initialisation via the new init_spatial_fields static field path.
    !! Also proves UNC_LOC_U routing is correct: xu/yu are used as target coordinates.
@@ -1394,6 +1511,7 @@ contains
       use m_polygon, only: m_polygon_destructor
       use fm_external_forcings, only: init_spatial_fields
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -1425,7 +1543,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -1436,22 +1554,41 @@ contains
 
       ! ASSERT
       call f90_expect_true(success, "init_spatial_fields should succeed for frictioncoefficient sample block")
-      call f90_assert_true(allocated(frcu), "frcu should be allocated after init")
+      if (.not. f90_assert_true(allocated(frcu), "frcu should be allocated after init")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(size(frcu) > 0, "frcu must not be empty")) then
+         call cleanup()
+         return
+      end if
       call f90_expect_near(frcu(1), 0.02_dp, 1.0e-6_dp, "frcu(1) should match the sample value")
 
-      ! CLEANUP
-      ndxi = 0
-      ndx2D = 0
-      lnx = 0
-      if (allocated(bl)) deallocate (bl)
-      if (allocated(xu)) deallocate (xu)
-      if (allocated(yu)) deallocate (yu)
-      if (allocated(frcu)) deallocate (frcu)
-      call teardown_minimal_grid()
-   end subroutine test_frictioncoefficient_static_field_populated_at_init
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_datavalue_with_static_input_is_applied_once, test_datavalue_with_static_input_is_applied_once,
+   contains
+
+      subroutine cleanup()
+         ndxi = 0
+         ndx2D = 0
+         lnx = 0
+         if (allocated(bl)) then
+            deallocate (bl)
+         end if
+         if (allocated(xu)) then
+            deallocate (xu)
+         end if
+         if (allocated(yu)) then
+            deallocate (yu)
+         end if
+         if (allocated(frcu)) then
+            deallocate (frcu)
+         end if
+         call teardown_minimal_grid()
+      end subroutine cleanup
+   end subroutine test_frictioncoefficient_static_field_populated_at_init
+
+   !$gtest
    subroutine test_datavalue_with_static_input_is_applied_once() bind(C)
       use dfm_error, only: DFM_NOERR
       use fm_external_forcings, only: init_new, set_external_forcings
@@ -1465,6 +1602,7 @@ contains
       use m_fm_icecover, only: ja_icecover
       use m_flowparameters, only: jatidep
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: SAMPLE_FILE = 'test_static_datavalue_friction.xyz'
       character(len=*), parameter :: EXT_FILE = 'test_static_datavalue_friction.ext'
       integer :: ierr, iresult
@@ -1485,7 +1623,7 @@ contains
                                   '    interpolationMethod = triangulation', &
                                   '    operand             = override'])
 
-      allocate(ja_icecover)
+      allocate (ja_icecover)
       ja_icecover = 0
       jatidep = 0
       call setup_minimal_grid()
@@ -1499,7 +1637,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       ja_friction_coefficient_time_dependent = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call timini()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -1517,7 +1655,7 @@ contains
       call set_external_forcings(0.0_dp, .false., iresult)
       call f90_expect_eq(iresult, DFM_NOERR, 'first external forcing update should succeed')
       call f90_expect_near(frcu(1), 0.02_dp, 1.0e-6_dp, &
-                  'the first update should not reapply the static datavalue')
+                           'the first update should not reapply the static datavalue')
 
       ndx2D = 0
       lnx = 0
@@ -1525,12 +1663,11 @@ contains
       if (allocated(xu)) deallocate (xu)
       if (allocated(yu)) deallocate (yu)
       if (allocated(frcu)) deallocate (frcu)
-      deallocate(ja_icecover)
+      deallocate (ja_icecover)
       call teardown_minimal_grid()
    end subroutine test_datavalue_with_static_input_is_applied_once
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_airdensity_datavalue_with_static_input_is_applied_once, test_airdensity_datavalue_with_static_input_is_applied_once,
+   !$gtest
    !> A static airdensity datavalue must not be reapplied during runtime updates
    !! after a later static field has replaced it.
    subroutine test_airdensity_datavalue_with_static_input_is_applied_once() bind(C)
@@ -1547,6 +1684,7 @@ contains
       use m_fm_icecover, only: ja_icecover
       use m_flowparameters, only: jatidep
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: SAMPLE_FILE = 'test_static_datavalue_airdensity.xyz'
       character(len=*), parameter :: EXT_FILE = 'test_static_datavalue_airdensity.ext'
       integer :: ierr, iresult
@@ -1567,7 +1705,7 @@ contains
                                   '    interpolationMethod = triangulation', &
                                   '    operand             = override'])
 
-      allocate(ja_icecover)
+      allocate (ja_icecover)
       ja_icecover = 0
       jatidep = 0
       call setup_minimal_grid()
@@ -1577,7 +1715,7 @@ contains
       tstart_user = 0.0_dp
       ja_airdensity = 0
       ja_computed_airdensity = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call timini()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -1600,17 +1738,17 @@ contains
       ja_airdensity = 0
       ndx2D = 0
       if (allocated(air_density)) deallocate (air_density)
-      deallocate(ja_icecover)
+      deallocate (ja_icecover)
       call teardown_minimal_grid()
    end subroutine test_airdensity_datavalue_with_static_input_is_applied_once
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_static_windxy_multiple_targets_reports_error, test_static_windxy_multiple_targets_reports_error,
+   !$gtest
    subroutine test_static_windxy_multiple_targets_reports_error() bind(C)
       use m_flowgeom, only: lnx, xu, yu
       use m_wind, only: wx, wy
       use m_flow, only: wdsu, wdsu_x, wdsu_y
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: SAMPLE_FILE = 'test_unsupported_static_windxy.xyz'
       character(len=*), parameter :: EXT_FILE = 'test_unsupported_static_windxy.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -1626,10 +1764,9 @@ contains
 
       call setup_minimal_grid()
       lnx = 1
-      allocate (xu(lnx), yu(lnx))
-      xu = 0.0_dp
-      yu = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call realloc(xu, lnx, fill=0.0_dp, keepExisting=.false.)
+      call realloc(yu, lnx, fill=0.0_dp, keepExisting=.false.)
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -1647,9 +1784,8 @@ contains
       if (allocated(wdsu_y)) deallocate (wdsu_y)
       call teardown_minimal_grid()
    end subroutine test_static_windxy_multiple_targets_reports_error
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_static_datavalue_dynamic_multiply_resets_base, test_static_datavalue_dynamic_multiply_resets_base,
+   !$gtest
    !> A static datavalue base must be reapplied before each dynamic multiplication,
    !! rather than multiplying the previously updated target value cumulatively.
    subroutine test_static_datavalue_dynamic_multiply_resets_base() bind(C)
@@ -1665,6 +1801,7 @@ contains
       use m_fm_icecover, only: ja_icecover
       use m_flowparameters, only: jatidep
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: BC_FILE = 'test_dynamic_friction_multiplier.bc'
       character(len=*), parameter :: EXT_FILE = 'test_static_friction_base.ext'
       integer :: ierr, iresult
@@ -1685,18 +1822,18 @@ contains
                        '    0     2.0', &
                        '    60    3.0'])
       call create_file(EXT_FILE, [character(len=80) :: &
-                       '[Spatial]', &
-                       '    quantity        = frictioncoefficient', &
-                       '    dataValue       = 1.0', &
-                       '    operand         = override', &
-                       '', &
-                       '[Spatial]', &
-                       '    quantity        = frictioncoefficient', &
-                       '    forcingFile     = '//BC_FILE, &
-                       '    forcingFileType = bcascii', &
-                       '    operand         = multiply'])
+                                  '[Spatial]', &
+                                  '    quantity        = frictioncoefficient', &
+                                  '    dataValue       = 1.0', &
+                                  '    operand         = override', &
+                                  '', &
+                                  '[Spatial]', &
+                                  '    quantity        = frictioncoefficient', &
+                                  '    forcingFile     = '//BC_FILE, &
+                                  '    forcingFileType = bcascii', &
+                                  '    operand         = multiply'])
 
-      allocate(ja_icecover)
+      allocate (ja_icecover)
       ja_icecover = 0
       jatidep = 0
       call setup_minimal_grid()
@@ -1710,7 +1847,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       ja_friction_coefficient_time_dependent = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call timini()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -1740,12 +1877,11 @@ contains
       if (allocated(xu)) deallocate (xu)
       if (allocated(yu)) deallocate (yu)
       if (allocated(frcu)) deallocate (frcu)
-      deallocate(ja_icecover)
+      deallocate (ja_icecover)
       call teardown_minimal_grid()
    end subroutine test_static_datavalue_dynamic_multiply_resets_base
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initialwaterdepth_derives_s1, test_initialwaterdepth_derives_s1,
+   !$gtest
    !> Verifies that an initialwaterdepth [Spatial] block fills hs AND derives s1 = bl + hs.
    !! The s1 derivation is post-processing performed by enable_quantity, not by
    !! timespaceinitialfield itself. This proves enable_quantity fires correctly on the
@@ -1756,6 +1892,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -1782,7 +1919,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -1806,9 +1943,8 @@ contains
       if (allocated(hs)) deallocate (hs)
       call teardown_minimal_grid()
    end subroutine test_initialwaterdepth_derives_s1
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_secchi_netcdf_interpolates_at_start, test_initial_secchi_netcdf_interpolates_at_start,
+   !$gtest
    subroutine test_initial_secchi_netcdf_interpolates_at_start() bind(C)
       use m_heatfluxes, only: spatial_secchi_depth, secchi_depth_is_spatially_varying, secchi_depth_is_time_varying
       use m_meteo, only: item_secchi_depth
@@ -1816,6 +1952,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_secchi_explicit.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_secchi_explicit.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -1839,7 +1976,7 @@ contains
       jsferic = 0
       secchi_depth_is_spatially_varying = .false.
       secchi_depth_is_time_varying = .false.
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -1861,14 +1998,14 @@ contains
       if (allocated(spatial_secchi_depth)) deallocate (spatial_secchi_depth)
       call teardown_minimal_grid()
    end subroutine test_initial_secchi_netcdf_interpolates_at_start
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_waterlevel_timeless_netcdf, test_initial_waterlevel_timeless_netcdf,
+   !$gtest
    subroutine test_initial_waterlevel_timeless_netcdf() bind(C)
       use m_flow, only: s1
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_waterlevel_timeless.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_waterlevel_timeless.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -1890,7 +2027,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 1000.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -1908,14 +2045,14 @@ contains
       end if
       call teardown_minimal_grid()
    end subroutine test_initial_waterlevel_timeless_netcdf
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_waterlevel_snapshot_netcdf, test_initial_waterlevel_snapshot_netcdf,
+   !$gtest
    subroutine test_initial_waterlevel_snapshot_netcdf() bind(C)
       use m_flow, only: s1
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_waterlevel_single_snapshot.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_waterlevel_snapshot_times.ext'
       real(dp), dimension(5), parameter :: START_TIMES = [-100.0_dp, 0.0_dp, 50.0_dp, 100.0_dp, 1000.0_dp]
@@ -1941,7 +2078,7 @@ contains
          tzone = 0.0_dp
          tstart_user = START_TIMES(start_index)
          jsferic = 0
-         threshold_abort = LEVEL_FATAL
+         call abort_threshold%set(LEVEL_FATAL)
          call initialize_ec_module()
 
          call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -1961,9 +2098,8 @@ contains
          call teardown_minimal_grid()
       end do
    end subroutine test_initial_waterlevel_snapshot_netcdf
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_secchi_timeless_netcdf_is_constant, test_secchi_timeless_netcdf_is_constant,
+   !$gtest
    subroutine test_secchi_timeless_netcdf_is_constant() bind(C)
       use m_heatfluxes, only: spatial_secchi_depth, secchi_depth_is_spatially_varying, secchi_depth_is_time_varying
       use m_meteo, only: item_secchi_depth, ecInstancePtr, ec_gettimespacevalue_by_itemID
@@ -1971,6 +2107,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_secchi_timeless.nc'
       character(len=*), parameter :: EXT_FILE = 'test_secchi_timeless.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -1993,7 +2130,7 @@ contains
       jsferic = 0
       secchi_depth_is_spatially_varying = .false.
       secchi_depth_is_time_varying = .false.
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2002,7 +2139,7 @@ contains
       call f90_expect_true(success, 'timeless source should support a dynamic target')
       if (success) then
          success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_secchi_depth, irefdate, tzone, tunit, &
-                                                -100.0_dp, spatial_secchi_depth)
+                                                  -100.0_dp, spatial_secchi_depth)
          call f90_expect_true(success, 'timeless source should evaluate before the reference date')
          if (success) then
             call f90_expect_near(spatial_secchi_depth(1), 4.0_dp, 1.0e-6_dp, 'first evaluation should interpolate spatially')
@@ -2010,7 +2147,7 @@ contains
          end if
          spatial_secchi_depth = 42.0_dp
          success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_secchi_depth, irefdate, tzone, tunit, &
-                                                1000.0_dp, spatial_secchi_depth)
+                                                  1000.0_dp, spatial_secchi_depth)
          call f90_expect_true(success, 'timeless source should evaluate at a later time without advancing records')
          if (success) then
             call f90_expect_near(spatial_secchi_depth(1), 4.0_dp, 1.0e-6_dp, 'later evaluation should restore the same source value')
@@ -2025,15 +2162,15 @@ contains
       end if
       call teardown_minimal_grid()
    end subroutine test_secchi_timeless_netcdf_is_constant
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_netcdf_time_dimension_requires_coordinate, test_netcdf_time_dimension_requires_coordinate,
+   !$gtest
    subroutine test_netcdf_time_dimension_requires_coordinate() bind(C)
       use netcdf
       use m_flow, only: s1
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_missing_time_coordinate.nc'
       character(len=*), parameter :: EXT_FILE = 'test_missing_time_coordinate.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2057,7 +2194,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2070,9 +2207,8 @@ contains
       end if
       call teardown_minimal_grid()
    end subroutine test_netcdf_time_dimension_requires_coordinate
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_secchi_netcdf_is_applied_once, test_initial_secchi_netcdf_is_applied_once,
+   !$gtest
    subroutine test_initial_secchi_netcdf_is_applied_once() bind(C)
       use dfm_error, only: DFM_NOERR
       use fm_external_forcings, only: init_new, set_external_forcings
@@ -2085,6 +2221,7 @@ contains
       use m_sferic, only: jsferic
       use timers, only: timini
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_secchi_once.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_secchi_once.ext'
       integer :: iresult
@@ -2114,7 +2251,7 @@ contains
       jsferic = 0
       secchi_depth_is_spatially_varying = .false.
       secchi_depth_is_time_varying = .false.
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call timini()
       call initialize_ec_module()
       extfile_new_list = [EXT_FILE]
@@ -2139,9 +2276,8 @@ contains
       if (allocated(spatial_secchi_depth)) deallocate (spatial_secchi_depth)
       call teardown_minimal_grid()
    end subroutine test_initial_secchi_netcdf_is_applied_once
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_temperature_netcdf_interpolates_at_start, test_initial_temperature_netcdf_interpolates_at_start,
+   !$gtest
    subroutine test_initial_temperature_netcdf_interpolates_at_start() bind(C)
       use m_flow, only: tem1, kmx
       use m_flowparameters, only: temperature_model, TEMPERATURE_MODEL_TRANSPORT, initem2D
@@ -2149,6 +2285,7 @@ contains
       use m_sferic, only: jsferic
       use m_missing, only: dmiss
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_temperature.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_temperature.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2178,7 +2315,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 50.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2199,9 +2336,8 @@ contains
       if (allocated(tem1)) deallocate (tem1)
       call teardown_minimal_grid()
    end subroutine test_initial_temperature_netcdf_interpolates_at_start
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_temperature_missing_explicit_variable_succeeds, test_initial_temperature_missing_explicit_variable_succeeds,
+   !$gtest
    subroutine test_initial_temperature_missing_explicit_variable_succeeds() bind(C)
       use m_flow, only: tem1, kmx
       use m_flowparameters, only: temperature_model, TEMPERATURE_MODEL_TRANSPORT, initem2D
@@ -2210,6 +2346,7 @@ contains
       use m_missing, only: dmiss
       use m_ec_message, only: clear_ec_message
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_temperature_missing_variable.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_temperature_missing_variable.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2239,7 +2376,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 50.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call clear_ec_message()
@@ -2258,9 +2395,8 @@ contains
       call clear_ec_message()
       call teardown_minimal_grid()
    end subroutine test_initial_temperature_missing_explicit_variable_succeeds
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_salinity_netcdf_interpolates_at_start, test_initial_salinity_netcdf_interpolates_at_start,
+   !$gtest
    subroutine test_initial_salinity_netcdf_interpolates_at_start() bind(C)
       use m_flow, only: sa1, kmx
       use m_flowparameters, only: jasal
@@ -2268,6 +2404,7 @@ contains
       use m_sferic, only: jsferic
       use m_missing, only: dmiss
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_salinity.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_salinity.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2294,7 +2431,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 50.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2313,25 +2450,21 @@ contains
       if (allocated(sa1)) deallocate (sa1)
       call teardown_minimal_grid()
    end subroutine test_initial_salinity_netcdf_interpolates_at_start
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_3d_salinity_two_timestamps, test_initial_3d_salinity_two_timestamps,
+   !$gtest
    subroutine test_initial_3d_salinity_two_timestamps() bind(C)
       call run_initial_3d_salinity_case('two_timestamps', .true., 2, 9.0_dp)
    end subroutine test_initial_3d_salinity_two_timestamps
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_3d_salinity_one_timestamp, test_initial_3d_salinity_one_timestamp,
+   !$gtest
    subroutine test_initial_3d_salinity_one_timestamp() bind(C)
       call run_initial_3d_salinity_case('one_timestamp', .true., 1, 4.0_dp)
    end subroutine test_initial_3d_salinity_one_timestamp
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initial_3d_salinity_timeless, test_initial_3d_salinity_timeless,
+   !$gtest
    subroutine test_initial_3d_salinity_timeless() bind(C)
       call run_initial_3d_salinity_case('timeless', .false., 1, 4.0_dp)
    end subroutine test_initial_3d_salinity_timeless
-   !$f90tw)
 
    subroutine run_initial_3d_salinity_case(case_name, with_time, snapshot_count, expected_surface)
       use m_flow, only: sa1, kmx, ndkx, kbot, ktop, zws, zcs, layertype, LAYTP_SIGMA
@@ -2341,6 +2474,7 @@ contains
       use m_ec_message, only: clear_ec_message, dump_ec_message_stack
       use messagehandling, only: mess, LEVEL_WARN
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), intent(in) :: case_name
       logical, intent(in) :: with_time
       integer, intent(in) :: snapshot_count
@@ -2373,8 +2507,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 50.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
-
+      call abort_threshold%set(LEVEL_FATAL)
       write (nc_file, '(a,a,a)') 'test_initial_3d_salinity_', trim(case_name), '.nc'
       write (ext_file, '(a,a,a)') 'test_initial_3d_salinity_', trim(case_name), '.ext'
       call initialize_ec_module()
@@ -2412,12 +2545,13 @@ contains
 
    end subroutine run_initial_3d_salinity_case
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_secchidepth_static_field_and_post_processing, test_secchidepth_static_field_and_post_processing,
+   !$gtest
    subroutine test_secchidepth_static_field_and_post_processing() bind(C)
       use m_heatfluxes, only: spatial_secchi_depth, secchi_depth_is_spatially_varying
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -2438,7 +2572,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       secchi_depth_is_spatially_varying = .false.
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -2452,18 +2586,32 @@ contains
       call f90_expect_true(success, "init_spatial_fields should succeed for secchidepth")
       call f90_expect_true(secchi_depth_is_spatially_varying, &
                            "secchi_depth_is_spatially_varying must be .true. after init")
-      call f90_assert_true(allocated(spatial_secchi_depth), &
-                           "spatial_secchi_depth must be allocated")
+      if (.not. f90_assert_true(allocated(spatial_secchi_depth), &
+                                "spatial_secchi_depth must be allocated")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(size(spatial_secchi_depth) > 0, "spatial_secchi_depth must not be empty")) then
+         call cleanup()
+         return
+      end if
       call f90_expect_near(spatial_secchi_depth(1), 3.5_dp, 1.0e-6_dp, &
                            "spatial_secchi_depth(1) should match the sample value")
 
-      secchi_depth_is_spatially_varying = .false.
-      if (allocated(spatial_secchi_depth)) deallocate (spatial_secchi_depth)
-      call teardown_minimal_grid()
-   end subroutine test_secchidepth_static_field_and_post_processing
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_frictioncoefficient_with_explicit_frictiontype, test_frictioncoefficient_with_explicit_frictiontype,
+   contains
+
+      subroutine cleanup()
+         secchi_depth_is_spatially_varying = .false.
+         if (allocated(spatial_secchi_depth)) then
+            deallocate (spatial_secchi_depth)
+         end if
+         call teardown_minimal_grid()
+      end subroutine cleanup
+   end subroutine test_secchidepth_static_field_and_post_processing
+
+   !$gtest
    !> Verifies that a frictioncoefficient [Spatial] block with an explicit frictionType=
    !! keyword causes set_friction_type_values_explicit to populate ifrcutp.
    !! This is the only quantity that triggers a third call after enable_quantity and
@@ -2471,12 +2619,13 @@ contains
    subroutine test_frictioncoefficient_with_explicit_frictiontype() bind(C)
       use m_flow, only: frcu, ifrcutp
       use m_flowgeom, only: lnx, xu, yu
-      use m_physcoef, only: ifrctypuni
+      use m_physcoef, only: uniform_friction_type
       use m_Roughness, only: frictionTypeStringToInteger
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
       use m_alloc, only: aerr
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr, expected_friction_type
@@ -2494,9 +2643,9 @@ contains
                        "    interpolationMethod = triangulation", &
                        "    frictionType        = Manning"])
 
-      ! ARRANGE: get expected integer for Manning and force ifrctypuni /= it
+      ! ARRANGE: get expected integer for Manning and force uniform_friction_type /= it
       call frictionTypeStringToInteger('Manning', expected_friction_type)
-      ifrctypuni = 0
+      uniform_friction_type = 0
 
       call setup_minimal_grid()
       lnx = 1
@@ -2514,7 +2663,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -2525,20 +2674,40 @@ contains
 
       ! ASSERT
       call f90_expect_true(success, "init_spatial_fields should succeed for frictioncoefficient with frictionType")
-      call f90_assert_true(allocated(ifrcutp), "ifrcutp should be allocated")
+      if (.not. f90_assert_true(allocated(ifrcutp), "ifrcutp should be allocated")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(size(ifrcutp) > 0, "ifrcutp must not be empty")) then
+         call cleanup()
+         return
+      end if
       call f90_expect_eq(ifrcutp(1), expected_friction_type, &
                          "ifrcutp(1) must equal the Manning integer from frictionTypeStringToInteger")
 
-      lnx = 0
-      if (allocated(xu)) deallocate (xu)
-      if (allocated(yu)) deallocate (yu)
-      if (allocated(frcu)) deallocate (frcu)
-      if (allocated(ifrcutp)) deallocate (ifrcutp)
-      call teardown_minimal_grid()
-   end subroutine test_frictioncoefficient_with_explicit_frictiontype
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_advectiontype_integer_field_populated, test_advectiontype_integer_field_populated,
+   contains
+
+      subroutine cleanup()
+         lnx = 0
+         if (allocated(xu)) then
+            deallocate (xu)
+         end if
+         if (allocated(yu)) then
+            deallocate (yu)
+         end if
+         if (allocated(frcu)) then
+            deallocate (frcu)
+         end if
+         if (allocated(ifrcutp)) then
+            deallocate (ifrcutp)
+         end if
+         call teardown_minimal_grid()
+      end subroutine cleanup
+   end subroutine test_frictioncoefficient_with_explicit_frictiontype
+
+   !$gtest
    !> Verifies that an advectiontype [Spatial] block populates the iadv integer array
    !! via the resolve_integer_target + timespaceinitialfield_int path.
    !! Uses forcingFileType=insidePolygon since triangulation is not supported by
@@ -2552,6 +2721,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -2591,7 +2761,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       ! ACT
@@ -2601,21 +2771,38 @@ contains
 
       ! ASSERT
       call f90_expect_true(success, "init_spatial_fields should succeed for advectiontype insidePolygon block")
-      call f90_assert_true(allocated(iadv), "iadv should be allocated after init")
+      if (.not. f90_assert_true(allocated(iadv), "iadv should be allocated after init")) then
+         call cleanup()
+         return
+      end if
+      if (.not. f90_assert_true(size(iadv) > 0, "iadv must not be empty")) then
+         call cleanup()
+         return
+      end if
       call f90_expect_eq(iadv(1), 3, "iadv(1) should be 3 (value= keyword via transformcoef(1))")
 
-      ! CLEANUP
-      lnx = 0
-      ndxi = 0
-      ndx2D = 0
-      if (allocated(xu)) deallocate (xu)
-      if (allocated(yu)) deallocate (yu)
-      if (allocated(iadv)) deallocate (iadv)
-      call teardown_minimal_grid()
-   end subroutine test_advectiontype_integer_field_populated
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_waqbot_vertical_layer_selection, test_waqbot_vertical_layer_selection,
+   contains
+
+      subroutine cleanup()
+         lnx = 0
+         ndxi = 0
+         ndx2D = 0
+         if (allocated(xu)) then
+            deallocate (xu)
+         end if
+         if (allocated(yu)) then
+            deallocate (yu)
+         end if
+         if (allocated(iadv)) then
+            deallocate (iadv)
+         end if
+         call teardown_minimal_grid()
+      end subroutine cleanup
+   end subroutine test_advectiontype_integer_field_populated
+
+   !$gtest
    subroutine test_waqbot_vertical_layer_selection() bind(C)
       use m_flow, only: kmx, kbot, ktop, kmxn
       use fm_location_types, only: TARGET_LAYER_BOTTOM, TARGET_LAYER_TOP, TARGET_LAYER_UNIFORM
@@ -2666,13 +2853,12 @@ contains
       if (allocated(ktop)) deallocate (ktop)
       if (allocated(kmxn)) deallocate (kmxn)
    end subroutine test_waqbot_vertical_layer_selection
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_waqmassbalancearea_polygon_populated, test_waqmassbalancearea_polygon_populated,
+   !$gtest
    !> Verifies that the legacy-compatible waqmassbalancearea prefix registers a
    !! named mass-balance area and assigns its integer ID to enclosed cells.
    subroutine test_waqmassbalancearea_polygon_populated() bind(C)
-      use m_flow, only: ndkx, kmxn
+      use m_flow, only: ndkx, kmx, kmxn
       use m_flowgeom, only: ndx2D, ndxi
       use m_flowtimes, only: irefdate, ti_mba, tzone, tstart_user
       use m_mass_balance_area, only: read_and_initialize_mass_balance_area
@@ -2681,6 +2867,7 @@ contains
       use m_polygon, only: m_polygon_destructor
       use m_unstruc_model_data, only: md_mbafile
 
+      type(t_abort_threshold_guard) :: abort_threshold
       integer :: ierr
       character(len=*), parameter :: POL_FILE = "test_mba.pol"
       character(len=*), parameter :: MBA_FILE = "test_mba.ini"
@@ -2708,13 +2895,13 @@ contains
       ndxi = ndx
       ndkx = ndx
       ndx2D = 0
-      allocate (kmxn(1))
-      kmxn = 1
+      kmx = 0
+      call realloc(kmxn, ndx, fill=1, keepExisting=.false.)
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       ti_mba = 60.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       nomba = 0
       if (allocated(mbaname)) deallocate (mbaname)
       if (allocated(mbadef)) deallocate (mbadef)
@@ -2725,24 +2912,36 @@ contains
 
       call read_and_initialize_mass_balance_area(MBA_FILE)
 
-      call f90_expect_eq(nomba, 1, "one mass-balance area should be registered")
-      call f90_assert_streq(cstr(mbaname(1)), cstr("test_mba"), cstr("the mass-balance area suffix should be retained"))
+      if (.not. f90_assert_eq(nomba, 1, "one mass-balance area should be registered")) then
+         call cleanup()
+         return
+      end if
+      call f90_expect_streq(cstr(mbaname(1)), cstr("test_mba"), cstr("the mass-balance area suffix should be retained"))
       call f90_expect_eq(mbadef(1), 1, "the enclosed cell should belong to the registered area")
 
-      ti_mba = 0.0_dp
-      nomba = 0
-      ndxi = 0
-      ndkx = 0
-      ndx2D = 0
-      deallocate (kmxn)
-      if (allocated(mbaname)) deallocate (mbaname)
-      if (allocated(mbadef)) deallocate (mbadef)
-      ierr = m_polygon_destructor()
-      call teardown_minimal_grid()
-   end subroutine test_waqmassbalancearea_polygon_populated
-   !$f90tw)
+      call cleanup()
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initialsalinity_3d_field_populated, test_initialsalinity_3d_field_populated,
+   contains
+
+      subroutine cleanup()
+         ti_mba = 0.0_dp
+         nomba = 0
+         ndxi = 0
+         ndkx = 0
+         ndx2D = 0
+         deallocate (kmxn)
+         if (allocated(mbaname)) then
+            deallocate (mbaname)
+         end if
+         if (allocated(mbadef)) then
+            deallocate (mbadef)
+         end if
+         ierr = m_polygon_destructor()
+         call teardown_minimal_grid()
+      end subroutine cleanup
+   end subroutine test_waqmassbalancearea_polygon_populated
+
+   !$gtest
    !> Verifies that an initialsalinity [Initial] block populates constituents(ISALT,:)
    !! via the static 3D path: timespaceinitialfield (2D interp) + initialfield2Dto3D_dbl_indx.
    !! constituents is pointered to by resolve_initial_3D_target and must be pre-allocated.
@@ -2756,6 +2955,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -2782,14 +2982,14 @@ contains
       ISALT = 1
       jasal = 1
 
-      constituents = 0.0_dp
+      call realloc(constituents, [NUMCONST, ndkx], fill=0.0_dp, keepExisting=.false.)
       call realloc(kbot, ndx, fill=1, keepExisting=.false.)
       call realloc(ktop, ndx, fill=1, keepExisting=.false.)
       call realloc(sa1, ndx, fill=0.0_dp, keepExisting=.false.)
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -2816,9 +3016,8 @@ contains
       if (allocated(ktop)) deallocate (ktop)
       call teardown_minimal_grid()
    end subroutine test_initialsalinity_3d_field_populated
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initialverticalsalinityprofile, test_initialverticalsalinityprofile,
+   !$gtest
    !> Verifies that an initialverticalsalinityprofile [Spatial] block populates sa1
    !! via the UNC_LOC_3DV path in init_spatial_fields, which bypasses EC entirely and
    !! calls setinitialverticalprofilez directly with the polygon profile file..
@@ -2830,6 +3029,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -2878,7 +3078,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -2906,9 +3106,8 @@ contains
       if (allocated(zws)) deallocate (zws)
       call teardown_minimal_grid()
    end subroutine test_initialverticalsalinityprofile
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initialverticalsedfracprofile, test_initialverticalsedfracprofile,
+   !$gtest
    !> Verifies that an initialverticalsedfracprofile [Spatial] block populates
    !! the selected sediment constituent using absolute z coordinates.
    subroutine test_initialverticalsedfracprofile() bind(C)
@@ -2919,6 +3118,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -2931,10 +3131,10 @@ contains
                        "-10.0  2.0", &
                        "  0.0  4.0"])
       call create_file(EXT_FILE, [character(len=128) :: &
-                       "[Spatial]", &
-                       "    quantity        = initialverticalsedfracprofileSediment_sand", &
-                       "    forcingFile     = "//PROFILE_FILE, &
-                       "    forcingFileType = Polygon"])
+                                  "[Spatial]", &
+                                  "    quantity        = initialverticalsedfracprofileSediment_sand", &
+                                  "    forcingFile     = "//PROFILE_FILE, &
+                                  "    forcingFileType = Polygon"])
 
       call setup_minimal_grid()
       ndxi = ndx
@@ -2958,7 +3158,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -2983,9 +3183,8 @@ contains
       if (allocated(const_names)) deallocate (const_names)
       call teardown_minimal_grid()
    end subroutine test_initialverticalsedfracprofile
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_initialverticalsigmasedfracprofile, test_initialverticalsigmasedfracprofile,
+   !$gtest
    !> Verifies that an initialverticalsigmasedfracprofile [Spatial] block populates
    !! the selected sediment constituent using sigma coordinates.
    subroutine test_initialverticalsigmasedfracprofile() bind(C)
@@ -2996,6 +3195,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -3008,10 +3208,10 @@ contains
                        "0.0  10.0", &
                        "1.0  20.0"])
       call create_file(EXT_FILE, [character(len=128) :: &
-                       "[Spatial]", &
-                       "    quantity        = initialverticalsigmasedfracprofileSediment_sand", &
-                       "    forcingFile     = "//PROFILE_FILE, &
-                       "    forcingFileType = Polygon"])
+                                  "[Spatial]", &
+                                  "    quantity        = initialverticalsigmasedfracprofileSediment_sand", &
+                                  "    forcingFile     = "//PROFILE_FILE, &
+                                  "    forcingFileType = Polygon"])
 
       call setup_minimal_grid()
       ndxi = ndx
@@ -3037,7 +3237,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -3064,9 +3264,8 @@ contains
       if (allocated(const_names)) deallocate (const_names)
       call teardown_minimal_grid()
    end subroutine test_initialverticalsigmasedfracprofile
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_field1d_global_value_applied_to_frictioncoefficient, test_field1d_global_value_applied_to_frictioncoefficient,
+   !$gtest
    !> Verifies that a frictioncoefficient block with forcingFileType=1dField applies
    !! the [Global] value to all 1D links when no [Branch] blocks are present.
    !! Does not require a real 1D network: with no [Branch] blocks, spaceInit1dField
@@ -3076,6 +3275,7 @@ contains
       use m_flowgeom, only: lnx, lnx1d
       use unstruc_inifields, only: finalize_1dfield_global_values
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       character(len=*), parameter :: FIELD1D_FILE = "test_fr1d.ini"
@@ -3101,7 +3301,7 @@ contains
       lnx = 1
       lnx1d = 1
       call realloc(frcu, lnx, fill=0.0_dp, keepExisting=.false.)
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -3122,9 +3322,8 @@ contains
       if (allocated(frcu)) deallocate (frcu)
       call teardown_minimal_grid()
    end subroutine test_field1d_global_value_applied_to_frictioncoefficient
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_scalar_meteo_bcascii_matrix, test_scalar_meteo_bcascii_matrix,
+   !$gtest
    subroutine test_scalar_meteo_bcascii_matrix() bind(C)
       character(len=*), parameter :: BC_FILE = 'test_scalar_meteo.bc'
       character(len=*), parameter :: EXT_FILE = 'test_scalar_meteo.ext'
@@ -3138,9 +3337,8 @@ contains
 
       call cleanup_scalar_meteo_state()
    end subroutine test_scalar_meteo_bcascii_matrix
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_scalar_meteo_netcdf_matrix, test_scalar_meteo_netcdf_matrix,
+   !$gtest
    subroutine test_scalar_meteo_netcdf_matrix() bind(C)
       character(len=*), parameter :: NC_FILE = 'test_scalar_meteo.nc'
       character(len=*), parameter :: EXT_FILE = 'test_scalar_meteo_netcdf.ext'
@@ -3154,9 +3352,8 @@ contains
 
       call cleanup_scalar_meteo_state()
    end subroutine test_scalar_meteo_netcdf_matrix
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_init_spatial_fields_integration, test_gridded_meteo_netcdf_matrix, test_gridded_meteo_netcdf_matrix,
+   !$gtest
    subroutine test_gridded_meteo_netcdf_matrix() bind(C)
       character(len=*), parameter :: NC_FILE = 'test_gridded_meteo.nc'
       character(len=*), parameter :: EXT_FILE = 'test_gridded_meteo.ext'
@@ -3169,13 +3366,193 @@ contains
       end do
       call cleanup_scalar_meteo_state()
    end subroutine test_gridded_meteo_netcdf_matrix
-   !$f90tw)
+
+   !$gtest
+   subroutine test_construct_mask_boundary_domain() bind(C)
+      use m_flowgeom_mask, only: construct_mask
+      use m_flowgeom, only: ln, lnx, lnx1d, ndx2d, prof1d
+      use fm_location_types, only: UNC_LOC_S, UNC_LOC_S3D, UNC_LOC_U, SPATIAL_LOCATION_1D, SPATIAL_LOCATION_2D, SPATIAL_LOCATION_ALL
+
+      integer, dimension(3), parameter :: SPATIAL_TYPES = [SPATIAL_LOCATION_1D, SPATIAL_LOCATION_2D, SPATIAL_LOCATION_ALL]
+      integer, dimension(2), parameter :: LOCATION_TYPES = [UNC_LOC_S, UNC_LOC_S3D]
+      integer, dimension(4, 3), parameter :: EXPECTED = reshape([0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1], [4, 3])
+      integer, dimension(:), allocatable :: mask
+      integer :: i, j, ierr
+
+      call setup_minimal_grid_with_points(4)
+      ndxi = 3
+      ndx2d = 1
+      lnx1d = 1
+      lnx = 2
+      call realloc(ln, [2, lnx], keepExisting=.false., fill=0)
+      ln(:, 1) = [2, 3] ! Internal 1D link between 1D internal nodes 2 and 3
+      ln(:, 2) = [4, 1] ! 2D boundary link from 2D boundary node 4 to 2D internal node 1
+      call realloc(prof1d, [3, lnx1d], keepExisting=.false., fill=0.0_dp)
+      prof1d(1, 1) = -1.0_dp
+
+      do i = 1, size(LOCATION_TYPES)
+         do j = 1, size(SPATIAL_TYPES)
+            call construct_mask(mask, LOCATION_TYPES(i), SPATIAL_TYPES(j))
+            if (.not. f90_assert_eq(size(mask), ndx, 'the default mask must include boundary cells')) then
+               return
+            end if
+            call f90_expect_true(all(mask == EXPECTED(:, j)), 'full-domain spatial selection must be preserved')
+            call construct_mask(mask, LOCATION_TYPES(i), SPATIAL_TYPES(j), exclude_boundary_nodes=.true.)
+            if (.not. f90_assert_eq(size(mask), ndxi, 'an internal mask must exclude boundary cells')) then
+               return
+            end if
+            call f90_expect_true(all(mask == EXPECTED(1:ndxi, j)), 'link connectivity must not select excluded boundary cells')
+         end do
+      end do
+
+      call construct_mask(mask, UNC_LOC_S, SPATIAL_LOCATION_1D, exclude_boundary_nodes=.false.)
+      call f90_expect_eq(size(mask), ndx, 'explicit false must retain the full cell domain')
+      call construct_mask(mask, UNC_LOC_U, SPATIAL_LOCATION_ALL, exclude_boundary_nodes=.true.)
+      call f90_expect_eq(size(mask), lnx, 'boundary-cell exclusion must not change link masks')
+      call f90_expect_true(all(mask == 1), 'link selection must be unchanged')
+
+      kcs = [0, 1, 1, 1]
+      lnx = 0
+      lnx1d = 0
+      call construct_mask(mask, UNC_LOC_S, SPATIAL_LOCATION_ALL, target_mask_file='', ierr=ierr, exclude_boundary_nodes=.true.)
+      call f90_expect_eq(ierr, 0, 'empty polygon selection should succeed')
+      call f90_expect_true(all(mask == [0, 1, 1]), 'default cell activation must respect the internal domain')
+      call teardown_minimal_grid()
+   end subroutine test_construct_mask_boundary_domain
+
+   !$gtest
+   subroutine test_static_vegetation_masks_exclude_boundary_cells() bind(C)
+      use m_flowtimes, only: irefdate, tzone, tstart_user
+      use m_vegetation, only: stemdiam, stemdens, stemheight
+      use m_polygon, only: m_polygon_destructor
+      type(t_abort_threshold_guard) :: abort_threshold
+
+      character(len=*), parameter :: EXT_FILE = 'test_static_vegetation_masks.ext'
+      character(len=*), parameter :: POL_FILE = 'test_static_vegetation_masks.pol'
+      type(tree_data), pointer :: bnd_ptr, block_ptr
+      logical :: success
+      integer :: i, ierr
+
+      call setup_minimal_grid_with_points(4)
+      ndxi = 2
+      xz = [0.0_dp, 2.0_dp, 0.0_dp, 2.0_dp]
+      call realloc(stemdiam, ndx, keepExisting=.false., fill=7.0_dp)
+      call realloc(stemdens, ndx, keepExisting=.false., fill=7.0_dp)
+      call realloc(stemheight, ndx, keepExisting=.false., fill=7.0_dp)
+      irefdate = 20000101
+      tzone = 0.0_dp
+      tstart_user = 0.0_dp
+      call abort_threshold%set(LEVEL_FATAL)
+      call initialize_ec_module()
+      ierr = m_polygon_destructor()
+      call create_file(POL_FILE, ['vegetation', '5 2', '-1.0 -1.0', '1.0 -1.0', '1.0 1.0', '-1.0 1.0', '-1.0 -1.0'])
+      call create_file(EXT_FILE, [ &
+                       '[Spatial]', &
+                       'quantity = stemdiameter', &
+                       'targetMaskFile = '//POL_FILE, &
+                       'interpolationMethod = constant', &
+                       'operand = override', &
+                       'dataValue = 0.0035', &
+                       '[Spatial]', &
+                       'quantity = stemdensity', &
+                       'targetMaskFile = '//POL_FILE, &
+                       'interpolationMethod = constant', &
+                       'operand = override', &
+                       'dataValue = 11.11', &
+                       '[Spatial]', &
+                       'quantity = stemheight', &
+                       'targetMaskFile = '//POL_FILE, &
+                       'interpolationMethod = constant', &
+                       'operand = override', &
+                       'dataValue = 0.36'])
+      call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
+      do i = 1, 3
+         block_ptr => bnd_ptr%child_nodes(i)%node_ptr
+         success = init_spatial_fields(block_ptr, BASE_DIR, EXT_FILE, 'Spatial')
+         call f90_expect_true(success, 'static vegetation masks must match the internal target coordinates')
+      end do
+      call tree_destroy(bnd_ptr)
+
+      call f90_expect_near(stemdiam(1), 0.0035_dp, 1.0e-12_dp, 'selected internal cell should receive its stem diameter')
+      call f90_expect_near(stemdens(1), 11.11_dp, 1.0e-12_dp, 'selected internal cell should receive its stem density')
+      call f90_expect_near(stemheight(1), 0.36_dp, 1.0e-12_dp, 'selected internal cell should receive its stem height')
+      call f90_expect_true(all(stemdiam(2:ndx) == 7.0_dp), 'unselected and boundary stem diameters must remain untouched')
+      call f90_expect_true(all(stemdens(2:ndx) == 7.0_dp), 'unselected and boundary stem densities must remain untouched')
+      call f90_expect_true(all(stemheight(2:ndx) == 7.0_dp), 'unselected and boundary stem heights must remain untouched')
+      ierr = m_polygon_destructor()
+      call teardown_minimal_grid()
+   end subroutine test_static_vegetation_masks_exclude_boundary_cells
+
+   !$gtest
+   subroutine test_single_quantity_multiple_target_masks() bind(C)
+      use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
+      use m_meteo, only: ec_gettimespacevalue_by_itemID, ecInstancePtr, item_airpressure
+
+      character(len=*), parameter :: EXT_FILE = 'test_connection_masks.ext'
+      character(len=*), parameter :: BC_A = 'test_connection_mask_a.bc', BC_B = 'test_connection_mask_b.bc'
+      character(len=*), parameter :: POL_A = 'test_connection_mask_a.pol', POL_B = 'test_connection_mask_b.pol'
+      type(tree_data), pointer :: bnd_ptr, block_ptr
+      logical :: success
+      integer :: i
+      real(dp), dimension(4) :: expected
+      type(t_abort_threshold_guard) :: abort_threshold
+
+      call setup_minimal_grid_with_points(4)
+      ndxi = 2
+      xz = [0.0_dp, 1.0_dp, 2.0_dp, 3.0_dp]
+      irefdate = 20000101
+      tzone = 0.0_dp
+      tstart_user = 0.0_dp
+      call abort_threshold%set(LEVEL_FATAL)
+      call initialize_ec_module()
+      call create_scalar_meteo_bc(BC_A, 'airpressure', 10.0_dp)
+      call create_scalar_meteo_bc(BC_B, 'airpressure', 20.0_dp)
+      call create_file(POL_A, ['mask_a', '5 2', '-0.5 -1.0', '1.5 -1.0', '1.5 1.0', '-0.5 1.0', '-0.5 -1.0'])
+      call create_file(POL_B, ['mask_b', '5 2', '0.5 -1.0', '2.5 -1.0', '2.5 1.0', '0.5 1.0', '0.5 -1.0'])
+      call create_file(EXT_FILE, [ &
+                       '[Spatial]', &
+                       'quantity = airpressure', &
+                       'forcingFile = '//BC_A, &
+                       'forcingFileType = bcascii', &
+                       'targetMaskFile = '//POL_A, &
+                       'operand = override', &
+                       '[Spatial]', &
+                       'quantity = airpressure', &
+                       'forcingFile = '//BC_B, &
+                       'forcingFileType = bcascii', &
+                       'targetMaskFile = '//POL_B, &
+                       'operand = override'])
+      call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
+      do i = 1, 2
+         block_ptr => bnd_ptr%child_nodes(i)%node_ptr
+         success = init_spatial_fields(block_ptr, BASE_DIR, EXT_FILE, 'Spatial')
+         call f90_expect_true(success, 'masked spatial block should initialize')
+      end do
+      call tree_destroy(bnd_ptr)
+
+      air_pressure = 0.0_dp
+      success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_airpressure, irefdate, tzone, tunit, 0.0_dp)
+      call f90_expect_true(success, 'masked contributions should update at t=0')
+      expected = [10.0_dp, 20.0_dp, 20.0_dp, 0.0_dp]
+      do i = 1, 4
+         call f90_expect_near(air_pressure(i), expected(i), 1.0e-6_dp, 'each block must retain its own target mask')
+      end do
+      success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_airpressure, irefdate, tzone, tunit, 50.0_dp)
+      call f90_expect_true(success, 'masked contributions should update at t=50')
+      expected = [11.0_dp, 21.0_dp, 21.0_dp, 0.0_dp]
+      do i = 1, 4
+         call f90_expect_near(air_pressure(i), expected(i), 1.0e-6_dp, 'connection masks must survive subsequent updates')
+      end do
+
+      call teardown_minimal_grid()
+   end subroutine test_single_quantity_multiple_target_masks
 
    subroutine run_scalar_meteo_case(quantity, forcing_file, forcing_file_type, ext_file, expected_value)
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_meteo, only: ec_gettimespacevalue_by_itemID, ecInstancePtr, initialize_ec_module
       use m_ec_parameters, only: ec_undef_int
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), intent(in) :: quantity
       character(len=*), intent(in) :: forcing_file
       character(len=*), intent(in) :: forcing_file_type
@@ -3196,7 +3573,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call parse_spatial_block(ext_file, bnd_ptr, block_ptr)
       success = init_spatial_fields(block_ptr, BASE_DIR, ext_file, 'Spatial')
       call tree_destroy(bnd_ptr)
@@ -3225,9 +3602,9 @@ contains
    subroutine scalar_meteo_target(quantity, item_id, target_data)
       use m_meteo, only: item_air_density, item_airpressure, item_air_temperature, item_cloudiness, &
                          item_dew_point_temperature, item_relative_humidity, item_latent_heat_flux, item_long_wave_radiation, &
-                         item_solar_radiation, item_sensible_heat_flux, item_stressx, item_stressy, item_windx, item_windy
+                         item_solar_radiation, item_sensible_heat_flux, item_stressx, item_stressy, item_windx, item_windy, item_sea_surface_temperature
       use m_wind, only: air_density, air_pressure, air_temperature, cloudiness, dew_point_temperature, relative_humidity, &
-                        latent_heat_flux, long_wave_radiation, solar_radiation, sensible_heat_flux, wx, wy
+                        latent_heat_flux, long_wave_radiation, solar_radiation, sensible_heat_flux, wx, wy, sea_surface_temperature
       use m_flow, only: wdsu_x, wdsu_y
       use string_module, only: str_tolower
 
@@ -3280,6 +3657,9 @@ contains
       case ('windy')
          item_id = item_windy
          target_data => wy
+      case ('seasurfacetemperature')
+         item_id = item_sea_surface_temperature
+         target_data => sea_surface_temperature
       end select
    end subroutine scalar_meteo_target
 
@@ -3441,7 +3821,8 @@ contains
       use m_wind, only: wx, wy, ec_pwxwy_x, ec_pwxwy_y, ec_pwxwy_c, ec_charnock, wcharnock, &
                         air_pressure, pseudo_air_pressure, water_level_correction, rain, qext, air_temperature, &
                         dew_point_temperature, relative_humidity, cloudiness, air_density, solar_radiation, &
-                        net_solar_radiation, long_wave_radiation, sensible_heat_flux, latent_heat_flux
+                        net_solar_radiation, long_wave_radiation, sensible_heat_flux, latent_heat_flux, &
+                        sea_surface_temperature, sea_surface_temperature_available
 
       if (allocated(wx)) deallocate (wx)
       if (allocated(wy)) deallocate (wy)
@@ -3471,6 +3852,8 @@ contains
       if (allocated(xu)) deallocate (xu)
       if (allocated(yu)) deallocate (yu)
       call teardown_minimal_grid()
+      if (allocated(sea_surface_temperature)) deallocate (sea_surface_temperature)
+      sea_surface_temperature_available = .false.
       lnx = 0
       ndxi = 0
    end subroutine release_scalar_meteo_arrays
