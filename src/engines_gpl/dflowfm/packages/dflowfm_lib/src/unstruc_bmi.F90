@@ -1035,11 +1035,11 @@ contains
          return
       case ("weirs")
          shape(1) = nweirgen + network%sts%numWeirs
-         shape(2) = 10
+         shape(2) = 11
          return
       case ("orifices")
          shape(1) = network%sts%numOrifices
-         shape(2) = 11
+         shape(2) = 12
          return
       case ("gates")
          shape(1) = ngategen
@@ -1047,7 +1047,7 @@ contains
          return
       case ("generalstructures")
          shape(1) = ngenstru
-         shape(2) = 14
+         shape(2) = 15
          return
       case ("culverts")
          shape(1) = network%sts%numCulverts
@@ -2029,7 +2029,7 @@ contains
       use m_longculverts_data, only: longculverts
       use m_structures, only: valdambreak, valpump, valweirgen, valorifgen, valgategen, valgenstru, valculvert
       use m_structures_indices, only: IVAL_DIS, IVAL_VEL, IVAL_AREA, IVAL_S1UP, IVAL_S1DN, IVAL_HEAD, &
-                                      IVAL_OPENH, IVAL_FORCEDIF, IVAL_S1ONCREST, IVAL_CL_OPENH, &
+                                      IVAL_OPENH, IVAL_CRESTW, IVAL_FORCEDIF, IVAL_S1ONCREST, IVAL_CL_OPENH, &
                                       IVAL_CL_CRESTL, IVAL_CL_EDGEL, IVAL_GATE_FLOWH
       use m_flowtimes, only: ti_his
       use m_flowparameters, only: his_write_settings
@@ -2137,6 +2137,8 @@ contains
             history_row = IVAL_S1DN
          case ("head_difference")
             history_row = IVAL_HEAD
+         case ("crestwidth")
+            history_row = IVAL_CRESTW
          case ("force_difference")
             history_row = IVAL_FORCEDIF
          case ("water_level_at_crest")
@@ -2192,6 +2194,8 @@ contains
             history_row = IVAL_S1DN
          case ("head_difference")
             history_row = IVAL_HEAD
+         case ("crestwidth")
+            history_row = IVAL_CRESTW
          case ("opening_height")
             history_row = IVAL_OPENH
          case ("force_difference")
@@ -2326,6 +2330,8 @@ contains
             history_row = IVAL_S1DN
          case ("head_difference")
             history_row = IVAL_HEAD
+         case ("crestwidth")
+            history_row = IVAL_CRESTW
          case ("opening_height")
             history_row = IVAL_OPENH
          case ("force_difference")
@@ -2349,7 +2355,7 @@ contains
                if (ngenstru > 0 .and. ngenstru <= size(genstru2cgen)) then
                   history_column = findloc(genstru2cgen(1:ngenstru), item_index, dim=1)
                end if
-               if (field_name == "opening_height" .or. field_name == "force_difference" .or. &
+               if (field_name == "crestwidth" .or. field_name == "opening_height" .or. field_name == "force_difference" .or. &
                    field_name == "water_level_at_crest") then
                   history_column = 0
                end if
@@ -2813,6 +2819,8 @@ contains
          select case (str_tolower(field_name))
          case ("discharge", "velocity", "flow_area", "water_level_up", "water_level_down", "head_difference")
             read_only_structure_output = .true.
+         case ("crestwidth")
+            read_only_structure_output = str_tolower(var_name) /= "culverts"
          case ("opening_height")
             read_only_structure_output = str_tolower(var_name) /= "weirs"
          case ("force_difference", "water_level_at_crest")
@@ -3142,6 +3150,8 @@ contains
             field_name = "force_difference"
          case (10)
             field_name = "water_level_at_crest"
+         case (11)
+            field_name = "crestWidth"
          end select
          ! ORIFICES
       case ("orifices")
@@ -3168,6 +3178,8 @@ contains
             field_name = "force_difference"
          case (11)
             field_name = "water_level_at_crest"
+         case (12)
+            field_name = "crestWidth"
          end select
          ! GATES
       case ("gates")
@@ -3223,6 +3235,8 @@ contains
             field_name = "force_difference"
          case (14)
             field_name = "water_level_at_crest"
+         case (15)
+            field_name = "crestWidth"
          end select
 
          ! CULVERTS
