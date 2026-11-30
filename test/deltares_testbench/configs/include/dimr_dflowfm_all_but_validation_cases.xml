@@ -2650,6 +2650,11 @@
           <parameter name="y_velocity" toleranceAbsolute="0.005"/>
         </parameters>
       </file>
+      <file name="small_01/results/simplechannel_small_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_q1" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
     </checks>
   </testCase>
   <testCase name="e02_f006_c412_discharge2" ref="dflowfm_nesting">
@@ -2660,6 +2665,11 @@
           <parameter name="waterlevel" toleranceAbsolute="0.005"/>
           <parameter name="x_velocity" toleranceAbsolute="0.005"/>
           <parameter name="y_velocity" toleranceAbsolute="0.005"/>
+        </parameters>
+      </file>
+      <file name="small_02/results/simplechannel_small2_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_q1" toleranceAbsolute="0.0001"/>
         </parameters>
       </file>
     </checks>
