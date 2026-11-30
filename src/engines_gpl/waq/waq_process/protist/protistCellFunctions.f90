@@ -44,7 +44,7 @@ contains
     ! Units: gNut gC-1
     real function quota(protNut, protC) result(NutC)
         real, intent(in) :: protNut, protC
-        NutC = protNut / protC
+        NutC = max( 0.0, protNut ) / protC
     end function quota
 
     ! calculate Q10 rate, i.e. rate at current temperature using the Q10 approach
