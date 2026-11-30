@@ -269,7 +269,6 @@ contains
             k2 = kbndu(2, n)
 
             if (jbasqbnddownwindhs == 1) then
-               call addlink2D(L, 1)
                huqbnd(n) = hu(L)
             end if
 
