@@ -363,7 +363,6 @@ dflowfm_io_result_t mdu_set_string_list(mdu_handle_t* handle, const char* key, c
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARRAY_ARGUMENT_NOT_NULL(string_list, size);
-    ENSURE_ARRAY_ELEMENTS_NOT_NULL(string_list, size);
 
     return exceptionToResult([&]()
     {
@@ -377,7 +376,6 @@ dflowfm_io_result_t mdu_set_path_list(mdu_handle_t* handle, const char* key, con
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARRAY_ARGUMENT_NOT_NULL(path_list, size);
-    ENSURE_ARRAY_ELEMENTS_NOT_NULL(path_list, size);
 
     return exceptionToResult([&]()
     {

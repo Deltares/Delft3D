@@ -19,12 +19,18 @@ namespace
         return DFLOWFM_IO_RESULT_SUCCESS;
     }
 
-    dflowfm_io_result_t checkArrayElements(const char* const* arg, uint64_t size)
+    dflowfm_io_result_t checkMutablePointerArray(int* const* arg, uint64_t size)
     {
         ENSURE_ARRAY_ARGUMENT_NOT_NULL(arg, size);
-        ENSURE_ARRAY_ELEMENTS_NOT_NULL(arg, size);
         return DFLOWFM_IO_RESULT_SUCCESS;
     }
+
+    dflowfm_io_result_t checkValueArray(const double* arg, uint64_t size)
+    {
+        ENSURE_ARRAY_ARGUMENT_NOT_NULL(arg, size);
+        return DFLOWFM_IO_RESULT_SUCCESS;
+    }
+
 }
 
 namespace dflowfm_io_api::helpers::test
@@ -46,7 +52,7 @@ namespace dflowfm_io_api::helpers::test
     TEST_F(ErrorHandlingTest, EnsureArgumentNotNull_Null_ReportsArgumentAndFunction)
     {
         EXPECT_EQ(checkArgument(nullptr), DFLOWFM_IO_RESULT_ERROR);
-        EXPECT_EQ(last_error, "checkArgument: invalid argument 'arg' is null");
+        EXPECT_EQ(last_error, "checkArgument: argument 'arg' is null");
     }
 
     TEST_F(ErrorHandlingTest, EnsureArgumentNotNull_NonNull_Succeeds)
@@ -58,7 +64,7 @@ namespace dflowfm_io_api::helpers::test
     TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_NonEmptyNullArray_ReportsError)
     {
         EXPECT_EQ(checkArray(nullptr, 1), DFLOWFM_IO_RESULT_ERROR);
-        EXPECT_EQ(last_error, "checkArray: invalid argument 'arg' is null");
+        EXPECT_EQ(last_error, "checkArray: argument 'arg' is null");
     }
 
     TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_EmptyNullArray_Succeeds)
@@ -74,24 +80,82 @@ namespace dflowfm_io_api::helpers::test
         EXPECT_TRUE(last_error.empty());
     }
 
-    TEST_F(ErrorHandlingTest, EnsureArrayElementsNotNull_NullElement_ReportsFirstInvalidIndex)
+    TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_NullElement_ReportsFirstInvalidIndex)
     {
         const char* values[] = {"first", nullptr, nullptr};
-        EXPECT_EQ(checkArrayElements(values, 3), DFLOWFM_IO_RESULT_ERROR);
-        EXPECT_EQ(last_error, "checkArrayElements: invalid argument 'arg[1]' is null");
+        EXPECT_EQ(checkArray(values, 3), DFLOWFM_IO_RESULT_ERROR);
+        EXPECT_EQ(last_error, "checkArray: argument 'arg[1]' is null");
     }
 
-    TEST_F(ErrorHandlingTest, EnsureArrayElementsNotNull_ValidElements_Succeeds)
+    TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_ValidElements_Succeeds)
     {
         const char* values[] = {"first", ""};
-        EXPECT_EQ(checkArrayElements(values, 2), DFLOWFM_IO_RESULT_SUCCESS);
+        EXPECT_EQ(checkArray(values, 2), DFLOWFM_IO_RESULT_SUCCESS);
         EXPECT_TRUE(last_error.empty());
     }
 
-    TEST_F(ErrorHandlingTest, EnsureArrayElementsNotNull_EmptyNullArray_Succeeds)
+    TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_NonEmptyNullValueArray_ReportsError)
     {
-        EXPECT_EQ(checkArrayElements(nullptr, 0), DFLOWFM_IO_RESULT_SUCCESS);
+        EXPECT_EQ(checkValueArray(nullptr, 1), DFLOWFM_IO_RESULT_ERROR);
+        EXPECT_EQ(last_error, "checkValueArray: argument 'arg' is null");
+    }
+
+    TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_EmptyNullValueArray_Succeeds)
+    {
+        EXPECT_EQ(checkValueArray(nullptr, 0), DFLOWFM_IO_RESULT_SUCCESS);
         EXPECT_TRUE(last_error.empty());
+    }
+
+    TEST_F(ErrorHandlingTest, EnsureMacros_Success_PreservesLastError)
+    {
+        last_error = "previous error";
+        const char* values[] = {"first", ""};
+        EXPECT_EQ(checkArgument(""), DFLOWFM_IO_RESULT_SUCCESS);
+        EXPECT_EQ(checkValueArray(nullptr, 0), DFLOWFM_IO_RESULT_SUCCESS);
+        EXPECT_EQ(checkArray(values, 2), DFLOWFM_IO_RESULT_SUCCESS);
+        EXPECT_EQ(checkArray(nullptr, 0), DFLOWFM_IO_RESULT_SUCCESS);
+        EXPECT_EQ(last_error, "previous error");
+    }
+
+    TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_EvaluatesArgumentsOnce)
+    {
+        const char* values[] = {"first", "second"};
+        int argumentCalls = 0;
+        int sizeCalls = 0;
+        const auto getValues = [&]() { ++argumentCalls; return values; };
+        const auto getSize = [&]() { ++sizeCalls; return uint64_t{2}; };
+        const auto check = [&]() -> dflowfm_io_result_t
+        {
+            ENSURE_ARRAY_ARGUMENT_NOT_NULL(getValues(), getSize());
+            return DFLOWFM_IO_RESULT_SUCCESS;
+        };
+
+        EXPECT_EQ(check(), DFLOWFM_IO_RESULT_SUCCESS);
+        EXPECT_EQ(argumentCalls, 1);
+        EXPECT_EQ(sizeCalls, 1);
+        EXPECT_TRUE(last_error.empty());
+    }
+
+    TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_NumericZeros_Succeed)
+    {
+        const double values[] = {0.0, 1.0, 0.0};
+        const auto check = [&]() -> dflowfm_io_result_t
+        {
+            ENSURE_ARRAY_ARGUMENT_NOT_NULL(values, 3);
+            return DFLOWFM_IO_RESULT_SUCCESS;
+        };
+
+        EXPECT_EQ(check(), DFLOWFM_IO_RESULT_SUCCESS);
+        EXPECT_TRUE(last_error.empty());
+    }
+
+    TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_MutablePointerElements_ReportsError)
+    {
+        int value = 0;
+        int* values[] = {&value, nullptr};
+
+        EXPECT_EQ(checkMutablePointerArray(values, 2), DFLOWFM_IO_RESULT_ERROR);
+        EXPECT_EQ(last_error, "checkMutablePointerArray: argument 'arg[1]' is null");
     }
 
     TEST_F(ErrorHandlingTest, ExceptionToResult_Success_ExecutesCallbackAndPreservesLastError)
