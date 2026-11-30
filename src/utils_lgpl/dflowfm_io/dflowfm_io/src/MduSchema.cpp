@@ -1,4 +1,4 @@
-#include <dflowfm_io/MduSchema.h>
+#include "MduSchema.h"
 #include <dflowfm_io/MduSchemaGenerated.h>
 #include "StringUtils.h"
 
@@ -84,7 +84,7 @@ namespace dflowfm_io
         return tolower(std::format("{}.{}", section, property));
     }
 
-    const MduSchema& GetMduSchema()
+    const MduSchema& GetGeneratedMduSchema()
     {
         static const MduSchema instance = BuildMduSchema();
         return instance;

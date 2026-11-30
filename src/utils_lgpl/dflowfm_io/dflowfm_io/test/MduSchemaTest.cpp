@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <dflowfm_io/MduSchema.h>
+#include "MduSchema.h"
 
 #include "MduTestData.h"
 
@@ -358,30 +358,30 @@ namespace dflowfm_io::test
     }
 
     // -------------------------------------------------------------------------
-    // MDU_SCHEMA sanity checks
+    // Global schema sanity checks
     // -------------------------------------------------------------------------
 
     TEST(MduSchemaTest, Schema_HasAtLeastOneSection)
     {
-        EXPECT_FALSE(MDU_SCHEMA.Sections().empty());
+        EXPECT_FALSE(GetGeneratedMduSchema().Sections().empty());
     }
 
     TEST(MduSchemaTest, Schema_AllSectionsHaveAtLeastOneProperty)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             EXPECT_FALSE(section.properties.empty()) << "Empty section: " << section.name;
     }
 
     TEST(MduSchemaTest, Schema_AllPropertiesHaveNonEmptyKey)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 EXPECT_FALSE(prop.key.empty()) << "Empty key in section: " << section.name;
     }
 
     TEST(MduSchemaTest, Schema_AllEnumPropertiesHaveAtLeastOneEnumValue)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 if (prop.value_type == ValueType::StringEnum || prop.value_type == ValueType::IntEnum)
                     EXPECT_FALSE(prop.enum_values.empty())
@@ -390,7 +390,7 @@ namespace dflowfm_io::test
 
     TEST(MduSchemaTest, Schema_NonEnumPropertiesHaveNoEnumValues)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 if (prop.value_type != ValueType::StringEnum && prop.value_type != ValueType::IntEnum)
                     EXPECT_TRUE(prop.enum_values.empty())
@@ -400,7 +400,7 @@ namespace dflowfm_io::test
     TEST(MduSchemaTest, Schema_AllSectionNamesAreUnique)
     {
         std::vector<std::string> names;
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             names.push_back(section.name);
 
         const auto uniqueEnd = std::unique(names.begin(), names.end());
@@ -409,7 +409,7 @@ namespace dflowfm_io::test
 
     TEST(MduSchemaTest, Schema_AllPropertyKeysUniqueWithinSection)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
         {
             std::vector<std::string> keys;
             for (const auto& prop : section.properties)
@@ -422,7 +422,7 @@ namespace dflowfm_io::test
 
     TEST(MduSchemaTest, Schema_DeprecatedOrObsoletePropertiesHaveComment)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 if (prop.status.type == StatusType::Deprecated || prop.status.type == StatusType::Obsolete)
                     EXPECT_FALSE(prop.status.comment.empty())
@@ -431,7 +431,7 @@ namespace dflowfm_io::test
 
     TEST(MduSchemaTest, Schema_DeprecatedOrObsoleteEnumValuesHaveComment)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 for (const auto& enumValue : prop.enum_values)
                     if (enumValue.status.type == StatusType::Deprecated || enumValue.status.type == StatusType::Obsolete)
@@ -442,7 +442,7 @@ namespace dflowfm_io::test
 
     TEST(MduSchemaTest, Schema_ObsoletePropertiesHaveSinceRelease)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 if (prop.status.type == StatusType::Obsolete)
                     EXPECT_FALSE(prop.status.since.empty())
@@ -451,7 +451,7 @@ namespace dflowfm_io::test
 
     TEST(MduSchemaTest, Schema_ObsoleteEnumValuesHaveSinceRelease)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 for (const auto& enumValue : prop.enum_values)
                     if (enumValue.status.type == StatusType::Obsolete)
@@ -462,7 +462,7 @@ namespace dflowfm_io::test
 
     TEST(MduSchemaTest, Schema_FormatOnlySetForApplicableValueTypes)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 if (prop.format.has_value())
                     EXPECT_TRUE(prop.value_type == ValueType::Float ||
@@ -473,7 +473,7 @@ namespace dflowfm_io::test
 
     TEST(MduSchemaTest, Schema_DateTimeValueTypeUsesDateOrDateTimeFormat)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 if (prop.value_type == ValueType::DateTime && prop.format.has_value())
                     EXPECT_TRUE(*prop.format == FormatType::Date || *prop.format == FormatType::DateTime)
@@ -482,7 +482,7 @@ namespace dflowfm_io::test
 
     TEST(MduSchemaTest, Schema_FloatOrFloatListValueTypeDoesNotUseDateFormat)
     {
-        for (const auto& section : MDU_SCHEMA.Sections())
+        for (const auto& section : GetGeneratedMduSchema().Sections())
             for (const auto& prop : section.properties)
                 if ((prop.value_type == ValueType::Float || prop.value_type == ValueType::FloatList) && prop.format.has_value())
                     EXPECT_TRUE(*prop.format == FormatType::General ||

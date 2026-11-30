@@ -1,6 +1,6 @@
 #pragma once
 
-#include <dflowfm_io/MduSchema.h>
+#include "MduSchema.h"
 #include <dflowfm_io/IssueReport.h>
 
 #include <ini/IniData.h>

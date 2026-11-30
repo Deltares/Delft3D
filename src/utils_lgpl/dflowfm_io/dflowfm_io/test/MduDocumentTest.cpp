@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <dflowfm_io/MduDocument.h>
-#include <dflowfm_io/MduSchema.h>
+#include "MduSchema.h"
 
 #include "MduTestData.h"
 

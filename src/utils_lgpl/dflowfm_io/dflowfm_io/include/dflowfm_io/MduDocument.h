@@ -1,7 +1,7 @@
 #pragma once
 
 #include <dflowfm_io/IssueReport.h>
-#include <dflowfm_io/MduSchema.h>
+#include <dflowfm_io/Value.h>
 
 #include <filesystem>
 #include <memory>
@@ -12,20 +12,24 @@
 
 namespace dflowfm_io
 {
+    class MduSchema;
+
     /// @brief Represents a D-Flow FM Model Definition Unstructured (MDU) file.
     ///
     /// Supports loading from and saving to files or strings. Property values are
-    /// validated against the @ref MduSchema on load; any issues are accessible via
+    /// validated against the MDU schema on load; any issues are accessible via
     /// the returned @ref IssueReport.
     ///
     /// Individual property values can be read and written via @ref GetValue and @ref SetValue.
     class MduDocument
     {
     public:
-        /// @brief Constructs an @ref MduDocument initialized with the default values of @p schema.
-        /// @param schema The schema to validate and convert against. Defaults to the global MDU schema.
-        ///               Must outlive this instance.
-        explicit MduDocument(const MduSchema& schema = MDU_SCHEMA);
+        /// @brief Constructs an @ref MduDocument initialized with the global MDU schema's default values.
+        MduDocument();
+
+        /// @brief Constructs an @ref MduDocument with an internal custom schema for testing.
+        /// @param schema The schema to validate and convert against. Must outlive this instance.
+        explicit MduDocument(const MduSchema& schema);
 
         ~MduDocument();
         MduDocument(const MduDocument&) = delete;

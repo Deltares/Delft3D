@@ -2,6 +2,7 @@
 
 #include "MduConversion.h"
 #include "MduData.h"
+#include "MduSchema.h"
 
 #include <ini/IniFile.h>
 #include <ini/IniFormatter.h>
@@ -71,6 +72,9 @@ namespace dflowfm_io
         const MduSchema& schema;
         MduData mduData;
     };
+
+    MduDocument::MduDocument()
+        : MduDocument(GetGeneratedMduSchema()) {}
 
     MduDocument::MduDocument(const MduSchema& schema)
         : impl(std::make_unique<Impl>(schema)) {}

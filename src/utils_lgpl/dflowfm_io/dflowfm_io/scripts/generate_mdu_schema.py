@@ -38,7 +38,7 @@ STATUS_TYPE_MAP = {
 # Template for the generated C++ source. Literal braces are doubled so the
 # string can be filled in with str.format(description=..., body=...).
 CPP_TEMPLATE = """\
-#include <dflowfm_io/MduSchema.h>
+#include "MduSchema.h"
 
 // This file is generated from mdu.json. Manual edits will be lost.
 

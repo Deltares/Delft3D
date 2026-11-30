@@ -2,6 +2,7 @@
 
 #include <dflowfm_io/IssueReport.h>
 #include "MduData.h"
+#include "MduSchema.h"
 
 #include <ini/IniData.h>
 

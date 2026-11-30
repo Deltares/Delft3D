@@ -18,6 +18,7 @@ add_executable(dflowfm_io_tests
     MduConversionTest.cpp
     MduDataTest.cpp
     MduDocumentTest.cpp
+    MduPublicApiTest.cpp
     MduSchemaTest.cpp
     MduValidationTest.cpp
     StringUtilsTest.cpp

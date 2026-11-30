@@ -1,7 +1,7 @@
 #include "MduConversion.h"
 #include "MduValidation.h"
 
-#include <dflowfm_io/MduSchema.h>
+#include "MduSchema.h"
 #include "StringUtils.h"
 
 #include <ini/IniData.h>

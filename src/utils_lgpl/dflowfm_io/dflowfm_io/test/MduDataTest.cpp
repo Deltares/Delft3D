@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "MduData.h"
-#include <dflowfm_io/MduSchema.h>
+#include "MduSchema.h"
 
 #include "MduTestData.h"
 
@@ -615,12 +615,12 @@ namespace dflowfm_io::test
 
     TEST(MduDataTest, CreatedFromSchemaDefaults_ContainsAllNonObsoleteProperties)
     {
-        MduData data = MakeMduData(MDU_SCHEMA.CreateDefaultValues());
+        MduData data = MakeMduData(GetGeneratedMduSchema().CreateDefaultValues());
 
-        for (const auto& sectionSchema : MDU_SCHEMA.Sections())
+        for (const auto& sectionSchema : GetGeneratedMduSchema().Sections())
             if (sectionSchema.status.type != StatusType::Obsolete)
                 for (const auto& propertySchema : sectionSchema.properties)
-                    if (!MDU_SCHEMA.IsObsolete(propertySchema, propertySchema.default_value))
+                    if (!GetGeneratedMduSchema().IsObsolete(propertySchema, propertySchema.default_value))
                     {
                         const std::string key = FormatKey(sectionSchema.name, propertySchema.key);
                         EXPECT_TRUE(data.hasValue(key)) << "Missing key: " << key;
