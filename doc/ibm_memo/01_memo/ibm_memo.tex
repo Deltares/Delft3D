@@ -317,7 +317,7 @@
 \gensection{\isreport}{1}{Introduction}
 This memo documents the implementation of the Immersed Boundary Method (IBM) in the Delft3D Flexible Mesh (D-Flow FM) kernel. The method represents solid obstacles that are not aligned with the computational grid by cutting them into the staggered grid. Cells that are partly covered by a solid are called cut cells; cells that are fully covered are called solid cells. The implementation follows the mass-conservative staggered immersed boundary approach of Canestrelli et al.~\cite{Canestrelli16}, adapted to the unstructured-network data structures and time integration of D-Flow FM.
 
-The memo is written as the basis for a code review. Section~\ref{sec:original} describes the original model: the notation, the equations, and the solution procedure. Section~\ref{sec:modified} describes the modified model: the assumptions, the notation of the new quantities, and the modifications of the IBM. Section~\ref{sec:differences} summarises every point at which the implementation departs from the original (pre-IBM) code. Section~\ref{sec:results} presents the results for the oblique-channel test case c05, with and without small-cell merging, compared with the original regular and cut-cell grids. Section~\ref{sec:validation} gives the validation status, Section~\ref{sec:notimpl} lists the parts of the original design that are not implemented, and Section~\ref{sec:review} lists the points that deserve particular attention during review.
+The memo is written as the basis for a code review. Section~\ref{sec:original} describes the original model: the notation, the equations, and the solution procedure. Section~\ref{sec:modified} describes the modified model: the assumptions, the notation of the new quantities, and the modifications of the IBM. Section~\ref{sec:differences} summarises every point at which the implementation departs from the original (pre-IBM) code. Section~\ref{sec:results} presents the results for the oblique-channel cases c05 (merging off) and c34 (merging on), compared with the original regular and cut-cell grids. Section~\ref{sec:validation} gives the validation status, Section~\ref{sec:notimpl} lists the parts of the original design that are not implemented, and Section~\ref{sec:review} lists the points that deserve particular attention during review.
 
 The scope of the change is the following. The IBM is switched on with the key \texttt{ImmersedBoundary}. With the key off (default), the model follows the original code path. The change set comprises a new module \texttt{m\_immersed\_boundary.f90} (about 1650 lines) and modifications in 16 further kernel files. The baseline used for all comparisons is the parent of the first IBM commit.
 
@@ -743,7 +743,7 @@ A source cell is a flow cell with $A^{\text{wet}}_S \le \chi_{\text{merge}}\,A^{
 
 The storage of the source is not transferred to the target. The source is set to $A_S = 0$ and $\text{act}_S = 0$. This introduces an area bias, because the target keeps only its own storage. For the example in the plan, the omitted area would be about 0.29~m$^2$ on a target of 182~m$^2$, about 0.16\%. This bias is relevant for the morphodynamic use of the model and is a review point.
 
-With the threshold $\chi_{\text{merge}} = 0.01$, 24 cells are merged in case c05 (Section~\ref{sec:results}). The number of zero-area cells rises from 8096 to 8120, and the maximum face speed over 8~h falls from 3.57~m/s to 2.09~m/s. The remaining peak sits at a clamped cut cell with a storage of 62.5~m$^2$ (Table~\ref{tab:results-compare}), so merging removes the peak's speed but not its location. The plan also records a two-rank run of case c06 that completes without error with merging on. Its serial and two-rank results differ by about $1.6\times10^{-2}$~m/s even with merging off, so the difference is not caused by the merge. Its cause is not identified. These plan figures were not re-run for this memo.
+With the threshold $\chi_{\text{merge}} = 0.01$, 24 cells are merged in case c34 (Section~\ref{sec:results}). The number of zero-area cells rises from 8096 to 8120, and the maximum face speed over 8~h falls from 3.57~m/s to 2.09~m/s. The remaining peak sits at a clamped cut cell with a storage of 62.5~m$^2$ (Table~\ref{tab:results-compare}), so merging removes the peak's speed but not its location. The plan also records a two-rank run of case c06 that completes without error with merging on. Its serial and two-rank results differ by about $1.6\times10^{-2}$~m/s even with merging off, so the difference is not caused by the merge. Its cause is not identified. These plan figures were not re-run for this memo.
 
 %
 \gensection{\isreport}{2}{Configuration keys and requirements}
@@ -829,10 +829,10 @@ The following elements of the design are not implemented in the current code.
 
 All runs cover 8~h of simulated time on one thread with the current debug build. Each run exits with code 0. The three cases share the numerical settings: \texttt{AdvecType}~$=33$, \texttt{Teta0}~$=0.55$, \texttt{DtMax}~$=60$~s, \texttt{Nonlin2D}~$=0$, \texttt{Icgsolver}~$=4$, \texttt{BedlevType}~$=1$, \texttt{Conveyance2D}~$=-1$, and a Chezy coefficient of 65. The grid spacing is 25~m, and the mesh has 10680 faces. The peak values are the maxima of the face speed $|u|$ over all faces, at 1~h and at 8~h.
 
-\gensection{\isreport}{2}{Case c05: oblique channel}
+\gensection{\isreport}{2}{Cases c05 and c34: oblique channel}
 \label{sec:case-c05}
 
-Case c05 is the oblique channel of \cite{Canestrelli16} (Section 4.1). Its banks are inclined to the grid with $\tan\psi = 43/80$, so $\psi \approx 28.2^\circ$. The reference writes $\psi = \tan(43/80)$, but only $\tan\psi = 43/80$ reproduces the inflow below. The unit discharge is $q = 5$~m$^2$/s on a channel width of $500\cos\psi \approx 440$~m, which gives $Q \approx 2202$~m$^3$/s. The reference downstream depth is $h = 4$~m. The model input uses a constant inflow of 2202.06~m$^3$/s. The outflow boundary has two constant water levels in the input files, 3.7557~m and 3.6583~m. These do not match $h = 4$~m. The runs use the input values as given, and this mismatch is a review point (Section~\ref{sec:review}). The IBM runs are reported with merging off and on, with equal weight.
+Case c05 is the oblique channel of \cite{Canestrelli16} (Section 4.1). Its banks are inclined to the grid with $\tan\psi = 43/80$, so $\psi \approx 28.2^\circ$. The reference writes $\psi = \tan(43/80)$, but only $\tan\psi = 43/80$ reproduces the inflow below. The unit discharge is $q = 5$~m$^2$/s on a channel width of $500\cos\psi \approx 440$~m, which gives $Q \approx 2202$~m$^3$/s. The reference downstream depth is $h = 4$~m. The model input uses a constant inflow of 2202.06~m$^3$/s. The outflow boundary has two constant water levels in the input files, 3.7557~m and 3.6583~m. These do not match $h = 4$~m. The runs use the input values as given, and this mismatch is a review point (Section~\ref{sec:review}). The IBM runs are reported with merging off (c05, \texttt{ImmersedBoundaryMergeAreaFrac}~$=0$) and on (c34, \texttt{ImmersedBoundaryMergeAreaFrac}~$=0.01$), with equal weight.
 
 \gensection{\isreport}{2}{Original regular grid (c03)}
 \label{sec:res-c03}
@@ -847,12 +847,12 @@ The solid is treated with cut cells in the original code, with the IBM off (Plan
 \gensection{\isreport}{2}{Modified cut cell without merge}
 \label{sec:res-nomerge}
 
-The IBM is on, with \texttt{ImmersedBoundaryMergeAreaFrac}~$=0$ (Plan ID I4). The maximum speed is 3.59~m/s at 1~h and 3.57~m/s at 8~h, at a face at (37.5, 62.5)~m. The storage there is clamped to 62.5~m$^2$. The water level ranges from 3.66 to 4.22~m.
+Case c05. The IBM is on, with \texttt{ImmersedBoundaryMergeAreaFrac}~$=0$ (Plan ID I4). The maximum speed is 3.59~m/s at 1~h and 3.57~m/s at 8~h, at a face at (37.5, 62.5)~m. The storage there is clamped to 62.5~m$^2$. The water level ranges from 3.66 to 4.22~m.
 
 \gensection{\isreport}{2}{Modified cut cell with merge}
 \label{sec:res-merge}
 
-The IBM is on, with the default \texttt{ImmersedBoundaryMergeAreaFrac}~$=0.01$ (Plan ID I4). Merging takes 24 cells, and the number of zero-area cells rises from 8096 to 8120. The maximum speed is 2.10~m/s at 1~h and 2.09~m/s at 8~h, at a face at (262.5, 187.5)~m. The storage there is clamped to 62.5~m$^2$. The water level ranges from 3.66 to 4.22~m.
+Case c34. The IBM is on, with \texttt{ImmersedBoundaryMergeAreaFrac}~$=0.01$ (Plan ID I4). Merging takes 24 cells, and the number of zero-area cells rises from 8096 to 8120. The maximum speed is 2.10~m/s at 1~h and 2.09~m/s at 8~h, at a face at (262.5, 187.5)~m. The storage there is clamped to 62.5~m$^2$. The water level ranges from 3.66 to 4.22~m.
 
 \gensection{\isreport}{2}{Comparison}
 \label{sec:comparison}
@@ -870,13 +870,13 @@ Configuration & Plan & $\max|u|$ at 1~h (m/s) & $\max|u|$ at 8~h (m/s) & Locatio
 \midrule
 Original regular grid (c03) & I2 & 1.63 & 1.63 & (312.5, 337.5) & 625 & 3.65--4.31 \\
 Original cut cell (c04) & I3 & 3.12 & 3.11 & (37.5, 62.5) & 62.5 & 3.34--4.21 \\
-Modified cut cell, no merge & I4 & 3.59 & 3.57 & (37.5, 62.5) & 62.5 & 3.66--4.22 \\
-Modified cut cell, merge (0.01) & I4 & 2.10 & 2.09 & (262.5, 187.5) & 62.5 & 3.66--4.22 \\
+Modified cut cell, no merge (c05) & I4 & 3.59 & 3.57 & (37.5, 62.5) & 62.5 & 3.66--4.22 \\
+Modified cut cell, merge 0.01 (c34) & I4 & 2.10 & 2.09 & (262.5, 187.5) & 62.5 & 3.66--4.22 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The two cut-cell configurations (c04 and c05 without merge) both peak at clamped cut cells. The c03 peak sits at an unclamped full face. The IBM without merge gives a higher peak than the original cut-cell treatment (3.57 against 3.11~m/s over 8~h). Merging lowers the c05 peak to 2.09~m/s, but the peak remains at a clamped cell. The 1~h and 8~h values differ by at most 0.02~m/s in every case. Single-face maxima are sensitive to local geometry, so these values should be read together with the water-level ranges and the storage clamp (Section~\ref{sec:storage}).
+The two cut-cell configurations (c04 and c05 without merge) both peak at clamped cut cells. The c03 peak sits at an unclamped full face. The IBM without merge gives a higher peak than the original cut-cell treatment (3.57 against 3.11~m/s over 8~h). Merging lowers the peak to 2.09~m/s (c34), but the peak remains at a clamped cell. The 1~h and 8~h values differ by at most 0.02~m/s in every case. Single-face maxima are sensitive to local geometry, so these values should be read together with the water-level ranges and the storage clamp (Section~\ref{sec:storage}).
 
 \gensection{\isreport}{2}{Validation status}
 \label{sec:validation}
