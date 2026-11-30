@@ -3439,21 +3439,19 @@ contains
 
 !> reduce observation stations
 !>   in principle only one subdomain may own the observation station
-!>   however, for observation stations that are on equal distance from the
-!>     two nearest flow nodes, and both flow nodes are on either side
-!>     of a subdomain interface, it can happen that different flow nodes
-!>     are selected in different subdomains and consequently:
-!>       either no or two subdomains are owner of the observation station
-!>     in that case: use flow node in subdomain with lowest number
+!>   however, a station on a shared cell edge or vertex can be inside
+!>     two cells owned by different subdomains
+!>   in that case: use the cell with the lowest original global cell number,
+!>     if available; otherwise use the subdomain with the lowest number
 !>
 !>   we give the preference to the following order
-!>     inside cell in own domain:    dist=0d0
+!>     inside cell in own domain:    dist < 0 ordered by original global cell number, or dist=0 if unavailable
 !>     inside cell in other domain:  dist=DPENALTY
-!>     outside cell in own domain:   dist=DPENALTY + distance
-!>     outside cell in other domain: dist=DREJECT (>DPENALTY) never
+!>     outside cell in own domain:   dist=DPENALTY + distance, if allowed
+!>     other candidates:            dist=DREJECT (>DPENALTY) never
 !>   reduce: take global cell with lowest dist
    subroutine reduce_kobs(N, kobs, xobs, yobs, jaoutside)
-      use m_flowgeom, only: xz, yz, nd
+      use m_flowgeom, only: xz, yz, nd, ndxi
       use messagehandling, only: LEVEL_ERROR, LEVEL_WARN, mess
       use geometry_module, only: pinpok, dbdistance
       use m_missing, only: jins, dmiss
@@ -3479,6 +3477,7 @@ contains
       real(kind=dp) :: xp, yp
 
       integer :: i, other_domain, in, k1, ierror
+      integer :: global_cell
 
       real(kind=dp), parameter :: DPENALTY = 1.0e10_dp ! should be smaller than DREJECT
       real(kind=dp), parameter :: DREJECT = 2.0e99_dp ! should be larger than DPENALTY
@@ -3506,6 +3505,13 @@ contains
          if (in == 1) then
             if (idomain(k1) == my_rank) then
                dist(i) = 0.0_dp
+               if (k1 <= ndxi .and. npartition_pol < 1) then
+                  global_cell = iglobal_s(k1)
+                  if (global_cell > 0 .and. global_cell <= Nglobal_s) then
+                     ! lowest global cell number gets preference.
+                     dist(i) = real(global_cell - Nglobal_s, dp) - 1.0_dp
+                  end if
+               end if
             else
                dist(i) = DPENALTY
             end if
