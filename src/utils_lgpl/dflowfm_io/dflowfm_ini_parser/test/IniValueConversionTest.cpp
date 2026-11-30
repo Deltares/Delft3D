@@ -421,6 +421,11 @@ namespace ini::test
                                                std::make_pair("20200130", TimePointFormat::CompactDateTime),
                                                std::make_pair("2020-01-01 12:00:00", TimePointFormat::SlashDateTime),
                                                std::make_pair("2020/01/01 12:00:00", TimePointFormat::CompactDateTime),
+                                               std::make_pair("2020/01/01", TimePointFormat::SlashDateTime),
+                                               std::make_pair("2023-08-14 12:10:01", TimePointFormat::IsoDate),
+                                               std::make_pair("2020/01/01 12:00:00", TimePointFormat::SlashDate),
+                                               std::make_pair("20200130", TimePointFormat::IsoDate),
+                                               std::make_pair("2022-12-31", TimePointFormat::CompactDateOnly),
                                                std::make_pair("not-a-date", TimePointFormat::IsoDateTime)));
 
     TEST(IniValueConversionTest, FromString_EmptyTimePointValue_ExplicitFormat_ThrowsInvalidArgument)

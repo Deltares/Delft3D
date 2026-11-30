@@ -1,7 +1,9 @@
 #include "ini/IniValueConversion.h"
 #include "StringUtils.h"
 
+#include <ctime>
 #include <format>
+#include <iomanip>
 #include <locale>
 #include <sstream>
 #include <stdexcept>
@@ -238,15 +240,33 @@ namespace ini::conversion
 
     time_point FromString(std::string_view value, TimePointFormat format)
     {
-        time_point result;
+        const bool hasTime = format == TimePointFormat::IsoDateTime ||
+                             format == TimePointFormat::SlashDateTime ||
+                             format == TimePointFormat::CompactDateTime;
+
+        std::tm fields{};
+        fields.tm_sec = hasTime ? -1 : 0;
         std::istringstream iss(trim(std::string(value)));
-        if (iss >> std::chrono::parse(GetTimePointFormatString(format), result))
+        iss.imbue(std::locale::classic());
+        if (iss >> std::get_time(&fields, GetTimePointFormatString(format)))
         {
-            // Ensure the entire string was consumed (no trailing characters)
+            const std::chrono::year_month_day date{
+                std::chrono::year{fields.tm_year + 1900},
+                std::chrono::month{static_cast<unsigned>(fields.tm_mon + 1)},
+                std::chrono::day{static_cast<unsigned>(fields.tm_mday)}};
             char remaining;
-            if (!(iss >> remaining))
+            if (date.ok() && fields.tm_sec >= 0 && !(iss >> remaining))
             {
-                return result;
+                const auto seconds = std::chrono::sys_days{date} +
+                                     std::chrono::hours{fields.tm_hour} +
+                                     std::chrono::minutes{fields.tm_min} +
+                                     std::chrono::seconds{fields.tm_sec};
+                const auto minimum = std::chrono::ceil<std::chrono::seconds>(time_point::min());
+                const auto maximum = std::chrono::floor<std::chrono::seconds>(time_point::max());
+                if (seconds >= minimum && seconds <= maximum)
+                {
+                    return std::chrono::time_point_cast<time_point::duration>(seconds);
+                }
             }
         }
 
@@ -293,8 +313,7 @@ namespace ini::conversion
         });
     }
 
-    std::vector<time_point> FromMultiValueString(std::string_view value, TimePointFormat format,
-                                                 char delimiter)
+    std::vector<time_point> FromMultiValueString(std::string_view value, TimePointFormat format, char delimiter)
     {
         return SplitValues<time_point>(value, delimiter, [format](const std::string& item) {
             return FromString(item, format);
