@@ -14,6 +14,14 @@ Abbreviation: `K = src/engines_gpl/dflowfm/packages/dflowfm_kernel/src`.
 
 ## 0. Resume point (living section — update at every stop)
 
+**Morphodynamics planning update (2026-11-30):** §9.2 is the proposed next-phase plan, awaiting
+approval; no morphodynamic implementation is implied. It supersedes the earlier *static-bank
+phase* exclusion for future work, not the historical decisions or evidence below. In particular,
+the earlier suggestion that unchanged indices alone make moving-bank remapping trivial is not an
+accepted design: water, sediment, merged cells and newly active/inactive regions need explicit
+conservative treatment. The proposed first integration target is a derivative of c06, not a
+replacement of its existing flow-only regression.
+
 **Status (2026‑11‑11): mechanism (i), small-cell merging, works at 1 h and 8 h; default path unchanged.**
 - Tests after the final style fixes: `cmake --build build_dflowfm_debug` exit 0; `ctest -R 'test_ibm|test_mdu'` 47/47; full kernel `ctest` 298/298.
 - Style: the single-line `if` statements and the over-long lines introduced by this work were converted (fortran.instructions.md).
@@ -1737,7 +1745,7 @@ tested yet. Each item is a question the design has to answer before it is extend
 
 | Challenge | What the current code does | Decision needed |
 |---|---|---|
-| Bed change alone | `bl` of cut cells is re-evaluated after `bathyupdate` (§5.3 M2). The merge set depends on planform wet fractions only, so bed change alone does not change the set. The throat bed of a rewired link still comes from the original pair. | Accept, and document the throat-bed approximation. |
+| Bed change alone | Correction (2026-11-30): `bathyupdate` applies `blinc` to `bl` for `BedlevType = 1` and updates `bob`; it does not call the initial IBM wet-bed plane fit. The merge set depends on planform wet fractions only, so bed change alone does not change the set. The throat bed of a rewired link still comes from the original pair. | Verify that morphology uses the correct wet area and sediment inventory; do not overwrite evolved `bl` with a fresh initial-bed fit. Document or improve the throat-bed approximation. |
 | Bank movement changes the merge set | Each bank move changes the wet polygon, the merge set, the target polygon and the rewired links. `ndx`, `lnx` and netlinks are sized at init. | **Main decision:** keep banks static in this phase (as §3 and §5 say), or design an incremental rebuild (`ibm_rebuild`, §9 above) that re-applies the merge overlay from pristine copies of `ln`, `netcell%lin` and `ba`. |
 | Sediment flux through a rewired link | The flux is attributed to the cells of the link. For a rewired link this is the target's bed area, not S's. Mass is conserved in sum, but erosion and deposition are assigned to the target. | Decide whether this is acceptable for bank erosion (small cells at the toe are the main erosion sites), or whether flux should be split by wet area. |
 | Accumulated volume bias | The merged cell's storage is not transferred (§5 storage decision). The bias is small per step, but it may grow over long morphological runs. | Add a total-volume check (water plus bed) over a long run before morphology is switched on. |
@@ -1750,11 +1758,314 @@ tested yet. Each item is a question the design has to answer before it is extend
 3. Bed rule for merged groups and the drying test case.
 4. Sediment flux assignment through rewired links.
 5. Restart: skip the wet-bed fit when `bl` comes from the restart file.
-6. Mass-balance check (water plus bed volume) over a long run.
+6. Separate water and sediment mass-balance checks over a long run (§9.2.3).
+
+---
+
+### 9.2 Moving, multilevel banks and morphodynamics: research and proposed plan (2026-11-30)
+
+**Status:** proposal for discussion and approval, not implemented or validated. The earlier
+static-bank POC remains a historical baseline. The objective here is to couple flow, sediment,
+bed and erodible banks, including banks that become hydraulically active at different stages and
+interfaces that form, merge, split or disappear. This is not a commitment to one input format.
+
+#### 9.2.1 What exactly must change?
+
+Distinguish four things that are easily conflated:
+
+1. **Material geometry:** the persistent distribution of bed/bank sediment, elevations and
+   properties, including material currently dry or outside the active fluid domain.
+2. **Hydraulic exposure:** the wetted portion of that material at the current stage and flow
+   connectivity. A bank may become exposed or submerged during a flood without any material
+   moving. A high flow does not necessarily mean higher bank shear [L3].
+3. **Morphodynamic evolution:** erosion, deposition, transport and possibly slope failure change
+   material geometry and inventories. Bank *formation/disappearance* in this sense needs actual
+   deposition/erosion, not merely a change of water level.
+4. **Solver geometry:** the areas, face apertures, centroids, wall segments and connectivity used
+   by FM at a particular update. Lines may be useful reconstructed solver geometry, without
+   being the persistent state or the only possible solver interface.
+
+The final requirement is stronger than moving the existing polygon: two banks at different
+elevations can be simultaneously relevant, and water must be able to reach higher terrain when
+the stage permits it. A single depth-independent, impermeable plan-view wall cannot represent
+flow over its crest or independent bank positions at two elevations. Turning that wall on/off
+at a stage threshold is not a sufficient physical model: it would instantaneously change
+connectivity and storage and can create artificial water and sediment fluxes.
+
+**Verified starting point.** The current IBM is a Cartesian, planar cut-cell implementation
+derived from solid polygons; `t_ibm_cut_cell` stores representative segment endpoints, a normal,
+length and wet area, not an elevation-dependent bank profile
+(`K/dflowfm_kernel/prepost/m_immersed_boundary.f90:40-99`). Geometry and merging are constructed
+during `flow_geominit` (§2.3); they are not rebuilt as banks evolve. The reference paper [L1]
+uses planar boundaries and tests nonmoving banks, so its hydrodynamic results do **not** validate
+the proposed bank erosion. `bathyupdate` applies `blinc` to `bl` and updates `bob` for
+`BedlevType = 1`, but returns when morphology is disabled and has a separate STM path
+(`K/dflowfm_kernel/compute/bathyupdate.f90:43-106`); it is called in `flow_initimestep`
+(`K/dflowfm_kernel/compute/flow_initimestep.f90:95`). The existing restart wet-bed fit can
+overwrite evolved bed levels (§9.1); treat that as a blocker to restart acceptance.
+
+The actual c06 input is an 8 h, 25 m, oblique, two-rank, flow-only case with `BedlevType = 1`,
+`Cutcelllist = solid.lst`, and no sediment/morphology configuration
+(`test/deltares_testbench/data/cases/e02_dflowfm/f600_ibm/c06_channel_oblique_ibm_parallel/input/c06_channel_oblique_ibm_parallel.mdu`).
+The input bed samples span the box, but that alone does **not** establish sediment inventory in
+solid or removed flow cells. The 2011 Delft3D study [L2] demonstrates why moving lines on a fixed
+grid are worth testing, including internal banks; it does not establish that FM's current planar
+wall already solves overtopping or multilevel banks.
+
+#### 9.2.2 Research: candidate representations
+
+The following comparisons are engineering assessments, not published claims of a complete FM
+implementation. Geometry representation and the physical erosion law are separate choices.
+
+| Candidate persistent state | Advantages | Drawbacks and fit to the requirements |
+|---|---|---|
+| **Explicit moving lines/polygons**, with toe/crest, elevations and material attributes | Direct fit to current clipping and inspectable banks. [L2] evolves separate banks on a fixed grid. Simple prescribed retreat is an excellent first test. | Vertex redistribution, crossings, self-intersection, collisions, splitting/merging and holes need algorithms and conservation. One planar line has one horizontal footprint at all heights. Multiple elevation-tagged lines help describe terraces, but require 2.5D hydraulics and exchange between levels; merely feeding several solid polygons to today's union would block flow instead. New isolated banks need explicit detection/creation. |
+| **Bed elevation `z_b(x,y)` / subgrid topography**, with steep-slope or contour-derived banks | Natural input from surveys/rasters and ordinary Exner updates; erosion/deposition can create and remove contours and islands without explicitly moving vertices. Wetting/drying and overtopping can follow topography rather than an infinite wall. [L6] demonstrates stage-dependent subgrid storage/conveyance for a *different* hydrodynamic model. | A single-valued bed cannot resolve overhangs or independent vertical faces at the same `(x,y)`. A coarse cell-average loses steep subcell banks. Contour position depends on the chosen elevation/gradient and interpolation: a shoreline is not necessarily a material bank or an impermeable wall. Subgrid connectivity and calibrated erosion stresses remain necessary. |
+| **Level set** `phi(x,y,z,t)` or a finite number of elevation bands `phi_j(x,y,t)` | A signed field has normals from its gradient and naturally permits merging/splitting of existing interfaces; contours may be extracted as segments for clipping. Suitable when morphology changes topology frequently. | Numerical reinitialisation/advection can change enclosed material volume; conservation needs an independent inventory or conservative correction [L5]. A 2D `phi(x,y)` is still a vertically invariant wall; one field per elevation band needs cross-band consistency, elevation-dependent hydraulics and additional cost. A homogeneous field cannot spontaneously nucleate a new island/bank unless a deposition/source mechanism changes it. `phi` alone stores neither sediment volume by class nor bank material strengths. |
+| **Conservative high-bed/material fraction**, optionally per elevation band, with geometric reconstruction (VOF/PLIC-like) | A bounded fraction provides a natural volume accounting variable. Reconstructing local interface segments can reuse cut-cell ideas; a conservative fraction plus a distance field is a plausible hybrid [L5, L7]. Deposition can create a new material region if a physically defined source supplies it. | A single scalar fraction does not determine interface orientation, location, number of pieces, height or connectivity; equally filled cells can have very different apertures. Fraction thresholds alone cannot define physically consistent banks. One fraction for the whole column cannot distinguish terraces. Reconstruction on coarse cells and multiple components are nontrivial; numerical mixing and interface normals affect shear. A reconstructed segment is only an approximation and needs a conservation check. |
+| **Fine subgrid terrain/material or volumetric columns**, aggregated to the FM grid | Can retain several elevations, material classes, dry bank inventory and evolving features, with stage-dependent storage and face conveyance; can extract local segments where needed. Supports formation/disappearance if deposition is represented. | Memory, data requirements, conservative aggregation, small-cell/connectivity and dynamic lookup-table costs; unvalidated coupling to FM. A height field still cannot represent overhangs, and full 3D occupancy/flow would be much more expensive. Requires explicit closures for vertical bank failure and sidewall stresses. |
+| **Bed-only slope/avalanche bank treatment**, no sharp IBM interface | Smallest conceptual baseline: existing bed morphodynamics plus slope-driven redistribution can form and remove banks. Useful comparison for a sharp-interface approach [L4]. | Banks become grid-dependent/diffuse, hydraulic shear at steep faces is poorly resolved, and erosion may depend on mesh spacing and slope limiter. Not equivalent to accurately resolved wall stress or cohesive mass failure. |
+
+**The proposed “fraction of high bed level” deserves a focused test, not immediate adoption.**
+Define, for example, `F_j = A(z_b >= z_j) / A_cell` for a stated elevation threshold `z_j`,
+with `0 <= F_j <= 1`; this is an *area fraction*, not automatically a solid volume fraction or
+an erodibility. For a height-field bed, multiple thresholds and their ordering
+`F_(j+1) <= F_j` approximate a vertical distribution; actual volume also needs the elevation
+intervals and a lower reference. To determine a bank at that band one also needs an interface
+orientation/position and face connectivity, or a finer terrain map. Fractions alone cannot
+recover unique geometry: a centre island and a strip at the cell edge can have the same `F_j`
+but different apertures. Define which bed material is present, its porosity/classes and how
+transport changes it; otherwise a fraction can drift independently of sediment mass.
+
+For comparison, a material occupancy `C_j` in an elevation band represents material volume
+divided by the band's cell volume; it is **not** interchangeable with a wet area fraction,
+current `ibm_state%area_frac`, or a thresholded centre-bed elevation. A 2D area fraction can
+be conservative in a constant-height prismatic experiment, but it does not by itself conserve
+the volume of a vertically varying bank. Avoid using `s1` as the datum for persistent material:
+changing stage should change exposure, not create/destroy bank sediment.
+
+For a level-set prototype, take `phi > 0` in material and `phi < 0` in water/void; a
+zero-contour moving with normal velocity `v_n` satisfies `phi_t + v_n |grad phi| = 0` with
+the normal convention stated in the implementation. This kinematic equation is **not**
+an erosion law and is not, on its own, a conservative sediment update. Reinitialisation must
+not silently alter the material ledger. For a fraction prototype, update material volume
+from the same physically defined erosion/deposition exchange and reconstruct the interface
+subject to the updated volume, rather than thresholding and discarding the residual.
+Independent signed-distance and fraction states require a reconciliation rule and test [L5].
+
+**Critical assessment of the line hypothesis.** For c06 and for reuse of the current polygon
+clipping, an explicit segment representation is a pragmatic *adapter* and an explicit moving
+line is a very useful baseline [L2]. It need not be the state updated by erosion: a conservative
+fraction or terrain may be updated first and segments reconstructed afterward. Nor must all future
+solvers materialise global polylines: local interface facets, apertures and volume tables could
+be computed directly. Converting every representation into one planar line before updating it
+would lose height, topology or sediment information and bias the architecture toward a
+limitation we already know is incompatible with overtopping. Compare both options at a decision
+gate; do not make a universal line conversion a prerequisite.
+
+#### 9.2.3 Physical and numerical coupling contract
+
+* **Bank law:** start with a prescribed normal retreat/advance to isolate geometry and budgets.
+  Then compare a simple excess-shear fluvial erosion law, with an explicit sidewall-shear
+  closure and threshold, to an existing FM bed-transport/slope baseline. Near-bank shear from a
+  depth-averaged free-slip solution is a modelling closure, not a directly resolved wall stress.
+  Parameterise erodibility, critical shear, exposed height, sediment classes and porosity.
+  Failure/slump blocks, cohesive stratigraphy, groundwater, vegetation and bank accretion
+  deserve explicit later closures; do not claim they follow from IBM geometry [L3, L4, L8].
+* **One sediment ledger:** for an illustrative vertical bank with unit normal `n` directed into
+  solid, positive retreat `r` into the solid, wetted erodible height `H` and constant porosity
+  `p`, a segment of length `L` loses bulk volume `L H r dt` and releases solid volume
+  `(1-p) L H r dt`. Apply this once, by class, to suspended load, bed load, near-bank deposit or
+  an explicitly modelled store according to the chosen law. Erosion cannot exceed available
+  inventory. Deposition must consume sediment from a documented source; deposition into a
+  previously water-filled location can form a bank/island. For varying height, properties or
+  curved motion use the swept-volume integral, not this rectangular approximation.
+  Class-wise domain storage plus boundary exports minus imports must close, accounting for
+  porosity and any prescribed external source. Do not count an Exner bed update and a lateral
+  bank source twice.
+* **Water ledger:** separate fluid volume from sediment solid/bulk volumes; do not add water and
+  bed volume and call that conservation. When geometry changes, solve/remap using the old and
+  new water-volume curves, including bed displacement and open-boundary fluxes. A retreat
+  creates space; it does not instantaneously supply water at unchanged `s1`. An advance
+  displaces water and may need a conservative redistribution/continuity response. Document
+  the initial state for newly wet areas and dry/material cells, and test closed and open domains.
+* **Elevation-aware hydraulics:** calculate stage-dependent wet area/storage and face
+  conveyance, including overbank connections, from a consistent geometry. Wetting a high
+  terrace activates the relevant exposed interface but does not erase the low bank. Stage
+  change alone must conserve material. A two-elevation description is a minimum experiment,
+  not proof that arbitrary vertical structures are resolved. Existing planar IBM clipping is
+  only a below-crest/impermeable-wall limit; a new hydraulic treatment is needed for overtopping.
+  For a single-valued fine bed, the conceptual cell storage is
+  `V(eta) = integral_cell max(eta - z_b(x,y), 0) dA`, with suitable connectivity constraints;
+  open-face cross-sectional area likewise depends on stage and face topography. These
+  integrals illustrate the missing information in one fixed `ba`/`wu` pair, not a claim that
+  replacing FM's discretisation with these expressions alone is sufficient.
+* **Update transaction:** accumulate transport over the actual morphodynamic interval; apply a
+  consistently defined morphological acceleration to **all** coupled bed/bank sediment changes
+  or leave it off initially. Limit/substep displacement relative to local cell size and material
+  inventory; demonstrate time-step convergence rather than rely on a limiter for conservation.
+  At a safe time-loop boundary rebuild geometry, storage/apertures, wall metrics, wet-bed
+  information, Perot weights, small-cell merges and affected connectivity from a pristine
+  physical mesh. Recompute sediment/flow stencils. Exact hook ordering relative to FM transport,
+  `bathyupdate` and `sethu`, including the STM path, requires a code trace/spike before coding.
+* **State transfer:** cell/link identity alone is insufficient even when counts do not change:
+  wet volumes, `kfs`, `ln`, `nd`, `ba`, `wu`, merge targets and link meaning can change.
+  Conservatively transfer water and sediment inventories, initialise newly active velocities and
+  handle lost links and merged/unmerged cells; specify momentum treatment and verify lake at
+  rest. Existing area floors and dropped/modified merge storage (§0/§2.3) need their own
+  accounting; start the first moving test with merging disabled and then test it separately.
+  Do not simply re-fit `bl` from neighbours over an evolved sediment bed.
+* **MPI and restart:** persistent material must exist even in cells currently removed from the
+  flow domain. Define owner/ghost exchange, unique ownership of swept sediment and deterministic
+  update/rebuild ordering, including banks crossing a partition. Restart must persist the
+  authoritative geometry, material inventory, bed and any accumulated update state; reconstruct
+  derived geometry without overwriting evolved `bl`. Compare uninterrupted and restarted runs.
+  Initial implementation may be serial, but c06's two-rank check is a required gate.
+
+#### 9.2.4 Proposed sequence and approval gates
+
+**Gate M0 — agree on the physical scope and experiments before code.** Decide whether the first
+physical law is bed-only transport, an excess-shear lateral law, or both; specify sediment
+fractions, porosity, critical shear, units, boundary sediment fluxes, and whether mass failures
+are deferred. Trace the exact FM sediment/bed update, available water/sediment balance outputs,
+solid-cell availability, area floors, merge and restart paths. Record limitations and error
+messages for unsupported features. Do not present an arbitrary normal retreat as a validated
+erosion model.
+
+**M1 — c06-derived fixed-bank sediment baseline.** Keep original c06 unchanged as the
+hydrodynamic regression. Create a separately named derivative with explicit sediment and
+morphology inputs, reproducible generator/TestBench wiring and reference policy. First run
+serial on the same oblique mesh, then two ranks; use an existing FM sediment case to select
+verified inputs, not assumed configuration keys. Start with fixed banks, no merge, morphology
+factor 1, and a deliberately nonzero, analytically checkable bed-change/transport scenario.
+Check that cut-cell bed change is actually applied, bed/sediment balances close, and IBM-off and
+zero-transport controls behave as intended. A fixed-bank bed update alone does **not** demonstrate
+bank erosion. Solve the restart overwrite and document which FM sediment path is covered.
+
+**M2 — moving-line numerical experiment on c06 geometry.** Below the crest, prescribe a small,
+uniform, normal retreat of one straight bank with known constant bank height and porosity.
+Use a persistent material inventory on both sides, an explicitly specified receiving sediment
+reservoir and a conservative geometric transfer. Rebuild during the run, including at least one
+cell entry/exit. Compare swept area/volume with the analytic `L H r t` result for an interior
+bank segment; make endpoint treatment explicit. Exercise no motion, reversal/advance with a
+real sediment source, restart and serial/MPI partition crossing. Initially no merging; add
+merge/unmerge as a separate variant. This is a geometry/budget integration slice, not yet
+physics-driven erosion and not evidence for multilevel banks.
+
+**M3 — physics-driven c06 derivative.** Introduce the agreed first erosion/transport law and
+sediment exchange, starting with simple uniform material, prescribed constant exposed bank
+height and below-crest stage. Include a below-threshold no-erosion control and above-threshold
+case; verify predicted retreat and solid-volume transfer against an independent calculation.
+Only after fixed-bank, moving-geometry and budget gates pass should it be called a
+morphodynamic bank-erosion test. Run the existing c06 MPI configuration as a comparison and
+test a geometry update at the partition boundary. Keep realistic failure and accretion outside
+the claim unless explicitly implemented.
+
+**Gate M4 — choose multilevel representation using competing prototypes.** Prototype (a)
+elevation-tagged interfaces plus consistent subgrid terrain/hydraulic connectivity and (b)
+conservative multiband fractions or fine terrain with reconstructed local facets. Include a
+bed-only/slope baseline and, if useful, a coupled level-set/fraction reconstruction [L5, L7].
+Compare conservation, topology, overtopping, stress closure, complexity, cost, data needs and
+sensitivity to grid/band resolution. Select a persistent state and hydraulic coupling based on
+results; a line adapter is optional, not the success criterion.
+
+**M5 — multilevel and changing topology.** Construct a channel with a low bank and a higher
+terrace at known elevations. Under a low-stage plateau the higher bank is dry and cannot erode;
+under a higher-stage plateau, provided connectivity and shear exceed threshold, both applicable
+banks can erode; during drawdown the high bank becomes inactive without its material vanishing.
+Measure exposed lengths/heights and erosion by band. Include deposition-driven island/bank
+creation, erosion-driven disappearance, split/merge and an overtopping/connection event. Provide
+an independent material and water balance and refinement study. If the chosen representation
+cannot handle these cases, the gate fails; do not substitute a stage-switched impermeable wall.
+
+**M6 — validation and production readiness.** Compare against a published mobile-bed/bank flume
+or field case with independently measured flow, stage, bed and bank evolution; identify
+calibration vs validation data [L4, L8]. Add relevant physics incrementally. Establish runtime
+and memory costs, supported options, reproducible diagnostics and documentation. No production
+claim until multilevel topology, restart and serial/MPI consistency pass.
+
+#### 9.2.5 Verification matrix and pass criteria
+
+For each automated test publish parameters, exact initial/final inventories, independent expected
+values and residuals. Use double-precision absolute **and** relative tolerances, fixed before
+running: for analytic, closed, constant-property unit cases target
+`abs(residual) <= 1e-10 * max(reference volume, 1 m3)` per update and cumulatively; for integrated
+cases establish a justified solver-tolerance budget and report both cumulative and per-step
+residuals. These are proposed gates, not results. Always report area-floor/merge bias separately;
+it must not be hidden as sediment exchange.
+
+| Experiment | Observable and required result |
+|---|---|
+| Fixed-bank zero transport and IBM off/on controls | No spurious bed, bank or sediment-inventory change; original flow-only c06 regression remains unchanged. |
+| Straight-wall prescribed retreat and advance | Interface displacement and signed swept solid volume match independent geometry; water and each sediment class close separately. Both erosion and deposition have a documented receiving/source store. |
+| Cell crossing, merge/unmerge and partition crossing | No unaccounted water or sediment jump; no stale links or negative inventories; compare owned global sums and interface positions in serial and two ranks, with tolerances chosen from a no-update c06 baseline. |
+| Lake at rest with moving geometry | Correct closed-domain water volume and no unexplained momentum spike; examine geometry-change transient separately from solver tolerance. |
+| Fixed stage vs changing stage on unchanged terrain | Dry/wet exposure and connectivity change appropriately; material volume stays constant. |
+| Two elevation bands, low/high/drawdown | Inactive upper bank has zero erosion below exposure; under high stage it erodes only when wetted and above threshold; lower-bank behaviour follows its own exposure/shear. After drawdown material remains. |
+| Creation, disappearance, split/merge | Deposition has a sediment source; erosion has a sink/receiving store; resulting interfaces and connectivity are correct, without inventing mass or needing a pre-existing global line. |
+| Restart | Restart immediately before and after a geometry update; compare persistent material, bed, geometry, water/sediment balances and subsequent solution with uninterrupted execution. |
+| Refinement and timestep | Repeat with smaller morphology step, horizontal grid and, for multilevel models, vertical-band spacing; report interface-position, sediment-budget and hydraulic errors, and convergence or non-convergence. |
+
+**Concrete multilevel unit oracle:** use two independent 10 m long vertical bank faces with
+elevations 0--1 m and 2--3 m, connected by a shelf. For uniform water surface `eta = 0.75 m`,
+their exposed heights are 0.75 m and 0 m; at `eta = 2.5 m`, they are 1 m and 0.5 m.
+In separate reset experiments prescribe uniform normal retreat `1e-4 m/s` for 100 s, porosity
+0.4, no endpoint effects and a receiving store for all eroded solids. Expected solid volumes
+are respectively `(0.045, 0) m3` and `(0.060, 0.030) m3`. This is a geometric/exchange
+oracle with prescribed retreat, **not** a prediction of shear-driven erosion; the physical-law
+test must separately determine retreat from exposure and stress. After lowering `eta` without
+further erosion, the upper face is inactive but its remaining material is unchanged.
+
+#### 9.2.6 Sources and what they do (and do not) establish
+
+- **[L1]** Canestrelli et al. (2016), *A mass-conservative staggered immersed boundary model
+  for solving the shallow water equations on complex geometries*,
+  [doi:10.1002/fld.4180](https://doi.org/10.1002/fld.4180). Planar, static IBM hydrodynamics;
+  not a moving-bank validation. Local transcription: [Canestrelli16.md](./Canestrelli16.md).
+- **[L2]** Spruyt, Mosselman and Jagers (2011), *A new approach to river bank retreat and
+  advance in 2D numerical models of fluvial morphodynamics*,
+  [TU Delft repository](https://resolver.tudelft.nl/uuid:c1fd8944-1fc7-4ae6-8850-c4d3d6b8d056).
+  Moving bank objects and immersed boundaries on a fixed grid, including internal banks;
+  abstract supports a line-based baseline, not FM multilevel overtopping.
+- **[L3]** Rinaldi et al. (2008), *Numerical simulation of hydrodynamics and bank erosion in a
+  river bend*, [doi:10.1029/2008WR007008](https://doi.org/10.1029/2008WR007008);
+  [repository abstract](https://resolver.tudelft.nl/uuid:cb50888d-16cd-4b75-ba24-3786d3938015).
+  Hydraulic erosion, groundwater and failure can cause retreat after rather than at flood peaks.
+- **[L4]** Parsapour-Moghaddam et al. (2023), *Implementation of a New Bank Erosion Model in
+  Delft3D*, [doi:10.1061/JHEND8.HYENG-13206](https://doi.org/10.1061/JHEND8.HYENG-13206);
+  [repository abstract](https://resolver.tudelft.nl/uuid:e468a0b3-0eb5-43d7-9eed-ab87a1c5a809).
+  Flume comparison with standard and angle-of-repose treatments; not evidence that the paper's
+  implementation is already available in this FM IBM.
+- **[L5]** Lyras and Lee (2022), *A finite volume coupled level set and volume of fluid method
+  with a mass conservation step for simulating two-phase flows*,
+  [doi:10.1002/fld.5082](https://doi.org/10.1002/fld.5082). General interface-capturing
+  methodology, not a river-bank model; illustrates why conservation needs explicit treatment.
+- **[L6]** van Ormondt et al. (2025), *Subgrid corrections for the linear inertial equations
+  of a compound flood model*, [doi:10.5194/gmd-18-843-2025](https://doi.org/10.5194/gmd-18-843-2025).
+  Stage-dependent subgrid lookup tables and their connectivity limitations in SFINCS; not an
+  FM morphodynamic implementation.
+- **[L7]** Scheufler and Roenby (2019), *Accurate and efficient surface reconstruction from
+  volume fraction data on general meshes*, [doi:10.1016/j.jcp.2019.01.009](https://doi.org/10.1016/j.jcp.2019.01.009);
+  [research portal abstract](https://vbn.aau.dk/en/publications/accurate-and-efficient-surface-reconstruction-from-volume-fractio/).
+  Fraction-to-interface reconstruction and normals in multiphase CFD; transfer to banks must
+  be tested rather than assumed.
+- **[L8]** Zhao et al. (2022), *A Review on Bank Retreat: Mechanisms, Observations, and
+  Modeling*, [doi:10.1029/2021RG000761](https://doi.org/10.1029/2021RG000761).
+  Review emphasising hydraulic/geotechnical controls and collapsed-material feedbacks.
+- **[L9]** Asahi et al. (2013), *Numerical simulation of river meandering with self-evolving
+  banks*, [doi:10.1002/jgrf.20150](https://doi.org/10.1002/jgrf.20150). Separate bank erosion,
+  accretion, slump blocks and cutoff processes; useful example of explicit topology handling.
+- **[L10]** Alamy Filho et al. (2012), *Moving beds represented by immersed boundaries:
+  numerical experiments using large eddy simulation*,
+  [doi:10.4067/S0718-33052012000300010](https://doi.org/10.4067/S0718-33052012000300010).
+  Moving-bed sediment/IBM example under LES, not a depth-averaged multilevel river-bank method.
 
 ---
 
 ## 10. Suggested implementation order and review checkpoints
+
+The following is the historical flow-only POC order. For the proposed subsequent
+morphodynamics work and its distinct approval gates, use §9.2.4.
 
 1. **W0 spike** → **Checkpoint A**: assumptions note, decisions D1–D5 confirmed.
 2. **W1 + W2** (config + Cartesian check + U1–U8, U23, U24) → **Checkpoint B**: design review of
