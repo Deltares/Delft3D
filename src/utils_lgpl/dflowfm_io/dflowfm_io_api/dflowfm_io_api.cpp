@@ -86,11 +86,11 @@ namespace
     public:
         [[nodiscard]] const char* clearAndStore(std::string str)
         { 
-            size_t dummy_size = 0;
+            uint64_t dummy_size = 0;
             return *clearAndStore({std::move(str)}, dummy_size);
         }
 
-        [[nodiscard]] const char** clearAndStore(std::vector<std::string>&& strings, size_t& size_out)
+        [[nodiscard]] const char** clearAndStore(std::vector<std::string>&& strings, uint64_t& size_out)
         { 
             stored_strings = std::move(strings);
             string_ptrs.clear();
