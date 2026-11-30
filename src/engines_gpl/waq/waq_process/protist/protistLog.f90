@@ -71,15 +71,14 @@ contains
         real                         :: rnd
         character(len=40)            :: filename
 
-!        if ( first ) then
-!            first = .false.
-!            call random_init( .true., .true. )
-!            call random_number( rnd )
-!            write( filename, '(a,i10,a)' ) 'protist_', int( 1.0e9 * rnd ), '.out'
-!            open( newunit = luchk, file = filename )
-!        endif
+        if ( first ) then
+            first = .false.
+            call random_init( .true., .true. )
+            call random_number( rnd )
+            write( filename, '(a,i10,a)' ) 'protist_', int( 1.0e9 * rnd ), '.out'
+            open( newunit = luchk, file = filename )
+        endif
 
-        luchk = 88
         if ( value < 0.0 .or. value > 1.0e5 ) then
             write( luchk, * ) trim(module), segment, ': ', trim(name), value
         elseif ( .not. ieee_is_finite(value) ) then
