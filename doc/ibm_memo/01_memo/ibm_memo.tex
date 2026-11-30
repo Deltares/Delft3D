@@ -317,9 +317,9 @@
 \gensection{\isreport}{1}{Introduction}
 This memo documents the implementation of the Immersed Boundary Method (IBM) in the Delft3D Flexible Mesh (D-Flow FM) kernel. The method represents solid obstacles that are not aligned with the computational grid by cutting them into the staggered grid. Cells that are partly covered by a solid are called cut cells; cells that are fully covered are called solid cells. The implementation follows the mass-conservative staggered immersed boundary approach of Canestrelli et al.~\cite{Canestrelli16}, adapted to the unstructured-network data structures and time integration of D-Flow FM.
 
-The memo is written as the basis for a code review. Section~\ref{sec:original} describes the original model: the notation, the equations, and the solution procedure. Section~\ref{sec:modified} describes the modified model: the assumptions, the notation of the new quantities, and the modifications of the IBM. Section~\ref{sec:differences} summarises every point at which the implementation departs from the original (pre-IBM) code. Section~\ref{sec:results} presents the results for the oblique-channel cases c05 (merging off) and c34 (merging on), compared with the original regular and cut-cell grids. Section~\ref{sec:validation} gives the validation status, Section~\ref{sec:notimpl} lists the parts of the original design that are not implemented, and Section~\ref{sec:review} lists the points that deserve particular attention during review.
+The memo is written as the basis for a code review. Section~\ref{sec:original} describes the original model: the notation (Section~\ref{sec:notation}), the continuity and momentum equations (Sections~\ref{sec:continuity} and \ref{sec:momeq}), and the solution procedure (Section~\ref{sec:solution}). Section~\ref{sec:modified} describes the modified model: the assumptions (Section~\ref{sec:assumptions}) and the notation of the new quantities (Section~\ref{sec:notation-ibm}). The modifications are described in Section~\ref{sec:modifications} and its subsections: the geometry and cell classification (Section~\ref{sec:geom}), the pressure gradient on cut links (Section~\ref{sec:momentum}), the advective weights (Section~\ref{sec:advweights}), the Perot weights (Section~\ref{sec:perot}), the bed levels (Section~\ref{sec:bed}), the storage floor and time step (Section~\ref{sec:storage}), and the small-cell merging (Section~\ref{sec:merge}). Section~\ref{sec:config} lists the configuration keys and requirements, and Section~\ref{sec:cartesian} describes the Cartesian check. Section~\ref{sec:vsexisting} compares the new IBM with the existing cut cell. Section~\ref{sec:differences} lists, file by file, every point at which the implementation departs from the original (pre-IBM) code, and Section~\ref{sec:notimpl} lists the parts of the original design that are not implemented. Section~\ref{sec:results} presents the results: Section~\ref{sec:case-c05} introduces the oblique-channel cases c05 (merging off) and c34 (merging on), Sections~\ref{sec:res-c03} and \ref{sec:res-c04} the original regular and cut-cell grids, Sections~\ref{sec:res-nomerge} and \ref{sec:res-merge} the modified model without and with merging, and Section~\ref{sec:comparison} compares them. Section~\ref{sec:validation} gives the validation status, and Section~\ref{sec:review} lists the points that deserve particular attention during review.
 
-The scope of the change is the following. The IBM is switched on with the key \texttt{ImmersedBoundary}. With the key off (default), the model follows the original code path. The change set comprises a new module \texttt{m\_immersed\_boundary.f90} (about 1650 lines) and modifications in 16 further kernel files. The baseline used for all comparisons is the parent of the first IBM commit.
+The scope of the change is the following. The IBM is switched on with the key \texttt{ImmersedBoundary}. With the key off (default), the model follows the original code path, except for the changes listed in Section~\ref{sec:differences} that are not gated by the key. The change set comprises a new module \texttt{m\_immersed\_boundary.f90} (about 1650 lines), modifications in 13 existing source files, and new or extended test files. The baseline used for all comparisons is the parent of the first IBM commit.
 
 %
 \gensection{\isreport}{1}{Original model}
@@ -330,24 +330,26 @@ This section describes the depth-averaged shallow-water model of the original co
 \gensection{\isreport}{2}{Notation}
 \label{sec:notation}
 
-Figure~\ref{fig:staggered} sketches the notation. Each link $L$ connects two cells, cell 1 and cell 2. The unit normal $\mathbf{n}$ of the link points from cell 1 to cell 2. The link has a width $w$, and the distance between the two cell centres measured along $\mathbf{n}$ is $\Delta n$.
+Figure~\ref{fig:staggered} sketches the notation. Each link $L$ connects two cells, cell 1 and cell 2. The unit normal $\mathbf{n}$ of the link points from cell 1 to cell 2. The link has a width $w$, which is the length of the face shared by the two cells, and the distance between the two cell centres measured along $\mathbf{n}$ is $\Delta n$.
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[>=Stealth, scale=1.0]
   \draw[thick, fill=gray!8] (-2.2,-1.2) rectangle (0,1.2);
   \draw[thick, fill=gray!8] (0,-1.2) rectangle (2.2,1.2);
-  \node at (-1.1,0.6) {cell $1$};
-  \node at (1.1,0.6) {cell $2$};
+  \node at (-1.1,0.9) {cell $1$};
+  \node at (1.1,0.9) {cell $2$};
   \fill (-1.1,0) circle (1.6pt) node[below] {$\mathbf{x}_{1}$};
   \fill (1.1,0) circle (1.6pt) node[below] {$\mathbf{x}_{2}$};
-  \draw[very thick, blue!70!black] (0,-0.9) -- (0,0.9);
-  \node[blue!70!black, above] at (0,0.9) {link $L$};
+  \draw[very thick, blue!70!black] (0,-1.2) -- (0,1.2);
+  \node[blue!70!black, above] at (0,1.2) {link $L$};
   \draw[->, red, thick] (0.25,0) -- (0.85,0) node[above right] {$\mathbf{n}$};
-  \draw[<->] (-1.1,-1.5) -- (1.1,-1.5) node[midway, below] {$\Delta n$};
-  \draw[<->] (-0.7,1.5) -- (0.7,1.5) node[midway, above] {$w$};
+  \draw[<->] (-0.35,-1.2) -- (-0.35,1.2) node[midway, left] {$w$};
+  \draw[dashed] (-1.1,-0.4) -- (-1.1,-1.6);
+  \draw[dashed] (1.1,-0.4) -- (1.1,-1.6);
+  \draw[<->] (-1.1,-1.6) -- (1.1,-1.6) node[midway, below] {$\Delta n$};
 \end{tikzpicture}
-\caption{Schematic of two uncut cells and the link between them (not to scale). The width $w$ is measured tangentially to $\mathbf{n}$, and $\Delta n$ is measured along $\mathbf{n}$.}
+\caption{Schematic of two uncut cells and the link between them (not to scale). The link $L$ is the common face of cells 1 and 2. Its width $w$ is the length of this face, measured tangentially to $\mathbf{n}$. $\Delta n$ is the distance between the cell centres, measured along $\mathbf{n}$. On a uniform Cartesian grid of spacing $\Delta$, $w = \Delta n = \Delta$.}
 \label{fig:staggered}
 \end{figure}
 
@@ -516,7 +518,7 @@ Width fraction & $\beta$ & \texttt{edge\_frac} & $\beta = w/w^{\text{full}}$; ze
 Full width & $w^{\text{full}}$ & -- & Width of the full, uncut face of the link & m \\
 Wet centroid & $\mathbf{c}_k = (x_{c,k}, y_{c,k})$ & -- & Centroid of the wet polygon of cell $k$; the cell centre $\mathbf{x}_k$ if cell $k$ is not cut & m \\
 Wet midpoint & $\mathbf{m} = (m_{x}, m_{y})$ & -- & Midpoint of the wet part of the face of the link; midpoint of the full face if there is no wet part & m \\
-Face length & $\Delta s$ & \texttt{dx} & Length of the face of the link; baseline flow surface $w\,\Delta s$ & m \\
+Centre distance & $\Delta n$ & \texttt{dx} & Distance between the two cell centres measured along $\mathbf{n}$; the baseline inverse is \texttt{dxi} $=1/\Delta n$ & m \\
 Wet distance & $\Delta n^{\text{wet}}$ & \texttt{dn} & $(\mathbf{c}_2-\mathbf{c}_1)\cdot\mathbf{n}$ & m \\
 Wet-distance floor & $\Delta n^{\min}$ & \texttt{dmin} & $\tfrac14\sqrt{(n_x\Delta x)^2+(n_y\Delta y)^2}$ & m \\
 Effective distance & $\Delta n^{\ast}$ & \texttt{dxi\_wet} & $\max(\Delta n^{\text{wet}},\Delta n^{\min})$ on cut links; $\Delta n$ on uncut links. \texttt{dxi\_wet} $=1/\Delta n^{\ast}$ & m \\
@@ -541,12 +543,12 @@ Absolute storage floor & $A_{\min}$ & \texttt{bamin} & Absolute storage floor & 
 Total outflow & $Q_{\text{out},k}$ & -- & Total outflow through the links of cell $k$ & m$^3$/s \\
 Courant limit & $\text{CFL}_{\max}$ & -- & Courant limit of the time-step estimate & -- \\
 Time-step estimate & $\Delta t^{\text{CFL}}_k$ & -- & $\text{CFL}_{\max}V_k/Q_{\text{out},k}$ for cell $k$ & s \\
-Merge threshold & $\chi_{\text{merge}}$ & \texttt{ImmersedBoundaryMergeAreaFrac} & A cell with $A^{\text{wet}}_S \le \chi_{\text{merge}}A^{\text{full}}_S$ is a merge source & -- \\
+Merge threshold & $\chi_{\text{merge}}$ & \texttt{ImmersedBoundary\allowbreak MergeAreaFrac} & A cell with $A^{\text{wet}}_S \le \chi_{\text{merge}}A^{\text{full}}_S$ is a merge source & -- \\
 Source and target & $S$, $T$ & -- & Source (the small cell that is merged) and target (the neighbour that receives it) & -- \\
 Source storage after merge & $A_S$ & -- & Storage of the source after the merge; set to zero & m$^2$ \\
 Source and target flags & $\text{act}_S$, $\text{act}_T$ & \texttt{kfs} & Active flag of the source (set to 0 by the merge) and of the target (1 required) & -- \\
 Active flag & $\text{act}_k$ & \texttt{kfs} & 1 for an active cell, 0 for an inactive one & -- \\
-Cartesian tolerance & $\varepsilon$ & \texttt{ImmersedBoundaryCartesianTol} & Relative tolerance of the Cartesian check & -- \\
+Cartesian tolerance & $\varepsilon$ & \texttt{ImmersedBoundary\allowbreak CartesianTol} & Relative tolerance of the Cartesian check & -- \\
 Link coordinate differences & $\Delta x_L$, $\Delta y_L$ & -- & Absolute differences of the $x$ and $y$ coordinates of the two nodes of link $L$ & m \\
 Check length & $\ell_L$ & -- & $\max(\Delta x_L,\Delta y_L)$ & m \\
 Lattice origin & $x_0$, $y_0$ & -- & Smallest node coordinates & m \\
@@ -568,27 +570,34 @@ Figure~\ref{fig:cutcell} sketches a cut cell and the quantities defined above, f
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=1.25]
-  % solid part of cut cell k1
-  \fill[pattern=north east lines, pattern color=gray] (-1,-1) rectangle (-0.2,1);
-  \draw[thick] (-1,-1) rectangle (1,1);
-  \draw[thick, fill=gray!8] (1,-1) rectangle (3,1);
-  \node at (-0.85,0.8) {\small solid};
-  \node at (0.4,0.8) {\small wet part of cell 1};
-  \node at (2,0.8) {cell 2};
-  % full-cell centre x1 and wet centroid c1
-  \draw (0,0) circle (2pt) node[below left] {$\mathbf{x}_1$};
-  \fill (0.4,0) circle (1.6pt) node[below] {$\mathbf{c}_1$};
-  % cell 2 centre and wet centroid (uncut)
-  \fill (2,0) circle (1.6pt) node[below] {$\mathbf{c}_2 = \mathbf{x}_2$};
-  % wet midpoint of link face
-  \fill[red] (1,0) circle (1.6pt) node[above right, red] {$\mathbf{m}$};
-  % distances
-  \draw[<->] (0,-1.35) -- (2,-1.35) node[midway, below] {$\Delta n = 2$ (full)};
-  \draw[<->, dashed] (0.4,-1.7) -- (2,-1.7) node[midway, below] {$\Delta n^{\text{wet}} = 1.6$};
-  \draw[->, red, thick] (0.4,0.35) -- (1.0,0.35) node[right, red] {$\mathbf{n}$};
+\begin{tikzpicture}[>=Stealth, scale=1.0]
+  % cut cell 1: hatched solid strip, shaded wet part; uncut cell 2
+  \fill[pattern=north east lines, pattern color=gray] (-2.2,-1.2) rectangle (-0.8,1.2);
+  \fill[gray!8] (-0.8,-1.2) rectangle (0,1.2);
+  \draw[thick] (-2.2,-1.2) rectangle (0,1.2);
+  \draw[thick, fill=gray!8] (0,-1.2) rectangle (2.2,1.2);
+  \node[fill=white, inner sep=1pt] at (-1.5,0) {solid};
+  \node at (-1.5,0.9) {cell $1$};
+  \node at (1.1,0.9) {cell $2$};
+  % link face, as in Figure 1
+  \draw[very thick, blue!70!black] (0,-1.2) -- (0,1.2);
+  \node[blue!70!black, above] at (0,1.2) {link $L$};
+  % full-cell centre x1, wet centroid c1, wet midpoint m, cell-2 centre x2 = c2
+  \draw (-1.1,0) circle (2pt) node[below left] {$\mathbf{x}_{1}$};
+  \fill (-0.4,0) circle (1.6pt) node[below] {$\mathbf{c}_{1}$};
+  \fill[red] (0,0) circle (1.6pt) node[above left, red] {$\mathbf{m}$};
+  \fill (1.1,0) circle (1.6pt) node[below] {$\mathbf{c}_{2}=\mathbf{x}_{2}$};
+  \draw[->, red, thick] (0.15,0.4) -- (0.95,0.4) node[above right] {$\mathbf{n}$};
+  % projection lines and dimensions
+  \draw[dashed] (-1.1,-0.35) -- (-1.1,-1.5);
+  \draw[dashed] (1.1,-0.35) -- (1.1,-1.9);
+  \draw[dashed] (-0.4,-0.35) -- (-0.4,-1.9);
+  \draw[<->] (-1.1,-1.5) -- (1.1,-1.5) node[midway, below] {$\Delta n$};
+  \draw[<->, dashed] (-0.4,-1.9) -- (1.1,-1.9) node[midway, below] {$\Delta n^{\text{wet}}$};
+  \draw[<->] (-0.4,-0.65) -- (0,-0.65) node[midway, below] {$\delta^{\text{wet}}_1$};
+  \draw[<->] (0,-0.65) -- (1.1,-0.65) node[midway, below] {$\delta^{\text{wet}}_2$};
 \end{tikzpicture}
-\caption{Schematic of a cut cell 1 (left) and an uncut cell 2 (right), for a link in the $x$ direction (not to scale; lengths in m). Open circle: full-cell centre $\mathbf{x}_1$. Filled dots: wet centroid $\mathbf{c}_1$, cell-2 centre, and wet link midpoint $\mathbf{m}$. Hatching: solid part. The wet distance $\Delta n^{\text{wet}} = (\mathbf{c}_2-\mathbf{c}_1)\cdot\mathbf{n}$ is shorter than the full distance $\Delta n$, so $\gamma$ is larger on this link.}
+\caption{Schematic of a cut cell 1 (left) and an uncut cell 2 (right), for a link in the $x$ direction (not to scale; the lengths are illustrative). Hatching: solid part. Shaded: wet part of cell 1. Open circle: full-cell centre $\mathbf{x}_1$. Filled dots: wet centroid $\mathbf{c}_1$, the centre $\mathbf{x}_2$ of cell 2 (equal to $\mathbf{c}_2$), and wet link midpoint $\mathbf{m}$. $\Delta n$ is the distance between the full cell centres and $\Delta n^{\text{wet}} = (\mathbf{c}_2-\mathbf{c}_1)\cdot\mathbf{n}$ the distance between the wet centroids. The point $\mathbf{m}$ splits $\Delta n^{\text{wet}}$ into $\delta^{\text{wet}}_1$ and $\delta^{\text{wet}}_2$. Because $\Delta n^{\text{wet}} < \Delta n$, $\gamma$ is larger on this link.}
 \label{fig:cutcell}
 \end{figure}
 
@@ -636,23 +645,38 @@ The convention in Equation~\eqref{eq:volu}, in which $\alpha$ multiplies $V_1$, 
 \gensection{\isreport}{3}{Reconstruction of the cell-centre velocity (M3)}
 \label{sec:perot}
 
-The cell-centre velocity is reconstructed from the link velocities, component by component, as
+The Perot weights reconstruct the cell-centre velocity vector from the normal velocities on the links of the cell. They are the coefficients that combine the link velocities into the $x$ and $y$ components. The reconstruction is
 \begin{equation}
 u^{\text{cc},x}_{k} = \sum_{L \in \mathcal{L}(k)} \omega^{x}_{kL}\, u_L,
 \qquad
 u^{\text{cc},y}_{k} = \sum_{L \in \mathcal{L}(k)} \omega^{y}_{kL}\, u_L,
 \label{eq:perot}
 \end{equation}
-with the symbols of Table~\ref{tab:notation-ibm}. In the baseline (\texttt{setlinktocenterweights.f90}) the side-1 $x$ weight is $\omega^x_{1,L} = \tilde n_{x}\,\alpha\,\Delta s\, w$ before normalisation, where $\tilde n_{x}$ is the $x$ component of the link normal interpolated to the node, $\alpha$ is the advective weight of Section~\ref{sec:advweights}, $\Delta s$ is the face length, and $w$ is the link width. The normalisation depends on the side. For 2D links, the weight of a cell that is flagged as cut at set-up (\texttt{kfs}$=0$) is multiplied by \texttt{bai}, and the weight of an uncut cell is divided by the sum of absolute weights of the cell, \texttt{wcxy}.
+with the symbols of Table~\ref{tab:notation-ibm}. Each weight multiplies the normal velocity $u_L$ of link $L$.
 
-For every link with a cut side, the IBM replaces the weights of that side with a position-vector form, which uses the wet midpoint $\mathbf{m}$, the wet centroid $\mathbf{c}_k$ and the wet area $A^{\text{wet}}_k$. The $x$ and $y$ weights on side 1 are
+The weights follow from Gauss's theorem applied to the position vector. For a divergence-free velocity field $\mathbf{u}$ and $\mathbf{x}-\mathbf{c}_k$ the position relative to the centroid $\mathbf{c}_k$ of cell $k$, $\partial_j\big[(x_i-c_{k,i})\,u_j\big]=u_i$. Integrating over the wet part of cell $k$, of area $A_k$, gives
+\begin{equation}
+A_k\,u_i = \oint (x_i-c_{k,i})\,(\mathbf{u}\cdot\mathbf{n}_{\text{out}})\,\mathrm{d}s,
+\label{eq:gauss}
+\end{equation}
+where $\mathbf{n}_{\text{out}}$ is the outward normal of the wet part. On a straight face of width $w_L$ and midpoint $\mathbf{m}_L$, the position vector is linear, so its integral over the face is $w_L(\mathbf{m}_L-\mathbf{c}_k)$ times the normal velocity, which is taken as the constant $u_L$ on the face. With $\mathbf{u}\cdot\mathbf{n}_{\text{out}}=s_{kL}\,u_L$, where $s_{kL}=+1$ when cell $k$ is side 1 of the link and $s_{kL}=-1$ when it is side 2, Equation~\eqref{eq:gauss} gives the weights of Equation~\eqref{eq:perot} as
+\[
+\omega^{i}_{kL} = s_{kL}\,\frac{(m_{L,i}-c_{k,i})\,w_L}{A_k}, \qquad i\in\{x,y\}.
+\]
+Solid walls contribute nothing when $\mathbf{u}\cdot\mathbf{n}=0$ on them. The reconstruction is therefore exact for a uniform velocity field that is tangential to the walls.
+
+In the baseline (\texttt{setlinktocenterweights.f90}) the side-1 $x$ weight before normalisation is $\omega^x_{1,L} = \tilde n_{x}\,\alpha\,\Delta n\, w$. Here $\tilde n_{x}$ is the $x$ component of the link normal interpolated to the node, $\alpha$ is the advective weight of Section~\ref{sec:advweights}, $\Delta n$ is the centre distance (code \texttt{dx(L)}), and $w$ is the face length (code \texttt{wu(L)}). Since $\alpha\,\Delta n=\delta_1$, the distance from the centre of cell 1 to the face, this is the same form as above with $\mathbf{m}_L-\mathbf{c}_1=\delta_1\mathbf{n}$. The normalisation depends on the cell. For 2D links, the weight of a cell that is flagged as cut at set-up (\texttt{kfs}$=0$) is multiplied by \texttt{bai} ($=1/A$), and the weight of an uncut cell is divided by the sum of absolute weights of the cell, \texttt{wcxy}.
+
+On a uniform grid with spacing $\Delta$, a full cell has $\Delta n=w=\Delta$, $\delta_1=\Delta/2$ and $A=\Delta^2$. For a link normal along $x$, both forms then give $\omega^x_{1,L}=\tfrac12$.
+
+For every link with a cut side, the IBM replaces the weights of that side with the same form, using the wet midpoint $\mathbf{m}$, the wet centroid $\mathbf{c}_k$ and the wet area $A^{\text{wet}}_k$, because Equation~\eqref{eq:gauss} applies to the wet part. The $x$ and $y$ weights on side 1 are
 \begin{equation}
 \omega^{x}_{1,L} = \frac{(m_{x} - x_{c,1})\, w}{A^{\text{wet}}_1},
 \qquad
 \omega^{y}_{1,L} = \frac{(m_{y} - y_{c,1})\, w}{A^{\text{wet}}_1},
 \label{eq:perotibm}
 \end{equation}
-which are dimensionless because the numerator is m$^2$ and the denominator is m$^2$. On side 2 the same expressions are used with the cut cell of side 2, but with the opposite sign, $\omega^{x}_{2,L} = -(m_{x} - x_{c,2})\, w / A^{\text{wet}}_2$ and likewise for $y$. This sign convention is listed as a review point (Section~\ref{sec:review}). The IBM weight uses the wet area $A^{\text{wet}}_k$, not the clamped storage area (Section~\ref{sec:storage}). Links with zero width get zero weights on the cut side. Links without a cut side keep the baseline weights.
+which are dimensionless because the numerator and the denominator are both m$^2$. On side 2 the sign is reversed, $\omega^{x}_{2,L} = -(m_{x} - x_{c,2})\, w / A^{\text{wet}}_2$, and likewise for $y$. The sign is set by the outward normal of the wet part, which is $-\mathbf{n}$ on side 2. This sign convention is listed as a review point (Section~\ref{sec:review}). The IBM weight uses the wet area $A^{\text{wet}}_k$, not the clamped storage area (Section~\ref{sec:storage}). Links with zero width get zero weights on the cut side. Links without a cut side keep the baseline weights.
 
 The uncut neighbour of a cut link keeps its baseline weight on that link. This weight uses the full-cell advective weight $\alpha$ and the full face length, and it is normalised by the baseline \texttt{wcxy} sum, which \texttt{setlinktocenterweights} computes before \texttt{ibm\_set\_perot\_weights} replaces the cut-side weights (\texttt{flow\_geominit.f90}). Only the cut side is replaced, so the two sides of a cut link use different geometry. This is a review point (Section~\ref{sec:review}).
 
@@ -780,35 +804,81 @@ The IBM requires an axis-aligned, uniform, Cartesian lattice. The routine \textt
 \end{enumerate}
 A failure reports the maximum deviation found.
 
-%
-\gensection{\isreport}{2}{Differences from the original code}
-\label{sec:differences}
+The uniform spacing is used in the following places (\texttt{m\_immersed\_boundary.f90} unless noted). The grid spacings \texttt{grid\%dx} and \texttt{grid\%dy} are set at lines 33--34. The lattice fit takes them from the smallest link spacing (lines 1617--1618), and the node lattice coordinates $(x-x_0)/\Delta x$ and $(y-y_0)/\Delta y$ are formed at lines 1627 and 1636. The minimum wet distance $\Delta n^{\min}$ uses $\Delta x$ and $\Delta y$ (line 1118). The bed-fit basis divides the offsets by $\Delta x$ and $\Delta y$ (lines 1300--1301), and \texttt{ibm\_set\_wet\_bed} checks that the spacings are valid (lines 1012--1013 and 1192--1193). The snap tolerance is $10^{-8}\min(\Delta x,\Delta y)$ (line 678, and \texttt{cutcelwu.f90} lines 222--225 and 862--875). The model also requires \texttt{jsferic}$=0$ (\texttt{flow\_geominit.f90}, line 220). The spherical correction in \texttt{lin2nodx} (\texttt{dflowfm\_utils/rest\_f90/lin2nodx.f90}) is applied only when \texttt{jsferic}$=1$ and \texttt{jasfer3D}$=1$. Otherwise the velocity is returned unchanged, which is the case for the Cartesian lattice.
 
-Table~\ref{tab:diff} lists every change in behaviour relative to the baseline, which is the parent of the first IBM commit. The changes are active only when \texttt{ImmersedBoundary} $=1$, except where noted.
+%
+\gensection{\isreport}{2}{Comparison with the existing cut cell}
+\label{sec:vsexisting}
+
+The original code already treats a partly covered cell as a cut cell. Its wet area comes from the clipped cell polygon, and its storage is floored (Section~\ref{sec:storage}). The IBM keeps this classification and the storage floor. What changes is the geometry used for the discretisation at a cut cell. Table~\ref{tab:vsexisting} compares the two.
 
 \begin{table}[htbp]
 \centering
-\caption{Differences from the original code.}
-\label{tab:diff}
+\caption{Existing cut cell compared with the new IBM.}
+\label{tab:vsexisting}
 \small
-\begin{tabular}{p{3.6cm}p{4.9cm}p{5.4cm}}
+\begin{tabular}{p{2.9cm}p{5.6cm}p{6.6cm}}
 \toprule
-Item & Original code & IBM implementation \\
+Item & Existing cut cell (original code) & New IBM \\
 \midrule
-Pressure coefficient $\gamma$ on cut links & $\gamma = g/\Delta n$, with $\Delta n$ the distance between cell centres & $\gamma = g/\Delta n^{\ast}$, with $\Delta n^{\ast} = \max(\Delta n^{\text{wet}}, \Delta n^{\min})$ (Eq.~\eqref{eq:dnwet}) \\
-Advective weight $\alpha$ on cut links & $\alpha = \delta_1/(\delta_1+\delta_2)$ from cell centres & $\alpha^{\text{wet}}$ from wet centroids (Eq.~\eqref{eq:aclwet}); an error if outside $(0,1)$ on positive-width links \\
-Perot weights $\omega_{kL}$ on cut sides & $\omega^x_{kL} \propto \tilde n_{x}\,\alpha\,\Delta s\,w$, normalised by \texttt{bai} on cut cells and by the sum \texttt{wcxy} on uncut cells (2D links) & $\omega^{x}_{kL}$, $\omega^{y}_{kL}$ from the wet position vector, divided by $A^{\text{wet}}_k$ (Eq.~\eqref{eq:perotibm}); side 2 with a minus sign \\
-Storage $A_k$ of cut cells & $A_k = \max(A^{\text{wet}}_k, \chi_{\min} A^{\text{full}}_k, A_{\min})$ & Same structure; $\chi_{\min}$ set from \texttt{ImmersedBoundaryMinAreaFrac} if zero (Section~\ref{sec:storage}); $A^{\text{wet}}_k$ stored separately for the Perot weights \\
-Bed level of cut cells & Supplied value & Plane fit to neighbouring uncut cells, with fallback (Section~\ref{sec:bed}) \\
-Small-cell handling & None & Merge of small cells into a neighbour, on by default (threshold 0.01; Section~\ref{sec:merge}); storage not transferred \\
-Link disabling (\texttt{cutcell\_list.f90}) & The \texttt{n12==5} block disables netlinks & Block skipped when the IBM is on \\
-Zero-diagonal warning (\texttt{s1nod.f90}) & Warning for any node with zero diagonal & Warning restricted to \texttt{kfs}$=1$ nodes; text changed to ``diagonal'' (original: ``surface area'') \\
-Start-up checks & None for geometry & Cartesian check; IBM requirement checks; \texttt{nclipped\_dn} warning \\
+Geometry of a cut cell & Wet area from the clipped polygon; centres of the full cells. & As before, plus the wet centroid $\mathbf{c}_k$, the wet midpoint $\mathbf{m}$ of each cut link, and the wet area $A^{\text{wet}}_k$, kept apart from the storage area $A_k$. \\
+Pressure distance & $\Delta n$ between the full-cell centres. & $\Delta n^{\ast}=\max(\Delta n^{\text{wet}},\Delta n^{\min})$ between the wet centroids (Eq.~\eqref{eq:dnwet}). \\
+Advective weight $\alpha$ on cut links & From the centre distances $\delta_1$ and $\delta_2$. & $\alpha^{\text{wet}}$ from the wet midpoint (Eq.~\eqref{eq:aclwet}). The run stops if it is outside $(0,1)$ on a link of positive width. \\
+Perot weights on the cut side & $\tilde n_x\,\alpha\,\Delta n\,w$, normalised by \texttt{bai} (cut cell) or by \texttt{wcxy} (uncut cell). & $\pm(\mathbf{m}-\mathbf{c}_k)\,w/A^{\text{wet}}_k$ (Eq.~\eqref{eq:perotibm}), not normalised; minus sign on side 2. \\
+Bed level of cut cells & Supplied value. & Plane fit to uncut neighbours, with a fallback (Section~\ref{sec:bed}). \\
+Storage floor & $A_k=\max(A^{\text{wet}}_k,\chi_{\min}A^{\text{full}}_k,A_{\min})$. & The same structure. $A^{\text{wet}}_k$ is stored separately for the weights (Section~\ref{sec:storage}). \\
+Small cells & No merging. & Cells with $A^{\text{wet}}_S\le\chi_{\text{merge}}A^{\text{full}}_S$ are merged into a neighbour (Section~\ref{sec:merge}). \\
+Link between two wet pieces ($n_{12}=5$) & The netlink is disabled. & The wet polygons of the two neighbours are united (\texttt{cutcelwu\_ibm\_union}) and the disable is skipped. \\
+Activation & Always. & Only with \texttt{ImmersedBoundary}$=1$, after the start-up checks (Section~\ref{sec:config}). \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-In addition, two kernel files are changed in the IBM branch without a behavioural change in the IBM-off path: \texttt{rest\_f90/find\_crossed\_links\_kdtree2.f90} and \texttt{dflowfm\_utils/solve\_petsc.F90}. These were not reviewed in detail for this memo.
+In short, the IBM does not change which cells are cut. It changes the points at which the cut links are evaluated (the wet centroids and the wet midpoint), the weights derived from them, and the bed level and storage of the cut cells that feed into these. The merge and the union of wet polygons are new topological operations that the original code does not have. The momentum and continuity equations are unchanged, and the IBM requires \texttt{AdvecType}$=33$ (Section~\ref{sec:config}).
+
+%
+\gensection{\isreport}{2}{Differences from the original code}
+\label{sec:differences}
+
+Table~\ref{tab:diff} lists every change to the source code relative to the baseline, which is the parent of the first IBM commit. It is organised by file. For each file it gives the change and the reason for it, and the last column states whether the change can affect a run with \texttt{ImmersedBoundary}$=0$. Entries marked as gated change nothing when the IBM is off. Entries marked as changed can change results or log output with the IBM off. The method-level comparison with the existing cut cell is given in Table~\ref{tab:vsexisting}.
+
+{\footnotesize
+\begin{longtable}{p{3.4cm}p{8.0cm}p{3.6cm}}
+\caption{Changes to the source code relative to the baseline, by file.}\label{tab:diff}\\
+\toprule
+File & Change and reason & With the IBM off \\
+\midrule
+\endfirsthead
+\toprule
+File & Change and reason & With the IBM off \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\emph{continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{m\_flowparameters.f90} (\texttt{dflowfm\_data}) & Declarations and defaults of the IBM keys (\texttt{ImmersedBoundary}, \texttt{MinAreaFrac}, \texttt{MergeAreaFrac}, \texttt{CartesianTol}, \texttt{TangentialCorrection}, \texttt{SmallEdgeFrac}, \texttt{Projection}). Storage of the MDU settings. & Gated (declarations and defaults only) \\
+\texttt{unstruc\_model.f90} (\texttt{dflowfm\_data}) & Reads the IBM keys from the MDU and range-checks them. Checks the IBM requirements (2D only, \texttt{FlowSolver}, \texttt{Nonlin2D}, \texttt{AdvecType}, \texttt{BedlevType}) at start-up (Section~\ref{sec:config}). & Keys read; checks gated by \texttt{ImmersedBoundary}$=1$ \\
+\texttt{partition.F90} (\texttt{dflowfm\_data}) & \texttt{reduce\_kobs} and \texttt{is\_preferred\_obs\_cell}: when several cells contain an observation station, the cell with the nearest centre is chosen (ties by $x$, then $y$). The candidate centres are gathered over all MPI ranks, so every rank makes the same choice. Needed because cut cells can overlap, so more than one cell can contain a station. & Changed. Station assignment can differ from the baseline when cells overlap. \\
+\texttt{m\_find\_flownode.f90} (\texttt{dflowfm\_kernel/prepost}) & The baseline block that prefers 1D nodes (\texttt{k > ndx2D} and \texttt{jaoutside==1}) is replaced by \texttt{is\_preferred\_obs\_cell}, which is applied to any candidate cell. Same reason as for \texttt{partition.F90}. & Changed in overlapping-cell cases. Not yet compared with the baseline. \\
+\texttt{flow\_geominit.f90} (\texttt{prepost}) & IBM start-up: resets the IBM state, checks \texttt{jsferic}$=0$ and the Cartesian lattice, stores the full-cell area, width and link metrics before cutting, sets the wet bed levels, and overrides the cut-side Perot weights (\texttt{ibm\_set\_perot\_weights}). The full-cell values are needed for the storage floor and the IBM weights. & Gated (IBM block). Other edits are formatting only. \\
+\texttt{flow\_flowinit.f90} (\texttt{prepost}) & Restart: when the IBM is active, the wet bed levels are refitted (\texttt{update\_ibm\_wet\_bed\_after\_restart}) and \texttt{setbobs} is called, so a restarted run uses the IBM bed. & Baseline path, equivalent when off \\
+\texttt{cutcelwu.f90} (\texttt{prepost}) & IBM cut-cell geometry: node snapping, crossed-link search, subtraction of solid polygons, union of wet polygons for \texttt{n12==5} links, small-cell merging, and sharing of merged polygons between ranks. These give the wet polygons and merges of the IBM. The \texttt{NPL>100} branch is restructured. & Equivalent when off (restructured branches); IBM paths gated \\
+\texttt{cutcell\_list.f90} (\texttt{prepost}) & For \texttt{n12==5} links with the IBM on, the wet polygons are united (\texttt{cutcelwu\_ibm\_union}) and the netlink is not disabled. The loop nesting is changed. & Equivalent when off (indentation only) \\
+\texttt{m\_immersed\_boundary.f90} (\texttt{prepost}, new, 1650 lines) & New module: Cartesian check, wet centroids and midpoint, wet link metrics, $\Delta n^{\ast}$, wet bed fit, and the Perot weights of Section~\ref{sec:perot}. This is the core of the IBM. & Not called when off \\
+\texttt{advec.f90} (\texttt{compute}) & Advective weight $\alpha^{\text{wet}}$ on cut links (Eq.~\eqref{eq:aclwet}). & Gated \\
+\texttt{furu.f90} (\texttt{compute}) & Wet pressure-gradient distance $\Delta n^{\ast}$ on cut links (Eq.~\eqref{eq:dnwet}). The exit condition at line 219 is unchanged from the baseline (review point). & Gated \\
+\texttt{s1nod.f90} (\texttt{compute}) & Zero-diagonal warning restricted to \texttt{kfs}$=1$ nodes, and the text changed from ``surface area'' to ``diagonal''. Inactive IBM solid cells have zero area and diagonal, and would otherwise be reported. & Changed. Log output only. \\
+\texttt{solve\_petsc.F90} (\texttt{dflowfm\_utils}) & The diagonal of an inactive row with zero diagonal is set to 1 instead of \texttt{bbr(-i)}, so the PETSc matrix stays nonsingular. The right-hand side of such a row is zero, so its solution is zero. & Changed for the PETSc solver, for rows with zero diagonal \\
+\texttt{find\_crossed\_links\_kdtree2.f90} (\texttt{dflowfm\_utils/rest\_f90}) & The bound on \texttt{intersection\_count} is checked before the increment. The baseline incremented first and then tested the bound. \texttt{LEVEL\_ERROR} only logs and returns, so the baseline then wrote one element past the array. & Changed only in the overflow case \\
+\texttt{test\_ibm\_geometry.f90}, \allowbreak\texttt{test\_ibm\_momentum.f90}, \allowbreak\texttt{test\_ibm\_cartesian.f90} (\texttt{dflowfm\_kernel/test/src}) & New unit tests (Section~\ref{sec:validation}). & Not part of the run \\
+\texttt{test\_mdu\_file\_read\_write.f90}, \allowbreak\texttt{test/CMakeLists.txt} & Round-trip test of the new MDU keys, and test registration. & Not part of the run \\
+IBM test cases c03, c04, c05, c06, c34 (\texttt{test/\allowbreak deltares\_testbench/\allowbreak data/\allowbreak cases/\allowbreak e02\_dflowfm/\allowbreak f600\_ibm}, \texttt{generate\_cases.py}) & New test cases and the generator of their case folders. & Not part of the run \\
+\end{longtable}
+}
+
+The IBM-off changes are the observation-station assignment (\texttt{partition.F90}, \texttt{m\_find\_flownode.f90}), the zero-diagonal handling (\texttt{solve\_petsc.F90}, \texttt{s1nod.f90}) and the overflow fix (\texttt{find\_crossed\_links\_kdtree2.f90}). These are the changes that a comparison with the baseline must cover (Section~\ref{sec:review}).
 
 %
 \gensection{\isreport}{2}{Features not implemented}
@@ -827,7 +897,7 @@ The following elements of the design are not implemented in the current code.
 \gensection{\isreport}{1}{Results}
 \label{sec:results}
 
-All runs cover 8~h of simulated time on one thread with the current debug build. Each run exits with code 0. The three cases share the numerical settings: \texttt{AdvecType}~$=33$, \texttt{Teta0}~$=0.55$, \texttt{DtMax}~$=60$~s, \texttt{Nonlin2D}~$=0$, \texttt{Icgsolver}~$=4$, \texttt{BedlevType}~$=1$, \texttt{Conveyance2D}~$=-1$, and a Chezy coefficient of 65. The grid spacing is 25~m, and the mesh has 10680 faces. The peak values are the maxima of the face speed $|u|$ over all faces, at 1~h and at 8~h.
+All runs cover 8~h of simulated time on one thread. Each run exits with code 0. The c03 and c04 runs use the release build, and the c05 and c34 runs use the current debug build. The cases share the numerical settings: \texttt{AdvecType}~$=33$, \texttt{Teta0}~$=0.55$, \texttt{DtMax}~$=60$~s, \texttt{Nonlin2D}~$=0$, \texttt{Icgsolver}~$=4$, \texttt{BedlevType}~$=1$, \texttt{Conveyance2D}~$=-1$, and a Chezy coefficient of 65. The grid spacing is 25~m. The input meshes have 10680 faces. The peak values are the maxima of the face speed $|u|$ over all output faces, at 1~h and at 8~h.
 
 \gensection{\isreport}{2}{Cases c05 and c34: oblique channel}
 \label{sec:case-c05}
@@ -842,17 +912,17 @@ The solid is a staircase of dry points, with the IBM off (Plan ID I2). The maxim
 \gensection{\isreport}{2}{Original cut cell (c04)}
 \label{sec:res-c04}
 
-The solid is treated with cut cells in the original code, with the IBM off (Plan ID I3). The maximum speed is 3.12~m/s at 1~h and 3.11~m/s at 8~h, at a face at (37.5, 62.5)~m. The storage there is clamped to 62.5~m$^2$, which is $0.1\,A^{\text{full}}$. The water level ranges from 3.34 to 4.21~m.
+The solid is treated with cut cells in the original code, with the IBM off (Plan ID I3). The maximum speed is 3.12~m/s at 1~h and 3.11~m/s at 8~h, at a face at (37.5, 62.5)~m. The storage there is clamped to 62.5~m$^2$, which is $0.1\,A^{\text{full}}$. The water level ranges from 3.32 to 4.21~m.
 
 \gensection{\isreport}{2}{Modified cut cell without merge}
 \label{sec:res-nomerge}
 
-Case c05. The IBM is on, with \texttt{ImmersedBoundaryMergeAreaFrac}~$=0$ (Plan ID I4). The maximum speed is 3.59~m/s at 1~h and 3.57~m/s at 8~h, at a face at (37.5, 62.5)~m. The storage there is clamped to 62.5~m$^2$. The water level ranges from 3.66 to 4.22~m.
+Case c05. The IBM is on, with \texttt{ImmersedBoundaryMergeAreaFrac}~$=0$ (Plan ID I4). The maximum speed is 3.59~m/s at 1~h and 3.57~m/s at 8~h, at a face at (37.5, 62.5)~m. The storage there is clamped to 62.5~m$^2$. The water level ranges from 3.66 to 4.21~m.
 
 \gensection{\isreport}{2}{Modified cut cell with merge}
 \label{sec:res-merge}
 
-Case c34. The IBM is on, with \texttt{ImmersedBoundaryMergeAreaFrac}~$=0.01$ (Plan ID I4). Merging takes 24 cells, and the number of zero-area cells rises from 8096 to 8120. The maximum speed is 2.10~m/s at 1~h and 2.09~m/s at 8~h, at a face at (262.5, 187.5)~m. The storage there is clamped to 62.5~m$^2$. The water level ranges from 3.66 to 4.22~m.
+Case c34. The IBM is on, with \texttt{ImmersedBoundaryMergeAreaFrac}~$=0.01$ (Plan ID I4). The maximum speed is 2.10~m/s at 1~h and 2.09~m/s at 8~h, at a face at (262.5, 187.5)~m. The storage there is clamped to 62.5~m$^2$. The water level ranges from 3.66 to 4.22~m.
 
 \gensection{\isreport}{2}{Comparison}
 \label{sec:comparison}
@@ -869,8 +939,8 @@ Table~\ref{tab:results-compare} summarises the four configurations.
 Configuration & Plan & $\max|u|$ at 1~h (m/s) & $\max|u|$ at 8~h (m/s) & Location of max (m) & Storage (m$^2$) & Water level (m) \\
 \midrule
 Original regular grid (c03) & I2 & 1.63 & 1.63 & (312.5, 337.5) & 625 & 3.65--4.31 \\
-Original cut cell (c04) & I3 & 3.12 & 3.11 & (37.5, 62.5) & 62.5 & 3.34--4.21 \\
-Modified cut cell, no merge (c05) & I4 & 3.59 & 3.57 & (37.5, 62.5) & 62.5 & 3.66--4.22 \\
+Original cut cell (c04) & I3 & 3.12 & 3.11 & (37.5, 62.5) & 62.5 & 3.32--4.21 \\
+Modified cut cell, no merge (c05) & I4 & 3.59 & 3.57 & (37.5, 62.5) & 62.5 & 3.66--4.21 \\
 Modified cut cell, merge 0.01 (c34) & I4 & 2.10 & 2.09 & (262.5, 187.5) & 62.5 & 3.66--4.22 \\
 \bottomrule
 \end{tabular}
@@ -881,12 +951,17 @@ The two cut-cell configurations (c04 and c05 without merge) both peak at clamped
 \gensection{\isreport}{2}{Validation status}
 \label{sec:validation}
 
+The following checks were made for this memo.
+\begin{itemize}
+  \item The four cases c03, c04, c05 and c34 were rerun from the current input files, and all four exit with code 0. Their peak values and water-level ranges are those in Table~\ref{tab:results-compare}. The c05 values were rerun with \texttt{ImmersedBoundaryMergeAreaFrac}~$=0$ set explicitly.
+  \item The c06 case (\texttt{c06\_channel\_oblique\_ibm\_parallel}) uses two partitions (\texttt{--partition:ndomains=2}). It completed with exit code 0. Its results are not reported in this memo.
+\end{itemize}
 The following results are taken from the implementation plan and were recorded during development. They were not re-run for this memo.
 \begin{itemize}
   \item With the IBM off, the 33 cases of the f600 TestBench suite give results that are bit-identical to the baseline commit.
   \item The unit tests \texttt{ctest -R 'test\_ibm|test\_mdu'} pass (47 of 47).
   \item The full kernel \texttt{ctest} passes (298 of 298).
-  \item Parallel (MPI) runs with the IBM off are not covered. The recorded IBM case (c06) was run serially.
+  \item Parallel (MPI) runs with the IBM off are not covered.
 \end{itemize}
 The unit tests check the geometry, the Cartesian check, the momentum coefficients, and the MDU read and write of the new keys (\texttt{test\_ibm\_geometry.f90}, \texttt{test\_ibm\_cartesian.f90}, \texttt{test\_ibm\_momentum.f90}, \texttt{test\_mdu\_file\_read\_write.f90}).
 
@@ -899,7 +974,9 @@ The following points should receive particular attention during review.
   \item Interpolation weight on cut links (Eq.~\eqref{eq:aclwet}). On a positive-width cut link the wet weight must lie in $(0,1)$, and the run stops otherwise. The check is an error, not a clamp, so skewed wet geometry that triggers it should be reviewed. On a zero-width link the baseline weight $\alpha$ is used instead.
   \item Convention of the advective weight. The baseline (Eq.~\eqref{eq:volu}) gives $\alpha = \delta_1/(\delta_1+\delta_2)$ as the weight of $V_1$. Linear interpolation between the two centres would give $\delta_2/(\delta_1+\delta_2)$ for $V_1$. The IBM keeps the baseline convention, and the wet weight follows it.
   \item Perot normalisation of uncut neighbours of cut links (Section~\ref{sec:perot}). The uncut side keeps its baseline weight, normalised by \texttt{wcxy} before the IBM override. The two sides of a cut link then use different geometry. Confirm whether this is intended.
-  \item Sign convention of the side-2 Perot weight (Eq.~\eqref{eq:perotibm}).
+  \item Sign convention of the side-2 Perot weight (Eq.~\eqref{eq:perotibm}). On side 2 the outward normal of the wet part is $-\mathbf{n}$, so the weight carries the opposite sign to side 1. A sign error on side 2 would not show on the uniform-grid check of Section~\ref{sec:perot}, which only exercises side 1. A grep of the new unit tests found no assertion on the side-2 weight of a cut cell. A direct check is a uniform velocity reconstructed with the cut cell as cell 2 of a link, which should return the imposed velocity.
+  \item Default of \texttt{ImmersedBoundaryMergeAreaFrac}. The code default in \texttt{m\_flowparameters.f90} (line 712) is 0.01. A run of c05 with the key removed gave the merged result (2.10~m/s at 1~h), so merging is on when the key is absent. The author confirmed that 0.01 is the intended default. The comment at \texttt{cutcelwu.f90} (line 1343) still says merging is opt-in, so that comment should be corrected. The key table in Section~\ref{sec:config} gives the default as 0.01. The cases set the key explicitly.
+  \item Station assignment with the IBM off. \texttt{m\_find\_flownode.f90} and \texttt{partition.F90} replace the preference for 1D-node cells by \texttt{is\_preferred\_obs\_cell}, which applies to any candidate cell. This can change where an observation station is assigned in overlapping-cell cases, even with the IBM off. The new rule has not been compared with the original rule, so equivalence is not claimed.
   \item Interaction of \texttt{Baorgfracmin} with \texttt{ImmersedBoundaryMinAreaFrac} (Section~\ref{sec:storage}). A user-set positive value silently overrides the key.
   \item Time-step sensitivity to the storage clamp (Section~\ref{sec:storage}).
   \item Area bias introduced by small-cell merging, which does not transfer storage (Section~\ref{sec:merge}).
