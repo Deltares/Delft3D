@@ -1785,6 +1785,44 @@ Distinguish four things that are easily conflated:
    by FM at a particular update. Lines may be useful reconstructed solver geometry, without
    being the persistent state or the only possible solver interface.
 
+**Physics primer: what makes a bank move?** A useful mental model is to separate the water-side
+forcing, the bank's resistance, and the sediment bookkeeping. Flow exerts a spatially varying
+boundary shear stress, `tau_b`, on the wetted bank. Where that stress exceeds the resistance of
+the material, grains or cohesive aggregates can be detached and carried away. A common empirical
+closure is the excess-shear law
+`E = k_d max(tau_b - tau_c, 0)^a`, where `E` is normal retreat speed, `tau_c` is a critical
+stress and `k_d` and `a` must be measured/calibrated for the material. Stream-power closures
+instead relate erosion to excess energy expenditure per bank area. Neither formula is universal:
+they represent unresolved material-scale processes, and the result depends strongly on how the
+depth-averaged flow model estimates near-bank stress. A free-slip, depth-averaged IBM does not
+resolve turbulent wall stress directly; that stress is a closure, not an output to treat as exact.
+
+Stage controls which elevations are in contact with water, but stage alone does not determine
+erosion. Higher water may wet more bank and increase or decrease local velocity and shear;
+erosion is zero where the bank is dry or below its erosion threshold. For a vertical face of
+length `L` and wetted height `H_w`, a uniform retreat speed gives a bulk-volume change
+`dV_bulk/dt = E L H_w`. For nonuniform stress, a sloping face or multiple elevations, integrate
+the normal displacement over the actually wetted face. Convert that bulk change to solid
+sediment with porosity (for constant porosity `p`, `dV_solid = (1-p) dV_bulk`) and assign it
+once to documented sediment classes and receiving stores. This is the physical reason a bank
+cannot simply be moved to a new line without a water and sediment remap.
+
+Fluvial erosion is only one retreat mechanism. Toe erosion can steepen or undercut a bank until
+gravity-driven failure occurs; a stability model compares driving forces with cohesive strength,
+friction and effective stresses. Pore-water pressure and seepage alter that balance, and their
+response can lag stage, so failure may occur during drawdown or after peak flow rather than at
+maximum discharge [L3, L11]. Failed material may remain as a slump block, be transported away,
+or temporarily protect the toe. Cohesive and granular banks therefore need different resistance
+and failure treatments. Deposition is a separate process: it needs incoming sediment, a
+deposition rule and a way to create new material geometry. A stage switch that merely opens a
+previously impermeable wall models none of these processes.
+
+The existing bed Exner update accounts for sediment exchanged with a bed elevation; it is not
+automatically a lateral bank law. Any bank exchange must enter the same sediment ledger without
+double-counting transport already applied by the bed update. Bank erosion, deposition, failure
+and remapping are coupled processes, but they are distinct closures and should be activated and
+validated one at a time [L4, L8, L12].
+
 The final requirement is stronger than moving the existing polygon: two banks at different
 elevations can be simultaneously relevant, and water must be able to reach higher terrain when
 the stage permits it. A single depth-independent, impermeable plan-view wall cannot represent
@@ -1825,6 +1863,24 @@ implementation. Geometry representation and the physical erosion law are separat
 | **Conservative high-bed/material fraction**, optionally per elevation band, with geometric reconstruction (VOF/PLIC-like) | A bounded fraction provides a natural volume accounting variable. Reconstructing local interface segments can reuse cut-cell ideas; a conservative fraction plus a distance field is a plausible hybrid [L5, L7]. Deposition can create a new material region if a physically defined source supplies it. | A single scalar fraction does not determine interface orientation, location, number of pieces, height or connectivity; equally filled cells can have very different apertures. Fraction thresholds alone cannot define physically consistent banks. One fraction for the whole column cannot distinguish terraces. Reconstruction on coarse cells and multiple components are nontrivial; numerical mixing and interface normals affect shear. A reconstructed segment is only an approximation and needs a conservation check. |
 | **Fine subgrid terrain/material or volumetric columns**, aggregated to the FM grid | Can retain several elevations, material classes, dry bank inventory and evolving features, with stage-dependent storage and face conveyance; can extract local segments where needed. Supports formation/disappearance if deposition is represented. | Memory, data requirements, conservative aggregation, small-cell/connectivity and dynamic lookup-table costs; unvalidated coupling to FM. A height field still cannot represent overhangs, and full 3D occupancy/flow would be much more expensive. Requires explicit closures for vertical bank failure and sidewall stresses. |
 | **Bed-only slope/avalanche bank treatment**, no sharp IBM interface | Smallest conceptual baseline: existing bed morphodynamics plus slope-driven redistribution can form and remove banks. Useful comparison for a sharp-interface approach [L4]. | Banks become grid-dependent/diffuse, hydraulic shear at steep faces is poorly resolved, and erosion may depend on mesh spacing and slope limiter. Not equivalent to accurately resolved wall stress or cohesive mass failure. |
+
+**Bank-evolution physics is a separate choice from the geometry representation.** A line,
+level set or fraction says where material is; it does not determine how fast it erodes or whether
+it fails. These common closure levels answer different questions:
+
+| Physics method | What it represents | What it misses / when it is useful |
+|---|---|---|
+| **Prescribed retreat or advance** | Moves a known interface at a specified normal speed; swept volume is an exact geometry and ledger oracle. | Not a predictive erosion model. Use first to verify remapping, cell entry/exit, restart and MPI before adding flow feedback. |
+| **Excess boundary shear** (`E ∝ max(tau_b - tau_c, 0)^a`) | Hydraulic entrainment once local stress exceeds a material threshold; compact and calibratable. | Needs erodibility and critical-stress data plus a credible bank-shear closure. By itself it does not predict a failure block, pore-pressure lag, or sediment deposition. |
+| **Excess stream power / unit discharge** | Uses hydraulic energy expenditure as a proxy for erosive work. | Still empirical and sensitive to how power is distributed over a wetted bank. Not interchangeable with a shear law without recalibration. |
+| **Angle-of-repose / slope relaxation** | Redistributes bed material when a noncohesive slope exceeds a stability limit; a practical bed-only baseline. | Usually grid/time-step dependent; cannot represent cohesive overhangs or delayed geotechnical failures. |
+| **Limit-equilibrium failure** (planar/wedge or cantilever) | Tests whether a bank profile is stable under gravity, strength, friction and pore-water pressure; couples naturally to toe erosion. | Requires bank stratigraphy/material and groundwater assumptions; failure is often episodic and needs a rule for the failed block. |
+| **Coupled hydraulic erosion + seepage + stability** | Resolves feedback among toe retreat, bank shape, infiltration/pore pressure and mass failure [L11]. | More parameters and computational work; a high-fidelity process model is not justified until the simpler exchange and geometry ledgers pass. |
+
+For this project the least risky progression is a prescribed-retreat conservation test, then a
+fixed-bank sediment baseline, then one calibrated hydraulic erosion law, and only then a failure
+model if the target material and validation data require it. A bed-only slope treatment should
+remain a comparison case rather than be described as equivalent to sharp-bank erosion.
 
 **The proposed “fraction of high bed level” deserves a focused test, not immediate adoption.**
 Define, for example, `F_j = A(z_b >= z_j) / A_cell` for a stated elevation threshold `z_j`,
@@ -2059,6 +2115,16 @@ further erosion, the upper face is inactive but its remaining material is unchan
   numerical experiments using large eddy simulation*,
   [doi:10.4067/S0718-33052012000300010](https://doi.org/10.4067/S0718-33052012000300010).
   Moving-bed sediment/IBM example under LES, not a depth-averaged multilevel river-bank method.
+- **[L11]** Darby, Rinaldi and Dapporto (2007), *Coupled simulations of fluvial erosion and mass
+  wasting for cohesive river banks*, [doi:10.1029/2006JF000722](https://doi.org/10.1029/2006JF000722).
+  Couples hydraulic erosion, seepage and limit-equilibrium stability; demonstrates that their
+  feedbacks can change failure timing and mode. Its site-specific results are not a universal
+  closure or a validation of FM.
+- **[L12]** Midgley, Fox and Heeren (2012), *Evaluation of the bank stability and toe erosion
+  model (BSTEM) for predicting lateral retreat on composite streambanks*,
+  [doi:10.1016/j.geomorph.2011.12.044](https://doi.org/10.1016/j.geomorph.2011.12.044).
+  A model-evaluation reference for composite banks; useful when selecting validation observables,
+  not a transferable parameter set for the c06 case.
 
 ---
 
