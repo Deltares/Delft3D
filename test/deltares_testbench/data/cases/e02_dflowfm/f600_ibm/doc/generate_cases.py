@@ -46,6 +46,7 @@ class CaseSpec:
     dx: float
     parallel: bool = False
     tangential_correction: int = 0
+    merge_area_frac: float | None = None
 
     @property
     def uses_ibm(self) -> bool:
@@ -75,7 +76,15 @@ def build_case_specs() -> list[CaseSpec]:
             25.0,
         ),
         CaseSpec("c04_channel_oblique_cutcell", "I3", "Oblique channel with cut cells only", "channel", "cutcell", 25.0),
-        CaseSpec("c05_channel_oblique_ibm", "I4", "Oblique channel with IBM", "channel", "ibm", 25.0),
+        CaseSpec(
+            "c05_channel_oblique_ibm",
+            "I4",
+            "Oblique channel with IBM, small-cell merging off",
+            "channel",
+            "ibm",
+            25.0,
+            merge_area_frac=0.0,
+        ),
         CaseSpec(
             "c06_channel_oblique_ibm_parallel",
             "I5",
@@ -101,6 +110,15 @@ def build_case_specs() -> list[CaseSpec]:
             "ibm",
             25.0,
             tangential_correction=1,
+        ),
+        CaseSpec(
+            "c34_channel_oblique_ibm_merge",
+            "I4",
+            "Oblique channel with IBM, small-cell merging on",
+            "channel",
+            "ibm",
+            25.0,
+            merge_area_frac=0.01,
         ),
     ]
 
@@ -1141,6 +1159,8 @@ def _mdu_text(case: CaseSpec, metadata: dict[str, Any]) -> str:
                 f"ImmersedBoundaryTangentialCorrection = {case.tangential_correction}",
             ]
         )
+        if case.merge_area_frac is not None:
+            lines.append(f"ImmersedBoundaryMergeAreaFrac = {case.merge_area_frac:g}")
 
     chezy = ANNULUS_CHEZY if case.kind == "annulus" else CHANNEL_CHEZY
     lines.extend(
@@ -1292,7 +1312,8 @@ def _write_family_documentation(cases: list[CaseSpec], force: bool) -> None:
         "# D-Flow FM immersed-boundary verification cases\n\n"
         "Inputs and case documentation are generated deterministically by "
         "`doc/generate_cases.py` from the parameters in §7.2 of the implementation plan. "
-        "The generator creates c01–c15 for I1–I9 and c16–c33 for the I6 resolution study.\n\n"
+        "The generator creates c01–c15 for I1–I9, c16–c33 for the I6 resolution study, and "
+        "c34 for the I4 case with small-cell merging on (c05 has merging off).\n\n"
         "Regenerate with the TestBench virtual environment from this directory:\n\n"
         "```bash\n"
         "python generate_cases.py --force\n"
@@ -1329,6 +1350,44 @@ def _write_family_documentation(cases: list[CaseSpec], force: bool) -> None:
     )
 
 
+def _snap_observations_to_cell_centres(
+    observations: list[tuple[float, float, str]],
+    bounds: tuple[float, float, float, float],
+    dx: float,
+    removed_cells: np.ndarray | None,
+    polygons: list[list[tuple[float, float]]],
+) -> list[tuple[float, float, str]]:
+    xmin, xmax, ymin, ymax = bounds
+    nx = round((xmax - xmin) / dx)
+    ny = round((ymax - ymin) / dx)
+    snapped = []
+    for x, y, name in observations:
+        # Points on a cell edge or node tie between cells; the floor rule assigns them to the upper/right cell.
+        column = min(max(math.floor((x - xmin) / dx + 1.0e-12), 0), nx - 1)
+        row = min(max(math.floor((y - ymin) / dx + 1.0e-12), 0), ny - 1)
+        # Cells whose centre lies in solid are skipped so stations stay in fluid next to sloped banks.
+        candidates = [(row, column)] + [
+            (r, c) for r in range(row - 1, row + 2) for c in range(column - 1, column + 2) if (r, c) != (row, column)
+        ]
+        best = None
+        for r, c in candidates:
+            if not (0 <= r < ny and 0 <= c < nx):
+                continue
+            if removed_cells is not None and removed_cells[r, c]:
+                continue
+            centre_x = xmin + (c + 0.5) * dx
+            centre_y = ymin + (r + 0.5) * dx
+            if any(_point_in_polygon(np.array([centre_x]), np.array([centre_y]), polygon)[0] for polygon in polygons):
+                continue
+            distance = math.hypot(centre_x - x, centre_y - y)
+            if best is None or distance < best[0] - 1.0e-12:
+                best = (distance, centre_x, centre_y)
+        if best is None:
+            raise ValueError(f"Observation {name} has no fluid cell centre in its neighbourhood")
+        snapped.append((best[1], best[2], name))
+    return snapped
+
+
 def _write_case(case: CaseSpec, force: bool) -> None:
     case_dir = FAMILY_ROOT / case.case_id
     input_dir = case_dir / "input"
@@ -1341,6 +1400,10 @@ def _write_case(case: CaseSpec, force: bool) -> None:
         _validate_polygon(polygon, f"{case.case_id} solid polygon {index}")
     removed_cells = _annulus_opening_mask(bounds, case.dx) if case.kind == "annulus" else None
     grid = _grid(bounds, case.dx, removed_cells)
+    if metadata["observations"]:
+        metadata["observations"] = _snap_observations_to_cell_centres(
+            metadata["observations"], bounds, case.dx, removed_cells, polygons
+        )
     if case.kind == "annulus":
         # Missing cells create actual open boundaries instead of artificial solid gap polygons.
         metadata["boundaries"] = _annulus_open_boundaries(grid, metadata)
