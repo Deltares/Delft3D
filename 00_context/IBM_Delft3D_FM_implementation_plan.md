@@ -380,6 +380,46 @@ Searched and not found: `isCartesian` or any structured‑origin flag; an FM per
 
 ---
 
+### 2.3 IBM topology as implemented [V]
+
+The IBM changes the cell and link topology once, at start-up, and the time loop does not change it. Facts below were checked in code on `all/poc/UNST-10481_IBM_bank_erosion`. Proposals are labelled as such.
+
+Start-up order inside `flow_geominit` (IBM on):
+
+| Step | Call | Path:line | Effect |
+|---|---|---|---|
+| 1 | `ibm_check_cartesian` | `prepost/flow_geominit.f90:350` | Stops the run if the lattice is not axis-aligned, uniform and node-aligned (Section 3 of the memo). |
+| 2 | Save full metrics | `prepost/flow_geominit.f90:506, 1097, 1199` | Reference `ba`, widths and link metrics for the storage floor and the merge criterion. |
+| 3 | `cutcell_list(4, 2)` | `prepost/flow_geominit.f90:1221` | Flags cut cells in `kfs`. |
+| 4 | `cutcell_list(5, 3)` | `prepost/flow_geominit.f90:1267`; `prepost/cutcell_list.f90:161-162` | With the IBM on, calls `cutcelwu_ibm_union`, which calls `cutcelwu_merge_small_cells` (`prepost/cutcelwu.f90:1348`). |
+| 5 | `ibm_build_geometry` | `prepost/flow_geominit.f90:1363` | Cut-cell geometry, built on the merged topology. |
+| 6 | `ibm_set_wet_bed` | `prepost/flow_geominit.f90:1420-1426` | Plane fit of the wet bed (Section 5 of the memo). |
+| 7 | `ibm_set_perot_weights` | `prepost/flow_geominit.f90:1570` | Perot weights on the wet geometry. |
+
+Small-cell merge:
+
+- Selection, `ibm_select_small_cell_merges` (`dflowfm_kernel/prepost/m_immersed_boundary.f90:123-197`). A source S is a flow cell with `kfs = 1` and `A_wet <= f_merge * A_full`. S is blocked if it touches another source or has a non-2D link. The target T is the neighbour with `kfs = 1` across the narrowest wet link. A source cannot be a target, so chains of merges cannot form.
+- Apply, `cutcelwu_apply_small_cell_merges` (`prepost/cutcelwu.f90:1197-1255`). Each live link of S is rewired to T and keeps the geometry of the original S-X link. The internal S-T link gets `wu = 0`. S gets `ba = bai = 0`, `kfs = 0` and an empty `nd`. The wet polygon of T becomes the union of both polygons (`ibm_merged_wet_polygon`), and `ba(T) = max(area, baorgfracmin * ba_full, bamin)`.
+- Storage of S is not transferred to T. This gives an area bias that is a review point.
+- Rewiring is exact only if S and T share a centre line, as in c05. Otherwise the rewired links are an approximation.
+- No cell or link indices change, so the state arrays `s1`, `u1` and `q1` are not remapped.
+
+Lifecycle:
+
+- `flow_modelinit` calls `flow_geominit` before `flow_flowinit` (`prepost/flow_modelinit.F90:216-245, 413`). The topology is therefore rebuilt at every start-up, including a restart.
+- On restart, `update_ibm_wet_bed_after_restart` (`prepost/flow_flowinit.f90:978-1005`) re-applies only the wet-bed fit. Merge decisions are not stored in restart data.
+- The other `cutcell_list` calls use `n12` = 0, 2, 4 or 6 and do not run the merge (`prepost/choices.f90:504, 508`; `prepost/delete_drypoints_from_netgeom.f90:146`; `prepost/flow_geominit.f90:304, 1221`). The time loop calls none of them.
+
+Consequence: the cut-cell set is fixed during a run. This is consistent with the static-bank assumption in Section 9.1. A cut-cell set that changes during a run, for example when an eroding bank enters or leaves a cut cell, would need a topology rebuild during the run. That rebuild is not implemented.
+
+Proposed (not implemented) [R]:
+
+- Define the topology as a pure function of the geometry and the bank position, so it can be rebuilt at any time. The rebuild must also redo the wet-bed fit, the Perot weights and the merge decisions.
+- Keep the full-cell metrics unchanged, so that a merge can be undone before a rebuild.
+- Remap `s1`, `u1` and `q1` by cell and link identity whenever the index or the activity of a cell or link changes.
+
+---
+
 ## 3. Requirements, assumptions, explicit non‑goals
 
 **Functional requirements**
