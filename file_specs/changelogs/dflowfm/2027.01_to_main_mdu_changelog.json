@@ -326,6 +326,48 @@
     {
       "type": "added",
       "target": {
+        "section": "numerics",
+        "property": "logProfAtUBndIn",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Once the keyword is removed/becomes obsolete, `logProfAtUBndIn = 1` will be used."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "logProfAtUBndIn",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-11-24"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "logProfAtUBndIn",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "logProfAtUBndIn",
+        "enum_value": "2"
+      },
+      "field": "description",
+      "old_value": "log U1 and k-eps accordingly",
+      "new_value": "User-specified"
+    },
+    {
+      "type": "added",
+      "target": {
         "section": "output",
         "property": "wriMap_Chezy_on_flow_links_1d_sections",
         "enum_value": null

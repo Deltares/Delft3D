@@ -1988,12 +1988,14 @@
                     "value_type": "intenum",
                     "description": "ubnds inflow.",
                     "status": {
-                        "value": "research"
+                        "value": "deprecated",
+                        "comment": "Once the keyword is removed/becomes obsolete, `logProfAtUBndIn = 1` will be used.",
+                        "date": "2026-11-24"
                     },
                     "enum_values": {
                         "0": "uniform U1",
                         "1": "log U1",
-                        "2": "log U1 and k-eps accordingly"
+                        "2": "User-specified"
                     }
                 },
                 {

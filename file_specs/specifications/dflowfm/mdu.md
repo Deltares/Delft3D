@@ -284,7 +284,7 @@ This section contains the settings of specific parts of the flow solver, such as
 | `filterOrder` 🔬 | First-order or second order filter to suppress checkerboarding. | `2` | <ul><li>**`1`**: first order</li><li>**`2`**: second order</li></ul> |  |  |
 | `keepSTBndOnOutflow` 🔬 | Keep salinity and temperature signals on boundary cells at outflow. | `1` | <ul><li>**`0`**: no (like Thatcher-Harleman)</li><li>**`1`**: yes (use prescribed boundary conditions)</li></ul> |  |  |
 | `keepZLayeringAtBed` ⚠️ | Z-layering at bed. | `2` | <ul><li>**`0`**: original bed level</li><li>**`1`**: adapted bed level</li><li>**`2`**: Ztbml approach of Delft3D-FLOW</li></ul> |  |  |
-| `logProfAtUBndIn` 🔬 | ubnds inflow. | `1` | <ul><li>**`0`**: uniform U1</li><li>**`1`**: log U1</li><li>**`2`**: log U1 and k-eps accordingly</li></ul> |  |  |
+| `logProfAtUBndIn` ⚠️ | ubnds inflow. | `1` | <ul><li>**`0`**: uniform U1</li><li>**`1`**: log U1</li><li>**`2`**: User-specified</li></ul> |  |  |
 | `logProfKepsBndIn` 🔬 | 3D profile at open boundaries. | `0` | <ul><li>**`0`**: k-eps</li><li>**`1`**: log k-eps inflow</li><li>**`2`**: log k-eps in- and outflow</li></ul> |  |  |
 | `epshstem` 🔬 | Only compute heat flux + evaporation if depth > `epshstem`. | `0.001` |  |  |  |
 | `diffusionOnBnd` 🔬 | Horizontal diffusion on open boundaries. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
@@ -1008,7 +1008,6 @@ The keyword and options listed below are available for research purposes.
 | `[numerics] locSaltLev` |  |
 | `[numerics] locSaltMax` |  |
 | `[numerics] locSaltMin` |  |
-| `[numerics] logProfAtUBndIn` |  |
 | `[numerics] logProfKepsBndIn` |  |
 | `[numerics] minTimeStepBreak` |  |
 | `[numerics] newCorio` |  |
@@ -1150,6 +1149,7 @@ The keywords and options listed below are deprecated and will be removed in a fu
 | `[model] mduFormatVersion` | Use `[general] fileVersion` instead. |
 | `[numerics] filter` | Keyword no longer supported, the provided value is ignored. |
 | `[numerics] keepZLayeringAtBed` | Use `[geometry] keepZLayeringAtBed` instead. |
+| `[numerics] logProfAtUBndIn` | Once the keyword is removed/becomes obsolete, `logProfAtUBndIn = 1` will be used. |
 | `[numerics] maxItPresDens` | Keyword will be removed in a future release. |
 | `[numerics] sobekdfm_relax` | Keyword no longer supported, the provided value is ignored. Use `[numerics] lateral_fixedweir_relax` instead. |
 | `[numerics] vertAdvTypSal` | Use `[numerics] verticalAdvectionType` instead. |
