@@ -394,7 +394,7 @@ In this field, physical model parameters can be inserted, for instance related t
 | `tracerConcentrationMin` 🔬 | Lower limit of cell centre tracer concentration after transport timestep. | `-1e+300` |  |  |  |
 | `heat_eachStep` | Switch for heat each time step or each user time step. | `0` | <ul><li>**`0`**: each user time step</li><li>**`1`**: each time step</li></ul> |  |  |
 | `nudgeTimeUni` | Uniform nudge relaxation time. | `3600.0` |  | [s] |  |
-| `iniWithNudge` | Initialize salinity and temperature with nudge variables. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li><li>**`2`**: only initialize, no nudging</li></ul> |  |  |
+| `iniWithNudge` ⚠️ | Initialize salinity and temperature with nudge variables. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li><li>**`2`**: only initialize, no nudging</li></ul> |  |  |
 | `secondaryFlow` | Secondary flow. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `betaSpiral` | Weight factor of the spiral flow intensity on flow dispersion stresses. 0.0=disabled. | `0.0` |  | [-] |  |
 | `breachGrowth` | Method for distributing dam breach width over dam break flow links. | `symmetric-asymmetric` | <ul><li>**`symmetric`**: symmetrical growth</li><li>**`proportional`**: proportional growth relative to available width</li><li>**`symmetric-asymmetric`**: symmetrical growth until end reached on one side</li></ul> |  |  |
@@ -1158,6 +1158,7 @@ The keywords and options listed below are deprecated and will be removed in a fu
 | `[numerics] vertAdvTypSal` | Use `[numerics] verticalAdvectionType` instead. |
 | `[numerics] vertAdvTypTem` | Use `[numerics] verticalAdvectionType` instead. |
 | `[output] wriMap_flow_flux_q1_main` | Use `[output] wriMap_flowflux_q1_1d_sections` instead. |
+| `[physics] iniWithNudge` | Use external forcing quantities initialSalinity and initialTemperature with targetLayer = 3D instead. |
 | `[physics] jadelvappos` | Keyword will be removed in a future release. |
 | `[physics] SecchiDepth2` | Use `[physics] SecchiDepthNonPenetrative` instead. |
 | `[physics] SecchiDepth2Fraction` | Use `[physics] SecchiDepthNonPenetrativeFraction` instead. |

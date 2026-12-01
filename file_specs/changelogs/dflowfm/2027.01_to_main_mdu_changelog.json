@@ -1825,6 +1825,37 @@
     {
       "type": "added",
       "target": {
+        "section": "physics",
+        "property": "iniWithNudge",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Use external forcing quantities initialSalinity and initialTemperature with targetLayer = 3D instead."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "physics",
+        "property": "iniWithNudge",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-11-26"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "physics",
+        "property": "iniWithNudge",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "GA",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "added",
+      "target": {
         "section": "processes",
         "property": "sedimentationTransportCoupling",
         "enum_value": null
