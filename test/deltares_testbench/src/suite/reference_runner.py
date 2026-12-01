@@ -9,7 +9,6 @@ from src.suite.test_case_result import TestCaseResult
 from src.suite.test_set_runner import TestSetRunner
 from src.utils.logging.i_logger import ILogger
 from src.utils.logging.test_loggers.i_test_logger import ITestLogger
-from src.utils.paths import Paths
 
 
 class ReferenceRunner(TestSetRunner):
