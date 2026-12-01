@@ -241,7 +241,7 @@ This section contains the settings of specific parts of the flow solver, such as
 | `maxItVerticalForesterTem` | Maximum number of vertical Forester iterations for temperature (0: no vertical filter for temperature, > 0: max nr of iterations). | `0` | `≥0` |  |  |
 | `transportAutoTimeStepDiff` | Auto timestepdiff in transport. | `0` | <ul><li>**`0`**: lim diff, no lim Dt_tr</li><li>**`1`**: no lim diff, lim Dt_tr</li><li>**`2`**: no lim diff, no lim Dt_tr</li><li>**`3`**: implicit (only 2D)</li></ul> |  |  |
 | `implicitDiffusion2D` | Implicit diffusion 2D. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `turbulenceModel` | Turbulence model. | `3` | <ul><li>**`0`**: no</li><li>**`1`**: constant</li><li>**`2`**: algebraic</li><li>**`3`**: k-epsilon</li><li>**`4`**: k-tau</li></ul> |  |  |
+| `turbulenceModel` | Turbulence model. | `3` | <ul><li>**`0`**: no</li><li>**`1`**: constant</li><li>**`2`**: algebraic</li><li>**`3`**: k-epsilon on flow links</li><li>**`4`**: k-tau</li><li>**`5`** 🔬: k-epsilon on cell centers</li></ul> |  |  |
 | `c1e` | c1 coefficient in turbulence model. | `1.489` |  |  |  |
 | `c3eStable` | c3e coefficient (for stable stratification) in k-eps turbulence model. | `0.0` |  |  |  |
 | `c3eUnstable` | c3e coefficient (for unstable stratification) in k-eps turbulence model. | `1.489` |  |  |  |
@@ -1026,6 +1026,7 @@ The keyword and options listed below are available for research purposes.
 | `[numerics] testFixedWeirs` |  |
 | `[numerics] trsh_u1lb` |  |
 | `[numerics] turbulenceAdvection` |  |
+| `[numerics] turbulenceModel=5` |  |
 | `[numerics] vertAdvTypMom3OnBnd` |  |
 | `[numerics] zLayerCenterBedVel` |  |
 | `[numerics] zwsbTol` |  |
