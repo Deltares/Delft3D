@@ -88,7 +88,7 @@ module precice_adapter
       integer(kind=c_int) :: number_of_ranks = 1_c_int
       real(kind=c_double), dimension(:), allocatable :: cell_center_mesh_coordinates_2d ! Mesh coordinates: x1,y1,x2,y2,...,xN,yN
       real(kind=c_double), dimension(:), allocatable :: cell_center_mesh_coordinates_3d ! Mesh coordinates: x1,y1,z1,x2,y2,z2,...,xN,yN,zN
-      real(kind=c_double), dimension(:), allocatable :: sources_sinks_mesh_coordinates  ! Mesh coordinates: x1,y1,x2,y2,...,xN,yN
+      real(kind=c_double), dimension(:), allocatable :: sources_sinks_mesh_coordinates ! Mesh coordinates: x1,y1,x2,y2,...,xN,yN
       real(kind=c_double), dimension(4) :: sources_sinks_bounding_box ! [xmin, xmax, ymin, ymax]
       integer(kind=c_int) :: mesh_size = 0_c_int ! Number of vertices in the mesh: N
       integer(kind=c_int) :: mesh_3d_size = 0_c_int ! Number of vertices in the 3D mesh: N*kmax
@@ -104,7 +104,7 @@ module precice_adapter
       real(kind=c_double), dimension(:), allocatable :: sources_sinks_discharge
       real(kind=c_double), dimension(:), allocatable :: sources_momentum_magnitude_weighted
       real(kind=c_double), dimension(:), allocatable :: sources_momentum_direction
-      real(kind=c_double), dimension(:,:), allocatable :: sources_sinks_constituents
+      real(kind=c_double), dimension(:, :), allocatable :: sources_sinks_constituents
       real(kind=dp) :: summed_time_progress !> Cumulative time progress since the last preCICE advance, used to determine when to call precicef_advance.
    contains
       procedure :: initialize => precice_adapter_initialize
@@ -118,8 +118,6 @@ module precice_adapter
    end interface
 
 contains
-
-
 
    !===========================================================================
    !> Constructor for `precice_adapter_t`.
@@ -167,13 +165,11 @@ contains
       adapter_instance%cell_center_mesh_coordinates_3d = cell_center_mesh_coordinates_3d
 
       ! Set up constituents (fixed to NUM_COUPLED_CONSTITUENTS and named C01..C10 for now)
-      do constituent_index = 1,NUM_COUPLED_CONSTITUENTS
-         write(constituent_name, '(A, I2.2)') 'C', constituent_index
+      do constituent_index = 1, NUM_COUPLED_CONSTITUENTS
+         write (constituent_name, '(A, I2.2)') 'C', constituent_index
          adapter_instance%quantities%constituents(constituent_index) = quantity_t(standard_name=constituent_name, is_active=.true.)
       end do
    end function precice_adapter_constructor
-
-
 
    !===========================================================================
    !> Initialize the preCICE adapter and preCICE participant.
@@ -214,7 +210,7 @@ contains
       call precicef_get_mesh_dimensions(self%sources_sinks_mesh_name, sources_sinks_mesh_dims, len(self%sources_sinks_mesh_name))
       if (sources_sinks_mesh_dims /= 2) then
          call mess(LEVEL_ERROR, 'preCICE mesh "'//trim(self%sources_sinks_mesh_name)//'" does not have 2 dimensions.')
-      endif
+      end if
       self%sources_sinks_bounding_box = [-1.0, 1.0, -1.0, 1.0] ! All coupled_sources_sinks have coordinates 0.0,0.0
       call precicef_set_mesh_access_region(self%sources_sinks_mesh_name, self%sources_sinks_bounding_box, len(self%sources_sinks_mesh_name))
 
@@ -224,7 +220,7 @@ contains
       end if
 
       call precicef_initialize()
-      ! In case FM needs to read initial data (Initialize=true in precice config file), 
+      ! In case FM needs to read initial data (Initialize=true in precice config file),
       ! we are required do  read call here.
       ! If there is no initial data from the other participant, everything will be 0 (mesh and quantities)
       call precice_adapter_read_data(self, 0.0_dp)
@@ -232,8 +228,6 @@ contains
       call precice_adapter_add_to_fm_administration(self)
       self%summed_time_progress = 0.0_dp
    end subroutine precice_adapter_initialize
-
-
 
    !===========================================================================
    !> Advance the coupling when the accumulated model_time reaches the preCICE time_window.
@@ -293,8 +287,6 @@ contains
 
    end subroutine precice_adapter_update
 
-
-
    !===========================================================================
    !> Finalize the preCICE adapter and perform preCICE shutdown.
    subroutine precice_adapter_finalize(self)
@@ -308,31 +300,27 @@ contains
       call precicef_finalize()
    end subroutine precice_adapter_finalize
 
-
-
    !===========================================================================
    !> Deallocate the arrays used for reading the sources/sinks data from preCICE.
    subroutine precice_adapter_deallocate_read_arrays(self)
       implicit none(type, external)
       class(precice_adapter_t), intent(inout) :: self
 
-      if (allocated(self%sources_sinks_mesh_coordinates)) deallocate(self%sources_sinks_mesh_coordinates)
-      if (allocated(self%vertex_ids_sources_sinks)) deallocate(self%vertex_ids_sources_sinks)
-      if (allocated(self%sinks_x)) deallocate(self%sinks_x)
-      if (allocated(self%sinks_y)) deallocate(self%sinks_y)
-      if (allocated(self%sinks_z_min)) deallocate(self%sinks_z_min)
-      if (allocated(self%sinks_z_max)) deallocate(self%sinks_z_max)
-      if (allocated(self%sources_x)) deallocate(self%sources_x)
-      if (allocated(self%sources_y)) deallocate(self%sources_y)
-      if (allocated(self%sources_z_min)) deallocate(self%sources_z_min)
-      if (allocated(self%sources_z_max)) deallocate(self%sources_z_max)
-      if (allocated(self%sources_sinks_discharge)) deallocate(self%sources_sinks_discharge)
-      if (allocated(self%sources_momentum_magnitude_weighted)) deallocate(self%sources_momentum_magnitude_weighted)
-      if (allocated(self%sources_momentum_direction)) deallocate(self%sources_momentum_direction)
-      if (allocated(self%sources_sinks_constituents)) deallocate(self%sources_sinks_constituents)
+      if (allocated(self%sources_sinks_mesh_coordinates)) deallocate (self%sources_sinks_mesh_coordinates)
+      if (allocated(self%vertex_ids_sources_sinks)) deallocate (self%vertex_ids_sources_sinks)
+      if (allocated(self%sinks_x)) deallocate (self%sinks_x)
+      if (allocated(self%sinks_y)) deallocate (self%sinks_y)
+      if (allocated(self%sinks_z_min)) deallocate (self%sinks_z_min)
+      if (allocated(self%sinks_z_max)) deallocate (self%sinks_z_max)
+      if (allocated(self%sources_x)) deallocate (self%sources_x)
+      if (allocated(self%sources_y)) deallocate (self%sources_y)
+      if (allocated(self%sources_z_min)) deallocate (self%sources_z_min)
+      if (allocated(self%sources_z_max)) deallocate (self%sources_z_max)
+      if (allocated(self%sources_sinks_discharge)) deallocate (self%sources_sinks_discharge)
+      if (allocated(self%sources_momentum_magnitude_weighted)) deallocate (self%sources_momentum_magnitude_weighted)
+      if (allocated(self%sources_momentum_direction)) deallocate (self%sources_momentum_direction)
+      if (allocated(self%sources_sinks_constituents)) deallocate (self%sources_sinks_constituents)
    end subroutine precice_adapter_deallocate_read_arrays
-
-
 
    !===========================================================================
    !> Allocate or reallocate the arrays for reading the sources/sinks data from preCICE.
@@ -361,8 +349,6 @@ contains
       call realloc(self%sources_sinks_constituents, [NUM_COUPLED_CONSTITUENTS, self%mesh_sources_sinks_size], keepExisting=.false.)
    end subroutine precice_adapter_allocate_read_arrays
 
-
-
    !===========================================================================
    !> Write the currently active model quantities to the registered preCICE meshes.
    !! Quantities published:
@@ -380,7 +366,7 @@ contains
       use m_turbulence, only: potential_density
       use m_transport, only: numconst, constituents
       use precice_adapter_utils, only: pack_cell_center_mesh_data
-            
+
       implicit none(type, external)
       class(precice_adapter_t), intent(in) :: self
 
@@ -412,9 +398,9 @@ contains
       end if
       if (self%quantities%flow_velocity_3d%is_active) then
          allocate (flow_velocity_3d_buffer(self%mesh_3d_size * 3))
-         call pack_cell_center_mesh_data(self%mesh_size, kmx, ucx, flow_velocity_3d_buffer(1::3))
-         call pack_cell_center_mesh_data(self%mesh_size, kmx, ucy, flow_velocity_3d_buffer(2::3))
-         call pack_cell_center_mesh_data(self%mesh_size, kmx, ucz, flow_velocity_3d_buffer(3::3))
+         call pack_cell_center_mesh_data(self%mesh_size, kmx, ucx, flow_velocity_3d_buffer(1 :: 3))
+         call pack_cell_center_mesh_data(self%mesh_size, kmx, ucy, flow_velocity_3d_buffer(2 :: 3))
+         call pack_cell_center_mesh_data(self%mesh_size, kmx, ucz, flow_velocity_3d_buffer(3 :: 3))
          call precicef_write_data(self%cell_center_mesh_3d_name, self%quantities%flow_velocity_3d%standard_name, &
                                   size(self%vertex_ids_3d), self%vertex_ids_3d, &
                                   flow_velocity_3d_buffer, len(self%cell_center_mesh_3d_name), len(trim(self%quantities%flow_velocity_3d%standard_name)))
@@ -434,8 +420,6 @@ contains
                                   len(trim(self%quantities%constituents(constituent_index)%standard_name)))
       end do
    end subroutine precice_adapter_write_data
-
-
 
    !===========================================================================
    !> Read the quantities from preCICE for the coupled sources and sinks
@@ -457,7 +441,7 @@ contains
       class(precice_adapter_t), intent(inout) :: self
       real(kind=dp), intent(in) :: current_time_in_window
       integer :: mesh_sources_sinks_size
-      
+
       integer :: constituent_index
 
       call precicef_get_mesh_vertex_size(self%sources_sinks_mesh_name, mesh_sources_sinks_size, len(self%sources_sinks_mesh_name))
@@ -562,104 +546,104 @@ contains
                                  self%mesh_sources_sinks_size, &
                                  self%vertex_ids_sources_sinks, &
                                  current_time_in_window, &
-                                 self%sources_sinks_constituents(constituent_index,:), &
+                                 self%sources_sinks_constituents(constituent_index, :), &
                                  len(self%sources_sinks_mesh_name), len(trim(self%quantities%constituents(constituent_index)%standard_name)))
       end do
    end subroutine precice_adapter_read_data
 
-    !===========================================================================
-    !> Read the wave quantities from preCICE on the 2D cell-center mesh and
+   !===========================================================================
+   !> Read the wave quantities from preCICE on the 2D cell-center mesh and
     !! store them in the m_waves arrays used by the FM wave forcing.
-    subroutine precice_adapter_read_wave_data(self, current_time_in_window)
-       use precice, only: precicef_read_data
-       use precision, only: dp
-       use m_waves, only: hwavcom, twavcom, phiwav, sxwav, sywav, uorbwav, sbxwav, sbywav, mxwav, mywav, dsurf, dwcap
+   subroutine precice_adapter_read_wave_data(self, current_time_in_window)
+      use precice, only: precicef_read_data
+      use precision, only: dp
+      use m_waves, only: hwavcom, twavcom, phiwav, sxwav, sywav, uorbwav, sbxwav, sbywav, mxwav, mywav, dsurf, dwcap
 
-       implicit none(type, external)
-       class(precice_adapter_t), intent(inout) :: self
-       real(kind=dp), intent(in) :: current_time_in_window
+      implicit none(type, external)
+      class(precice_adapter_t), intent(inout) :: self
+      real(kind=dp), intent(in) :: current_time_in_window
 
-       real(kind=c_double), dimension(:), allocatable :: wave_buffer
-       real(kind=c_double), dimension(:), allocatable :: wave_vector_buffer
-       integer :: i
-       real(kind=c_double) :: cx, cy, norm, angle
+      real(kind=c_double), dimension(:), allocatable :: wave_buffer
+      real(kind=c_double), dimension(:), allocatable :: wave_vector_buffer
+      integer :: i
+      real(kind=c_double) :: cx, cy, norm, angle
 
-       allocate (wave_buffer(self%mesh_size))
-       allocate (wave_vector_buffer(self%mesh_size*2))
+      allocate (wave_buffer(self%mesh_size))
+      allocate (wave_vector_buffer(self%mesh_size * 2))
 
-       ! get combined vector quantity sea_surface_wave_significant_height_vector_from_direction -> hwavcom, phiwav
-       if (self%quantities%sea_surface_wave_significant_height_vector_from_direction%is_active) then
-          call precicef_read_data(self%cell_center_mesh_name, self%quantities%sea_surface_wave_significant_height_vector_from_direction%standard_name, &
-                                  size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_vector_buffer, &
-                                  len(self%cell_center_mesh_name), len(trim(self%quantities%sea_surface_wave_significant_height_vector_from_direction%standard_name)))
-          do i=1,self%mesh_size
-             cx = wave_vector_buffer(2*i-1)
-             cy = wave_vector_buffer(2*i)
-             norm = sqrt(cx**2 + cy**2)
-             angle = atan2(cy, cx)
-             hwavcom(i) = norm
-             phiwav(i) = angle
-          end do
-       end if
+      ! get combined vector quantity sea_surface_wave_significant_height_vector_from_direction -> hwavcom, phiwav
+      if (self%quantities%sea_surface_wave_significant_height_vector_from_direction%is_active) then
+         call precicef_read_data(self%cell_center_mesh_name, self%quantities%sea_surface_wave_significant_height_vector_from_direction%standard_name, &
+                                 size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_vector_buffer, &
+                                 len(self%cell_center_mesh_name), len(trim(self%quantities%sea_surface_wave_significant_height_vector_from_direction%standard_name)))
+         do i = 1, self%mesh_size
+            cx = wave_vector_buffer(2 * i - 1)
+            cy = wave_vector_buffer(2 * i)
+            norm = sqrt(cx**2 + cy**2)
+            angle = atan2(cy, cx)
+            hwavcom(i) = norm
+            phiwav(i) = angle
+         end do
+      end if
 
-       ! same pattern for sea_surface_wave_period -> twavcom,
-       if (self%quantities%sea_surface_wave_period%is_active) then
-          call precicef_read_data(self%cell_center_mesh_name, self%quantities%sea_surface_wave_period%standard_name, &
-                                  size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_buffer, &
-                                  len(self%cell_center_mesh_name), len(trim(self%quantities%sea_surface_wave_period%standard_name)))
-          twavcom(1:self%mesh_size) = wave_buffer
-       end if
-       ! same pattern wave_orbital_velocity -> uorbwav
-       if (self%quantities%wave_orbital_velocity%is_active) then
-          call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_orbital_velocity%standard_name, &
-                                  size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_buffer, &
-                                  len(self%cell_center_mesh_name), len(trim(self%quantities%wave_orbital_velocity%standard_name)))
-          uorbwav(1:self%mesh_size) = wave_buffer
-       end if
-       ! same pattern wave_dissipation_surface_breaking -> dsurf
-       if (self%quantities%wave_dissipation_surface_breaking%is_active) then
-          call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_dissipation_surface_breaking%standard_name, &
-                                  size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_buffer, &
-                                  len(self%cell_center_mesh_name), len(trim(self%quantities%wave_dissipation_surface_breaking%standard_name)))
-          dsurf(1:self%mesh_size) = wave_buffer
-       end if
-       ! same pattern wave_dissipation_whitecapping -> dwcap
-       if (self%quantities%wave_dissipation_whitecapping%is_active) then
-          call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_dissipation_whitecapping%standard_name, &
-                                  size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_buffer, &
-                                  len(self%cell_center_mesh_name), len(trim(self%quantities%wave_dissipation_whitecapping%standard_name)))
-          dwcap(1:self%mesh_size) = wave_buffer
-       end if
+      ! same pattern for sea_surface_wave_period -> twavcom,
+      if (self%quantities%sea_surface_wave_period%is_active) then
+         call precicef_read_data(self%cell_center_mesh_name, self%quantities%sea_surface_wave_period%standard_name, &
+                                 size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_buffer, &
+                                 len(self%cell_center_mesh_name), len(trim(self%quantities%sea_surface_wave_period%standard_name)))
+         twavcom(1:self%mesh_size) = wave_buffer
+      end if
+      ! same pattern wave_orbital_velocity -> uorbwav
+      if (self%quantities%wave_orbital_velocity%is_active) then
+         call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_orbital_velocity%standard_name, &
+                                 size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_buffer, &
+                                 len(self%cell_center_mesh_name), len(trim(self%quantities%wave_orbital_velocity%standard_name)))
+         uorbwav(1:self%mesh_size) = wave_buffer
+      end if
+      ! same pattern wave_dissipation_surface_breaking -> dsurf
+      if (self%quantities%wave_dissipation_surface_breaking%is_active) then
+         call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_dissipation_surface_breaking%standard_name, &
+                                 size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_buffer, &
+                                 len(self%cell_center_mesh_name), len(trim(self%quantities%wave_dissipation_surface_breaking%standard_name)))
+         dsurf(1:self%mesh_size) = wave_buffer
+      end if
+      ! same pattern wave_dissipation_whitecapping -> dwcap
+      if (self%quantities%wave_dissipation_whitecapping%is_active) then
+         call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_dissipation_whitecapping%standard_name, &
+                                 size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_buffer, &
+                                 len(self%cell_center_mesh_name), len(trim(self%quantities%wave_dissipation_whitecapping%standard_name)))
+         dwcap(1:self%mesh_size) = wave_buffer
+      end if
 
-       ! vector quantities
-       ! wave_force = (eastward_wave_force -> sxwav, northward_wave_force -> sywav)
-       if (self%quantities%wave_force%is_active) then
-          call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_force%standard_name, &
-                                  size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_vector_buffer, &
-                                  len(self%cell_center_mesh_name), len(trim(self%quantities%wave_force%standard_name)))
-          sxwav(1:self%mesh_size) = wave_vector_buffer(1::2)
-          sywav(1:self%mesh_size) = wave_vector_buffer(2::2)
-       end if
-       ! wave_forcing_term_in_water_body -> (mxwav, mywav) (same pattern as wave_force)
-       if (self%quantities%wave_forcing_term_in_water_body%is_active) then
-          call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_forcing_term_in_water_body%standard_name, &
-             size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_vector_buffer, &
-             len(self%cell_center_mesh_name), len(trim(self%quantities%wave_forcing_term_in_water_body%standard_name)))
-          sbxwav(1:self%mesh_size) = wave_vector_buffer(1::2)
-          sbywav(1:self%mesh_size) = wave_vector_buffer(2::2)
-       end if
-       ! same pattern for wave_mass_flux -> mxwav, mywav
-       if (self%quantities%wave_mass_flux%is_active) then
-          call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_mass_flux%standard_name, &
-             size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_vector_buffer, &
-             len(self%cell_center_mesh_name), len(trim(self%quantities%wave_mass_flux%standard_name)))
-          mxwav(1:self%mesh_size) = wave_vector_buffer(1::2)
-          mywav(1:self%mesh_size) = wave_vector_buffer(2::2)
-       end if
+      ! vector quantities
+      ! wave_force = (eastward_wave_force -> sxwav, northward_wave_force -> sywav)
+      if (self%quantities%wave_force%is_active) then
+         call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_force%standard_name, &
+                                 size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_vector_buffer, &
+                                 len(self%cell_center_mesh_name), len(trim(self%quantities%wave_force%standard_name)))
+         sxwav(1:self%mesh_size) = wave_vector_buffer(1 :: 2)
+         sywav(1:self%mesh_size) = wave_vector_buffer(2 :: 2)
+      end if
+      ! wave_forcing_term_in_water_body -> (mxwav, mywav) (same pattern as wave_force)
+      if (self%quantities%wave_forcing_term_in_water_body%is_active) then
+         call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_forcing_term_in_water_body%standard_name, &
+                                 size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_vector_buffer, &
+                                 len(self%cell_center_mesh_name), len(trim(self%quantities%wave_forcing_term_in_water_body%standard_name)))
+         sbxwav(1:self%mesh_size) = wave_vector_buffer(1 :: 2)
+         sbywav(1:self%mesh_size) = wave_vector_buffer(2 :: 2)
+      end if
+      ! same pattern for wave_mass_flux -> mxwav, mywav
+      if (self%quantities%wave_mass_flux%is_active) then
+         call precicef_read_data(self%cell_center_mesh_name, self%quantities%wave_mass_flux%standard_name, &
+                                 size(self%vertex_ids), self%vertex_ids, current_time_in_window, wave_vector_buffer, &
+                                 len(self%cell_center_mesh_name), len(trim(self%quantities%wave_mass_flux%standard_name)))
+         mxwav(1:self%mesh_size) = wave_vector_buffer(1 :: 2)
+         mywav(1:self%mesh_size) = wave_vector_buffer(2 :: 2)
+      end if
 
-       deallocate (wave_buffer)
-       deallocate (wave_vector_buffer)
-    end subroutine precice_adapter_read_wave_data
+      deallocate (wave_buffer)
+      deallocate (wave_vector_buffer)
+   end subroutine precice_adapter_read_wave_data
 
    !===========================================================================
    !> Add the coupled sources and sinks read from preCICE to the FM administration
@@ -686,19 +670,19 @@ contains
       end if
       source_sinks%num_total = source_sinks%num_total - source_sinks%num_nearfield
       source_sinks%num_nearfield = 0
-      
+
       call source_sinks%realloc(source_sinks%num_total + self%mesh_sources_sinks_size)
       do i = 1, self%mesh_sources_sinks_size
          sink_cell = netcell_cache%find_netcell(self%sinks_x(i), self%sinks_y(i))
          source_cell = netcell_cache%find_netcell(self%sources_x(i), self%sources_y(i))
-         ! sink_cell=0 and source_cell=0: 
+         ! sink_cell=0 and source_cell=0:
          !    Both source and sink location are outside this domain
          !    Still this source_sink needs to be added to avoid hampering the MPI communication in D-Flow FM (see subroutine reduce_srsn)
          !    D-Flow FM will handle it correctly
          source_sinks%num_total = source_sinks%num_total + 1
          source_sinks%num_nearfield = source_sinks%num_nearfield + 1
 
-         write(source_sinks%name(source_sinks%num_total), '(a,i0.4,a)') "preC-SUMO_", self%vertex_ids_sources_sinks(i), c_null_char
+         write (source_sinks%name(source_sinks%num_total), '(a,i0.4,a)') "preC-SUMO_", self%vertex_ids_sources_sinks(i), c_null_char
 
          source_sinks%indices(source_sinks%num_total, FLOWCELL_SINK) = sink_cell
          source_sinks%z_bottom(source_sinks%num_total, SINK_SIDE) = self%sinks_z_min(i)
