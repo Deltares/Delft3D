@@ -287,12 +287,12 @@ contains
                end if
 
                ! Setting up system of equations for turbulent kinetic energy (k)
+               call add_vertical_diffusion(kxL - 1, dzu, dzw, vicwwu(Lb0:Lt), turbulent_kinetic_energy_wu_old(Lb0:Lt), &
+                                           real(SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, kind=dp), ak, bk, ck, dk)
                do L = Lb, Lt - 1 ! Loop over layer interfaces. Doesn't work for kmx==1
                   Lu = L + 1
 
                   k = L - Lb + 1
-                  call add_vertical_diffusion(dzu(k), dzu(k + 1), dzw(k), vicwwu(L - 1:Lu), turbulent_kinetic_energy_wu_old(L - 1:Lu), &
-                                              real(SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, kind=dp), ak(k), bk(k), ck(k), dk(k))
 
                   ! Source and sink terms turbulent kinetic energy (k)
                   if (use_density()) then
@@ -486,14 +486,13 @@ contains
                   call apply_horizontal_coupling(turbulent_dissipation_wu_old, turbulent_dissipation_ws)
                end if
 
+               call add_vertical_diffusion(kxL - 1, dzu, dzw, vicwwu(Lb0:Lt), turbulent_dissipation_wu_old(Lb0:Lt), &
+                                           SIGMA_TURBULENT_DISSIPATION_INVERSE, ak, bk, ck, dk)
                do L = Lb, Lt - 1
                   Lu = L + 1
 
                   k = L - Lb + 1
                   ku = k + 1
-
-                  call add_vertical_diffusion(dzu(k), dzu(ku), dzw(k), vicwwu(L - 1:Lu), turbulent_dissipation_wu_old(L - 1:Lu), &
-                                              SIGMA_TURBULENT_DISSIPATION_INVERSE, ak(k), bk(k), ck(k), dk(k))
 
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
 
@@ -734,12 +733,12 @@ contains
                ck(0:kxL) = 0.0_dp
                dk(0:kxL) = dt_inverse * turbulent_kinetic_energy_ws_old(kb0:kt)
 
+               call add_vertical_diffusion(kxL - 1, dzs, dzws, vicwws(kb0:kt), turbulent_kinetic_energy_ws_old(kb0:kt), &
+                                           real(SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, kind=dp), ak, bk, ck, dk)
                do L = kb, kt - 1 ! Loop over layer interfaces. Doesn't work for kmx==1
                   Lu = L + 1
 
                   k = L - kb + 1
-                  call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L - 1:Lu), turbulent_kinetic_energy_ws_old(L - 1:Lu), &
-                                              real(SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, kind=dp), ak(k), bk(k), ck(k), dk(k))
 
                   !c Source and sink terms                                                                           k turkin
                   if (use_density()) then
@@ -821,12 +820,10 @@ contains
                ! Vertical diffusion; Neumann condition on surface;
                ! Dirichlet condition on bed ; teta method:
 
+               call add_vertical_diffusion(kxL - 1, dzs, dzws, vicwws(kb0:kt), turbulent_dissipation_ws_old(kb0:kt), &
+                                           SIGMA_TURBULENT_DISSIPATION_INVERSE, ak, bk, ck, dk)
                do L = kb, kt - 1
-                  Lu = L + 1
-
                   k = L - kb + 1
-                  call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L - 1:Lu), turbulent_dissipation_ws_old(L - 1:Lu), &
-                                              SIGMA_TURBULENT_DISSIPATION_INVERSE, ak(k), bk(k), ck(k), dk(k))
 
                   !c Source and sink terms                                                                epsilon
                   if (bruva(k) < 0.0_dp) then ! instable, increase rhs
@@ -1006,37 +1003,42 @@ contains
 
    end subroutine update_verticalprofiles
 
-   !> Add theta-weighted vertical diffusion to one interior row of a turbulence equation.
-   pure subroutine add_vertical_diffusion(thickness_below, thickness_above, interface_spacing, eddy_viscosity, old_profile, &
+   !> Add theta-weighted vertical diffusion to the interior rows of a turbulence equation.
+   pure subroutine add_vertical_diffusion(num_interior, layer_thickness, interface_spacing, eddy_viscosity, old_profile, &
                                          sigma_inverse, lower, diagonal, upper, rhs)
       use m_flow, only: VISKIN, THETA_KEPS_DIFFUSION
 
-      real(kind=dp), intent(in) :: thickness_below !< [m] Thickness of the layer below the current interface.
-      real(kind=dp), intent(in) :: thickness_above !< [m] Thickness of the layer above the current interface.
-      real(kind=dp), intent(in) :: interface_spacing !< [m] Distance between the layer centers below and above the current interface.
-      real(kind=dp), dimension(3), intent(in) :: eddy_viscosity !< [m2/s] Eddy viscosity at the lower, current, and upper interfaces.
-      real(kind=dp), dimension(3), intent(in) :: old_profile !< Previous-step k, epsilon, or tau at the lower, current, and upper interfaces.
+      integer, intent(in) :: num_interior !< Number of interior interface rows.
+      real(kind=dp), dimension(:), intent(in) :: layer_thickness !< [m] Thickness of each layer, starting at the bed.
+      real(kind=dp), dimension(:), intent(in) :: interface_spacing !< [m] Distance between the layer centers straddling each interior interface.
+      real(kind=dp), dimension(0:), intent(in) :: eddy_viscosity !< [m2/s] Eddy viscosity at each interface, starting at the bed.
+      real(kind=dp), dimension(0:), intent(in) :: old_profile !< Previous-step k, epsilon, or tau at each interface, starting at the bed.
       real(kind=dp), intent(in) :: sigma_inverse !< Inverse turbulent Prandtl number for the equation being assembled.
-      real(kind=dp), intent(inout) :: lower !< Matrix coefficient coupling this row to the interface below.
-      real(kind=dp), intent(inout) :: diagonal !< Matrix coefficient for the current interface.
-      real(kind=dp), intent(inout) :: upper !< Matrix coefficient coupling this row to the interface above.
-      real(kind=dp), intent(inout) :: rhs !< Right-hand side of this row, updated with explicit diffusion.
+      real(kind=dp), dimension(0:), intent(inout) :: lower !< Matrix coefficients coupling each row to the interface below.
+      real(kind=dp), dimension(0:), intent(inout) :: diagonal !< Matrix coefficients for each row's own interface.
+      real(kind=dp), dimension(0:), intent(inout) :: upper !< Matrix coefficients coupling each row to the interface above.
+      real(kind=dp), dimension(0:), intent(inout) :: rhs !< Right-hand side updated with explicit diffusion.
 
       real(kind=dp), parameter :: theta_complement = 1.0_dp - THETA_KEPS_DIFFUSION
+      integer :: k
       real(kind=dp) :: diffusivity_below, diffusivity_above, diffusion_below, diffusion_above
 
-      diffusivity_below = VISKIN + 0.5_dp * (eddy_viscosity(1) + eddy_viscosity(2)) * sigma_inverse
-      diffusivity_above = VISKIN + 0.5_dp * (eddy_viscosity(2) + eddy_viscosity(3)) * sigma_inverse
-      diffusion_below = diffusivity_below / (interface_spacing * thickness_below)
-      diffusion_above = diffusivity_above / (interface_spacing * thickness_above)
+      !$OMP SIMD PRIVATE(diffusivity_below, diffusivity_above, diffusion_below, diffusion_above)
+      do k = 1, num_interior
+         diffusivity_below = VISKIN + 0.5_dp * (eddy_viscosity(k - 1) + eddy_viscosity(k)) * sigma_inverse
+         diffusivity_above = VISKIN + 0.5_dp * (eddy_viscosity(k) + eddy_viscosity(k + 1)) * sigma_inverse
+         diffusion_below = diffusivity_below / (interface_spacing(k) * layer_thickness(k))
+         diffusion_above = diffusivity_above / (interface_spacing(k) * layer_thickness(k + 1))
 
-      lower = lower - diffusion_below * THETA_KEPS_DIFFUSION
-      diagonal = diagonal + (diffusion_below + diffusion_above) * THETA_KEPS_DIFFUSION
-      upper = upper - diffusion_above * THETA_KEPS_DIFFUSION
-      if (THETA_KEPS_DIFFUSION /= 1.0_dp) then
-         rhs = rhs - diffusion_above * (old_profile(2) - old_profile(3)) * theta_complement &
-               + diffusion_below * (old_profile(1) - old_profile(2)) * theta_complement
-      end if
+         lower(k) = lower(k) - diffusion_below * THETA_KEPS_DIFFUSION
+         diagonal(k) = diagonal(k) + (diffusion_below + diffusion_above) * THETA_KEPS_DIFFUSION
+         upper(k) = upper(k) - diffusion_above * THETA_KEPS_DIFFUSION
+         if (THETA_KEPS_DIFFUSION /= 1.0_dp) then
+            rhs(k) = rhs(k) - diffusion_above * (old_profile(k) - old_profile(k + 1)) * theta_complement &
+                     + diffusion_below * (old_profile(k - 1) - old_profile(k)) * theta_complement
+         end if
+      end do
+      !$OMP END SIMD
    end subroutine add_vertical_diffusion
 
    !> Add implicit vertical and explicit horizontal advection to a flow-link turbulence equation.
