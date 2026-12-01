@@ -49,11 +49,8 @@ namespace pre_c_sumo::c_sumo
                                                       .entrainment = sources[0].entrainment,
                                                       .half_plume_height = sources[0].half_plume_height,
                                                       .half_plume_width = 0,
-                                                      .u_magnitude = sources[0].u_magnitude,
-                                                      .u_direction = sources[0].u_direction,
-                                                      .weight = 1.0 / num_steps,
-                                                      .has_u = sources[0].has_u,
-                                                      .has_weight = true});
+                                                      .velocity = sources[0].velocity,
+                                                      .weight = 1.0 / num_steps});
         }
 
         return new_sources;

@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_DIFFUSER_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_DIFFUSER_HPP
+#ifndef PRE_C_SUMO_INCLUDE_CSUMO_DIFFUSER_HPP_
+#define PRE_C_SUMO_INCLUDE_CSUMO_DIFFUSER_HPP_
 
 #include <vector>
 
@@ -23,4 +23,4 @@ namespace pre_c_sumo::c_sumo
     [[nodiscard]] std::vector<SourceOrSinkData> createDiffuserModel(const NF2FFData& diffuser);
 } // namespace pre_c_sumo::c_sumo
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_DIFFUSER_HPP
+#endif // PRE_C_SUMO_INCLUDE_CSUMO_DIFFUSER_HPP_

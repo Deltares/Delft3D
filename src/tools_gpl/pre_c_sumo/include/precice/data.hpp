@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_PRECICE_DATA_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_PRECICE_DATA_HPP
+#ifndef PRE_C_SUMO_INCLUDE_PRECICE_DATA_HPP_
+#define PRE_C_SUMO_INCLUDE_PRECICE_DATA_HPP_
 
 #include <array>
 #include <cstddef>
@@ -98,4 +98,4 @@ namespace pre_c_sumo::precice
     };
 } // namespace pre_c_sumo::precice
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_PRECICE_DATA_HPP
+#endif // PRE_C_SUMO_INCLUDE_PRECICE_DATA_HPP_

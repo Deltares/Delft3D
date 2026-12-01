@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_IO_ERRORS_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_IO_ERRORS_HPP
+#ifndef PRE_C_SUMO_INCLUDE_UTILS_IO_ERRORS_HPP_
+#define PRE_C_SUMO_INCLUDE_UTILS_IO_ERRORS_HPP_
 
 #include <string>
 
@@ -24,4 +24,4 @@ namespace pre_c_sumo::utils::io_errors
     };
 } // namespace pre_c_sumo::utils::io_errors
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_IO_ERRORS_HPP
+#endif // PRE_C_SUMO_INCLUDE_UTILS_IO_ERRORS_HPP_

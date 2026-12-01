@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_XML_PARSING_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_XML_PARSING_HPP
+#ifndef PRE_C_SUMO_INCLUDE_UTILS_XML_PARSING_HPP_
+#define PRE_C_SUMO_INCLUDE_UTILS_XML_PARSING_HPP_
 
 #include <expected>
 #include <initializer_list>
@@ -92,4 +92,4 @@ namespace pre_c_sumo::utils::xml_parsing
 
 } // namespace pre_c_sumo::utils::xml_parsing
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_XML_PARSING_HPP
+#endif // PRE_C_SUMO_INCLUDE_UTILS_XML_PARSING_HPP_

@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_NF2FF_READER_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_NF2FF_READER_HPP
+#ifndef PRE_C_SUMO_INCLUDE_CSUMO_NF2FF_READER_HPP_
+#define PRE_C_SUMO_INCLUDE_CSUMO_NF2FF_READER_HPP_
 
 #include <expected>
 #include <string_view>
@@ -24,4 +24,4 @@ namespace pre_c_sumo::c_sumo
     };
 } // namespace pre_c_sumo::c_sumo
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_NF2FF_READER_HPP
+#endif // PRE_C_SUMO_INCLUDE_CSUMO_NF2FF_READER_HPP_

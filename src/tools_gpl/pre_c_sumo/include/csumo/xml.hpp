@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_XML_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_XML_HPP
+#ifndef PRE_C_SUMO_INCLUDE_CSUMO_XML_HPP_
+#define PRE_C_SUMO_INCLUDE_CSUMO_XML_HPP_
 
 #include <expected>
 #include <optional>
@@ -48,4 +48,4 @@ namespace pre_c_sumo::c_sumo::xml
         pugi::xml_node parent);
 } // namespace pre_c_sumo::c_sumo::xml
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_XML_HPP
+#endif // PRE_C_SUMO_INCLUDE_CSUMO_XML_HPP_

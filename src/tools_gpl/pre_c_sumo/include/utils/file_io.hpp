@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_FILE_IO_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_FILE_IO_HPP
+#ifndef PRE_C_SUMO_INCLUDE_UTILS_FILE_IO_HPP_
+#define PRE_C_SUMO_INCLUDE_UTILS_FILE_IO_HPP_
 
 #include <expected>
 #include <filesystem>
@@ -30,4 +30,4 @@ namespace pre_c_sumo::utils::file_io
                                                                        std::string_view content);
 } // namespace pre_c_sumo::utils::file_io
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_FILE_IO_HPP
+#endif // PRE_C_SUMO_INCLUDE_UTILS_FILE_IO_HPP_

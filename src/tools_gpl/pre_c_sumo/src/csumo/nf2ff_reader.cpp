@@ -92,12 +92,7 @@ namespace pre_c_sumo::c_sumo
                                      .z_coordinate = values[2],
                                      .entrainment = values[3],
                                      .half_plume_height = values[4],
-                                     .half_plume_width = values[5],
-                                     .u_magnitude = 0.0,
-                                     .u_direction = 0.0,
-                                     .weight = 0.0,
-                                     .has_u = false,
-                                     .has_weight = false};
+                                     .half_plume_width = values[5]};
             // Additional assignments in case of 7,8 or 9 values.
             switch (values.size())
             {
@@ -106,19 +101,13 @@ namespace pre_c_sumo::c_sumo
                     break;
                 case 7:
                     data.weight = values[6];
-                    data.has_weight = true;
                     break;
                 case 8:
-                    data.u_magnitude = values[6];
-                    data.u_direction = values[7];
-                    data.has_u = true;
+                    data.velocity = SourceVelocity{values[6], values[7]};
                     break;
                 case 9:
-                    data.u_magnitude = values[6];
-                    data.u_direction = values[7];
+                    data.velocity = SourceVelocity{values[6], values[7]};
                     data.weight = values[8];
-                    data.has_u = true;
-                    data.has_weight = true;
                     break;
                 default:
                     assert(false); // Should never happen.
@@ -198,15 +187,10 @@ namespace pre_c_sumo::c_sumo
                     std::format("Found line in <intakes> with {} values; expected 3 to 4 values", values.size())});
             }
 
-            IntakeData data = {.x_coordinate = values[0],
-                               .y_coordinate = values[1],
-                               .z_coordinate = values[2],
-                               .weight = 0.0,
-                               .has_weight = false};
+            IntakeData data = {.x_coordinate = values[0], .y_coordinate = values[1], .z_coordinate = values[2]};
             if (values.size() == 4)
             {
                 data.weight = values[3];
-                data.has_weight = true;
             }
             return data;
         }

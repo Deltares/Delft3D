@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_MONADIC_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_MONADIC_HPP
+#ifndef PRE_C_SUMO_INCLUDE_UTILS_MONADIC_HPP_
+#define PRE_C_SUMO_INCLUDE_UTILS_MONADIC_HPP_
 
 #include <expected>
 #include <optional>
@@ -123,4 +123,4 @@ namespace pre_c_sumo::utils::monadic
     inline constexpr auto unwrap = []<internal::IsMonadic T>(T&& value) { return *std::forward<T>(value); };
 } // namespace pre_c_sumo::utils::monadic
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_MONADIC_HPP
+#endif // PRE_C_SUMO_INCLUDE_UTILS_MONADIC_HPP_

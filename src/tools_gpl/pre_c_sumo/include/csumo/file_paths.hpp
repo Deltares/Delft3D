@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_FILE_PATHS_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_FILE_PATHS_HPP
+#ifndef PRE_C_SUMO_INCLUDE_CSUMO_FILE_PATHS_HPP_
+#define PRE_C_SUMO_INCLUDE_CSUMO_FILE_PATHS_HPP_
 
 #include <filesystem>
 #include <vector>
@@ -47,4 +47,4 @@ namespace pre_c_sumo::c_sumo
                                                                     double current_time_seconds);
 } // namespace pre_c_sumo::c_sumo
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_FILE_PATHS_HPP
+#endif // PRE_C_SUMO_INCLUDE_CSUMO_FILE_PATHS_HPP_

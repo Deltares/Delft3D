@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_PRE_C_SUMO_LIB_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_PRE_C_SUMO_LIB_HPP
+#ifndef PRE_C_SUMO_INCLUDE_PRE_C_SUMO_LIB_HPP_
+#define PRE_C_SUMO_INCLUDE_PRE_C_SUMO_LIB_HPP_
 #include <string_view>
 
 namespace pre_c_sumo
@@ -33,4 +33,4 @@ namespace pre_c_sumo
 
 } // namespace pre_c_sumo
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_PRE_C_SUMO_LIB_HPP
+#endif // PRE_C_SUMO_INCLUDE_PRE_C_SUMO_LIB_HPP_

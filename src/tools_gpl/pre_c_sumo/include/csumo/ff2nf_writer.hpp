@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_FF2NF_WRITER_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_FF2NF_WRITER_HPP
+#ifndef PRE_C_SUMO_INCLUDE_CSUMO_FF2NF_WRITER_HPP_
+#define PRE_C_SUMO_INCLUDE_CSUMO_FF2NF_WRITER_HPP_
 
 #include <expected>
 #include <pugixml.hpp>
@@ -50,4 +50,4 @@ namespace pre_c_sumo::c_sumo
     };
 } // namespace pre_c_sumo::c_sumo
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_FF2NF_WRITER_HPP
+#endif // PRE_C_SUMO_INCLUDE_CSUMO_FF2NF_WRITER_HPP_

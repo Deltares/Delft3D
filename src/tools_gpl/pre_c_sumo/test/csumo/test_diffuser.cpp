@@ -30,9 +30,7 @@ TEST(CSumoDiffuserTest, CreatesPerpendicularTrackUsingLastSinkAndPreservesSource
                          .entrainment = 2.0,
                          .half_plume_height = 3.0,
                          .half_plume_width = 10.0,
-                         .u_magnitude = 4.0,
-                         .u_direction = 45.0,
-                         .has_u = true}};
+                         .velocity = pre_c_sumo::c_sumo::SourceVelocity{4.0, 45.0}}};
 
     const auto sources = pre_c_sumo::c_sumo::createDiffuserModel(diffuser);
 
@@ -48,12 +46,12 @@ TEST(CSumoDiffuserTest, CreatesPerpendicularTrackUsingLastSinkAndPreservesSource
         EXPECT_DOUBLE_EQ(source.entrainment, 2.0);
         EXPECT_DOUBLE_EQ(source.half_plume_height, 3.0);
         EXPECT_DOUBLE_EQ(source.half_plume_width, 0.0);
-        EXPECT_DOUBLE_EQ(source.u_magnitude, 4.0);
-        EXPECT_DOUBLE_EQ(source.u_direction, 45.0);
-        EXPECT_DOUBLE_EQ(source.weight, 0.001);
-        EXPECT_TRUE(source.has_u);
-        EXPECT_TRUE(source.has_weight);
-        total_weight += source.weight;
+        ASSERT_TRUE(source.velocity.has_value());
+        EXPECT_DOUBLE_EQ(source.velocity->magnitude, 4.0);
+        EXPECT_DOUBLE_EQ(source.velocity->direction, 45.0);
+        ASSERT_TRUE(source.weight.has_value());
+        EXPECT_DOUBLE_EQ(*source.weight, 0.001);
+        total_weight += *source.weight;
     }
     EXPECT_NEAR(total_weight, 1.0, 1e-12);
 }
@@ -72,6 +70,6 @@ TEST(CSumoDiffuserTest, ZeroWidthKeepsAllSourcesAtOriginalPositionWithoutVelocit
         EXPECT_DOUBLE_EQ(source.x_coordinate, 2.0);
         EXPECT_DOUBLE_EQ(source.y_coordinate, 3.0);
         EXPECT_DOUBLE_EQ(source.z_coordinate, 4.0);
-        EXPECT_FALSE(source.has_u);
+        EXPECT_FALSE(source.velocity.has_value());
     }
 }

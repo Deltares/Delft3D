@@ -55,19 +55,13 @@ TEST(CSumoToPreciceTest, ConvertsNearFieldRecordsWithoutAnXmlReaderOrParticipant
                 {.x_coordinate = 10.0,
                  .y_coordinate = 20.0,
                  .z_coordinate = 5.0,
-                 .u_magnitude = 4.0,
-                 .u_direction = 90.0,
-                 .weight = 1.0,
-                 .has_u = true,
-                 .has_weight = true},
+                 .velocity = pre_c_sumo::c_sumo::SourceVelocity{4.0, 90.0},
+                 .weight = 1.0},
                 {.x_coordinate = 30.0,
                  .y_coordinate = 40.0,
                  .z_coordinate = 6.0,
-                 .u_magnitude = 4.0,
-                 .u_direction = 180.0,
-                 .weight = 3.0,
-                 .has_u = true,
-                 .has_weight = true},
+                 .velocity = pre_c_sumo::c_sumo::SourceVelocity{4.0, 180.0},
+                 .weight = 3.0},
             },
     };
 
@@ -85,6 +79,23 @@ TEST(CSumoToPreciceTest, ConvertsNearFieldRecordsWithoutAnXmlReaderOrParticipant
     EXPECT_EQ(data.constituents_vectors[0], (std::vector<double>{15.0, 15.0}));
     EXPECT_EQ(data.constituents_vectors[1], (std::vector<double>{2.0, 2.0}));
     EXPECT_EQ(data.constituents_vectors.back(), (std::vector<double>{0.0, 0.0}));
+}
+
+TEST(CSumoToPreciceTest, DistinguishesZeroWeightsAndVelocityFromOmittedValues)
+{
+    const pre_c_sumo::c_sumo::NF2FFData result{
+        .intake_flow_rate = 4.0,
+        .source_flow_rate = 10.0,
+        .intakes = {{.weight = 0.0}, {}},
+        .sources = {{.velocity = pre_c_sumo::c_sumo::SourceVelocity{0.0, 180.0}, .weight = 0.0}, {}},
+    };
+
+    const auto converted = pre_c_sumo::convertCSumoToPrecice({pre_c_sumo::c_sumo::DiffuserSettings{}}, {result}, {});
+
+    ASSERT_TRUE(converted.has_value()) << converted.error().message;
+    EXPECT_EQ(converted->get_discharge_value(), (std::vector<double>{0.0, 10.0, 0.0, 4.0}));
+    EXPECT_EQ(converted->data().momentum_magnitude_weighted_vector, (std::vector<double>{0.0, 0.0, 0.0, 0.0}));
+    EXPECT_EQ(converted->data().momentum_direction_vector, (std::vector<double>{180.0, 0.0, 0.0, 0.0}));
 }
 
 TEST(CSumoToPreciceTest, AddsDepthAveragedIntakeValuesToExcessConstituents)
@@ -205,13 +216,15 @@ TEST(CSumoToPreciceTest, ConvertsEntrainmentSourceAndIntakeDischarges)
         .source_flow_rate = 10.0,
         .intakes = {{.x_coordinate = 1.0, .y_coordinate = 2.0}},
         .sources = {{.x_coordinate = 10.0}, {.x_coordinate = 20.0}},
-        .sinks = {{.entrainment = 1.0}, {.entrainment = 5.0}},
+        .sinks = {{.entrainment = 1.0}, {.x_coordinate = 30.0, .entrainment = 5.0}},
     };
 
     const auto converted = pre_c_sumo::convertCSumoToPrecice({pre_c_sumo::c_sumo::DiffuserSettings{}}, {result}, {});
 
     ASSERT_TRUE(converted.has_value()) << converted.error().message;
     EXPECT_EQ(converted->get_discharge_value(), (std::vector<double>{20.0, 20.0, 5.0, 5.0, 10.0}));
+    EXPECT_EQ(converted->data().source_x_vector, (std::vector<double>{10.0, 20.0, 10.0, 20.0, 0.0}));
+    EXPECT_EQ(converted->data().sink_x_vector, (std::vector<double>{30.0, 30.0, 0.0, 0.0, 1.0}));
 }
 
 TEST(CSumoToPreciceTest, ExpandsSingleSourceBeforeConversion)
@@ -237,8 +250,8 @@ TEST(CSumoToPreciceTest, ClampsSourceAndIntakeWeightSumsBelowOne)
     const pre_c_sumo::c_sumo::NF2FFData result{
         .intake_flow_rate = 10.0,
         .source_flow_rate = 10.0,
-        .intakes = {{.weight = 0.2, .has_weight = true}, {.weight = 0.3, .has_weight = true}},
-        .sources = {{.weight = 0.2, .has_weight = true}, {.weight = 0.3, .has_weight = true}},
+        .intakes = {{.weight = 0.2}, {.weight = 0.3}},
+        .sources = {{.weight = 0.2}, {.weight = 0.3}},
     };
 
     const auto converted = pre_c_sumo::convertCSumoToPrecice({pre_c_sumo::c_sumo::DiffuserSettings{}}, {result}, {});

@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_CONVERSIONS_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_CONVERSIONS_HPP
+#ifndef PRE_C_SUMO_INCLUDE_CONVERSIONS_HPP_
+#define PRE_C_SUMO_INCLUDE_CONVERSIONS_HPP_
 
 #include <cstddef>
 #include <expected>
@@ -82,4 +82,4 @@ namespace pre_c_sumo
                           const std::vector<c_sumo::NF2FFData>& near_field_data, const precice::Mesh& mesh_3d);
 } // namespace pre_c_sumo
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_CONVERSIONS_HPP
+#endif // PRE_C_SUMO_INCLUDE_CONVERSIONS_HPP_

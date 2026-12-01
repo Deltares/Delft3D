@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_EXCHANGE_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_EXCHANGE_HPP
+#ifndef PRE_C_SUMO_INCLUDE_CSUMO_EXCHANGE_HPP_
+#define PRE_C_SUMO_INCLUDE_CSUMO_EXCHANGE_HPP_
 
 #include <expected>
 #include <string_view>
@@ -39,4 +39,4 @@ namespace pre_c_sumo::c_sumo
         const Settings& csumo_settings, double current_time_seconds);
 } // namespace pre_c_sumo::c_sumo
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_EXCHANGE_HPP
+#endif // PRE_C_SUMO_INCLUDE_CSUMO_EXCHANGE_HPP_

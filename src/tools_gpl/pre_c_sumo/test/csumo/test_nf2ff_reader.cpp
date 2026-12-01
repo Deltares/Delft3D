@@ -624,8 +624,8 @@ TEST(CSumoNF2FFReaderTest, ParsesSources)
     EXPECT_DOUBLE_EQ(sources[0].z_coordinate, 5.000);
     EXPECT_DOUBLE_EQ(sources[0].entrainment, 5.000);
     EXPECT_DOUBLE_EQ(sources[0].half_plume_height, 5);
-    EXPECT_FALSE(sources[0].has_u);
-    EXPECT_FALSE(sources[0].has_weight);
+    EXPECT_FALSE(sources[0].velocity.has_value());
+    EXPECT_FALSE(sources[0].weight.has_value());
     EXPECT_DOUBLE_EQ(sources[0].half_plume_width, 15.000);
     EXPECT_DOUBLE_EQ(sources[1].x_coordinate, 1050.500);
     EXPECT_DOUBLE_EQ(sources[1].y_coordinate, 350.365);
@@ -633,38 +633,67 @@ TEST(CSumoNF2FFReaderTest, ParsesSources)
     EXPECT_DOUBLE_EQ(sources[1].entrainment, 5.000);
     EXPECT_DOUBLE_EQ(sources[1].half_plume_height, 5);
     EXPECT_DOUBLE_EQ(sources[1].half_plume_width, 15.000);
-    EXPECT_FALSE(sources[1].has_u);
-    EXPECT_FALSE(sources[1].has_weight);
+    EXPECT_FALSE(sources[1].velocity.has_value());
+    EXPECT_FALSE(sources[1].weight.has_value());
     EXPECT_DOUBLE_EQ(sources[2].x_coordinate, 1050.500);
     EXPECT_DOUBLE_EQ(sources[2].y_coordinate, 350.365);
     EXPECT_DOUBLE_EQ(sources[2].z_coordinate, 5.000);
     EXPECT_DOUBLE_EQ(sources[2].entrainment, 5.000);
     EXPECT_DOUBLE_EQ(sources[2].half_plume_height, 5);
     EXPECT_DOUBLE_EQ(sources[2].half_plume_width, 15.000);
-    EXPECT_DOUBLE_EQ(sources[2].weight, 0.95);
-    EXPECT_FALSE(sources[2].has_u);
-    EXPECT_TRUE(sources[2].has_weight);
+    ASSERT_TRUE(sources[2].weight.has_value());
+    EXPECT_DOUBLE_EQ(*sources[2].weight, 0.95);
+    EXPECT_FALSE(sources[2].velocity.has_value());
     EXPECT_DOUBLE_EQ(sources[3].x_coordinate, 1050.500);
     EXPECT_DOUBLE_EQ(sources[3].y_coordinate, 350.365);
     EXPECT_DOUBLE_EQ(sources[3].z_coordinate, 5.000);
     EXPECT_DOUBLE_EQ(sources[3].entrainment, 5.000);
     EXPECT_DOUBLE_EQ(sources[3].half_plume_height, 5);
     EXPECT_DOUBLE_EQ(sources[3].half_plume_width, 15.000);
-    EXPECT_DOUBLE_EQ(sources[3].u_magnitude, 2.345);
-    EXPECT_DOUBLE_EQ(sources[3].u_direction, 3.142);
-    EXPECT_TRUE(sources[3].has_u);
-    EXPECT_FALSE(sources[3].has_weight);
+    ASSERT_TRUE(sources[3].velocity.has_value());
+    EXPECT_DOUBLE_EQ(sources[3].velocity->magnitude, 2.345);
+    EXPECT_DOUBLE_EQ(sources[3].velocity->direction, 3.142);
+    EXPECT_FALSE(sources[3].weight.has_value());
     EXPECT_DOUBLE_EQ(sources[4].x_coordinate, 1050.500);
     EXPECT_DOUBLE_EQ(sources[4].y_coordinate, 350.365);
     EXPECT_DOUBLE_EQ(sources[4].z_coordinate, 5.000);
     EXPECT_DOUBLE_EQ(sources[4].entrainment, 5.000);
     EXPECT_DOUBLE_EQ(sources[4].half_plume_height, 5);
     EXPECT_DOUBLE_EQ(sources[4].half_plume_width, 15.000);
-    EXPECT_DOUBLE_EQ(sources[4].u_magnitude, 2.345);
-    EXPECT_DOUBLE_EQ(sources[4].u_direction, 3.142);
-    EXPECT_DOUBLE_EQ(sources[4].weight, 0.95);
-    EXPECT_TRUE(sources[4].has_u);
-    EXPECT_TRUE(sources[4].has_weight);
+    ASSERT_TRUE(sources[4].velocity.has_value());
+    EXPECT_DOUBLE_EQ(sources[4].velocity->magnitude, 2.345);
+    EXPECT_DOUBLE_EQ(sources[4].velocity->direction, 3.142);
+    ASSERT_TRUE(sources[4].weight.has_value());
+    EXPECT_DOUBLE_EQ(*sources[4].weight, 0.95);
+}
+
+TEST(CSumoNF2FFReaderTest, PreservesExplicitZeroVelocityAndWeights)
+{
+    std::string xml{valid_xml};
+    const auto source_start = xml.find("<sources>");
+    const auto source_end = xml.find("</sources>", source_start);
+    ASSERT_NE(source_start, std::string::npos);
+    ASSERT_NE(source_end, std::string::npos);
+    xml.replace(source_start + std::string_view{"<sources>"}.size(),
+                source_end - source_start - std::string_view{"<sources>"}.size(), "\n1 2 3 4 5 6 0 0 0\n");
+    const auto intake_start = xml.find("<intakes>");
+    const auto intake_end = xml.find("</intakes>", intake_start);
+    ASSERT_NE(intake_start, std::string::npos);
+    ASSERT_NE(intake_end, std::string::npos);
+    xml.replace(intake_start + std::string_view{"<intakes>"}.size(),
+                intake_end - intake_start - std::string_view{"<intakes>"}.size(), "\n1 2 3 0\n");
+
+    const auto result = pre_c_sumo::c_sumo::NF2FFReader::fromString(xml);
+    ASSERT_TRUE(result.has_value());
+    ASSERT_EQ(result->sources.size(), 1u);
+    ASSERT_TRUE(result->sources[0].velocity.has_value());
+    EXPECT_DOUBLE_EQ(result->sources[0].velocity->magnitude, 0.0);
+    EXPECT_DOUBLE_EQ(result->sources[0].velocity->direction, 0.0);
+    ASSERT_TRUE(result->sources[0].weight.has_value());
+    EXPECT_DOUBLE_EQ(*result->sources[0].weight, 0.0);
+    ASSERT_EQ(result->intakes.size(), 1u);
+    ASSERT_TRUE(result->intakes[0].weight.has_value());
+    EXPECT_DOUBLE_EQ(*result->intakes[0].weight, 0.0);
 }
 
 TEST(CSumoNF2FFReaderTest, ReturnsErrorOnMissingSources)
@@ -714,16 +743,16 @@ TEST(CSumoNF2FFReaderTest, ParsesSinks)
     EXPECT_DOUBLE_EQ(sinks[0].entrainment, 1.000);
     EXPECT_DOUBLE_EQ(sinks[0].half_plume_height, 0.000);
     EXPECT_DOUBLE_EQ(sinks[0].half_plume_width, 0.000);
-    EXPECT_FALSE(sinks[0].has_u);
-    EXPECT_FALSE(sinks[0].has_weight);
+    EXPECT_FALSE(sinks[0].velocity.has_value());
+    EXPECT_FALSE(sinks[0].weight.has_value());
     EXPECT_DOUBLE_EQ(sinks[1].x_coordinate, 252.500);
     EXPECT_DOUBLE_EQ(sinks[1].y_coordinate, 350.048);
     EXPECT_DOUBLE_EQ(sinks[1].z_coordinate, 9.700);
     EXPECT_DOUBLE_EQ(sinks[1].entrainment, 5);
     EXPECT_DOUBLE_EQ(sinks[1].half_plume_height, 0.250);
     EXPECT_DOUBLE_EQ(sinks[1].half_plume_width, 0.380);
-    EXPECT_FALSE(sinks[1].has_u);
-    EXPECT_FALSE(sinks[1].has_weight);
+    EXPECT_FALSE(sinks[1].velocity.has_value());
+    EXPECT_FALSE(sinks[1].weight.has_value());
 }
 
 TEST(CSumoNF2FFReaderTest, ParsesIntakes)
@@ -735,11 +764,11 @@ TEST(CSumoNF2FFReaderTest, ParsesIntakes)
     EXPECT_DOUBLE_EQ(intakes[0].x_coordinate, 1550.000);
     EXPECT_DOUBLE_EQ(intakes[0].y_coordinate, 950.000);
     EXPECT_DOUBLE_EQ(intakes[0].z_coordinate, 0.500);
-    EXPECT_FALSE(intakes[0].has_weight);
+    EXPECT_FALSE(intakes[0].weight.has_value());
     EXPECT_DOUBLE_EQ(intakes[1].x_coordinate, 1550.000);
     EXPECT_DOUBLE_EQ(intakes[1].y_coordinate, 950.000);
     EXPECT_DOUBLE_EQ(intakes[1].z_coordinate, 1.500);
-    EXPECT_FALSE(intakes[1].has_weight);
+    EXPECT_FALSE(intakes[1].weight.has_value());
 }
 
 TEST(CSumoNF2FFReaderTest, ParsesWeightedIntakeAndRejectsInvalidRowLengths)
@@ -757,8 +786,8 @@ TEST(CSumoNF2FFReaderTest, ParsesWeightedIntakeAndRejectsInvalidRowLengths)
     ASSERT_TRUE(weighted.has_value());
     ASSERT_EQ(weighted->intakes.size(), 1u);
     EXPECT_DOUBLE_EQ(weighted->intakes[0].z_coordinate, 3.0);
-    EXPECT_TRUE(weighted->intakes[0].has_weight);
-    EXPECT_DOUBLE_EQ(weighted->intakes[0].weight, 0.25);
+    ASSERT_TRUE(weighted->intakes[0].weight.has_value());
+    EXPECT_DOUBLE_EQ(*weighted->intakes[0].weight, 0.25);
 
     for (const auto row : {"\n1 2\n", "\n1 2 3 4 5\n"})
     {

@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_PRECICE_EXCHANGE_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_PRECICE_EXCHANGE_HPP
+#ifndef PRE_C_SUMO_INCLUDE_PRECICE_EXCHANGE_HPP_
+#define PRE_C_SUMO_INCLUDE_PRECICE_EXCHANGE_HPP_
 
 #include <expected>
 
@@ -38,4 +38,4 @@ namespace pre_c_sumo::precice
         ::precice::Participant& participant, const SourceSinkConnectionsMesh& mesh, SourceSinkConnections& connections);
 } // namespace pre_c_sumo::precice
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_PRECICE_EXCHANGE_HPP
+#endif // PRE_C_SUMO_INCLUDE_PRECICE_EXCHANGE_HPP_

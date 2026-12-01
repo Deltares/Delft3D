@@ -1,5 +1,5 @@
-#ifndef SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_DATA_HPP
-#define SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_DATA_HPP
+#ifndef PRE_C_SUMO_INCLUDE_CSUMO_DATA_HPP_
+#define PRE_C_SUMO_INCLUDE_CSUMO_DATA_HPP_
 
 #include <filesystem>
 #include <optional>
@@ -90,10 +90,16 @@ namespace pre_c_sumo::c_sumo
     };
 
     /**
+     * @brief Source velocity reported by NF2FF.
+     */
+    struct SourceVelocity
+    {
+        double magnitude{}; ///< Velocity magnitude [m/s].
+        double direction{}; ///< Towards bearing, clockwise from north [degrees].
+    };
+
+    /**
      * @brief A source or sink record parsed from an NF2FF result.
-     *
-     * Optional velocity and weight columns are indicated by @ref has_u and
-     * @ref has_weight; fields for omitted columns remain zero.
      */
     struct SourceOrSinkData
     {
@@ -103,11 +109,8 @@ namespace pre_c_sumo::c_sumo
         double entrainment{};       ///< Entrainment value reported by NF2FF.
         double half_plume_height{}; ///< Half-height of the plume [m].
         double half_plume_width{};  ///< Half-width of the plume [m].
-        double u_magnitude{};       ///< Source velocity magnitude [m/s].
-        double u_direction{};       ///< Towards bearing, clockwise from north [degrees].
-        double weight{};            ///< Optional record weight, when supplied by NF2FF.
-        bool has_u{};               ///< Whether the record includes velocity magnitude and direction.
-        bool has_weight{};          ///< Whether the record includes a weight.
+        std::optional<SourceVelocity> velocity{}; ///< Source velocity, when supplied by NF2FF.
+        std::optional<double> weight{};            ///< Record weight, when supplied by NF2FF.
     };
 
     /**
@@ -118,8 +121,7 @@ namespace pre_c_sumo::c_sumo
         double x_coordinate{}; ///< X coordinate [m].
         double y_coordinate{}; ///< Y coordinate [m].
         double z_coordinate{}; ///< NF2FF vertical coordinate [m].
-        double weight{};       ///< Optional intake weight, when supplied by NF2FF.
-        bool has_weight{};     ///< Whether the record includes a weight.
+        std::optional<double> weight{}; ///< Intake weight, when supplied by NF2FF.
     };
 
     /**
@@ -137,4 +139,4 @@ namespace pre_c_sumo::c_sumo
     };
 } // namespace pre_c_sumo::c_sumo
 
-#endif // SRC_TOOLS_GPL_PRE_C_SUMO_CSUMO_DATA_HPP
+#endif // PRE_C_SUMO_INCLUDE_CSUMO_DATA_HPP_
