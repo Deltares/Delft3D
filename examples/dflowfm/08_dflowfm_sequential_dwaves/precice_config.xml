@@ -13,8 +13,8 @@
   <data:scalar name="sea_floor_depth_below_geoid" />
   <data:scalar name="sea_water_potential_density" />
   <data:vector name="flow_velocity_3d" />
-  <data:vector name="sea_surface_wave_significant_height_vector_from_direction" />
-  <data:scalar name="sea_surface_wave_period" />
+  <data:vector name="wave_significant_height_vector_from_direction" />
+  <data:scalar name="wave_period" />
   <data:vector name="wave_force" />
   <data:vector name="wave_forcing_term_in_water_body" />
   <data:vector name="wave_mass_flux" />
@@ -27,8 +27,8 @@
     <use-data name="sea_floor_depth_below_sea_surface" />
     <use-data name="sea_surface_height" />
     <use-data name="sea_floor_depth_below_geoid" />
-    <use-data name="sea_surface_wave_significant_height_vector_from_direction" />
-    <use-data name="sea_surface_wave_period" />
+    <use-data name="wave_significant_height_vector_from_direction" />
+    <use-data name="wave_period" />
     <use-data name="wave_force" />
     <use-data name="wave_forcing_term_in_water_body" />
     <use-data name="wave_mass_flux" />
@@ -42,14 +42,22 @@
     <use-data name="sea_floor_depth_below_sea_surface" />
     <use-data name="sea_surface_height" />
     <use-data name="sea_floor_depth_below_geoid" />
+    <use-data name="wave_significant_height_vector_from_direction" />
+    <use-data name="wave_period" />
+    <use-data name="wave_force" />
+    <use-data name="wave_forcing_term_in_water_body" />
+    <use-data name="wave_mass_flux" />
+    <use-data name="wave_orbital_velocity" />
+    <use-data name="wave_dissipation_surface_breaking" />
+    <use-data name="wave_dissipation_whitecapping" />
   </mesh>
 
 <!-- FM participant -->
   <participant name="fm">
     <provide-mesh name="fm_flow_cells" />
     <receive-mesh name="dwaves_2d_nodes" from="dwaves" />
-    <read-data name="sea_surface_wave_significant_height_vector_from_direction" />
-    <read-data name="sea_surface_wave_period" />
+    <read-data name="wave_significant_height_vector_from_direction" />
+    <read-data name="wave_period" />
     <read-data name="wave_force" />
     <read-data name="wave_forcing_term_in_water_body" />
     <read-data name="wave_mass_flux" />
@@ -63,6 +71,14 @@
   <participant name="dwaves">
     <provide-mesh name="dwaves_2d_nodes" />
     <receive-mesh name="fm_flow_cells" from="fm" />
+    <write-data name="wave_significant_height_vector_from_direction" />
+    <write-data name="wave_period" />
+    <write-data name="wave_force" />
+    <write-data name="wave_forcing_term_in_water_body" />
+    <write-data name="wave_mass_flux" />
+    <write-data name="wave_orbital_velocity" />
+    <write-data name="wave_dissipation_surface_breaking" />
+    <write-data name="wave_dissipation_whitecapping" />
     <export:vtu directory="precice-exports" />
   </participant>
 
@@ -75,5 +91,13 @@
     <participants first="fm" second="dwaves" />
     <exchange data="sea_floor_depth_below_sea_surface" mesh="fm_flow_cells" from="fm" to="dwaves" initialize="true" />
     <exchange data="sea_surface_height" mesh="fm_flow_cells" from="fm" to="dwaves" initialize="true" />
+    <exchange data="wave_significant_height_vector_from_direction" from="dwaves" to="fm"/>
+    <exchange data="wave_period" from="dwaves" to="fm"/>
+    <exchange data="wave_force" from="dwaves" to="fm"/>
+    <exchange data="wave_forcing_term_in_water_body" from="dwaves" to="fm"/>
+    <exchange data="wave_mass_flux" from="dwaves" to="fm"/>
+    <exchange data="wave_orbital_velocity" from="dwaves" to="fm"/>
+    <exchange data="wave_dissipation_surface_breaking" from="dwaves" to="fm"/>
+    <exchange data="wave_dissipation_whitecapping" from="dwaves" to="fm"/>
   </coupling-scheme:parallel-explicit>
 </precice-configuration>
