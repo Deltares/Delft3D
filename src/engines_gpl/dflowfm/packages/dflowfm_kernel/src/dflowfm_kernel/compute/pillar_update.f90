@@ -41,18 +41,28 @@ contains
    subroutine pillar_update()
       use precision, only: dp
       use fm_external_forcings_data, only: Cpil
-      use m_flowgeom, only: lnx, ln, dx
-      use m_flow, only: u1, v, advi, kmx
+      use m_flowgeom, only: lnx, ln, dx, ndx, xu, yu  !wcx1, wcx2, wcy1, wcy2, 
+      use m_flow, only: u1, v, advi, kmx, hu
       use m_pillar, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       use m_get_Lbot_Ltop, only: getLbotLtop
+      use m_flowtimes, only: time1
 
       integer :: L !< Link counter
+      integer :: k !< Node counter
       integer :: k1 !< First neighbouring node to link
       integer :: k2 !< Second neighbouring node to link
       integer :: LL !< Loop counter for vertical layers within a link
       integer :: Lb !< Bottom layer index of the link
       integer :: Lt !< Top layer index of the link
       real(kind=dp) :: CpilL !> Pillar drag factor as 0.5 * Cd * D * velocity_squared_correction_per_width
+      real(kind=dp) :: Fxtot, Fytot  !> Total force components from pillars
+      real(kind=dp) :: Fn, Ft !> Force components from pillars at link 
+      real(kind=dp), dimension(lnx) :: Fx !> Force components from pillars at links
+      real(kind=dp), dimension(lnx) :: Fy !> Force components from pillars at links
+      Fx = 0.0_dp
+      Fy = 0.0_dp
+      Fxtot = 0.0_dp
+      Fytot = 0.0_dp
 
       if (kmx == 0) then
          select case (pillar_type)
@@ -79,9 +89,19 @@ contains
                if (Cpil(L) == 0.0_dp) then
                   cycle
                end if
-               CpilL = Cpil(L)
-               advi(L) = advi(L) + compute_pillar_advection_term(u1(L), v(L), dx(L), CpilL)
+               advi(L) = advi(L) + compute_pillar_advection_term(u1(L), v(L), dx(L), Cpil(L))
             end do
+            if (time1 >= 3599) then
+               do L = 1, lnx
+                  call compute_total_force_from_pillars(L, u1(L), v(L), Cpil(L), hu(L), Fx(L), Fy(L))
+                  Fxtot = Fxtot + Fx(L)
+                  Fytot = Fytot + Fy(L)
+               end do
+               do L = 1, lnx
+                  write(*, '(I0, F6.2, F6.2, F12.6, F12.6)') L, xu(L), yu(L), Fx(L), Fy(L) ! To do wo: remove
+               end do
+               write(*,*) 'Total Force from pillars: Fx =', Fxtot, 'Fy =', Fytot ! To do wo: remove
+            end if
          end select
       else
          select case (pillar_type)
@@ -140,5 +160,22 @@ contains
       advi_Cpil = CpilL * uv / dxL
 
    end function compute_pillar_advection_term
+
+   subroutine compute_total_force_from_pillars(L, uL, vL, CpilL, huL, Fx, Fy)
+      use precision, only: dp
+      use m_flowgeom, only: csu, snu
+      
+      integer, intent(in) :: L !> Link index
+      real(kind=dp), intent(in) :: uL !> Velocity component in the x-direction
+      real(kind=dp), intent(in) :: vL !> Velocity component in the y-direction
+      real(kind=dp), intent(in) :: CpilL !> Pillar drag factor as 0.5 * Cd * D * velocity_squared_correction_per_width
+      real(kind=dp), intent(in) :: huL !> Water depth at link
+      real(kind=dp), intent(out) :: Fx !> Normal component of the force
+      real(kind=dp), intent(out) :: Fy !> Tangential component of the force
+
+      Fx = - CpilL * uL * sqrt(uL * uL + vL * vL) * csu(L) * huL
+      Fy = - CpilL * uL * sqrt(uL * uL + vL * vL) * snu(L) * huL
+
+   end subroutine compute_total_force_from_pillars
 
 end module m_pillar_update

@@ -664,6 +664,9 @@ contains
       call prop_get(md_ptr, 'geometry', 'FixedWeirFile', md_fixedweirfile, success)
       call prop_get(md_ptr, 'geometry', 'pillarFile', md_pillarfile, success)
       md_pillar_type = 'flowlink'
+      pillar_type = PILLAR_DELFT3D_FLOWLINK
+      md_pillar_type = 'flownodetoflowlink' ! TO DO WO: Remove 
+      pillar_type = PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK ! TO DO WO: Remove 
       call prop_get(md_ptr, 'geometry', 'pillarType', md_pillar_type, success)
       if (success) then
          call str_lower(md_pillar_type)
@@ -2855,6 +2858,7 @@ contains
       call prop_set(prop_ptr, 'geometry', 'Cutcelllist', trim(md_Cutcelllist), 'File with names of cutcell polygons, e.g. cutcellpolygons.lst')
       call prop_set(prop_ptr, 'geometry', 'FixedWeirFile', trim(md_fixedweirfile), 'Polyline file *_fxw.pliz, containing fixed weirs with rows x, y, crest level, left ground level, right ground level')
       call prop_set(prop_ptr, 'geometry', 'PillarFile', trim(md_pillarfile), 'Polyline file *_pillar.pliz, containing four colums with x, y, diameter and Cd coefficient')
+      call prop_set(prop_ptr, 'geometry', 'PillarType', trim(md_pillar_type), 'Specification of pillar discretisation `flowlink` (default) or `flownodetoflowlink`')
       call prop_set(prop_ptr, 'geometry', 'Gulliesfile', trim(md_gulliesfile), 'Polyline file *_gul.pliz, containing lowest bed level along talweg x, y, z level')
       call prop_set(prop_ptr, 'geometry', 'Roofsfile', trim(md_roofsfile), 'Polyline file *_rof.pliz, containing roofgutter heights x, y, z level')
       if (len_trim(md_vertplizfile) > 0) then
