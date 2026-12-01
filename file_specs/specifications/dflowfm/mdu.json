@@ -1584,7 +1584,12 @@
                         "2": "algebraic",
                         "3": "k-epsilon on flow links",
                         "4": "k-tau",
-                        "5": "k-epsilon on cell centers (research)"
+                        "5": {
+                            "description": "k-epsilon on cell centers",
+                            "status": {
+                                "value": "research"
+                            }
+                        }
                     }
                 },
                 {
