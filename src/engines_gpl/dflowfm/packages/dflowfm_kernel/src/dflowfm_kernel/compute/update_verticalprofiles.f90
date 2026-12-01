@@ -52,7 +52,7 @@ contains
                         turbulent_dissipation_wu, turbulent_dissipation_wu_old, sum_q_times_turbulent_kinetic_energy_ws, ktop, kbot, &
                         sum_q_times_turbulent_dissipation_ws, sum_inflowing_discharges_ws, q1, &
                         EPS4, trsh_u1lb, ustw, zws, ak, bk, ck, dk, hs, epshu, ucx, ucy, qw, kmxn, &
-                        jarichardsononoutput, sigrho, vol1, javeg, dke, rnveg, diaveg, jacdvegsp, cdvegsp, cdveg, clveg, r3, ek, tke_min, kmxl, &
+                        jarichardsononoutput, sigrho, javeg, dke, rnveg, diaveg, jacdvegsp, cdvegsp, cdveg, clveg, r3, ek, tke_min, kmxl, &
                         c1e, c1t, c2t, C9OF1, EPS6, eps_min, jalogprofkepsbndin, dmiss, jamodelspecific, eddyviscositybedfacmax, &
                         vicwws, kmxx, tur_time_int_factor, EPS20, tur_time_int_method, TURB_LAX_ALL, jawavebreakerturbulence, &
                         rhomean, minimum_vertical_eddy_viscosity_for_production, dijdij, v, eddyviscositysurfacmax, use_density, &
@@ -91,12 +91,12 @@ contains
       real(kind=dp) :: buoyancy_flux !< [k: m2/s3, epsilon: m2/s4] Buoyancy flux.
       real(kind=dp) :: womegu(kmxx), pkwav(kmxx)
       real(kind=dp) :: dzs(kmxx), dzws(kmxx), hdzbs
-      real(kind=dp) :: gradk, gradt, grad, gradd, gradu, volki, arLL
+      real(kind=dp) :: gradk, gradt, grad, gradd, gradu
       real(kind=dp) :: wk, wke, vk, um, tauinv, tauinf, xlveg, rnv, diav, ap1, alf, teps, tkin
       real(kind=dp) :: cfuhi3D, vicwmax, zint, z1, vicwww, alfaT, tke, eps
       real(kind=dp) :: rhoLL, pkwmag, hrmsLL, wdep, dzwav, dis1, dis2, surdisLL
       integer :: k, ku, LL, L, Lb, Lt, kxL, Lu, Lb0, whit
-      integer :: k1, k2, n1, n2, kup
+      integer :: k1, k2, n1, n2
       integer :: kk, kb, kb0, kt
 
       ! Initialization
@@ -402,38 +402,9 @@ contains
                if (javau > 0 .or. turbulent_advection_scheme > 0) then
                   call calculate_womegu(womegu, LL)
 
-                  ac1 = acL(LL)
-                  ac2 = 1.0_dp - ac1
-                  n1 = ln(1, LL)
-                  n2 = ln(2, LL)
-
-                  if (turbulent_advection_scheme >= 3) then ! Advection of turkin, vertical implicit, horizontal explicit
-
-                     arLL = ac1 * a1(n1) + ac2 * a1(n2)
-                     do L = Lb, Lt - 1
-                        k = L - Lb + 1
-                        call add_vertical_upwind_advection(k, womegu, dzw, ak, bk, ck)
-
-                        if (turbulent_advection_scheme == 3) then ! turkin
-                           if (q1(L) + q1(L + 1) > 0) then
-                              kup = ln(1, L)
-                              arLL = a1(n1)
-                           else
-                              kup = ln(2, L)
-                              arLL = a1(n2)
-                           end if
-                           volki = 1.0_dp / (dzw(k) * arLL)
-                           dk(k) = dk(k) + sum_q_times_turbulent_kinetic_energy_ws(kup) * volki
-                           bk(k) = bk(k) + sum_inflowing_discharges_ws(kup) * volki
-                        else if (turbulent_advection_scheme == 4) then ! turkin
-                           k1 = ln(1, L)
-                           k2 = ln(2, L)
-                           volki = (ac1 * (vol1(k1) + vol1(k1 + 1)) + ac2 * (vol1(k2) + vol1(k2 + 1))) * 0.5_dp
-                           volki = 1.0_dp / volki
-                           dk(k) = dk(k) + (ac1 * sum_q_times_turbulent_kinetic_energy_ws(k1) + ac2 * sum_q_times_turbulent_kinetic_energy_ws(k2)) * volki
-                           bk(k) = bk(k) + (ac1 * sum_inflowing_discharges_ws(k1) + ac2 * sum_inflowing_discharges_ws(k2)) * volki
-                        end if
-                     end do
+                  if (turbulent_advection_scheme >= 3) then
+                     call add_flow_link_turbulence_advection(LL, Lb, Lt, womegu, dzw, &
+                                                            sum_q_times_turbulent_kinetic_energy_ws, ak, bk, ck, dk)
                   end if
                end if
 
@@ -618,31 +589,9 @@ contains
 
                end if
 
-               if (turbulent_advection_scheme >= 3) then ! Advection of tureps, vertical implicit, horizontal explicit
-                  do L = Lb, Lt - 1
-                     k = L - Lb + 1
-                     call add_vertical_upwind_advection(k, womegu, dzw, ak, bk, ck)
-
-                     if (turbulent_advection_scheme == 3) then ! tureps
-                        if (q1(L) + q1(L + 1) > 0) then
-                           kup = ln(1, L)
-                           arLL = a1(n1)
-                        else
-                           kup = ln(2, L)
-                           arLL = a1(n2)
-                        end if
-                        volki = 1.0_dp / (dzw(k) * arLL)
-                        dk(k) = dk(k) + sum_q_times_turbulent_dissipation_ws(kup) * volki
-                        bk(k) = bk(k) + sum_inflowing_discharges_ws(kup) * volki
-                     else if (turbulent_advection_scheme == 4) then ! tureps
-                        k1 = ln(1, L)
-                        k2 = ln(2, L)
-                        volki = (ac1 * (vol1(k1) + vol1(k1 + 1)) + ac2 * (vol1(k2) + vol1(k2 + 1))) * 0.5_dp
-                        volki = 1.0_dp / volki
-                        dk(k) = dk(k) + (ac1 * sum_q_times_turbulent_dissipation_ws(k1) + ac2 * sum_q_times_turbulent_dissipation_ws(k2)) * volki
-                        bk(k) = bk(k) + (ac1 * sum_inflowing_discharges_ws(k1) + ac2 * sum_inflowing_discharges_ws(k2)) * volki
-                     end if
-                  end do
+               if (turbulent_advection_scheme >= 3) then
+                  call add_flow_link_turbulence_advection(LL, Lb, Lt, womegu, dzw, &
+                                                         sum_q_times_turbulent_dissipation_ws, ak, bk, ck, dk)
                end if
 
                if (javeg > 0) then ! in turbulence model
@@ -855,16 +804,9 @@ contains
                   end do
                   womegu(kt - kb + 1) = 0.0_dp ! top layer : 0
 
-                  if (turbulent_advection_scheme >= 3) then ! Advection of turkin, vertical implicit, horizontal explicit
-                     arLL = a1(kk)
-                     do L = kb, kt - 1
-                        k = L - kb + 1
-                        call add_vertical_upwind_advection(k, womegu, dzws, ak, bk, ck)
-
-                        volki = 1.0_dp / (dzws(k) * arLL)
-                        dk(k) = dk(k) + sum_q_times_turbulent_kinetic_energy_ws(L) * volki
-                        bk(k) = bk(k) + sum_inflowing_discharges_ws(L) * volki
-                     end do
+                  if (turbulent_advection_scheme >= 3) then
+                     call add_cell_center_turbulence_advection(kb, kt, a1(kk), womegu, dzws, &
+                                                               sum_q_times_turbulent_kinetic_energy_ws, ak, bk, ck, dk)
                   end if
                end if
 
@@ -922,15 +864,9 @@ contains
                   dk(0) = 0.0_dp
                end if
 
-               if (turbulent_advection_scheme >= 3) then ! Advection of tureps, vertical implicit, horizontal explicit
-                  do L = kb, kt - 1
-                     k = L - kb + 1
-                     call add_vertical_upwind_advection(k, womegu, dzws, ak, bk, ck)
-
-                     volki = 1.0_dp / (dzws(k) * arLL)
-                     dk(k) = dk(k) + sum_q_times_turbulent_dissipation_ws(L) * volki
-                     bk(k) = bk(k) + sum_inflowing_discharges_ws(L) * volki
-                  end do
+               if (turbulent_advection_scheme >= 3) then
+                  call add_cell_center_turbulence_advection(kb, kt, a1(kk), womegu, dzws, &
+                                                            sum_q_times_turbulent_dissipation_ws, ak, bk, ck, dk)
                end if
 
                call solve_turbulence_profile(turbulent_dissipation_ws, kb0, kt, kb + kmxn(kk) - 1, eps_min)
@@ -1102,6 +1038,85 @@ contains
                + diffusion_below * (old_profile(1) - old_profile(2)) * theta_complement
       end if
    end subroutine add_vertical_diffusion
+
+   !> Add implicit vertical and explicit horizontal advection to a flow-link turbulence equation.
+   pure subroutine add_flow_link_turbulence_advection(flow_link, bottom_layer, top_layer, omega, interface_spacing, &
+                                                      sum_q_times_quantity, lower, diagonal, upper, rhs)
+      use m_flow, only: a1, q1, sum_inflowing_discharges_ws, turbulent_advection_scheme, vol1
+      use m_flowgeom, only: acL, ln
+
+      integer, intent(in) :: flow_link !< Index of the whole flow link.
+      integer, intent(in) :: bottom_layer !< Index of its lowest layer.
+      integer, intent(in) :: top_layer !< Index of its highest layer.
+      real(kind=dp), dimension(:), intent(in) :: omega !< [m/s] Vertical transport velocity at each interface.
+      real(kind=dp), dimension(:), intent(in) :: interface_spacing !< [m] Vertical distance between layer centers.
+      real(kind=dp), dimension(:), intent(in) :: sum_q_times_quantity !< Horizontal inflow flux of the transported quantity at cell interfaces.
+      real(kind=dp), dimension(0:), intent(inout) :: lower !< Matrix coefficients coupling each row to the interface below.
+      real(kind=dp), dimension(0:), intent(inout) :: diagonal !< Matrix coefficients for each row's own interface.
+      real(kind=dp), dimension(0:), intent(inout) :: upper !< Matrix coefficients coupling each row to the interface above.
+      real(kind=dp), dimension(0:), intent(inout) :: rhs !< Right-hand side of the turbulence equation.
+
+      integer :: L, k, n1, n2, kup, k1, k2
+      real(kind=dp) :: ac1, ac2, arLL, volki
+
+      ac1 = acL(flow_link)
+      ac2 = 1.0_dp - ac1
+      n1 = ln(1, flow_link)
+      n2 = ln(2, flow_link)
+
+      do L = bottom_layer, top_layer - 1
+         k = L - bottom_layer + 1
+         call add_vertical_upwind_advection(k, omega, interface_spacing, lower, diagonal, upper)
+
+         if (turbulent_advection_scheme == 3) then
+            if (q1(L) + q1(L + 1) > 0.0_dp) then
+               kup = ln(1, L)
+               arLL = a1(n1)
+            else
+               kup = ln(2, L)
+               arLL = a1(n2)
+            end if
+            volki = 1.0_dp / (interface_spacing(k) * arLL)
+            rhs(k) = rhs(k) + sum_q_times_quantity(kup) * volki
+            diagonal(k) = diagonal(k) + sum_inflowing_discharges_ws(kup) * volki
+         else if (turbulent_advection_scheme == 4) then
+            k1 = ln(1, L)
+            k2 = ln(2, L)
+            volki = (ac1 * (vol1(k1) + vol1(k1 + 1)) + ac2 * (vol1(k2) + vol1(k2 + 1))) * 0.5_dp
+            volki = 1.0_dp / volki
+            rhs(k) = rhs(k) + (ac1 * sum_q_times_quantity(k1) + ac2 * sum_q_times_quantity(k2)) * volki
+            diagonal(k) = diagonal(k) + (ac1 * sum_inflowing_discharges_ws(k1) + ac2 * sum_inflowing_discharges_ws(k2)) * volki
+         end if
+      end do
+   end subroutine add_flow_link_turbulence_advection
+
+   !> Add implicit vertical and explicit horizontal advection to a cell-center turbulence equation.
+   pure subroutine add_cell_center_turbulence_advection(bottom_layer, top_layer, cell_area, omega, interface_spacing, &
+                                                        sum_q_times_quantity, lower, diagonal, upper, rhs)
+      use m_flow, only: sum_inflowing_discharges_ws
+
+      integer, intent(in) :: bottom_layer !< Index of the lowest cell layer.
+      integer, intent(in) :: top_layer !< Index of the highest cell layer.
+      real(kind=dp), intent(in) :: cell_area !< [m2] Horizontal area of the cell.
+      real(kind=dp), dimension(:), intent(in) :: omega !< [m/s] Vertical transport velocity at each interface.
+      real(kind=dp), dimension(:), intent(in) :: interface_spacing !< [m] Vertical distance between layer centers.
+      real(kind=dp), dimension(:), intent(in) :: sum_q_times_quantity !< Horizontal inflow flux of the transported quantity at cell interfaces.
+      real(kind=dp), dimension(0:), intent(inout) :: lower !< Matrix coefficients coupling each row to the interface below.
+      real(kind=dp), dimension(0:), intent(inout) :: diagonal !< Matrix coefficients for each row's own interface.
+      real(kind=dp), dimension(0:), intent(inout) :: upper !< Matrix coefficients coupling each row to the interface above.
+      real(kind=dp), dimension(0:), intent(inout) :: rhs !< Right-hand side of the turbulence equation.
+
+      integer :: L, k
+      real(kind=dp) :: inverse_volume
+
+      do L = bottom_layer, top_layer - 1
+         k = L - bottom_layer + 1
+         call add_vertical_upwind_advection(k, omega, interface_spacing, lower, diagonal, upper)
+         inverse_volume = 1.0_dp / (interface_spacing(k) * cell_area)
+         rhs(k) = rhs(k) + sum_q_times_quantity(L) * inverse_volume
+         diagonal(k) = diagonal(k) + sum_inflowing_discharges_ws(L) * inverse_volume
+      end do
+   end subroutine add_cell_center_turbulence_advection
 
    !> Add implicit upwind advection between neighboring vertical interfaces.
    pure subroutine add_vertical_upwind_advection(k, omega, interface_spacing, lower, diagonal, upper)
