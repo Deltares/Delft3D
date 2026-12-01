@@ -69,18 +69,6 @@ class ReferenceRunner(TestSetRunner):
                 )
             )
 
-    # retrieve changed and added files from _tb3_char.run file
-    # input: path to _tb3_char.run
-    # output: changed and added file names
-    def __findCharacteristicsChangedFiles__(self, filename):
-        with open(filename) as f:
-            lines = []
-            for line in f:
-                if "Output_" in line:
-                    _, value = line.split(":")
-                    lines.append(value.strip())
-            return lines
-
     def create_error_result(self, test_case_config: TestCaseConfig, run_data: RunData) -> TestCaseResult:
         # the result of a reference run is only determined by whether an error was detected or not.
         # This is reflected in the testCaseConfig (not to be confused with testCase, which also tracks errors).
