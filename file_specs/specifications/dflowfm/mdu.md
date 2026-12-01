@@ -215,7 +215,7 @@ This section contains the settings of specific parts of the flow solver, such as
 | `limTypHu` | Limiter type for waterdepth in continuity eq. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: minmod</li><li>**`2`**: vanLeer</li><li>**`3`**: Koren</li><li>**`4`**: Monotone Central</li></ul> |  |  |
 | `limTypMom` | Limiter type for cell center advection velocity. | `4` | <ul><li>**`0`**: no</li><li>**`1`**: minmod</li><li>**`2`**: vanLeer</li><li>**`4`**: Monotone Central</li></ul> |  |  |
 | `limTypSa` | Limiter type for salinity transport. | `4` | <ul><li>**`0`**: no</li><li>**`1`**: minmod</li><li>**`2`**: vanLeer</li><li>**`4`**: Monotone Central</li></ul> |  |  |
-| `pure1D` | Purely 1D advection. | `0` | <ul><li>**`0`**: original advection using velocity vector</li><li>**`1`**: pure 1D using flow volume vol1_f</li><li>**`2`**: pure 1D using volume vol1</li></ul> |  |  |
+| `pure1D` | Purely 1D advection. | `0` | <ul><li>**`0`**: original advection using velocity vector</li><li>**`1`**: pure 1D using flow volume vol1_f</li><li>**`2`**: pure 1D using volume vol1</li><li>**`3`** 🔬: SOBEK-style link-based advection, momentum conserving</li><li>**`4`** 🔬: SOBEK-style link-based advection, weighted by the ratio of cross-sectional areas</li><li>**`5`** 🔬: SOBEK-style link-based advection, energy conserving</li></ul> |  |  |
 | `junction1D` | Advection at 1D junctions. | `0` | <ul><li>**`0`**: original 1D advection using velocity vector</li><li>**`1`**: same as along 1D channels using `pure1D`=1</li></ul> |  |  |
 | `icgSolver` | Solver type. | `4` | <ul><li>**`1`**: Sobek Guus Stelling solver with OpenMP parallelization</li><li>**`2`**: Thread-safe Sobek Guus Stelling solver with OpenMP parallelization</li><li>**`4`**: Sobek Guus Stelling solver combined with Saad-ILUD (default for sequential runs)</li><li>**`6`**: PETSc (Portable, Extensible Toolkit for Scientific Computation) solver for MPI-parallel runs (default parallel)</li></ul> |  |  |
 | `petscPreconditionerReuse` 🔬 | Maximum number of times the PETSc preconditioner may be reused. | `10` | `≥0` |  |  |
@@ -394,7 +394,7 @@ In this field, physical model parameters can be inserted, for instance related t
 | `tracerConcentrationMin` 🔬 | Lower limit of cell centre tracer concentration after transport timestep. | `-1e+300` |  |  |  |
 | `heat_eachStep` | Switch for heat each time step or each user time step. | `0` | <ul><li>**`0`**: each user time step</li><li>**`1`**: each time step</li></ul> |  |  |
 | `nudgeTimeUni` | Uniform nudge relaxation time. | `3600.0` |  | [s] |  |
-| `iniWithNudge` | Initialize salinity and temperature with nudge variables. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li><li>**`2`**: only initialize, no nudging</li></ul> |  |  |
+| `iniWithNudge` ⚠️ | Initialize salinity and temperature with nudge variables. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li><li>**`2`**: only initialize, no nudging</li></ul> |  |  |
 | `secondaryFlow` | Secondary flow. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `betaSpiral` | Weight factor of the spiral flow intensity on flow dispersion stresses. 0.0=disabled. | `0.0` |  | [-] |  |
 | `breachGrowth` | Method for distributing dam breach width over dam break flow links. | `symmetric-asymmetric` | <ul><li>**`symmetric`**: symmetrical growth</li><li>**`proportional`**: proportional growth relative to available width</li><li>**`symmetric-asymmetric`**: symmetrical growth until end reached on one side</li></ul> |  |  |
@@ -674,46 +674,46 @@ This section contains the settings for various output files.
 | `ncNoUnlimited` | Write full-length time-dimension instead of unlimited dimension. Might require `ncFormat`=4. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `ncNoForcedFlush` | Do not force flushing of map-like files every output timestep. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `ncWriteLatLon` | Write extra lat-lon coordinates for all projected coordinate variables in each NetCDF file (for CF-compliancy). | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_balance` | Write mass balance totals to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_gen` | Write general structure parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_dam` | Write dam parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_pump` | Write pump parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_gate` | Write gate parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_weir` | Write weir parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_orifice` | Write orifice parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_bridge` | Write bridge parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_culvert` | Write culvert parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_longculvert` | Write long culvert parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_damBreak` | Write dam break parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_uniWeir` | Write universal weir parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_structure_compound` | Write compound structure parameters to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_lateral` | Write lateral data. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_velocity` | Write velocity magnitude in observation point to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_discharge` | Write discharge magnitude in observation point to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_sourcesink` | Write sources-sinks data to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_bubblescreens` | Write bubblescreens data to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_turbulence` | Write k, eps and vicww to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_windstress` | Write wind stress to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_wind` | Write wind velocities to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_rain` | Write precipitation to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_airdensity` | Write air density to his file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_infiltration` | Write infiltration to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_temperature` | Write temperature to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_waves` | Write wave data to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_heat_fluxes` | Write heat fluxes to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_salinity` | Write salinity to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_density` | Write density to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_waterlevel_s1` | Write water level to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_bedlevel` | Write bed level to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_waterdepth` | Write water depth to his file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_velocity_vector` | Write velocity vectors to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_upward_velocity_component` | Write upward velocity to his file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_sediment` | Write sediment transport to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_constituents` | Write tracers to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_zcor` | Write vertical coordinates to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_taucurrent` | Write mean bed shear stress to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_wqBot` | Write water quality bottom variables to his file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_wqBot3d` | Write 3D water quality bottom variables to his file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
+| `wriHis_balance` | Write mass balance totals to his file. | `1` |  |  |  |
+| `wriHis_structure_gen` | Write general structure parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_dam` | Write dam parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_pump` | Write pump parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_gate` | Write gate parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_weir` | Write weir parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_orifice` | Write orifice parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_bridge` | Write bridge parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_culvert` | Write culvert parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_longculvert` | Write long culvert parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_damBreak` | Write dam break parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_uniWeir` | Write universal weir parameters to his file. | `1` |  |  |  |
+| `wriHis_structure_compound` | Write compound structure parameters to his file. | `1` |  |  |  |
+| `wriHis_lateral` | Write lateral data. | `1` |  |  |  |
+| `wriHis_velocity` | Write velocity magnitude in observation point to his file. | `1` |  |  |  |
+| `wriHis_discharge` | Write discharge magnitude in observation point to his file. | `1` |  |  |  |
+| `wriHis_sourcesink` | Write sources-sinks data to his file. | `1` |  |  |  |
+| `wriHis_bubblescreens` | Write bubblescreens data to his file. | `1` |  |  |  |
+| `wriHis_turbulence` | Write k, eps and vicww to his file. | `1` |  |  |  |
+| `wriHis_windstress` | Write wind stress to his file. | `1` |  |  |  |
+| `wriHis_wind` | Write wind velocities to his file. | `1` |  |  |  |
+| `wriHis_rain` | Write precipitation to his file. | `1` |  |  |  |
+| `wriHis_airdensity` | Write air density to his file. | `0` |  |  |  |
+| `wriHis_infiltration` | Write infiltration to his file. | `1` |  |  |  |
+| `wriHis_temperature` | Write temperature to his file. | `1` |  |  |  |
+| `wriHis_waves` | Write wave data to his file. | `1` |  |  |  |
+| `wriHis_heat_fluxes` | Write heat fluxes to his file. | `1` |  |  |  |
+| `wriHis_salinity` | Write salinity to his file. | `1` |  |  |  |
+| `wriHis_density` | Write density to his file. | `1` |  |  |  |
+| `wriHis_waterlevel_s1` | Write water level to his file. | `1` |  |  |  |
+| `wriHis_bedlevel` | Write bed level to his file. | `1` |  |  |  |
+| `wriHis_waterdepth` | Write water depth to his file. | `0` |  |  |  |
+| `wriHis_velocity_vector` | Write velocity vectors to his file. | `1` |  |  |  |
+| `wriHis_upward_velocity_component` | Write upward velocity to his file. | `0` |  |  |  |
+| `wriHis_sediment` | Write sediment transport to his file. | `1` |  |  |  |
+| `wriHis_constituents` | Write tracers to his file. | `1` |  |  |  |
+| `wriHis_zcor` | Write vertical coordinates to his file. | `1` |  |  |  |
+| `wriHis_taucurrent` | Write mean bed shear stress to his file. | `1` |  |  |  |
+| `wriHis_wqBot` | Write water quality bottom variables to his file. | `1` |  |  |  |
+| `wriHis_wqBot3d` | Write 3D water quality bottom variables to his file. | `0` |  |  |  |
 | `wriMap_waterlevel_s0` | Write water levels at old time level to map file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `wriMap_waterlevel_s1` | Write water levels at new time level to map file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `wriMap_evaporation` | Write evaporation to map file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
@@ -816,10 +816,10 @@ This section contains the settings for various output files.
 | `mbaWriteTxt` 🔬 | Write mass balance area output to a TXT file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `wrimap_ice` 🔬 | Write output to map file for ice cover. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `enableDebugArrays` | Enable debug arrays in output. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_crs_flow` | Write cross-section flow output to history file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_crs_constituents` | Write cross-section constituents output to history file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_water_quality_output` | Write water quality output to history file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_runupgauge` | Write runup gauge output to history file. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
+| `wriHis_crs_flow` | Write cross-section flow output to history file. | `1` |  |  |  |
+| `wriHis_crs_constituents` | Write cross-section constituents output to history file. | `1` |  |  |  |
+| `wriHis_water_quality_output` | Write water quality output to history file. | `1` |  |  |  |
+| `wriHis_runupgauge` | Write runup gauge output to history file. | `1` |  |  |  |
 
 
 <a id="supported-keywords-and-options-calibration"></a>
@@ -897,16 +897,16 @@ This section contains setting for the ice module.
 
 | Keyword | Description | Default | Supported values | Unit | Format |
 | ------- | ----------- | ------- | ---------------- | ---- | ------ |
-| `wriHis_ice_default` | Default flag for writing ice cover quantities to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_ice_open_water_level` | Write water level of open water to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_ice_lower_surface_height` | Write lower surface height of ice cover to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_ice_surface_height` | Write upper surface height of ice cover to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_ice_area_fraction` | Write area fraction covered by ice to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_ice_thickness` | Write ice thickness to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_ice_pressure` | Write ice pressure to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_ice_temperature` | Write ice temperature to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_snow_thickness` | Write snow thickness to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `wriHis_snow_temperature` | Write snow temperature to his-file. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
+| `wriHis_ice_default` | Default flag for writing ice cover quantities to his-file. | `0` |  |  |  |
+| `wriHis_ice_open_water_level` | Write water level of open water to his-file. | `0` |  |  |  |
+| `wriHis_ice_lower_surface_height` | Write lower surface height of ice cover to his-file. | `0` |  |  |  |
+| `wriHis_ice_surface_height` | Write upper surface height of ice cover to his-file. | `0` |  |  |  |
+| `wriHis_ice_area_fraction` | Write area fraction covered by ice to his-file. | `0` |  |  |  |
+| `wriHis_ice_thickness` | Write ice thickness to his-file. | `0` |  |  |  |
+| `wriHis_ice_pressure` | Write ice pressure to his-file. | `0` |  |  |  |
+| `wriHis_ice_temperature` | Write ice temperature to his-file. | `0` |  |  |  |
+| `wriHis_snow_thickness` | Write snow thickness to his-file. | `0` |  |  |  |
+| `wriHis_snow_temperature` | Write snow temperature to his-file. | `0` |  |  |  |
 
 
 <a id="supported-keywords-and-options-meteo"></a>
@@ -1016,6 +1016,9 @@ The keyword and options listed below are available for research purposes.
 | `[numerics] numlimdt_baorg` |  |
 | `[numerics] petscPreconditionerReuse` |  |
 | `[numerics] pillarFarFieldVelocity` |  |
+| `[numerics] pure1D=3` |  |
+| `[numerics] pure1D=4` |  |
+| `[numerics] pure1D=5` |  |
 | `[numerics] rhoInterfaces` |  |
 | `[numerics] structureLayersActive` |  |
 | `[numerics] subsuplupdates1` |  |
@@ -1155,6 +1158,7 @@ The keywords and options listed below are deprecated and will be removed in a fu
 | `[numerics] vertAdvTypSal` | Use `[numerics] verticalAdvectionType` instead. |
 | `[numerics] vertAdvTypTem` | Use `[numerics] verticalAdvectionType` instead. |
 | `[output] wriMap_flow_flux_q1_main` | Use `[output] wriMap_flowflux_q1_1d_sections` instead. |
+| `[physics] iniWithNudge` | Use external forcing quantities initialSalinity and initialTemperature with targetLayer = 3D instead. |
 | `[physics] jadelvappos` | Keyword will be removed in a future release. |
 | `[physics] SecchiDepth2` | Use `[physics] SecchiDepthNonPenetrative` instead. |
 | `[physics] SecchiDepth2Fraction` | Use `[physics] SecchiDepthNonPenetrativeFraction` instead. |
