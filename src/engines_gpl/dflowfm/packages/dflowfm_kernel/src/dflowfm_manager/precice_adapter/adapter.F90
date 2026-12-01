@@ -224,7 +224,7 @@ contains
       ! In case FM needs to read initial data (Initialize=true in precice config file),
       ! we are required do  read call here.
       ! If there is no initial data from the other participant, everything will be 0 (mesh and quantities)
-      call precice_adapter_read_data(self, 0.0_dp)
+      call precice_adapter_read_source_sink_data(self, 0.0_dp)
       call precice_adapter_read_wave_data(self, 0.0_dp)
       call precice_adapter_add_to_fm_administration(self)
       self%summed_time_progress = 0.0_dp
@@ -277,7 +277,7 @@ contains
          call precice_adapter_write_data(self)
          call precicef_advance(max_timestep)
          ! Read after the exchange so the next FM interval uses the newly received data.
-         call precice_adapter_read_data(self, 0.0_dp)
+         call precice_adapter_read_source_sink_data(self, 0.0_dp)
          call precice_adapter_read_wave_data(self, 0.0_dp)
          call precice_adapter_add_to_fm_administration(self)
          ! Reset summed_time_progress after advancing
@@ -431,7 +431,7 @@ contains
    !! - `sinks_x, sinks_y, sinks_z_min, sinks_z_max`         might be zero if this is a source-only coupling
    !! - `sources_x, sources_y, sources_z_min, sources_z_max` might be zero if this is a sink-only coupling
    !! - `discharge`
-   subroutine precice_adapter_read_data(self, current_time_in_window)
+   subroutine precice_adapter_read_source_sink_data(self, current_time_in_window)
       use precice, only: precicef_get_mesh_vertex_size, &
                          precicef_get_mesh_vertex_ids_and_coordinates, &
                          precicef_read_data
@@ -550,7 +550,7 @@ contains
                                  self%sources_sinks_constituents(constituent_index, :), &
                                  len(self%sources_sinks_mesh_name), len_trim(self%quantities%constituents(constituent_index)%standard_name))
       end do
-   end subroutine precice_adapter_read_data
+   end subroutine precice_adapter_read_source_sink_data
 
    !===========================================================================
    !> Read the wave quantities from preCICE on the 2D cell-center mesh and
