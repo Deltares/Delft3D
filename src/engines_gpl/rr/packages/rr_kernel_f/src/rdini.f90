@@ -123,6 +123,7 @@
       Logical       OutputOwAndGwToRtc
 
       Integer       GenerateAanvoerAbr, HisConvergence
+      Logical, Dimension(21) :: KSatCapsimOverridden
 
       Logical WriteRestartFileWithAdimC
       Logical ReadAdimCInRestartFile
@@ -331,6 +332,7 @@
       KSatCapsim(21) = 3.7
       ! convert to mm/day
       KSatCapsim = KSatCapsim * 10.
+      KSatCapsimOverridden = .false.
       UnpavedPercolationLikeSobek213=.true.
 ! Taiwan Nov2002
 !  Added options to write RunoffOut as a His file, and to separate RWA and DWA output
@@ -647,66 +649,87 @@
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM1') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(1)
             KSatCapsim(1)  = KSatCapsim(1) * 10.
+            KSatCapsimOverridden(1) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM2') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(2)
             KSatCapsim(2)  = KSatCapsim(2) * 10.
+            KSatCapsimOverridden(2) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM3') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(3)
             KSatCapsim(3)  = KSatCapsim(3) * 10.
+            KSatCapsimOverridden(3) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM4') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(4)
             KSatCapsim(4)  = KSatCapsim(4) * 10.
+            KSatCapsimOverridden(4) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM5') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(5)
             KSatCapsim(5)  = KSatCapsim(5) * 10.
+            KSatCapsimOverridden(5) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM6') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(6)
             KSatCapsim(6)  = KSatCapsim(6) * 10.
+            KSatCapsimOverridden(6) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM7') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(7)
             KSatCapsim(7)  = KSatCapsim(7) * 10.
+            KSatCapsimOverridden(7) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM8') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(8)
             KSatCapsim(8)  = KSatCapsim(8) * 10.
+            KSatCapsimOverridden(8) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM9') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(9)
             KSatCapsim(9)  = KSatCapsim(9) * 10.
+            KSatCapsimOverridden(9) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM10') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(10)
             KSatCapsim(10) = KSatCapsim(10) * 10.
+            KSatCapsimOverridden(10) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM11') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(11)
             KSatCapsim(11) = KSatCapsim(11) * 10.
+            KSatCapsimOverridden(11) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM12') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(12)
             KSatCapsim(12) = KSatCapsim(12) * 10.
+            KSatCapsimOverridden(12) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM13') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(13)
             KSatCapsim(13) = KSatCapsim(13) * 10.
+            KSatCapsimOverridden(13) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM14') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(14)
             KSatCapsim(14) = KSatCapsim(14) * 10.
+            KSatCapsimOverridden(14) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM15') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(15)
             KSatCapsim(15) = KSatCapsim(15) * 10.
+            KSatCapsimOverridden(15) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM16') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(16)
             KSatCapsim(16) = KSatCapsim(16) * 10.
+            KSatCapsimOverridden(16) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM17') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(17)
             KSatCapsim(17) = KSatCapsim(17) * 10.
+            KSatCapsimOverridden(17) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM18') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(18)
             KSatCapsim(18) = KSatCapsim(18) * 10.
+            KSatCapsimOverridden(18) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM19') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(19)
             KSatCapsim(19) = KSatCapsim(19) * 10.
+            KSatCapsimOverridden(19) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM20') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(20)
             KSatCapsim(20) = KSatCapsim(20) * 10.
+            KSatCapsimOverridden(20) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'KSATCAPSIM21') THEN
             READ(STRING(POS1+1:),*) KSatCapsim(21)
             KSatCapsim(21) = KSatCapsim(21) * 10.
+            KSatCapsimOverridden(21) = .true.
          ELSEIF (STRING(1:POS1-1) .EQ. 'FIXARSCONTROLLERLVLCHECK') THEN
             READ(STRING(POS1+1:),*) Idum
             IF (IDUM .EQ. 0) FixARSControllerLvlCheck = .false.
@@ -823,11 +846,6 @@
          Endif
       Endif
 
-      if (UnpavedPercolationLikeSobek213) then
-         KSatCapsim = 9999.
-      endif
-
-
       GOTO 101
 
 ! *********************************************************************
@@ -835,6 +853,12 @@
 ! *********************************************************************
 !
   150 CONTINUE
+
+      if (UnpavedPercolationLikeSobek213) then
+         where (.not. KSatCapsimOverridden)
+            KSatCapsim = 9999.
+         end where
+      endif
 !
       HalfStepGwl = 0.5 * StepGwlStorageCoefficient
 
