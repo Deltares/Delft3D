@@ -409,10 +409,11 @@ contains
 
                   if (turbulent_advection_scheme >= 3) then ! Advection of turkin, vertical implicit, horizontal explicit
 
+                     ! Preserve the diagonal update order: upward, horizontal, then downward.
+                     call add_vertical_upward_advection(kxL - 1, womegu, dzw, ak, bk)
                      arLL = ac1 * a1(n1) + ac2 * a1(n2)
                      do L = Lb, Lt - 1
                         k = L - Lb + 1
-                        call add_vertical_upwind_advection(k, womegu, dzw, ak, bk, ck)
 
                         if (turbulent_advection_scheme == 3) then ! turkin
                            if (q1(L) + q1(L + 1) > 0) then
@@ -434,6 +435,7 @@ contains
                            bk(k) = bk(k) + (ac1 * sum_inflowing_discharges_ws(k1) + ac2 * sum_inflowing_discharges_ws(k2)) * volki
                         end if
                      end do
+                     call add_vertical_downward_advection(kxL - 1, womegu, dzw, bk, ck)
                   end if
                end if
 
@@ -619,9 +621,9 @@ contains
                end if
 
                if (turbulent_advection_scheme >= 3) then ! Advection of tureps, vertical implicit, horizontal explicit
+                  call add_vertical_upward_advection(kxL - 1, womegu, dzw, ak, bk)
                   do L = Lb, Lt - 1
                      k = L - Lb + 1
-                     call add_vertical_upwind_advection(k, womegu, dzw, ak, bk, ck)
 
                      if (turbulent_advection_scheme == 3) then ! tureps
                         if (q1(L) + q1(L + 1) > 0) then
@@ -643,6 +645,7 @@ contains
                         bk(k) = bk(k) + (ac1 * sum_inflowing_discharges_ws(k1) + ac2 * sum_inflowing_discharges_ws(k2)) * volki
                      end if
                   end do
+                  call add_vertical_downward_advection(kxL - 1, womegu, dzw, bk, ck)
                end if
 
                if (javeg > 0) then ! in turbulence model
@@ -856,15 +859,16 @@ contains
                   womegu(kt - kb + 1) = 0.0_dp ! top layer : 0
 
                   if (turbulent_advection_scheme >= 3) then ! Advection of turkin, vertical implicit, horizontal explicit
+                     call add_vertical_upward_advection(kxL - 1, womegu, dzws, ak, bk)
                      arLL = a1(kk)
                      do L = kb, kt - 1
                         k = L - kb + 1
-                        call add_vertical_upwind_advection(k, womegu, dzws, ak, bk, ck)
 
                         volki = 1.0_dp / (dzws(k) * arLL)
                         dk(k) = dk(k) + sum_q_times_turbulent_kinetic_energy_ws(L) * volki
                         bk(k) = bk(k) + sum_inflowing_discharges_ws(L) * volki
                      end do
+                     call add_vertical_downward_advection(kxL - 1, womegu, dzws, bk, ck)
                   end if
                end if
 
@@ -923,14 +927,15 @@ contains
                end if
 
                if (turbulent_advection_scheme >= 3) then ! Advection of tureps, vertical implicit, horizontal explicit
+                  call add_vertical_upward_advection(kxL - 1, womegu, dzws, ak, bk)
                   do L = kb, kt - 1
                      k = L - kb + 1
-                     call add_vertical_upwind_advection(k, womegu, dzws, ak, bk, ck)
 
                      volki = 1.0_dp / (dzws(k) * arLL)
                      dk(k) = dk(k) + sum_q_times_turbulent_dissipation_ws(L) * volki
                      bk(k) = bk(k) + sum_inflowing_discharges_ws(L) * volki
                   end do
+                  call add_vertical_downward_advection(kxL - 1, womegu, dzws, bk, ck)
                end if
 
                call solve_turbulence_profile(turbulent_dissipation_ws, kb0, kt, kb + kmxn(kk) - 1, eps_min)
@@ -1103,32 +1108,62 @@ contains
       end if
    end subroutine add_vertical_diffusion
 
-   !> Add implicit upwind advection between neighboring vertical interfaces.
-   pure subroutine add_vertical_upwind_advection(k, omega, interface_spacing, lower, diagonal, upper)
-      integer, intent(in) :: k !< Interior row above the layer center where the advecting velocity is evaluated.
+   !> Add the upward part of implicit upwind advection, before updating the diagonal for horizontal advection.
+   pure subroutine add_vertical_upward_advection(num_interior, omega, interface_spacing, lower, diagonal)
+      integer, intent(in) :: num_interior !< Number of interior rows.
       real(kind=dp), dimension(:), intent(in) :: omega !< [m/s] Vertical transport velocity at each interface.
       real(kind=dp), dimension(:), intent(in) :: interface_spacing !< [m] Distance between the layer centers straddling each interface.
       real(kind=dp), dimension(0:), intent(inout) :: lower !< Matrix coefficients coupling each row to the interface below; row 0 is the bed.
       real(kind=dp), dimension(0:), intent(inout) :: diagonal !< Matrix coefficients for each row's own interface; row 0 is the bed.
-      real(kind=dp), dimension(0:), intent(inout) :: upper !< Matrix coefficients coupling each row to the interface above; row 0 is the bed.
 
+      integer :: k
       real(kind=dp) :: center_velocity, advection
 
-      center_velocity = 0.5_dp * omega(k)
-      if (k > 1) then
-         center_velocity = center_velocity + 0.5_dp * omega(k - 1)
+      if (num_interior < 1) then
+         return
       end if
 
+      center_velocity = 0.5_dp * omega(1)
       if (center_velocity > 0.0_dp) then
-         advection = center_velocity / interface_spacing(k)
-         diagonal(k) = diagonal(k) + advection
-         lower(k) = lower(k) - advection
-      else if (k > 1) then ! Do not alter the prescribed bed boundary row.
-         advection = -center_velocity / interface_spacing(k - 1)
-         diagonal(k - 1) = diagonal(k - 1) + advection
-         upper(k - 1) = upper(k - 1) - advection
+         advection = center_velocity / interface_spacing(1)
+         diagonal(1) = diagonal(1) + advection
+         lower(1) = lower(1) - advection
       end if
-   end subroutine add_vertical_upwind_advection
+
+      !$OMP SIMD PRIVATE(center_velocity, advection)
+      do k = 2, num_interior
+         center_velocity = 0.5_dp * omega(k) + 0.5_dp * omega(k - 1)
+         if (center_velocity > 0.0_dp) then
+            advection = center_velocity / interface_spacing(k)
+            diagonal(k) = diagonal(k) + advection
+            lower(k) = lower(k) - advection
+         end if
+      end do
+      !$OMP END SIMD
+   end subroutine add_vertical_upward_advection
+
+   !> Add the downward part of implicit upwind advection, after updating the diagonal for horizontal advection.
+   pure subroutine add_vertical_downward_advection(num_interior, omega, interface_spacing, diagonal, upper)
+      integer, intent(in) :: num_interior !< Number of interior rows.
+      real(kind=dp), dimension(:), intent(in) :: omega !< [m/s] Vertical transport velocity at each interface.
+      real(kind=dp), dimension(:), intent(in) :: interface_spacing !< [m] Distance between the layer centers straddling each interface.
+      real(kind=dp), dimension(0:), intent(inout) :: diagonal !< Matrix coefficients for each row's own interface; row 0 is the bed.
+      real(kind=dp), dimension(0:), intent(inout) :: upper !< Matrix coefficients coupling each row to the interface above; row 0 is the bed.
+
+      integer :: k
+      real(kind=dp) :: center_velocity, advection
+
+      !$OMP SIMD PRIVATE(center_velocity, advection)
+      do k = 1, num_interior - 1
+         center_velocity = 0.5_dp * omega(k + 1) + 0.5_dp * omega(k)
+         if (.not. (center_velocity > 0.0_dp)) then
+            advection = -center_velocity / interface_spacing(k)
+            diagonal(k) = diagonal(k) + advection
+            upper(k) = upper(k) - advection
+         end if
+      end do
+      !$OMP END SIMD
+   end subroutine add_vertical_downward_advection
 
    !> Calculates vertical density gradient for Brunt-Vaisala frequency
    subroutine calculate_drhodz(zws, drhodz)
