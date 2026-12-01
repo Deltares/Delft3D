@@ -16,6 +16,7 @@ namespace pre_c_sumo::c_sumo
 
     /**
      * @brief Expand a single NF2FF source into a DESA track using the last sink's position.
+     * @dotfile desa_source.dot "DESA source track geometry"
      * @param diffuser NF2FF result containing exactly one source and at least one sink.
      * @return Generated source records distributed across the original source width.
      * @pre The diffuser has exactly one source and at least one sink.
