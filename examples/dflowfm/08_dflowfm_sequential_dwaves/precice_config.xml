@@ -27,7 +27,6 @@
     <use-data name="sea_floor_depth_below_sea_surface" />
     <use-data name="sea_surface_height" />
     <use-data name="sea_floor_depth_below_geoid" />
-    <use-data name="flow_velocity_2d" />
     <use-data name="sea_surface_wave_significant_height_vector_from_direction" />
     <use-data name="sea_surface_wave_period" />
     <use-data name="wave_force" />
