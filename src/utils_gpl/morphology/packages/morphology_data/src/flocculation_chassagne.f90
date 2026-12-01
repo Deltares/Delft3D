@@ -32,6 +32,17 @@
 !! Modelling flocculation: Towards an integration in large-scale sediment transport models
 !! Marine Geology, 430 (2020), 106361
 !! DOI: 10.1016/j.margeo.2020.106361
+!!
+!! The settling velocity formulations originate from:
+!! Soulsby, R.L., Manning, A.J., Spearman, J. and Whitehouse, R.J.S.
+!! Settling velocity and mass settling flux of flocculated estuarine sediments
+!! Marine Geology, 339 (2013), 1-12
+!! DOI: 10.1016/j.margeo.2013.04.006
+!!
+!! These formulations give a settling velocity that vanishes in stagnant water.
+!! Therefore, the settling velocity of each floc class is limited from below by the
+!! Stokes settling velocity of its building blocks: elementary particles for micro
+!! flocs and micro flocs for macro flocs.
 module flocculation_chassagne
     use precision, only: fp
     implicit none
@@ -63,17 +74,25 @@ subroutine macro_floc_settling_chassagne( spm, tshear, tdiss, grav, viskin, rho_
 ! Local variables
 !
     real(fp)              :: factor1, factor2, factor3, factor4
+
+    real(fp), parameter   :: delta_micro = 0.15_fp   ! Relative excess density of micro flocs [-]
     !
     ! Compute dimensionless terms
+    ! (The concentration is converted from g/m3 to kg/m3 to obtain a dimensionless mass concentration)
     !
     factor1  = (tdiss * d_micro ** 4 / viskin ** 3) ** 0.166_fp
-    factor2  = (spm / rho_water) ** 0.22044_fp
+    factor2  = (0.001_fp * spm / rho_water) ** 0.22044_fp
     factor3  = sqrt(viskin / max(tdiss, 1.0e-12_fp))
     factor4  = sqrt(rho_water * ustar_macro ** 2 / max(tshear, 1.0e-12_fp))
     !
     ! Settling velocity of macro flocs [m/s]
     !
     ws_macro = 0.129_fp * grav * factor1 * factor2 * factor3 * exp( - factor4 ** 0.463_fp )
+    !
+    ! Macro flocs are built from micro flocs, so they settle
+    ! at least as fast as a single micro floc in stagnant water
+    !
+    ws_macro = max(ws_macro, stokes_settling_velocity( delta_micro, d_micro, grav, viskin ))
 
 end subroutine macro_floc_settling_chassagne
 
@@ -96,6 +115,7 @@ subroutine micro_floc_settling_chassagne( tshear, tdiss, grav, viskin, rho_water
     real(fp)              :: factor1, factor3, factor4
 
     real(fp), parameter   :: d_1         = 1.0e-5_fp ! Characteristic diameter of elementary particles [m]
+    real(fp), parameter   :: delta_1     = 1.6368_fp ! Relative excess density of elementary particles [-]
     real(fp), parameter   :: ustar_micro = 0.025_fp  ! Characteristic shear velocity of micro flocs [m/s]
 
     !
@@ -106,9 +126,15 @@ subroutine micro_floc_settling_chassagne( tshear, tdiss, grav, viskin, rho_water
     factor4  = sqrt(rho_water * ustar_micro ** 2 / max(tshear, 1.0e-12_fp))
 
     !
-    ! Settling velocity of macro flocs [m/s]
-    !    
+    ! Settling velocity of micro flocs [m/s]
+    !
     ws_micro = 0.594_fp * grav * factor1 * factor3 * exp( - factor4 ** 0.66_fp )
+
+    !
+    ! Micro flocs are built from elementary particles, so they settle
+    ! at least as fast as a single elementary particle in stagnant water
+    !
+    ws_micro = max(ws_micro, stokes_settling_velocity( delta_1, d_1, grav, viskin ))
 
 end subroutine micro_floc_settling_chassagne
 
@@ -190,5 +216,21 @@ subroutine floc_chassagne( spm, tshear, tdiss, grav, viskin, rho_water, d_micro,
     ws_avg = ws_micro + macro_frac * (ws_macro - ws_micro)
 
 end subroutine floc_chassagne
+
+
+!> Calculate the settling velocity of a particle in stagnant water using the formulation of Stokes
+pure function stokes_settling_velocity( delta, diameter, grav, viskin ) result( ws )
+!
+! Global variables
+!
+    real(fp), intent(in)  :: delta                !< Relative excess density of the particle [-]
+    real(fp), intent(in)  :: diameter             !< Diameter of the particle [m]
+    real(fp), intent(in)  :: grav                 !< Gravitational acceleration [m/s2]
+    real(fp), intent(in)  :: viskin               !< Kinematic viscosity of water [m2/s]
+    real(fp)              :: ws                   !< Settling velocity of the particle [m/s]
+
+    ws = delta * grav * diameter ** 2 / (18.0_fp * viskin)
+
+end function stokes_settling_velocity
 
 end module flocculation_chassagne

@@ -29,6 +29,7 @@ module test_morphology
    use m_missing, only: dmiss
    use m_trab19, only: trab19
    use m_rdtrafrm, only: traparams
+   use flocculation, only: floc_chassagne
    use morphology_data_module, only: NPARDEF
    use bedcomposition_module, only: ACTIVE_LAYER_TO_SUBSTRATE_FLUX_IMMOBILE_FIRST, &
                                    ACTIVE_LAYER_TO_SUBSTRATE_FLUX_UNIFORM, BED_LAYERED, BED_MIXED, &
@@ -137,6 +138,39 @@ contains
       call f90_expect_near(t_r%va, t%ua, 1.0e-08_fp, "va is not near the expected value")
 
    end subroutine test_trab19
+
+   !$gtest
+   subroutine test_floc_chassagne_settling_velocity() bind(C)
+      real(kind=fp), parameter :: ag = 9.81_fp ! gravity acceleration [m/s^2]
+      real(kind=fp), parameter :: vicmol = 1e-6_fp ! kinematic viscosity of water [m^2/s]
+      real(kind=fp), parameter :: rhow = 1000.0_fp ! density of water [kg/m^3]
+      real(kind=fp), parameter :: d_micro = 1e-4_fp ! characteristic diameter of micro flocs [m]
+      real(kind=fp), parameter :: ustar_macro = 0.067_fp ! characteristic shear velocity of macro flocs [m/s]
+      real(kind=fp), parameter :: spm = 100.0_fp ! clay concentration [g/m^3]
+      real(kind=fp) :: ws_avg
+      real(kind=fp) :: macro_frac
+      real(kind=fp) :: ws_macro
+      real(kind=fp) :: ws_micro
+
+      ! stagnant water: the flocs settle with the Stokes velocity of their building blocks
+      call floc_chassagne(spm, 0.0_fp, 0.0_fp, ag, vicmol, rhow, d_micro, ustar_macro, &
+                        & ws_avg, macro_frac, ws_macro, ws_micro)
+
+      call f90_expect_near(macro_frac, 0.542_fp, 1.0e-6_fp, "unexpected macro floc fraction")
+      call f90_expect_near(ws_macro, 8.175e-4_fp, 1.0e-8_fp, "macro flocs do not settle as micro flocs in stagnant water")
+      call f90_expect_near(ws_micro, 8.92056e-5_fp, 1.0e-8_fp, &
+                           "micro flocs do not settle as elementary particles in stagnant water")
+      call f90_expect_near(ws_avg, 4.839412e-4_fp, 1.0e-8_fp, "unexpected average settling velocity in stagnant water")
+
+      ! turbulent water: the lower limits are not active
+      call floc_chassagne(spm, 0.18_fp, 3.33e-6_fp, ag, vicmol, rhow, d_micro, ustar_macro, &
+                        & ws_avg, macro_frac, ws_macro, ws_micro)
+
+      call f90_expect_near(ws_macro, 2.934603e-3_fp, 1.0e-8_fp, "unexpected settling velocity of macro flocs in turbulent water")
+      call f90_expect_near(ws_micro, 8.571796e-4_fp, 1.0e-8_fp, "unexpected settling velocity of micro flocs in turbulent water")
+      call f90_expect_near(ws_avg, 1.983143e-3_fp, 1.0e-8_fp, "unexpected average settling velocity in turbulent water")
+
+   end subroutine test_floc_chassagne_settling_velocity
 
    !$gtest
    subroutine test_updmorlyr_mixed_bed_update() bind(C)
