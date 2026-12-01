@@ -1582,8 +1582,9 @@
                         "0": "no",
                         "1": "constant",
                         "2": "algebraic",
-                        "3": "k-epsilon",
-                        "4": "k-tau"
+                        "3": "k-epsilon on flow links",
+                        "4": "k-tau",
+                        "5": "k-epsilon on cell centers (research)"
                     }
                 },
                 {
