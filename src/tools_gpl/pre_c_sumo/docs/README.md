@@ -88,10 +88,10 @@ The C-SUMO and preCICE headers, sources and tests are grouped in corresponding
   interleaved buffers, quantity identifiers, and source/sink mesh registration data.
   Neither data header depends on the preCICE SDK or on a reader/writer.
   Their types live in `pre_c_sumo::c_sumo` and `pre_c_sumo::precice`, respectively.
-- [conversions.hpp](../include/conversions.hpp) converts received mesh
-  buffers into FF2NF data, creates meshes from sampling locations, and converts NF2FF records into
-  source/sink buffers. These conversions do not parse XML or communicate, and
-  report invalid mappings or sample buffers as conversion errors.
+- [precice_to_csumo.hpp](../include/precice_to_csumo.hpp) creates meshes from sampling locations and converts
+  received mesh buffers into FF2NF data. [csumo_to_precice.hpp](../include/csumo_to_precice.hpp) converts NF2FF
+  records into source/sink buffers. These conversions do not parse XML or communicate, and report invalid mappings
+  or sample buffers as conversion errors.
 - [csumo/diffuser.hpp](../include/csumo/diffuser.hpp) handles DESA geometry,
   independently of transport and XML parsing.
 - [csumo/settings_reader.hpp](../include/csumo/settings_reader.hpp) and

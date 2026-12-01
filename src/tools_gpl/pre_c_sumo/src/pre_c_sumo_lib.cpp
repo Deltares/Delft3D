@@ -8,12 +8,13 @@
 #include <utility>
 #include <vector>
 
-#include "conversions.hpp"
+#include "csumo_to_precice.hpp"
 #include "csumo/exchange.hpp"
 #include "csumo/ff2nf_writer.hpp"
 #include "precice/data.hpp"
 #include "precice/exchange.hpp"
 #include "precice/source_sink_connections.hpp"
+#include "precice_to_csumo.hpp"
 
 namespace pre_c_sumo
 {

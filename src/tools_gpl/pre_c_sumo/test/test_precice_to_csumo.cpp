@@ -3,14 +3,15 @@
 #include <cstddef>
 #include <vector>
 
-#include "conversions.hpp"
 #include "csumo/data.hpp"
 #include "precice/data.hpp"
+#include "precice_to_csumo.hpp"
 
 TEST(PreciceToCSumoTest, ConvertsPointAndLayersAtNonzeroIndices)
 {
     pre_c_sumo::precice::Mesh mesh_2d{};
     mesh_2d.coordinates = {1.0, 2.0, 10.0, 20.0};
+    mesh_2d.forward_map = {{.diffuser_index = 1}};
     mesh_2d.quantities = {
         {pre_c_sumo::precice::water_levels_id, {0.0, 1.5}},
         {pre_c_sumo::precice::bed_levels_id, {1.0, 8.5}},
@@ -18,6 +19,7 @@ TEST(PreciceToCSumoTest, ConvertsPointAndLayersAtNonzeroIndices)
 
     pre_c_sumo::precice::Mesh mesh_3d{};
     mesh_3d.number_of_zcoordinates = 2;
+    mesh_3d.forward_map = {{.diffuser_index = 2}};
     mesh_3d.coordinates = {1.0, 2.0, -2.0, 1.0, 2.0, -1.0, 10.0, 20.0, -8.0, 10.0, 20.0, -3.0};
     mesh_3d.quantities = {
         {pre_c_sumo::precice::flow_velocities_id, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.25, -2.5, 99.0, -3.5, 4.75, 88.0}},
@@ -29,9 +31,10 @@ TEST(PreciceToCSumoTest, ConvertsPointAndLayersAtNonzeroIndices)
                                                                        20.0 + static_cast<double>(i)};
     }
 
-    const auto result = pre_c_sumo::convertPreciceToCSumoPoint(1, 2, mesh_2d, mesh_3d);
+    const auto result =
+        pre_c_sumo::convertPreciceToCSumo(pre_c_sumo::c_sumo::DiffuserSettings{}, 0, mesh_2d, mesh_3d, 0.0);
     ASSERT_TRUE(result.has_value()) << result.error().message;
-    const auto& point = *result;
+    const auto& point = result->diffuser;
 
     EXPECT_DOUBLE_EQ(point.position.x_coordinate, 10.0);
     EXPECT_DOUBLE_EQ(point.position.y_coordinate, 20.0);
@@ -131,9 +134,11 @@ TEST(PreciceToCSumoTest, RejectsInvalidPointBuffersAndLayerRanges)
 {
     pre_c_sumo::precice::Mesh mesh_2d{};
     mesh_2d.coordinates = {1.0, 2.0};
+    mesh_2d.forward_map = {{}};
     mesh_2d.quantities = {{pre_c_sumo::precice::water_levels_id, {0.0}}, {pre_c_sumo::precice::bed_levels_id, {1.0}}};
     pre_c_sumo::precice::Mesh mesh_3d{};
     mesh_3d.number_of_zcoordinates = 1;
+    mesh_3d.forward_map = {{}};
     mesh_3d.coordinates = {1.0, 2.0, -1.0};
     mesh_3d.quantities = {{pre_c_sumo::precice::flow_velocities_id, {0.0, 0.0, 0.0}},
                           {pre_c_sumo::precice::densities_id, {1000.0}}};
@@ -142,24 +147,31 @@ TEST(PreciceToCSumoTest, RejectsInvalidPointBuffersAndLayerRanges)
         mesh_3d.quantities[id] = {0.0};
     }
 
-    ASSERT_TRUE(pre_c_sumo::convertPreciceToCSumoPoint(0, 0, mesh_2d, mesh_3d).has_value());
+    const auto convert = [&] {
+        return pre_c_sumo::convertPreciceToCSumo(pre_c_sumo::c_sumo::DiffuserSettings{}, 0, mesh_2d, mesh_3d, 0.0);
+    };
+    ASSERT_TRUE(convert().has_value());
     mesh_3d.coordinates[0] = 2.0;
-    const auto misaligned = pre_c_sumo::convertPreciceToCSumoPoint(0, 0, mesh_2d, mesh_3d);
+    const auto misaligned = convert();
     ASSERT_FALSE(misaligned.has_value());
     EXPECT_TRUE(misaligned.error().message.contains("sample coordinates disagree"));
     mesh_3d.coordinates[0] = 1.0;
-    EXPECT_FALSE(pre_c_sumo::convertPreciceToCSumoPoint(1, 0, mesh_2d, mesh_3d).has_value());
-    EXPECT_FALSE(pre_c_sumo::convertPreciceToCSumoPoint(0, 1, mesh_2d, mesh_3d).has_value());
+    mesh_2d.forward_map[0].diffuser_index = 1;
+    EXPECT_FALSE(convert().has_value());
+    mesh_2d.forward_map[0].diffuser_index = 0;
+    mesh_3d.forward_map[0].diffuser_index = 1;
+    EXPECT_FALSE(convert().has_value());
+    mesh_3d.forward_map[0].diffuser_index = 0;
     mesh_3d.number_of_zcoordinates = 0;
-    EXPECT_FALSE(pre_c_sumo::convertPreciceToCSumoPoint(0, 0, mesh_2d, mesh_3d).has_value());
+    EXPECT_FALSE(convert().has_value());
     mesh_3d.number_of_zcoordinates = 1;
     mesh_3d.quantities.erase(pre_c_sumo::precice::densities_id);
-    const auto missing = pre_c_sumo::convertPreciceToCSumoPoint(0, 0, mesh_2d, mesh_3d);
+    const auto missing = convert();
     ASSERT_FALSE(missing.has_value());
     EXPECT_TRUE(missing.error().message.contains("sea_water_potential_density"));
     mesh_3d.quantities[pre_c_sumo::precice::densities_id] = {1000.0};
     mesh_3d.quantities[pre_c_sumo::precice::flow_velocities_id] = {0.0, 0.0};
-    EXPECT_FALSE(pre_c_sumo::convertPreciceToCSumoPoint(0, 0, mesh_2d, mesh_3d).has_value());
+    EXPECT_FALSE(convert().has_value());
 }
 
 TEST(PreciceToCSumoTest, RejectsMissingAndInconsistentMappings)

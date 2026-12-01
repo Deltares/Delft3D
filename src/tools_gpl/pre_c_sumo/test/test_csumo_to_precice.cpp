@@ -4,9 +4,10 @@
 #include <initializer_list>
 #include <vector>
 
-#include "conversions.hpp"
 #include "csumo/data.hpp"
+#include "csumo_to_precice.hpp"
 #include "precice/data.hpp"
+#include "precice_to_csumo.hpp"
 
 TEST(CSumoToPreciceTest, Builds2DAnd3DMeshesAndMappingsForDifferentDiffusers)
 {

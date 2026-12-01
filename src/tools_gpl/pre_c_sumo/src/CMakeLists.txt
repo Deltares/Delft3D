@@ -1,6 +1,7 @@
 set(source_files
     pre_c_sumo_lib.cpp
-    conversions.cpp
+    precice_to_csumo.cpp
+    csumo_to_precice.cpp
     csumo/diffuser.cpp
     csumo/exchange.cpp
     csumo/ff2nf_writer.cpp
@@ -17,7 +18,8 @@ set(source_files
 set(include_dir ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 set(header_files
     ${include_dir}/pre_c_sumo_lib.hpp
-    ${include_dir}/conversions.hpp
+    ${include_dir}/precice_to_csumo.hpp
+    ${include_dir}/csumo_to_precice.hpp
     ${include_dir}/csumo/data.hpp
     ${include_dir}/csumo/diffuser.hpp
     ${include_dir}/csumo/exchange.hpp

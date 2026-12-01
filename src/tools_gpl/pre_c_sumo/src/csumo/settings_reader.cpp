@@ -41,17 +41,19 @@ namespace pre_c_sumo::c_sumo
         // Local structs mirroring the XML section hierarchy
         // -------------------------------------------------------------------------
 
+        /// Sampling locations parsed from a diffuser's data section.
         struct DataSection
         {
-            Point2D position;
-            std::vector<Point2D> ambient_positions;
-            std::optional<Point2D> intake;
+            Point2D position{};                       ///< Diffuser discharge location.
+            std::vector<Point2D> ambient_positions{}; ///< Ambient sampling locations.
+            std::optional<Point2D> intake{};          ///< Optional intake location.
         };
 
+        /// Directories parsed from a diffuser's communication section.
         struct CommSection
         {
-            std::filesystem::path ff2nf_dir;
-            std::filesystem::path ff_run_dir;
+            std::filesystem::path ff2nf_dir{};  ///< Directory for FF2NF exchange files.
+            std::filesystem::path ff_run_dir{}; ///< Far-field model run directory.
         };
 
         // -------------------------------------------------------------------------
