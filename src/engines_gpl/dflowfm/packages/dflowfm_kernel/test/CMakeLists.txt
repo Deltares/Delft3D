@@ -2,13 +2,10 @@ if(TARGET GDAL::GDAL)
     set(geotiff_test_source src/test_bilinear_geotiff.f90)
 endif()
 
-# The variable name for the netcdf bin dir containing `ncgen` depends on the build type.
-# This generator expression always resolves the right one, because only one of them is non-empty.
-string(CONCAT ncgen_bin_dir
-    "$<$<CONFIG:Debug>:${netcdf_BIN_DIRS_DEBUG}>"
-    "$<$<CONFIG:RelWithDebInfo>:${netcdf_BIN_DIRS_RELWITHDEBINFO}>"
-    "$<$<CONFIG:Release>:${netcdf_BIN_DIRS_RELEASE}>"
-)
+# Find `ncgen`'s directory so we can add it to the PATH.
+find_program(ncgen_path ncgen REQUIRED)
+cmake_path(GET ncgen_path PARENT_PATH ncgen_bin_dir)
+
 # The netcdf target's INTERFACE_LINK_DIRECTORIES need to be added to PATH on Windows and LD_LIBRARY_PATH on Linux.
 set(path_sep "$<IF:$<BOOL:${WIN32}>,\\$<SEMICOLON>,:>")
 set(ncgen_lib_dirs "$<JOIN:$<REMOVE_DUPLICATES:$<TARGET_PROPERTY:netCDF::netcdf,INTERFACE_LINK_DIRECTORIES>>,${path_sep}>")

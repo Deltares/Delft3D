@@ -2,7 +2,7 @@ import os
 
 from conan import ConanFile
 from conan.tools.cmake import CMake, CMakeDeps, CMakeToolchain, cmake_layout
-from conan.tools.files import apply_conandata_patches, export_conandata_patches, get, copy, rm, rmdir
+from conan.tools.files import apply_conandata_patches, export_conandata_patches, get, copy, rm, rmdir, save
 
 required_conan_version = ">=2.4"
 
@@ -113,10 +113,17 @@ class NetcdfConan(ConanFile):
         elif not self.options.build_utilities:
             rmdir(self, bin_dir)
 
+        if self.options.build_utilities:
+            # Lets consumers locate the netcdf tools (ncgen, ncdump, ...) with find_program.
+            save(self, os.path.join(self.package_folder, "res", "netcdf_tools.cmake"),
+                 'list(APPEND CMAKE_PROGRAM_PATH "${CMAKE_CURRENT_LIST_DIR}/../bin")\n')
+
     def package_info(self):
         self.cpp_info.set_property("cmake_file_name", "netCDF")
         self.cpp_info.set_property("cmake_target_name", "netCDF::netcdf")
         self.cpp_info.set_property("pkg_config_name", "netcdf")
+        if self.options.build_utilities:
+            self.cpp_info.set_property("cmake_build_modules", [os.path.join("res", "netcdf_tools.cmake")])
         # Component libnetcdf is deprecated. Keeping it just for backward compatible.
         self.cpp_info.components["libnetcdf"].libs = ["netcdf"]
         if self._with_hdf5:
