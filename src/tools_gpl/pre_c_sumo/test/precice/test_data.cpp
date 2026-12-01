@@ -2,29 +2,29 @@
 
 #include "precice/data.hpp"
 
-TEST(PreciceSinkSourceConnectionsMeshTest, RegistersPlaceholderVertexWhenThereAreNoEntries)
+TEST(PreciceSourceSinkConnectionsMeshTest, RegistersPlaceholderVertexWhenThereAreNoEntries)
 {
-    pre_c_sumo::precice::SinkSourceConnectionsMesh sink_source_connections_mesh;
+    pre_c_sumo::precice::SourceSinkConnectionsMesh source_sink_connections_mesh;
 
-    sink_source_connections_mesh.setVertexCount(0);
+    source_sink_connections_mesh.setVertexCount(0);
 
-    EXPECT_EQ(sink_source_connections_mesh.precice_ids.size(), 1u);
-    EXPECT_EQ(sink_source_connections_mesh.coordinates.size(), 2u);
+    EXPECT_EQ(source_sink_connections_mesh.precice_ids.size(), 1u);
+    EXPECT_EQ(source_sink_connections_mesh.coordinates.size(), 2u);
 }
 
-TEST(PreciceSinkSourceConnectionsMeshTest, SizesCoordinatesForRequestedVertexCount)
+TEST(PreciceSourceSinkConnectionsMeshTest, SizesCoordinatesForRequestedVertexCount)
 {
-    pre_c_sumo::precice::SinkSourceConnectionsMesh sink_source_connections_mesh;
+    pre_c_sumo::precice::SourceSinkConnectionsMesh source_sink_connections_mesh;
 
-    sink_source_connections_mesh.setVertexCount(3);
+    source_sink_connections_mesh.setVertexCount(3);
 
-    EXPECT_EQ(sink_source_connections_mesh.precice_ids.size(), 3u);
-    EXPECT_EQ(sink_source_connections_mesh.coordinates.size(), 6u);
+    EXPECT_EQ(source_sink_connections_mesh.precice_ids.size(), 3u);
+    EXPECT_EQ(source_sink_connections_mesh.coordinates.size(), 6u);
 }
 
-TEST(PreciceSinkSourceConnectionsMeshTest, KeepsNameWhenResizing)
+TEST(PreciceSourceSinkConnectionsMeshTest, KeepsNameWhenResizing)
 {
-    pre_c_sumo::precice::SinkSourceConnectionsMesh mesh{"sources_sinks_nodes"};
+    pre_c_sumo::precice::SourceSinkConnectionsMesh mesh{"sources_sinks_nodes"};
 
     mesh.setVertexCount(3);
     mesh.setVertexCount(0);

@@ -11,20 +11,20 @@
 namespace pre_c_sumo::precice
 {
     /**
-     * @brief Describes a failure while preparing or writing sink/source data.
+     * @brief Describes a failure while preparing or writing source/sink data.
      */
-    struct SinkSourceConnectionsError
+    struct SourceSinkConnectionsError
     {
         std::string message; ///< Error message.
     };
 
     /**
-     * @brief Attribute-wise sink/source buffers in the preCICE wire format.
+     * @brief Attribute-wise source/sink buffers in the preCICE wire format.
      *
      * All vectors are aligned by connection index. The constituent array has one vector
      * for each supported constituent quantity.
      */
-    struct SinkSourceConnectionBuffers
+    struct SourceSinkConnectionBuffers
     {
         std::vector<double> sink_x_vector;                      ///< Sink x coordinates.
         std::vector<double> sink_y_vector;                      ///< Sink y coordinates.
@@ -43,16 +43,15 @@ namespace pre_c_sumo::precice
 
     /**
      * @brief Sink/source connections exchanged through preCICE.
-     * Each connection has one sink and one source slot; either may represent an unpaired sink or source.
+     * Each connection has one source and one sink slot; either may represent an unpaired source or sink.
      * preCICE handles communication per attribute, so data is stored as a struct of vectors instead of a vector of
      * structs. The member functions keep all vectors aligned.
      */
-    class SinkSourceConnections
+    class SourceSinkConnections
     {
     public:
         /**
-         * @anchor pre_c_sumo_sink_source_connections_add_entry
-         * @brief Adds one connected sink/source entry to the instance.
+         * @brief Adds one connected source/sink entry to the instance.
          * @param sink_x Sink x-coordinate [m].
          * @param sink_y Sink y-coordinate [m].
          * @param sink_z_bottom Lower z-boundary of the sink [m].
@@ -71,33 +70,30 @@ namespace pre_c_sumo::precice
                        double momentum_magnitude_weighted, double momentum_direction, std::vector<double> constituents);
 
         /**
-         * @anchor pre_c_sumo_sink_source_connections_clear
          * @brief Clears all stored data from the instance.
          */
         void clear();
 
         /**
-         * @anchor pre_c_sumo_sink_source_connections_get_number_of_entries
-         * @brief Returns the number of stored sink/source entries.
+         * @brief Returns the number of stored source/sink entries.
          * @return Number of entries in the aligned vectors.
          */
         std::size_t get_number_of_entries() const;
 
         /**
-         * @anchor pre_c_sumo_sink_source_connections_get_discharge_value
          * @brief Returns the discharge values in read-only form.
          * @return Discharge values in the aligned vector.
          */
         const std::vector<double>& get_discharge_value() const;
 
         /**
-         * @brief Returns all aligned sink/source buffers in read-only form.
+         * @brief Returns all aligned source/sink buffers in read-only form.
          * @return The attribute-wise buffers owned by this instance.
          */
-        const SinkSourceConnectionBuffers& data() const;
+        const SourceSinkConnectionBuffers& data() const;
 
     private:
-        SinkSourceConnectionBuffers data_;
+        SourceSinkConnectionBuffers data_;
     };
 } // namespace pre_c_sumo::precice
 

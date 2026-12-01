@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "precice/data.hpp"
-#include "precice/sink_source_connections.hpp"
+#include "precice/source_sink_connections.hpp"
 
 namespace pre_c_sumo::precice
 {
@@ -27,9 +27,9 @@ namespace pre_c_sumo::precice
         }
     }
 
-    std::expected<void, SinkSourceConnectionsError> writeSinkSourceConnections(::precice::Participant& participant,
-                                                                               const SinkSourceConnectionsMesh& mesh,
-                                                                               SinkSourceConnections& connections)
+    std::expected<void, SourceSinkConnectionsError> writeSourceSinkConnections(::precice::Participant& participant,
+                                                                               const SourceSinkConnectionsMesh& mesh,
+                                                                               SourceSinkConnections& connections)
     {
         const auto& data = connections.data();
         const std::size_t registered_vertex_count = mesh.precice_ids.size();
@@ -37,13 +37,13 @@ namespace pre_c_sumo::precice
 
         if (registered_vertex_count == 0)
         {
-            return std::unexpected(SinkSourceConnectionsError{"Cannot write sinks/sources to an empty preCICE mesh."});
+            return std::unexpected(SourceSinkConnectionsError{"Cannot write sources/sinks to an empty preCICE mesh."});
         }
 
         if (entry_count != 0 && entry_count != registered_vertex_count)
         {
-            return std::unexpected(SinkSourceConnectionsError{
-                std::format("Connected sink/source count changed from the registered preCICE mesh size {} to {}. "
+            return std::unexpected(SourceSinkConnectionsError{
+                std::format("Connected source/sink count changed from the registered preCICE mesh size {} to {}. "
                             "Remeshing is not implemented.",
                             registered_vertex_count, entry_count)});
         }

@@ -1,4 +1,4 @@
-#include "precice/sink_source_connections.hpp"
+#include "precice/source_sink_connections.hpp"
 
 #include <cstddef>
 #include <vector>
@@ -7,7 +7,7 @@
 
 namespace pre_c_sumo::precice
 {
-    void SinkSourceConnections::add_entry(double sink_x, double sink_y, double sink_z_bottom, double sink_z_top,
+    void SourceSinkConnections::add_entry(double sink_x, double sink_y, double sink_z_bottom, double sink_z_top,
                                           double source_x, double source_y, double source_z_bottom, double source_z_top,
                                           double discharge, double momentum_magnitude_weighted,
                                           double momentum_direction, std::vector<double> constituents)
@@ -36,7 +36,7 @@ namespace pre_c_sumo::precice
         }
     }
 
-    void SinkSourceConnections::clear()
+    void SourceSinkConnections::clear()
     {
         data_.sink_x_vector.clear();
         data_.sink_y_vector.clear();
@@ -55,9 +55,9 @@ namespace pre_c_sumo::precice
         }
     }
 
-    std::size_t SinkSourceConnections::get_number_of_entries() const { return data_.sink_x_vector.size(); }
+    std::size_t SourceSinkConnections::get_number_of_entries() const { return data_.sink_x_vector.size(); }
 
-    const std::vector<double>& SinkSourceConnections::get_discharge_value() const { return data_.discharge_vector; }
+    const std::vector<double>& SourceSinkConnections::get_discharge_value() const { return data_.discharge_vector; }
 
-    const SinkSourceConnectionBuffers& SinkSourceConnections::data() const { return data_; }
+    const SourceSinkConnectionBuffers& SourceSinkConnections::data() const { return data_; }
 } // namespace pre_c_sumo::precice

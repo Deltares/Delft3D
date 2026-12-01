@@ -9,7 +9,7 @@
 
 #include "csumo/data.hpp"
 #include "precice/data.hpp"
-#include "precice/sink_source_connections.hpp"
+#include "precice/source_sink_connections.hpp"
 
 namespace pre_c_sumo
 {
@@ -61,8 +61,8 @@ namespace pre_c_sumo
                                                   const precice::ZSpecification& z_spec);
 
     /**
-     * @anchor pre_c_sumo_convert_nf_to_sink_source_connections
-     * @brief Convert C-SUMO results into preCICE sink/source buffers without communicating.
+     * @anchor pre_c_sumo_convert_nf_to_source_sink_connections
+     * @brief Convert C-SUMO results into preCICE source/sink buffers without communicating.
      *
      * Uses cumulative entrainment differences, normalized source/intake weights, and
      * squared source weights for effective velocity. Excess constituents are offset
@@ -75,9 +75,9 @@ namespace pre_c_sumo
      * @param diffuser_settings Settings corresponding by index to @p near_field_data.
      * @param near_field_data NF2FF results to convert.
      * @param mesh_3d Mesh providing the vertical mapping and intake constituent values.
-     * @return Aligned sink/source buffers, or an error if the inputs are inconsistent or unsupported.
+     * @return Aligned source/sink buffers, or an error if the inputs are inconsistent or unsupported.
      */
-    [[nodiscard]] std::expected<precice::SinkSourceConnections, precice::SinkSourceConnectionsError>
+    [[nodiscard]] std::expected<precice::SourceSinkConnections, precice::SourceSinkConnectionsError>
     convertCSumoToPrecice(const std::vector<c_sumo::DiffuserSettings>& diffuser_settings,
                           const std::vector<c_sumo::NF2FFData>& near_field_data, const precice::Mesh& mesh_3d);
 } // namespace pre_c_sumo

@@ -14,7 +14,6 @@
 namespace pre_c_sumo::utils::xml_parsing
 {
     /**
-     * @anchor xml_parsing_utils_parse_xml_document
      * @brief Parses an XML document and formats parser failures as io_errors::ParseError.
      * @param xml Input XML document.
      * @return Parsed document on success, or an io_errors::ParseError on failure.
@@ -22,7 +21,6 @@ namespace pre_c_sumo::utils::xml_parsing
     [[nodiscard]] std::expected<pugi::xml_document, io_errors::ParseError> parseXmlDocument(std::string_view xml);
 
     /**
-     * @anchor xml_parsing_utils_validate_root
      * @brief Validates and returns a document root against one or more accepted names, ignoring case.
      * @param document Parsed XML document.
      * @param expected_names Accepted root element names; must not be empty.
@@ -32,7 +30,6 @@ namespace pre_c_sumo::utils::xml_parsing
         const pugi::xml_document& document, std::initializer_list<std::string_view> expected_names);
 
     /**
-     * @anchor xml_parsing_utils_parse_double_vector
      * @brief Parses a space-separated list of floating-point values.
      * @note Every non-whitespace token must be consumed completely.
      * @note Non-finite values are rejected.
@@ -44,7 +41,6 @@ namespace pre_c_sumo::utils::xml_parsing
         std::string_view text, std::string_view element_name);
 
     /**
-     * @anchor xml_parsing_utils_parse_double
      * @brief Parses a single floating-point value from an XML or text field.
      * @param text Input text to parse.
      * @param element_name XML element name used in validation messages.
@@ -54,7 +50,6 @@ namespace pre_c_sumo::utils::xml_parsing
                                                                            std::string_view element_name);
 
     /**
-     * @anchor xml_parsing_utils_find_child
      * @brief Finds the first child node with the requested name, ignoring case.
      * @param parent Parent XML node to search.
      * @param name Child element name to look for.
@@ -63,7 +58,6 @@ namespace pre_c_sumo::utils::xml_parsing
     [[nodiscard]] pugi::xml_node findChild(pugi::xml_node parent, std::string_view name);
 
     /**
-     * @anchor xml_parsing_utils_node_text
      * @brief Retrieves the direct text value of an XML node.
      * @param node XML node whose text value is read.
      * @return A view into the node's owning XML document.
@@ -71,7 +65,6 @@ namespace pre_c_sumo::utils::xml_parsing
     [[nodiscard]] std::string_view nodeText(pugi::xml_node node);
 
     /**
-     * @anchor xml_parsing_utils_required_child_text
      * @brief Retrieves the text content of a required child node.
      * @param parent Parent XML node.
      * @param child_name Child element name to read.
@@ -81,7 +74,6 @@ namespace pre_c_sumo::utils::xml_parsing
                                                                                       std::string_view child_name);
 
     /**
-     * @anchor xml_parsing_utils_required_child_double
      * @brief Parses a required child element as a single floating-point value.
      * @param parent Parent XML node.
      * @param child_name Child element name to parse.
@@ -91,7 +83,6 @@ namespace pre_c_sumo::utils::xml_parsing
                                                                                    std::string_view child_name);
 
     /**
-     * @anchor xml_parsing_utils_optional_child_text
      * @brief Retrieves the text content of an optional child node.
      * @param parent Parent XML node.
      * @param child_name Child element name to read.

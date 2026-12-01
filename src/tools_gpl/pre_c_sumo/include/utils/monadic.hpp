@@ -9,7 +9,6 @@
 namespace pre_c_sumo::utils::monadic::internal
 {
     /**
-     * @anchor monadic_utils_is_optional_v
      * @brief Type trait indicating whether T is a std::optional specialization.
      */
     template <typename T>
@@ -18,7 +17,6 @@ namespace pre_c_sumo::utils::monadic::internal
     inline constexpr bool is_optional_v<std::optional<T>> = true;
 
     /**
-     * @anchor monadic_utils_is_expected_v
      * @brief Type trait indicating whether T is a std::expected specialization.
      */
     template <typename T>
@@ -27,28 +25,24 @@ namespace pre_c_sumo::utils::monadic::internal
     inline constexpr bool is_expected_v<std::expected<T, E>> = true;
 
     /**
-     * @anchor monadic_utils_is_optional
      * @brief Concept satisfied by std::optional specializations.
      */
     template <typename T>
     concept IsOptional = is_optional_v<std::remove_cvref_t<T>>;
 
     /**
-     * @anchor monadic_utils_is_expected
      * @brief Concept satisfied by std::expected specializations.
      */
     template <typename T>
     concept IsExpected = is_expected_v<std::remove_cvref_t<T>>;
 
     /**
-     * @anchor monadic_utils_is_monadic
      * @brief Concept satisfied by either std::optional or std::expected values.
      */
     template <typename T>
     concept IsMonadic = IsOptional<T> || IsExpected<T>;
 
     /**
-     * @anchor monadic_utils_make_error_return
      * @brief Produces the early-return error value for invalid monadic results.
      *
      * For std::expected, returns std::unexpected wrapping the error. For std::optional, returns std::nullopt.

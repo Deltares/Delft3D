@@ -83,12 +83,12 @@ The C-SUMO and preCICE headers, sources and tests are grouped in corresponding
 - [csumo/data.hpp](../include/csumo/data.hpp) defines C-SUMO settings, FF2NF input,
   and NF2FF result records. Settings XML passed through to FF2NF is stored as owned text.
 - [precice/data.hpp](../include/precice/data.hpp) defines preCICE mesh mappings,
-  interleaved buffers, quantity identifiers, and sink/source mesh registration data.
+  interleaved buffers, quantity identifiers, and source/sink mesh registration data.
   Neither data header depends on the preCICE SDK or on a reader/writer.
   Their types live in `pre_c_sumo::c_sumo` and `pre_c_sumo::precice`, respectively.
 - [conversions.hpp](../include/conversions.hpp) converts received mesh
   buffers into FF2NF data, creates meshes from sampling locations, and converts NF2FF records into
-  sink/source buffers. These conversions do not parse XML or communicate, and
+  source/sink buffers. These conversions do not parse XML or communicate, and
   report invalid mappings or sample buffers as conversion errors.
 - [csumo/diffuser.hpp](../include/csumo/diffuser.hpp) handles DESA geometry,
   independently of transport and XML parsing.
@@ -105,8 +105,8 @@ The C-SUMO and preCICE headers, sources and tests are grouped in corresponding
 - [xml_parsing.hpp](../include/utils/xml_parsing.hpp) provides shared XML parsing helpers;
   C-SUMO-specific parsing belongs to [csumo/xml.hpp](../include/csumo/xml.hpp).
 - [precice/exchange.hpp](../include/precice/exchange.hpp) handles preCICE reads
-  and writes. [precice/sink_source_connections.hpp](../include/precice/sink_source_connections.hpp)
-  maintains aligned sink/source buffers;
+  and writes. [precice/source_sink_connections.hpp](../include/precice/source_sink_connections.hpp)
+  maintains aligned source/sink buffers;
   transport clears those buffers after a successful write.
 
 The workflow in [pre_c_sumo_lib.cpp](../src/pre_c_sumo_lib.cpp) converts preCICE

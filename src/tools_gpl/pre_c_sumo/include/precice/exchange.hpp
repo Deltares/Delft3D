@@ -4,7 +4,7 @@
 #include <expected>
 
 #include "precice/data.hpp"
-#include "precice/sink_source_connections.hpp"
+#include "precice/source_sink_connections.hpp"
 
 namespace precice
 {
@@ -24,18 +24,18 @@ namespace pre_c_sumo::precice
     void receiveFFData(::precice::Participant& participant, Mesh& mesh_2d, Mesh& mesh_3d, double coupling_time_step);
 
     /**
-     * @anchor pre_c_sumo_sink_source_connections_write_to_precice
-     * @brief Send preCICE sink/source buffers, clearing them only after a successful write.
+     * @anchor pre_c_sumo_source_sink_connections_write_to_precice
+     * @brief Send preCICE source/sink buffers, clearing them only after a successful write.
      *
      * Empty buffers send zeros for every registered vertex. Non-empty buffers must
      * match the registered vertex count.
      * @param participant preCICE participant to write through.
-     * @param mesh Registered sink/source mesh and its vertex IDs.
-     * @param connections Aligned sink/source buffers; cleared after a successful write.
+     * @param mesh Registered source/sink mesh and its vertex IDs.
+     * @param connections Aligned source/sink buffers; cleared after a successful write.
      * @return Success, or an error if the mesh and buffer sizes are inconsistent.
      */
-    [[nodiscard]] std::expected<void, SinkSourceConnectionsError> writeSinkSourceConnections(
-        ::precice::Participant& participant, const SinkSourceConnectionsMesh& mesh, SinkSourceConnections& connections);
+    [[nodiscard]] std::expected<void, SourceSinkConnectionsError> writeSourceSinkConnections(
+        ::precice::Participant& participant, const SourceSinkConnectionsMesh& mesh, SourceSinkConnections& connections);
 } // namespace pre_c_sumo::precice
 
 #endif // SRC_TOOLS_GPL_PRE_C_SUMO_PRECICE_EXCHANGE_HPP

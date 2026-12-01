@@ -18,7 +18,7 @@
 #include "csumo/diffuser.hpp"
 #include "csumo/file_paths.hpp"
 #include "precice/data.hpp"
-#include "precice/sink_source_connections.hpp"
+#include "precice/source_sink_connections.hpp"
 #include "utils/monadic.hpp"
 
 namespace pre_c_sumo
@@ -44,7 +44,7 @@ namespace pre_c_sumo
             return {};
         }
 
-        std::expected<std::vector<double>, precice::SinkSourceConnectionsError> getDepthAveragedIntakeConstituents(
+        std::expected<std::vector<double>, precice::SourceSinkConnectionsError> getDepthAveragedIntakeConstituents(
             const precice::Mesh& mesh_3d, const std::size_t diffuser_index)
         {
             const auto intake_index = mesh_3d.forward_map[diffuser_index].intake_index;
@@ -52,7 +52,7 @@ namespace pre_c_sumo
             if (number_of_layers == 0)
             {
                 return std::unexpected(
-                    precice::SinkSourceConnectionsError{"The preCICE intake sample has no vertical layers."});
+                    precice::SourceSinkConnectionsError{"The preCICE intake sample has no vertical layers."});
             }
             std::vector<double> averages;
             averages.reserve(precice::constituent_ids.size());
@@ -62,12 +62,12 @@ namespace pre_c_sumo
                 if (quantity == mesh_3d.quantities.end())
                 {
                     return std::unexpected(
-                        precice::SinkSourceConnectionsError{std::format("Missing preCICE quantity '{}'.", id)});
+                        precice::SourceSinkConnectionsError{std::format("Missing preCICE quantity '{}'.", id)});
                 }
                 const std::span<const double> values(quantity->second);
                 if (intake_index > values.size() || number_of_layers > values.size() - intake_index)
                 {
-                    return std::unexpected(precice::SinkSourceConnectionsError{
+                    return std::unexpected(precice::SourceSinkConnectionsError{
                         std::format("preCICE quantity '{}' does not contain the intake layer range.", id)});
                 }
                 const auto intake_layers = values.subspan(intake_index, number_of_layers);
@@ -179,15 +179,15 @@ namespace pre_c_sumo
         return mesh;
     }
 
-    std::expected<precice::SinkSourceConnections, precice::SinkSourceConnectionsError> convertCSumoToPrecice(
+    std::expected<precice::SourceSinkConnections, precice::SourceSinkConnectionsError> convertCSumoToPrecice(
         const std::vector<c_sumo::DiffuserSettings>& diffuser_settings,
         const std::vector<c_sumo::NF2FFData>& near_field_data, const precice::Mesh& csumo_3d_mesh)
     {
-        precice::SinkSourceConnections sink_source_connections{};
+        precice::SourceSinkConnections source_sink_connections{};
 
         if (diffuser_settings.size() != near_field_data.size())
         {
-            return std::unexpected(precice::SinkSourceConnectionsError{
+            return std::unexpected(precice::SourceSinkConnectionsError{
                 "The number of C-SUMO diffuser settings and NF2FF results must match."});
         }
         for (std::size_t diffuser_index = 0; diffuser_index < near_field_data.size(); diffuser_index++)
@@ -195,14 +195,14 @@ namespace pre_c_sumo
             const auto& diffuser = near_field_data[diffuser_index];
             if (diffuser.sources.empty())
             {
-                return std::unexpected(precice::SinkSourceConnectionsError{"NF2FF must contain at least one source."});
+                return std::unexpected(precice::SourceSinkConnectionsError{"NF2FF must contain at least one source."});
             }
             if (diffuser.constituents.size() > precice::constituent_ids.size())
             {
-                return std::unexpected(precice::SinkSourceConnectionsError{
-                    "NF2FF contains more constituents than the preCICE sink/source data supports."});
+                return std::unexpected(precice::SourceSinkConnectionsError{
+                    "NF2FF contains more constituents than the preCICE source/sink data supports."});
             }
-            std::vector<c_sumo::SinkOrSourceData> sources;
+            std::vector<c_sumo::SourceOrSinkData> sources;
             const bool single_nf2ff_source = diffuser.sources.size() == 1;
 
             // Normalize the source list once: non-modelled diffusers expand a single NF2FF source
@@ -235,7 +235,7 @@ namespace pre_c_sumo
                 double delta_s = sinks[sink_index].entrainment - sinks[sink_index - 1].entrainment;
                 if (delta_s < 0.0)
                 {
-                    return std::unexpected(precice::SinkSourceConnectionsError{"Negative entrainment factor for sink " +
+                    return std::unexpected(precice::SourceSinkConnectionsError{"Negative entrainment factor for sink " +
                                                                                std::to_string(sink_index) + ": " +
                                                                                std::to_string(delta_s)});
                 }
@@ -255,7 +255,7 @@ namespace pre_c_sumo
                     // Momentum is only defined for the source points, not for the entrainment part
                     // Entrainment related momentum should be switched on in D-Flow FM using "NFEntrainmentMomentum = 1"
                     // (not implemented for coupling via preCICE yet)
-                    sink_source_connections.add_entry(sink.x_coordinate, sink.y_coordinate, sink_z_bottom, sink_z_top,
+                    source_sink_connections.add_entry(sink.x_coordinate, sink.y_coordinate, sink_z_bottom, sink_z_top,
                                                       source.x_coordinate, source.y_coordinate, source_z_bottom,
                                                       source_z_top, discharge, 0.0, 0.0, {});
                 }
@@ -300,7 +300,7 @@ namespace pre_c_sumo
                         if (diffuser_index >= csumo_3d_mesh.forward_map.size() ||
                             !csumo_3d_mesh.forward_map[diffuser_index].has_intake)
                         {
-                            return std::unexpected(precice::SinkSourceConnectionsError{
+                            return std::unexpected(precice::SourceSinkConnectionsError{
                                 "NF2FF intake constituents require an intake sample in the preCICE mesh."});
                         }
                         ASSIGN_OR_RETURN(const auto intake_constituents,
@@ -351,13 +351,13 @@ namespace pre_c_sumo
                     double source_moment_magnitude_weighted =
                         source.has_u ? source.u_magnitude * (weight_fraction * weight_fraction) : 0.0;
                     double source_moment_direction = source.has_u ? source.u_direction : 0.0;
-                    sink_source_connections.add_entry(
+                    source_sink_connections.add_entry(
                         0.0, 0.0, 0.0, 0.0, source.x_coordinate, source.y_coordinate, source_z_bottom, source_z_top,
                         discharge, source_moment_magnitude_weighted, source_moment_direction, constituents);
                 }
             }
 
-            // Dispatch optional intakes after sinks/sources
+            // Dispatch optional intakes after sources/sinks
             if (intake_flow_rate > minimum_intake_flow_rate)
             {
                 if (!intakes.empty())
@@ -368,7 +368,7 @@ namespace pre_c_sumo
                         // Dispatch intake discharge.
                         const double intake_discharge =
                             intake_flow_rate * (intake.has_weight ? intake.weight : 1.0) / intake_weight_norm;
-                        sink_source_connections.add_entry(intake.x_coordinate, intake.y_coordinate,
+                        source_sink_connections.add_entry(intake.x_coordinate, intake.y_coordinate,
                                                           -intake.z_coordinate, -intake.z_coordinate, 0.0, 0.0, 0.0,
                                                           0.0, intake_discharge, 0.0, 0.0, {});
                     }
@@ -376,7 +376,7 @@ namespace pre_c_sumo
             }
         }
 
-        return sink_source_connections;
+        return source_sink_connections;
     }
 
     std::expected<c_sumo::FarFieldPoint2D, MeshConversionError> convertPreciceToCSumoPoint(const std::size_t index_2d,

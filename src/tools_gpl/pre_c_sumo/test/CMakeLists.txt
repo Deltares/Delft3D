@@ -19,7 +19,7 @@ set(source_files
     csumo/test_ff2nf_writer.cpp
     csumo/test_nf2ff_reader.cpp
     precice/test_data.cpp
-    precice/test_sink_source_connections.cpp
+    precice/test_source_sink_connections.cpp
     utils/test_file_io.cpp
     utils/test_xml_parsing.cpp
 )

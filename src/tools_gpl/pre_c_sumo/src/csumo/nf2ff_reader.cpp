@@ -70,13 +70,13 @@ namespace pre_c_sumo::c_sumo
         }
 
         /**
-         * @brief extract Sink or Source data from a std::vector<double>. The first six values have a fixed meaning,
+         * @brief extract Source or Sink data from a std::vector<double>. The first six values have a fixed meaning,
          * but depending on the size of the input vector, additional values are assigned to U components and/or
          * the weight attribute in the struct. Additional values are only accepted when element_name is "sources".
-         * @return std::expected containing a SinkOrSourceData struct or
+         * @return std::expected containing a SourceOrSinkData struct or
          * utils::io_errors::ParseError on failure.
          */
-        std::expected<SinkOrSourceData, utils::io_errors::ParseError> extractSinkOrSourceData(
+        std::expected<SourceOrSinkData, utils::io_errors::ParseError> extractSourceOrSinkData(
             const std::vector<double> values, const std::string_view element_name)
         {
             const std::size_t max_size = element_name.compare("sources") == 0 ? 9 : 6;
@@ -87,7 +87,7 @@ namespace pre_c_sumo::c_sumo
                                 values.size(), max_size)});
             }
             // Base values (6), always there.
-            SinkOrSourceData data = {.x_coordinate = values[0],
+            SourceOrSinkData data = {.x_coordinate = values[0],
                                      .y_coordinate = values[1],
                                      .z_coordinate = values[2],
                                      .entrainment = values[3],
@@ -130,7 +130,7 @@ namespace pre_c_sumo::c_sumo
         /**
          * @brief Parse a newline-delimited numeric block into typed records.
          *
-         * Shared implementation used by sink/source and intake parsers:
+         * Shared implementation used by source/sink and intake parsers:
          * each non-empty line is parsed as doubles and then converted by the
          * provided extractor.
          *
@@ -172,22 +172,22 @@ namespace pre_c_sumo::c_sumo
         }
 
         /**
-         * @brief Extract Sink or Source values from sources or sinks blocks.
+         * @brief Extract Source or Sink values from sources or sinks blocks.
          * Since the data in these blocks are formatted by line we split the text into lines first and then
-         * convert each line to sink or source data objects if the line is not 'empty' (ergo, a line does not
+         * convert each line to source or sink data objects if the line is not 'empty' (ergo, a line does not
          * contain just blanks).
          * The conversion and checking are implemented using lambda functions and are run trough a std::ranges chain.
-         * @return std::expected containing a vector of SinkOrSourceData or
+         * @return std::expected containing a vector of SourceOrSinkData or
          * utils::io_errors::ParseError on failure.
          */
-        std::expected<std::vector<SinkOrSourceData>, utils::io_errors::ParseError> parseSinkOrSourceVector(
+        std::expected<std::vector<SourceOrSinkData>, utils::io_errors::ParseError> parseSourceOrSinkVector(
             const std::string_view text, const std::string_view element_name)
         {
             auto extractor = [element_name](const std::vector<double>& values)
-                -> std::expected<SinkOrSourceData, utils::io_errors::ParseError> {
-                return extractSinkOrSourceData(values, element_name);
+                -> std::expected<SourceOrSinkData, utils::io_errors::ParseError> {
+                return extractSourceOrSinkData(values, element_name);
             };
-            return parseBlockVector<SinkOrSourceData>(text, element_name, extractor);
+            return parseBlockVector<SourceOrSinkData>(text, element_name, extractor);
         }
 
         std::expected<IntakeData, utils::io_errors::ParseError> extractIntakeData(const std::vector<double> values)
@@ -269,7 +269,7 @@ namespace pre_c_sumo::c_sumo
             ASSIGN_OR_RETURN(intakes, parseIntakeVector(utils::xml_parsing::nodeText(intakes_node)));
         }
         ASSIGN_OR_RETURN(const auto sources_text, utils::xml_parsing::requiredChildText(nfresult_node, "sources"));
-        ASSIGN_OR_RETURN(auto sources, parseSinkOrSourceVector(sources_text, "sources"));
+        ASSIGN_OR_RETURN(auto sources, parseSourceOrSinkVector(sources_text, "sources"));
         if (sources.empty())
         {
             return std::unexpected(
@@ -280,7 +280,7 @@ namespace pre_c_sumo::c_sumo
         {
             return std::unexpected(utils::io_errors::ParseError{"Required element <sinks> not found"});
         }
-        ASSIGN_OR_RETURN(auto sinks, parseSinkOrSourceVector(utils::xml_parsing::nodeText(sinks_node), "sinks"));
+        ASSIGN_OR_RETURN(auto sinks, parseSourceOrSinkVector(utils::xml_parsing::nodeText(sinks_node), "sinks"));
         // End NFResult
 
         // Compose result

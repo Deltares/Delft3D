@@ -23,7 +23,7 @@ namespace pre_c_sumo::precice
         return is_2d ? 0.0 : z_min + static_cast<double>(z_index) * z_step;
     }
 
-    void SinkSourceConnectionsMesh::setVertexCount(std::size_t vertex_count)
+    void SourceSinkConnectionsMesh::setVertexCount(std::size_t vertex_count)
     {
         // Keep one placeholder so the preCICE mesh can be registered when there are no entries.
         const auto registered_vertex_count = vertex_count == 0 ? 1 : vertex_count;

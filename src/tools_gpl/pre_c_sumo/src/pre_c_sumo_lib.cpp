@@ -13,7 +13,7 @@
 #include "csumo/ff2nf_writer.hpp"
 #include "precice/data.hpp"
 #include "precice/exchange.hpp"
-#include "precice/sink_source_connections.hpp"
+#include "precice/source_sink_connections.hpp"
 
 namespace pre_c_sumo
 {
@@ -75,13 +75,13 @@ namespace pre_c_sumo
             return -1;
         }
 
-        precice::SinkSourceConnections initial_sink_source_connections = initial_result.value();
+        precice::SourceSinkConnections initial_source_sink_connections = initial_result.value();
 
-        // Set sinks/sources mesh
-        precice::SinkSourceConnectionsMesh sink_source_connections_mesh{"sources_sinks_nodes"};
-        sink_source_connections_mesh.setVertexCount(initial_sink_source_connections.get_number_of_entries());
-        participant.setMeshVertices(sink_source_connections_mesh.name, sink_source_connections_mesh.coordinates,
-                                    sink_source_connections_mesh.precice_ids);
+        // Set sources/sinks mesh
+        precice::SourceSinkConnectionsMesh source_sink_connections_mesh{"sources_sinks_nodes"};
+        source_sink_connections_mesh.setVertexCount(initial_source_sink_connections.get_number_of_entries());
+        participant.setMeshVertices(source_sink_connections_mesh.name, source_sink_connections_mesh.coordinates,
+                                    source_sink_connections_mesh.precice_ids);
         if (participant.requiresInitialData())
         {
             std::println(
@@ -132,34 +132,34 @@ namespace pre_c_sumo
             auto conversion_result = convertCSumoToPrecice(csumo_settings->diffusers, *nf2ff_readers, csumo_3d_mesh);
             if (!conversion_result.has_value())
             {
-                std::println(stderr, "Unable to convert NF to preCICE sink/source entries: {}",
+                std::println(stderr, "Unable to convert NF to preCICE source/sink entries: {}",
                              conversion_result.error().message);
                 return -1;
             }
-            precice::SinkSourceConnections sink_source_connections = conversion_result.value();
+            precice::SourceSinkConnections source_sink_connections = conversion_result.value();
 
             if (participant.isTimeWindowComplete())
             {
-                participant.resetMesh(sink_source_connections_mesh.name);
-                sink_source_connections_mesh.setVertexCount(sink_source_connections.get_number_of_entries());
-                participant.setMeshVertices(sink_source_connections_mesh.name, sink_source_connections_mesh.coordinates,
-                                            sink_source_connections_mesh.precice_ids);
-                std::println("Reset sinks/sources mesh to {} vertices.",
-                             sink_source_connections.get_number_of_entries());
+                participant.resetMesh(source_sink_connections_mesh.name);
+                source_sink_connections_mesh.setVertexCount(source_sink_connections.get_number_of_entries());
+                participant.setMeshVertices(source_sink_connections_mesh.name, source_sink_connections_mesh.coordinates,
+                                            source_sink_connections_mesh.precice_ids);
+                std::println("Reset sources/sinks mesh to {} vertices.",
+                             source_sink_connections.get_number_of_entries());
             }
             else
             {
                 std::println("Skipped mesh reset. Want to write {} entries, mesh has {} vertices.",
-                             sink_source_connections.get_number_of_entries(),
-                             sink_source_connections_mesh.precice_ids.size());
+                             source_sink_connections.get_number_of_entries(),
+                             source_sink_connections_mesh.precice_ids.size());
             }
 
             auto write_result =
-                precice::writeSinkSourceConnections(participant, sink_source_connections_mesh, sink_source_connections);
+                precice::writeSourceSinkConnections(participant, source_sink_connections_mesh, source_sink_connections);
 
             if (!write_result.has_value())
             {
-                std::println(stderr, "Error: Unable to write sinks/sources data at time {} s: {}", current_time_seconds,
+                std::println(stderr, "Error: Unable to write sources/sinks data at time {} s: {}", current_time_seconds,
                              write_result.error().message);
                 return -1;
             }

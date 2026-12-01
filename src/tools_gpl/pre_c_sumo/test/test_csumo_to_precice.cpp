@@ -165,7 +165,7 @@ TEST(CSumoToPreciceTest, RejectsMoreConstituentsThanThePreciceMeshSupports)
 
         ASSERT_FALSE(converted.has_value());
         EXPECT_EQ(converted.error().message,
-                  "NF2FF contains more constituents than the preCICE sink/source data supports.");
+                  "NF2FF contains more constituents than the preCICE source/sink data supports.");
     }
 }
 

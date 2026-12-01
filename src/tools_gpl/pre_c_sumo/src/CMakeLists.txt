@@ -10,7 +10,7 @@ set(source_files
     csumo/xml.cpp
     precice/data.cpp
     precice/exchange.cpp
-    precice/sink_source_connections.cpp
+    precice/source_sink_connections.cpp
     utils/file_io.cpp
     utils/xml_parsing.cpp
 )
@@ -28,7 +28,7 @@ set(header_files
     ${include_dir}/csumo/xml.hpp
     ${include_dir}/precice/data.hpp
     ${include_dir}/precice/exchange.hpp
-    ${include_dir}/precice/sink_source_connections.hpp
+    ${include_dir}/precice/source_sink_connections.hpp
 )
 set(utility_headers
     ${include_dir}/utils/file_io.hpp

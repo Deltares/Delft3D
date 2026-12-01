@@ -9,7 +9,6 @@
 namespace pre_c_sumo::c_sumo
 {
     /**
-     * @anchor pre_c_sumo_point_2d
      * @brief Two-dimensional horizontal position in model coordinates.
      */
     struct Point2D
@@ -91,12 +90,12 @@ namespace pre_c_sumo::c_sumo
     };
 
     /**
-     * @brief A sink or source record parsed from an NF2FF result.
+     * @brief A source or sink record parsed from an NF2FF result.
      *
      * Optional velocity and weight columns are indicated by @ref has_u and
      * @ref has_weight; fields for omitted columns remain zero.
      */
-    struct SinkOrSourceData
+    struct SourceOrSinkData
     {
         double x_coordinate{};      ///< X coordinate [m].
         double y_coordinate{};      ///< Y coordinate [m].
@@ -133,8 +132,8 @@ namespace pre_c_sumo::c_sumo
         ConstituentsOperator constituents_operator{}; ///< Interpretation of @ref constituents values.
         std::vector<double> constituents{};           ///< Discharge constituent values in constituent order.
         std::vector<IntakeData> intakes{};            ///< Intake records reported by NF2FF.
-        std::vector<SinkOrSourceData> sources{};      ///< Source records reported by NF2FF.
-        std::vector<SinkOrSourceData> sinks{};        ///< Sink records reported by NF2FF.
+        std::vector<SourceOrSinkData> sources{};      ///< Source records reported by NF2FF.
+        std::vector<SourceOrSinkData> sinks{};        ///< Sink records reported by NF2FF.
     };
 } // namespace pre_c_sumo::c_sumo
 

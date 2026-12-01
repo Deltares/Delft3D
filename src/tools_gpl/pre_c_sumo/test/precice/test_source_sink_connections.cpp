@@ -3,11 +3,11 @@
 #include <cstddef>
 #include <vector>
 
-#include "precice/sink_source_connections.hpp"
+#include "precice/source_sink_connections.hpp"
 
-TEST(PreciceSinkSourceConnectionsTest, CanInitializeAddItemAndClear)
+TEST(PreciceSourceSinkConnectionsTest, CanInitializeAddItemAndClear)
 {
-    pre_c_sumo::precice::SinkSourceConnections connected = {};
+    pre_c_sumo::precice::SourceSinkConnections connected = {};
     std::size_t size = connected.get_number_of_entries();
     ASSERT_EQ(size, 0);
     connected.add_entry(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, {});
@@ -21,9 +21,9 @@ TEST(PreciceSinkSourceConnectionsTest, CanInitializeAddItemAndClear)
     ASSERT_EQ(size, 0);
 }
 
-TEST(PreciceSinkSourceConnectionsTest, KeepsAttributesAlignedAndClearsAllBuffersBeforeReuse)
+TEST(PreciceSourceSinkConnectionsTest, KeepsAttributesAlignedAndClearsAllBuffersBeforeReuse)
 {
-    pre_c_sumo::precice::SinkSourceConnections connected;
+    pre_c_sumo::precice::SourceSinkConnections connected;
     connected.add_entry(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, {12, 13});
     connected.add_entry(21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, {32});
 

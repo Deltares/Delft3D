@@ -80,9 +80,9 @@ namespace pre_c_sumo::precice
     };
 
     /**
-     * @brief Coordinates and vertex IDs used to register the preCICE sink/source mesh.
+     * @brief Coordinates and vertex IDs used to register the preCICE source/sink mesh.
      */
-    struct SinkSourceConnectionsMesh
+    struct SourceSinkConnectionsMesh
     {
         std::string name{};                ///< Registered preCICE mesh name.
         std::vector<double> coordinates{}; ///< Interleaved x/y coordinates for each registered vertex.
@@ -92,7 +92,7 @@ namespace pre_c_sumo::precice
          * @brief Resizes the coordinate and ID buffers for a given number of vertices.
          *
          * One placeholder slot is kept when @p vertex_count is zero so the mesh can still be registered.
-         * @param vertex_count Number of actual sink/source vertices.
+         * @param vertex_count Number of actual source/sink vertices.
          */
         void setVertexCount(std::size_t vertex_count);
     };
