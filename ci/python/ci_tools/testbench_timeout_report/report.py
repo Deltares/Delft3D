@@ -106,7 +106,7 @@ def _boxplot(stats: pd.DataFrame, runs: pd.DataFrame, platform: str, path: Path,
     # boxplot draws the first category at the bottom; reverse so closest-to-timeout is at the top
     order = [label_for[str(name)] for name in reversed(top["name"].tolist())]
     merged["label"] = pd.Categorical(merged["name"].map(label_for), categories=order, ordered=True)
-    merged.boxplot(column="ratio", by="label", ax=axes, vert=False, grid=True)
+    merged.boxplot(column="ratio", by="label", ax=axes, orientation="horizontal", grid=True)
     axes.axvline(1.0, color="#d62828", linestyle="--", linewidth=1.2, label="maxRunTime")
     axes.set_xlabel("duration / maxRunTime")
     axes.set_ylabel("")
