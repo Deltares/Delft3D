@@ -3207,6 +3207,11 @@
                         "0": "no",
                         "1": "yes",
                         "2": "only initialize, no nudging"
+                    },
+                    "status": {
+                        "value": "deprecated",
+                        "comment": "Use external forcing quantities initialSalinity and initialTemperature with targetLayer = 3D instead.",
+                        "date": "2026-11-26"
                     }
                 },
                 {
