@@ -48,6 +48,8 @@ doxygen .\preC-SUMO-doxyfile.dxg
 ```
 
 This reads the project Doxygen configuration and writes the generated output to the `result_doc` folder.
+DOT diagrams referenced with `\dotfile` are rendered there by Doxygen and Graphviz.
+Draw.io SVG exports referenced with `\image` are stored in `docs/include/`.
 
 For the official Doxygen user guide, see: https://www.doxygen.nl/manual/starting.html
 
