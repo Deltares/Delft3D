@@ -87,8 +87,8 @@ Main implementation entry points:
 - \ref pre_c_sumo::c_sumo::FF2NFWriter::write in csumo/ff2nf_writer.hpp / csumo/ff2nf_writer.cpp
 - \ref pre_c_sumo::c_sumo::waitForNF2FFFiles in csumo/exchange.hpp / csumo/exchange.cpp
 - \ref pre_c_sumo::c_sumo::readNF2FFFiles in csumo/exchange.hpp / csumo/exchange.cpp
-- \ref pre_c_sumo::convertPreciceToCSumo in conversions.hpp / conversions.cpp
-- \ref pre_c_sumo::convertCSumoToPrecice in conversions.hpp / conversions.cpp
+- \ref pre_c_sumo::convertPreciceToCSumo in precice_to_csumo.hpp / precice_to_csumo.cpp
+- \ref pre_c_sumo::convertCSumoToPrecice in csumo_to_precice.hpp / csumo_to_precice.cpp
 - \ref pre_c_sumo::precice::writeSourceSinkConnections in precice/exchange.hpp / precice/exchange.cpp
 
 \section coding_guidelines Coding Guidelines

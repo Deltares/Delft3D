@@ -168,7 +168,8 @@ namespace pre_c_sumo
             }
             if (result.intakes.empty())
             {
-                return result;
+                return std::unexpected(precice::SourceSinkConnectionsError{
+                    "Active NF2FF intake flow requires an intake location in NF2FF or the diffuser settings."});
             }
             result.weight_norm = normalizedWeight(result.intakes);
             if (diffuser.constituents_operator != c_sumo::ConstituentsOperator::Excess)

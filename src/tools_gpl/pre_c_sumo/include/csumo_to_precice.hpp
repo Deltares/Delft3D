@@ -20,7 +20,8 @@ namespace pre_c_sumo
      * Single-source diffusers with sinks are expanded into DESA tracks.
      * Returns an error if an NF2FF result has more constituents than the preCICE data supports.
      * Diffuser settings and NF2FF results must have matching counts. Intake constituent buffers
-     * must contain all layers referenced by the corresponding mesh mapping.
+     * must contain all layers referenced by the corresponding mesh mapping. Active intake flow
+     * requires an intake location from NF2FF or the diffuser settings.
      *
      * @param diffuser_settings Settings corresponding by index to @p near_field_data.
      * @param near_field_data NF2FF results to convert.

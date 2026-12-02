@@ -285,6 +285,21 @@ TEST(CSumoToPreciceTest, UsesSettingsIntakeWhenResultHasNone)
     EXPECT_DOUBLE_EQ(converted->get_discharge_value()[2], 10.0);
 }
 
+TEST(CSumoToPreciceTest, RejectsActiveIntakeFlowWithoutAnIntakeLocation)
+{
+    const pre_c_sumo::c_sumo::NF2FFData result{
+        .intake_flow_rate = 10.0,
+        .source_flow_rate = 10.0,
+        .sources = {{.x_coordinate = 10.0}},
+    };
+
+    const auto converted =
+        pre_c_sumo::convertCSumoToPrecice({pre_c_sumo::c_sumo::DiffuserSettings{}}, {result}, {});
+
+    ASSERT_FALSE(converted.has_value());
+    EXPECT_TRUE(converted.error().message.contains("requires an intake location"));
+}
+
 TEST(CSumoToPreciceTest, RejectsDecreasingEntrainment)
 {
     const pre_c_sumo::c_sumo::NF2FFData result{
