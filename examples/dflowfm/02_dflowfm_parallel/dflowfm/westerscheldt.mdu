@@ -39,8 +39,6 @@ Kmx                               = 0                                           
 GridEnclosureFile                 =                                                                     # Enclosure polygon file *.pol (third column 1/-1: inside/outside)
 PillarFile                        =                                                                     # Polyline file *.pliz, containing bridge pillars with rows x, y, drag coefficient and diameter
 UseCaching                        = 0                                                                   # Use caching of flow model geometry input (1: yes, 0: no)
-BathymetryFile                    =                                                                     # Bathymetry points file *.xyb
-ManholeFile                       =                                                                     # File *.ini containing manholes
 
 [numerics]
 CFLMax                            = 0.7                                                                 # Maximum Courant number
@@ -159,7 +157,6 @@ XLSInterval                       =                                             
 MapFile                           =                                                                     # Map file output file *_map.nc in NetCDF format
 MapInterval                       = 0                                                                   # Map file output times, given as 'interval' 'start period' 'end period'
 RstInterval                       = 0                                                                   # Restart file output times, given as 'interval' 'start period' 'end period'
-WaqFileBase                       =                                                                     # Basename (without extension) for all Delwaq files to be written.
 WaqInterval                       = 0                                                                   # Interval (in s) between DELWAQ file outputs
 StatsInterval                     =                                                                     # Interval (in s) between simulation statistics output [Dd HH:MM:SS.ZZZ]
 TimingsInterval                   =                                                                     # Timings statistics output interval [Dd HH:MM:SS.ZZZ]
