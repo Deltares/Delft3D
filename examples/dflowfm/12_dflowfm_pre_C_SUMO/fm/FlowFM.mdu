@@ -164,7 +164,6 @@ XLSInterval                       =                 # Interval between XLS histo
 MapFile                           =                 # Map file output file *_map.nc in NetCDF format
 MapInterval                       = 7200            # Map file output times, given as 'interval' 'start period' 'end period'
 RstInterval                       = 0               # Restart file output times, given as 'interval' 'start period' 'end period'
-S1incinterval                     =                 # Interval (m) in incremental file for water levels s1
 MapFormat                         = 4               # Map file format (1: NetCDF, 4: NetCDF-UGRID)
 Wrihis_balance                    = 1               # Write mass balance totals to his file (1: yes, 0: no)
 Wrihis_sourcesink                 = 1               # Write sources-sinks statistics to his file (1: yes, 0: no)
