@@ -28,6 +28,8 @@ class Delft3DRecipe(ConanFile):
         self.requires("pugixml/1.15")
         self.requires("metis/5.1.1")
         self.requires("gklib/5.1.1")
+        if self.settings.os == "Linux":
+            self.requires("util-linux-libuuid/2.41.2")
 
     def generate(self):
         save(

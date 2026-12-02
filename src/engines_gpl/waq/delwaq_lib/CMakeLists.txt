@@ -46,7 +46,7 @@ endif(WIN32)
 
 if(UNIX)
         target_link_libraries(${library_name} PRIVATE ${oss_dependencies}
-                uuid)
+                libuuid::libuuid)
         target_link_options(${library_name} PRIVATE ${openmp_flag})
 endif(UNIX)
 

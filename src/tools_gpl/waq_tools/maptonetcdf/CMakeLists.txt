@@ -16,7 +16,7 @@ if (UNIX)
 
     target_link_libraries(${executable_name} PRIVATE
          ${oss_dependencies}
-         uuid)
+         libuuid::libuuid)
 endif(UNIX)
 
 if (WIN32)

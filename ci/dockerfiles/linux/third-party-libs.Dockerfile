@@ -48,35 +48,6 @@ do
 done
 EOF-compression-libs
 
-FROM base AS uuid
-
-ARG DEBUG
-ARG CACHE_ID_SUFFIX
-
-RUN --mount=type=cache,target=/var/cache/src/,id=uuid-${CACHE_ID_SUFFIX} <<"EOF-uuid"
-source /etc/bashrc
-set -eo pipefail
-
-URL='https://mirrors.edge.kernel.org/pub/linux/utils/util-linux/v2.40/util-linux-2.40.2.tar.gz'
-BASEDIR=$(basename -s '.tar.gz' "$URL")
-if [[ -d "/var/cache/src/${BASEDIR}" ]]; then
-    echo "CACHED ${BASEDIR}"
-else
-    echo "Fetching ${URL}..."
-    wget --quiet --output-document=- "$URL" | tar --extract --gzip --file=- --directory='/var/cache/src'
-fi
-
-export CC=icx
-[[ $DEBUG = "0" ]] && CFLAGS="-O3" || CFLAGS="-g -O0"
-export CFLAGS
-
-pushd "/var/cache/src/${BASEDIR}"
-./configure --prefix=/usr/local --disable-all-programs --enable-libuuid
-make --jobs=$(nproc)
-make install
-popd
-EOF-uuid
-
 FROM base AS xerces-c
 
 ARG DEBUG
@@ -299,6 +270,5 @@ export CMAKE_PREFIX_PATH=/usr/local:\$CMAKE_PREFIX_PATH
 export LIBRARY_PATH=/usr/local/lib:\$LIBRARY_PATH
 EOT
 
-COPY --from=uuid --link /usr/local /usr/local/
 COPY --from=xerces-c --link /usr/local /usr/local/
 COPY --from=esmf --link /usr/local/ /usr/local/

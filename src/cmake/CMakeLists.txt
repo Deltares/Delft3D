@@ -72,6 +72,9 @@ find_package(SWAN_MPI CONFIG REQUIRED)
 find_package(SWAN_OMP CONFIG REQUIRED)
 find_package(inja CONFIG REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
+if(UNIX)
+    find_package(libuuid CONFIG REQUIRED)
+endif()
 
 # main repository directory
 cmake_path(GET CMAKE_CURRENT_SOURCE_DIR PARENT_PATH PARENT_DIR)

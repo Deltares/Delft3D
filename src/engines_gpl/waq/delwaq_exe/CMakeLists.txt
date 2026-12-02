@@ -21,7 +21,7 @@ set(oss_dependencies waq_external_access_layer
 
 if(UNIX)
         target_link_libraries(${executable_name} PRIVATE
-                uuid)
+                libuuid::libuuid)
 endif(UNIX)
 
 target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
