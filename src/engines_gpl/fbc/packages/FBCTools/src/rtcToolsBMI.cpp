@@ -91,6 +91,13 @@ BMI_API void BMI::set_logger(BMILogger logger) { errorLogger = logger; }
 
 BMI_API int BMI::initialize(const char* moduleDir) try
 {
+    if (runtime)
+    {
+        throw std::logic_error("RTC is already initialized");
+    }
+
+    piDiagInterface::freeRtcDiagWriter();
+
     // Parse module configuration file
     // We do this 3Di-style, that is, with a "settings.json" in the given folder.
     boost::filesystem::path modulePath(moduleDir);

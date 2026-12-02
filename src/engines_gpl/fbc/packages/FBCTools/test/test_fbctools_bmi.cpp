@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -88,6 +89,29 @@ TEST_F(FbcBmi, MissingSchemaNamesExpectedFile)
     ASSERT_NO_FATAL_FAILURE(writeSettings(R"({"schemaDir":"xsd","xmlDir":"xml"})"));
     ASSERT_TRUE(fs::create_directory(directory / "xml"));
     expectInitializationError(directory / "xsd" / "pi_diag.xsd", "file not found");
+}
+
+TEST_F(FbcBmi, RetryAfterFailedInitializationStartsFreshDiagnostics)
+{
+    for (const auto* attempt : {"first", "second"})
+    {
+        const auto module = directory / attempt;
+        ASSERT_TRUE(fs::create_directories(module / "xml"));
+        std::ofstream settings((module / "settings.json").string());
+        settings << R"({"schemaDir":"xsd","xmlDir":"xml"})";
+        settings.close();
+        ASSERT_TRUE(settings);
+
+        ASSERT_NE(BMI::initialize(module.string().c_str()), 0);
+        std::ifstream diagnostics((module / "xml" / "diag.xml").string());
+        ASSERT_TRUE(diagnostics.is_open()) << attempt;
+        const std::string contents{std::istreambuf_iterator<char>(diagnostics), {}};
+        EXPECT_NE(contents.find((module / "xsd" / "pi_diag.xsd").string()), std::string::npos);
+        if (module.filename() == "second")
+        {
+            EXPECT_EQ(contents.find((directory / "first").string()), std::string::npos);
+        }
+    }
 }
 
 TEST_F(FbcBmi, InvalidRuntimeXmlIncludesParserDetail)
