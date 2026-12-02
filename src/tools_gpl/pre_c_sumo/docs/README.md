@@ -8,9 +8,9 @@ This directory contains the documentation sources for preC-SUMO, including the D
 
 Install the following software tools:
 
-- Doxygen 1.13.2 (installed in `C:\Program Files\doxygen`, by default)
+- Doxygen 1.18.0 (installed in `C:\Program Files\doxygen`, by default)
 - DrawIO v26.2.15 (installed from the Microsoft Store)
-- Graphviz 12.2.1 (installed in `C:\Program Files\Graphviz`, by default)
+- Graphviz 16.1.2 (installed in `C:\Program Files\Graphviz`, by default)
 
 The project documentation layout is:
 
