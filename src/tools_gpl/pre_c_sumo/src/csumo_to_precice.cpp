@@ -24,14 +24,6 @@ namespace pre_c_sumo
         /// Intake flows at or below this threshold are inactive [m3/s].
         constexpr double minimum_intake_flow_rate = 1e-12;
 
-        /// Prepared intake data and discharge constituents for one diffuser's conversion.
-        struct IntakeConversion
-        {
-            std::vector<c_sumo::IntakeData> intakes{}; ///< Intake points used for withdrawal connections.
-            std::vector<double> constituents{};        ///< Discharge constituents, adjusted for excess concentrations.
-            double weight_norm{}; ///< Intake weight denominator, or zero when no active intake points are prepared.
-        };
-
         /**
          * @brief Calculates the arithmetic mean of each constituent over the intake's vertical layers.
          * @param mesh_3d Mesh containing the intake mapping and constituent buffers.
@@ -138,43 +130,56 @@ namespace pre_c_sumo
         }
 
         /**
-         * @brief Prepares intake points, their weight denominator, and source constituent values.
+         * @brief Gets the intake points, using the settings location when NF2FF has none.
          *
-         * For active intake flow, uses the settings location when NF2FF has no intake points.
-         * Excess constituent values are adjusted using the depth-averaged intake sample.
-         * @param diffuser NF2FF result containing intake flow, points, and constituent values.
+         * The fallback location is only used for active intake flow.
+         * @param diffuser NF2FF result containing intake flow and intake points.
          * @param settings Diffuser settings containing the optional fallback intake location.
-         * @param mesh Mesh containing the intake mapping and constituent buffers.
-         * @param diffuser_index Index of the diffuser in the mesh forward map.
-         * @return Prepared intake data, or an error if required intake samples are unavailable.
+         * @return Intake points, or an error if no location is available for active intake flow.
          */
-        std::expected<IntakeConversion, precice::SourceSinkConnectionsError> prepareIntakes(
-            const c_sumo::NF2FFData& diffuser, const c_sumo::DiffuserSettings& settings, const precice::Mesh& mesh,
-            const std::size_t diffuser_index)
+        std::expected<std::vector<c_sumo::IntakeData>, precice::SourceSinkConnectionsError> getIntakes(
+            const c_sumo::NF2FFData& diffuser, const c_sumo::DiffuserSettings& settings)
         {
-            IntakeConversion result{diffuser.intakes, diffuser.constituents};
+            auto intakes = diffuser.intakes;
             // Avoid fallback intake creation for tiny positive numerical noise.
             if (!(diffuser.intake_flow_rate > minimum_intake_flow_rate))
             {
-                return result;
+                return intakes;
             }
-            if (result.intakes.empty() && settings.intake.has_value())
+            if (intakes.empty() && settings.intake.has_value())
             {
                 // Match COSUMO_BMI fallback for an omitted NF2FF intake.
                 const auto& intake_xy = settings.intake.value();
-                result.intakes.emplace_back(c_sumo::IntakeData{.x_coordinate = intake_xy.x_coordinate,
-                                                               .y_coordinate = intake_xy.y_coordinate,
-                                                               .z_coordinate = 0.0});
+                intakes.emplace_back(c_sumo::IntakeData{.x_coordinate = intake_xy.x_coordinate,
+                                                        .y_coordinate = intake_xy.y_coordinate,
+                                                        .z_coordinate = 0.0});
             }
-            if (result.intakes.empty())
+            if (intakes.empty())
             {
                 return std::unexpected(precice::SourceSinkConnectionsError{
                     "Active NF2FF intake flow requires an intake location in NF2FF or the diffuser settings."});
             }
-            result.weight_norm = normalizedWeight(result.intakes);
-            if (diffuser.constituents_operator != c_sumo::ConstituentsOperator::Excess)
+            return intakes;
+        }
+
+        /**
+         * @brief Gets the source constituent values, adding intake values when NF2FF reports excess values.
+         * @param diffuser NF2FF result containing intake flow and constituent values.
+         * @param intakes Intake points, as returned by @ref getIntakes.
+         * @param intake_weight_norm Intake weight denominator; must be positive.
+         * @param mesh Mesh containing the intake mapping and constituent buffers.
+         * @param diffuser_index Index of the diffuser in the mesh forward map.
+         * @return Source constituent values, or an error if required intake samples are unavailable.
+         */
+        std::expected<std::vector<double>, precice::SourceSinkConnectionsError> getSourceConstituents(
+            const c_sumo::NF2FFData& diffuser, const std::vector<c_sumo::IntakeData>& intakes,
+            const double intake_weight_norm, const precice::Mesh& mesh, const std::size_t diffuser_index)
+        {
+            auto constituents = diffuser.constituents;
+            if (!(diffuser.intake_flow_rate > minimum_intake_flow_rate) ||
+                diffuser.constituents_operator != c_sumo::ConstituentsOperator::Excess)
             {
-                return result;
+                return constituents;
             }
             if (diffuser_index >= mesh.forward_map.size() || !mesh.forward_map[diffuser_index].has_intake)
             {
@@ -182,15 +187,15 @@ namespace pre_c_sumo
                     "NF2FF intake constituents require an intake sample in the preCICE mesh."});
             }
             ASSIGN_OR_RETURN(const auto intake_constituents, getDepthAveragedIntakeConstituents(mesh, diffuser_index));
-            for (const auto& intake : result.intakes)
+            for (const auto& intake : intakes)
             {
-                for (std::size_t index = 0; index < result.constituents.size(); index++)
+                for (std::size_t index = 0; index < constituents.size(); index++)
                 {
-                    result.constituents[index] +=
-                        intake_constituents[index] * intake.weight.value_or(1.0) / result.weight_norm;
+                    constituents[index] +=
+                        intake_constituents[index] * intake.weight.value_or(1.0) / intake_weight_norm;
                 }
             }
-            return result;
+            return constituents;
         }
 
         /**
@@ -240,20 +245,20 @@ namespace pre_c_sumo
         /**
          * @brief Appends intake-only discharge connections when intake flow is active.
          * @param diffuser NF2FF result containing intake flow.
-         * @param intake_data Intake points and weight denominator prepared by @ref prepareIntakes.
+         * @param intakes Intake points, as returned by @ref getIntakes.
+         * @param intake_weight_norm Intake weight denominator; must be positive.
          * @param connections Output buffers to append to.
          */
-        void addIntakeConnections(const c_sumo::NF2FFData& diffuser, const IntakeConversion& intake_data,
-                                  precice::SourceSinkConnections& connections)
+        void addIntakeConnections(const c_sumo::NF2FFData& diffuser, const std::vector<c_sumo::IntakeData>& intakes,
+                                  const double intake_weight_norm, precice::SourceSinkConnections& connections)
         {
             if (!(diffuser.intake_flow_rate > minimum_intake_flow_rate))
             {
                 return;
             }
-            for (const auto& intake : intake_data.intakes)
+            for (const auto& intake : intakes)
             {
-                const double discharge =
-                    diffuser.intake_flow_rate * intake.weight.value_or(1.0) / intake_data.weight_norm;
+                const double discharge = diffuser.intake_flow_rate * intake.weight.value_or(1.0) / intake_weight_norm;
                 connections.add_entry(intake.x_coordinate, intake.y_coordinate, -intake.z_coordinate,
                                       -intake.z_coordinate, 0.0, 0.0, 0.0, 0.0, discharge, 0.0, 0.0, {});
             }
@@ -287,12 +292,15 @@ namespace pre_c_sumo
             // Expand an unmodelled diffuser before using its sources in either stage.
             const auto sources =
                 c_sumo::isDiffuserModelled(diffuser) ? diffuser.sources : c_sumo::createDiffuserModel(diffuser);
-            // Keep the denominator at least one so underspecified weights do not amplify discharge.
+            // Keep the denominators at least one so underspecified weights do not amplify discharge.
             const double source_weight_norm = normalizedWeight(sources);
             RETURN_IF_ERROR(addEntrainmentConnections(diffuser, sources, source_weight_norm, connections));
-            ASSIGN_OR_RETURN(const auto intake_data, prepareIntakes(diffuser, settings, mesh, diffuser_index));
-            addSourceConnections(diffuser, sources, source_weight_norm, intake_data.constituents, connections);
-            addIntakeConnections(diffuser, intake_data, connections);
+            ASSIGN_OR_RETURN(const auto intakes, getIntakes(diffuser, settings));
+            const double intake_weight_norm = normalizedWeight(intakes);
+            ASSIGN_OR_RETURN(const auto constituents,
+                             getSourceConstituents(diffuser, intakes, intake_weight_norm, mesh, diffuser_index));
+            addSourceConnections(diffuser, sources, source_weight_norm, constituents, connections);
+            addIntakeConnections(diffuser, intakes, intake_weight_norm, connections);
             return {};
         }
     } // namespace

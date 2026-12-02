@@ -42,7 +42,7 @@ namespace pre_c_sumo::precice
     };
 
     /**
-     * @brief Sink/source connections exchanged through preCICE.
+     * @brief Source/sink connections exchanged through preCICE.
      * Each connection has one source and one sink slot; either may represent an unpaired source or sink.
      * preCICE handles communication per attribute, so data is stored as a struct of vectors instead of a vector of
      * structs. The member functions keep all vectors aligned.
