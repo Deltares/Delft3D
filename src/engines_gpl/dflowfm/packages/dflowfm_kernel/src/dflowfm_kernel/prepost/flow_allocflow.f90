@@ -103,7 +103,7 @@ contains
       use m_alloc, only: realloc
       use network_data, only: LINK_2D, LINK_1D2D_STREETINLET
       use m_physcoef, only: dynamic_vegetation_roughness_enabled, uniform_friction_coefficient_2D
-      use m_pure1d_advection, only: pure1d_momentum_conserving, pure1d_weighted_momentum_energy_conserving, pure1d_energy_conserving
+      use m_pure1d_advection, only: PURE1D_MOMENTUM_CONSERVING, PURE1D_WEIGHTED_MOMENTUM_ENERGY_CONSERVING, PURE1D_ENERGY_CONSERVING
 
       integer :: ierr, n, k, mxn, j, kk, LL, L, k1, k2, k3, n1, n2, n3, n4, kb1, kb2, numkmin, numkmax, kbc1, kbc2
       integer :: nlayb, nrlay, nlayb1, nrlay1, nlayb2, nrlay2, Lb, Lt, mx, ltn, mpol, Lt1, Lt2, Ldn
@@ -649,9 +649,9 @@ contains
          call realloc(u1Du, lnx, stat=ierr, fill=0.0_dp, keepExisting=.false.)
          call aerr('u1Du(lnx)', ierr, lnx)
                select case (japure1D)
-      case (pure1d_momentum_conserving, &
-            pure1d_weighted_momentum_energy_conserving, &
-            pure1d_energy_conserving)
+      case (PURE1D_MOMENTUM_CONSERVING, &
+            PURE1D_WEIGHTED_MOMENTUM_ENERGY_CONSERVING, &
+            PURE1D_ENERGY_CONSERVING)
             call realloc(alpha_mom_1D, ndx, stat=ierr, fill=0.0_dp, keepExisting=.false.)
             call aerr('alpha_mom_1D', ierr, ndx)
             call realloc(alpha_ene_1D, ndx, stat=ierr, fill=0.0_dp, keepExisting=.false.)

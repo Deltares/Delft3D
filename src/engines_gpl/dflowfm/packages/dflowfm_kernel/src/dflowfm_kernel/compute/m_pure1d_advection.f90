@@ -39,10 +39,10 @@ module m_pure1d_advection
 
    private
 
-   integer, parameter, public :: no_pure1d = 0 !< jaPure1D option: no 1D advection.
-   integer, parameter, public :: pure1d_momentum_conserving = 3 !< jaPure1D option: momentum conserving SOBEK-type advection.
-   integer, parameter, public :: pure1d_weighted_momentum_energy_conserving = 4 !< jaPure1D option: area-ratio weighted mix of momentum and energy conserving advection.
-   integer, parameter, public :: pure1d_energy_conserving = 5 !< jaPure1D option: energy conserving SOBEK-type advection.
+   integer, parameter, public :: NO_PURE1D = 0 !< jaPure1D option: no 1D advection.
+   integer, parameter, public :: PURE1D_MOMENTUM_CONSERVING = 3 !< jaPure1D option: momentum conserving SOBEK-type advection.
+   integer, parameter, public :: PURE1D_WEIGHTED_MOMENTUM_ENERGY_CONSERVING = 4 !< jaPure1D option: area-ratio weighted mix of momentum and energy conserving advection.
+   integer, parameter, public :: PURE1D_ENERGY_CONSERVING = 5 !< jaPure1D option: energy conserving SOBEK-type advection.
 
    public :: setuc1d
    public :: advect_pure1d_sobek
@@ -148,7 +148,7 @@ contains
       if (kmx /= 0 .or. lnx1D == 0) then
          return
       end if
-      if (jaPure1D == no_pure1d) then
+      if (jaPure1D == NO_PURE1D) then
          return
       end if
       if (jaPure1D == 1 .or. jaPure1D == 2) then
@@ -222,8 +222,8 @@ contains
          ! Eqs. (44)-(47): one factor per junction scales the reconstructed
          ! outgoing velocities. Momentum flux is linear in that factor and
          ! energy flux quadratic, hence the square root for alpha_ene_1D.
-         alpha_mom_1D(n) = inflow_momentum_flux / max(1e-20_dp, outflow_momentum_flux)
-         alpha_ene_1D(n) = sqrt(inflow_energy_flux / max(1e-20_dp, outflow_energy_flux))
+         alpha_mom_1D(n) = inflow_momentum_flux / max(eps3, outflow_momentum_flux)
+         alpha_ene_1D(n) = sqrt(inflow_energy_flux / max(eps3, outflow_energy_flux))
       end do
 
    end subroutine prepare_1d_advection
@@ -242,9 +242,6 @@ contains
       real(kind=dp), intent(out) :: q_net_in !< [m3/s] Net discharge into the node.
       real(kind=dp), intent(out) :: surface_area !< [m2] Total surface area of the node.
 
-      integer, parameter :: JACSTOT = 0 !< Compute the total area.
-      integer, parameter :: JACSFLW = 1 !< Compute the flow area.
-      integer, parameter :: CALCCONV = 0 !< Do not calculate conveyance.
       integer :: L, LL, La, k
       real(kind=dp) :: h, half_link_length, perim
       real(kind=dp) :: total_cs_area, total_width, flow_cs_area, flow_width, link_surface_area
@@ -263,8 +260,8 @@ contains
          end if
 
          h = max(0.0_dp, s1(n) - bob(k, La))
-         call getprof_1D(La, h, total_cs_area, total_width, JACSTOT, CALCCONV, perim)
-         call getprof_1D(La, h, flow_cs_area, flow_width, JACSFLW, CALCCONV, perim)
+         call getprof_1D(La, h, total_cs_area, total_width, japerim = 0, calcconv = 0, perim = perim)
+         call getprof_1D(La, h, flow_cs_area, flow_width, japerim = 1, calcconv = 0, perim = perim)
          link_surface_area = total_width * half_link_length
          wu1D(k, La) = total_width
          au1D(k, La) = flow_cs_area
@@ -422,12 +419,14 @@ contains
       advel = 0.0_dp
       ! The weighted option uses a 1e-4 lower bound on the area-ratio denominator.
       select case (jaPure1D)
-      case (pure1d_momentum_conserving) ! momentum conserving
+      case (PURE1D_MOMENTUM_CONSERVING) ! momentum conserving
          am = 1.0_dp
-      case (pure1d_weighted_momentum_energy_conserving) ! weighted
+      case (PURE1D_WEIGHTED_MOMENTUM_ENERGY_CONSERVING) ! weighted
          am = min(au1d1, au1d2) / max(1.0e-4_dp, au1d1, au1d2)
-      case (pure1d_energy_conserving) ! energy conserving
+      case (PURE1D_ENERGY_CONSERVING) ! energy conserving
          am = 0.0_dp
+      case default
+         am = 1.0_dp
       end select
 
       if (q1d1 > 0.0_dp) then
