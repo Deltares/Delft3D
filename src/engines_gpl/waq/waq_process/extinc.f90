@@ -240,6 +240,7 @@ contains
                 endif
             else
                 noseg_3dl = num_cells
+                write(88,*) 'FM:', noseg_3dl
             endif
 
             do ihseg = 1,noseg_3dl
@@ -266,7 +267,7 @@ contains
                 call get_spectrum( SpectrumTop )
                 call get_spectrum( SpectrumBot )
 
-                localdepth = process_space_real(ipoint(37)+(iseg-1)*increm(37))
+                localdepth = process_space_real(ipoint(37)+(first-1)*increm(37))
                 secvermax  = localdepth
                 secver     = 0.0_dp
 

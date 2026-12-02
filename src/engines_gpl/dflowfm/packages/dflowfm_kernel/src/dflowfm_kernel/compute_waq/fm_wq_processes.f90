@@ -878,6 +878,9 @@ contains
             fm_uitzicht = .true.
             if (.not. fm_vtrans) then
                 num_spatial_time_functions = num_spatial_time_functions + 1
+                isffmlayer = num_spatial_time_functions
+                call realloc(sfunname, num_spatial_time_functions, keepExisting=.true., fill='FMLayer')
+                num_spatial_time_functions = num_spatial_time_functions + 1
                 isffmktop = num_spatial_time_functions
                 call realloc(sfunname, num_spatial_time_functions, keepExisting=.true., fill='FMkTop')
                 num_spatial_time_functions = num_spatial_time_functions + 1
