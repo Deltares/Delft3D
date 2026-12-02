@@ -62,8 +62,8 @@ module m_nearfield
    integer, parameter :: NF_IS = 4 !< Column 4 in COSUMO data          : S-factor: if S changes along the sink traject, then entrainment appears
    integer, parameter :: NF_IH = 5 !< Column 5 in COSUMO data          : half the plume height
    integer, parameter :: NF_IW = 6 !< Column 6 in COSUMO data          : half the plume width
-   integer, parameter :: NF_IUMAG = 7 !< Column 7 in COSUMO data, OPTIONAL: momentum magnitude
-   integer, parameter :: NF_IUDIR = 8 !< Column 8 in COSUMO data, OPTIONAL: momentum direction: 0: to North, 90: to East
+   integer, parameter :: NF_IUMAG = 7 !< Column 7 in COSUMO data, OPTIONAL: velocity magnitude
+   integer, parameter :: NF_IUDIR = 8 !< Column 8 in COSUMO data, OPTIONAL: velocity direction: 0: to North, 90: to East
    integer, parameter :: NUM_TRACK = 1000 !< If there is only one source point, a track is created perpendicular to "last sink -> source",
    !< using NF_IW. NUM_TRACK points are defined on this track to detect all cells containing source points.
    integer, parameter :: CONST_OPERATOR_UNDEFINED = 0
