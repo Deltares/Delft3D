@@ -1,6 +1,6 @@
 #!/bin/bash
 # Regenerates the C++/Tree data binding code in ../src/dataBinding from the schemas in this folder.
-# Requires the CodeSynthesis XSD compiler, version 4.2.0, matching the libxsd Conan package:
+# Requires the CodeSynthesis XSD compiler, version 4.2.0, matching the codesynthesis-xsd Conan package:
 #   https://www.codesynthesis.com/products/xsd/download.xhtml
 # Set XSD to the full path of the compiler, or put xsd on the PATH.
 set -eo pipefail

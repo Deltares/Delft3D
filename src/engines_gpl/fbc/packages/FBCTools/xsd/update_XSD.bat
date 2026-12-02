@@ -1,6 +1,6 @@
 @echo off
 rem Regenerates the C++/Tree data binding code in ..\src\dataBinding from the schemas in this folder.
-rem Requires the CodeSynthesis XSD compiler, version 4.2.0, matching the libxsd Conan package:
+rem Requires the CodeSynthesis XSD compiler, version 4.2.0, matching the codesynthesis-xsd Conan package:
 rem   https://www.codesynthesis.com/products/xsd/download.xhtml
 rem Set XSD to the full path of xsd.exe, or put xsd.exe on the PATH.
 setlocal

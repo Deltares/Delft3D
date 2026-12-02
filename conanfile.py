@@ -29,7 +29,7 @@ class Delft3DRecipe(ConanFile):
         self.requires("metis/5.1.1")
         self.requires("gklib/5.1.1")
         self.requires("xerces-c/3.3.0")
-        self.requires("libxsd/4.2.0")
+        self.requires("codesynthesis-xsd/4.2.0")
 
     def generate(self):
         save(

@@ -21,7 +21,7 @@ if(OpenMP_FOUND)
     add_compile_options("${OpenMP_CXX_FLAGS}")
 endif()
 
-# Boost C++, Xerces-C++ and the CodeSynthesis XSD runtime (libxsd) are provided by
+# Boost C++, Xerces-C++ and the CodeSynthesis XSD support library are provided by
 # Conan packages, see src/cmake/CMakeLists.txt. The top level find_package calls
 # already define the targets when FBCTools is built as part of a Delft3D configuration.
 if(NOT TARGET Boost::filesystem)
@@ -30,8 +30,8 @@ endif()
 if(NOT TARGET XercesC::XercesC)
     find_package(XercesC CONFIG REQUIRED)
 endif()
-if(NOT TARGET libxsd::libxsd)
-    find_package(libxsd CONFIG REQUIRED)
+if(NOT TARGET codesynthesis-xsd::codesynthesis-xsd)
+    find_package(codesynthesis-xsd CONFIG REQUIRED)
 endif()
 
 # Set warning levels
@@ -84,13 +84,13 @@ endif()
 # Link dependencies
 if(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
     set(LINK_LIBRARIES FBCTools_static
-                       libxsd::libxsd
+                       codesynthesis-xsd::codesynthesis-xsd
                        XercesC::XercesC
                        Boost::filesystem
                        Boost::date_time)
 elseif(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
     set(LINK_LIBRARIES FBCTools_static
-                       libxsd::libxsd
+                       codesynthesis-xsd::codesynthesis-xsd
                        XercesC::XercesC
                        dl
                        Boost::date_time

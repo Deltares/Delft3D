@@ -115,7 +115,7 @@ add_library(FBCTools_static STATIC
             ${PROJECT_SOURCE_DIR}/../../version/fbc_version.h
 )
 set_target_properties (FBCTools_static PROPERTIES FOLDER engines_gpl/fbc)
-target_link_libraries(FBCTools_static PUBLIC libxsd::libxsd XercesC::XercesC PRIVATE Boost::filesystem Boost::date_time)
+target_link_libraries(FBCTools_static PUBLIC codesynthesis-xsd::codesynthesis-xsd XercesC::XercesC PRIVATE Boost::filesystem Boost::date_time)
 if (WIN32)
     # FBCTools_static is a large file, and the object cannot be created in RelWithDebInfo on windows unless /bigobj is given
     target_compile_options(FBCTools_static PRIVATE /bigobj)
