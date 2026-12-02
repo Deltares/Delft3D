@@ -904,16 +904,16 @@ contains
          call aerr('turbulent_dissipation_ws(ndkx)', ierr, ndkx)
 
          if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
-            allocate (turbulent_kinetic_energy_ws_old(ndkx), stat=ierr)
-            turbulent_kinetic_energy_ws_old = tke_min
-            allocate (turbulent_kinetic_energy_ws(ndkx), stat=ierr)
+            call realloc(turbulent_kinetic_energy_ws_old, ndkx, stat=ierr, fill=tke_min, keepexisting=.false.)
+            call aerr('turbulent_kinetic_energy_ws_old(ndkx)', ierr, ndkx)
             turbulent_kinetic_energy_ws = tke_min
-            allocate (turbulent_dissipation_ws_old(ndkx), stat=ierr)
-            turbulent_dissipation_ws_old = eps_min
-            allocate (turbulent_dissipation_ws(ndkx), stat=ierr)
+            call realloc(turbulent_dissipation_ws_old, ndkx, stat=ierr, fill=eps_min, keepexisting=.false.)
+            call aerr('turbulent_dissipation_ws_old(ndkx)', ierr, ndkx)
             turbulent_dissipation_ws = eps_min
-            allocate (ustbs(ndkx), stat=ierr)
-            allocate (ustws(ndkx), stat=ierr)
+            call realloc(ustbs, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
+            call aerr('ustbs(ndkx)', ierr, ndkx)
+            call realloc(ustws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
+            call aerr('ustws(ndkx)', ierr, ndkx)
          end if
 
          call realloc(sum_inflowing_discharges_ws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
