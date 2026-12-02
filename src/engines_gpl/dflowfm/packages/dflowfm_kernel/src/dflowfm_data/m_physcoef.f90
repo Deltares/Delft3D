@@ -186,9 +186,9 @@ contains
       dynamic_vegetation_root_depth = 0.5_dp
       dynamic_vegetation_stem_height = 0.5_dp
       manning_friction_no_vegetation = 2.3e-2_dp
-      tracer_concentration_min = -huge(1.0_dp)
+      tracer_concentration_min = -1.0e300_dp
       tracer_concentration_min_enabled = .false.
-      tracer_concentration_max = huge(1.0_dp)
+      tracer_concentration_max = 1.0e300_dp
       tracer_concentration_max_enabled = .false.
    end subroutine default_physcoef
 
