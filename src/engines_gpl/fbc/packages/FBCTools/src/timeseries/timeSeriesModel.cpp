@@ -262,8 +262,7 @@ void timeSeriesModel::readTimeSeriesTensor(boost::filesystem::path schemaDir, bo
     }
     catch (const xml_schema::Exception& e)
     {
-        cout << e << endl;
-        throw runtime_error("timeSeriesModel: error parsing rtcDataConfig.xml file");
+        throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
     }
 
     RTCSeriesImportComplexType::TimeSeriesSequence rtcTSI = dataConfig->getImportSeries().getTimeSeries();

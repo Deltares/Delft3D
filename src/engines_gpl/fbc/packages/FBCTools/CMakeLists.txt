@@ -150,8 +150,13 @@ set(FBC_SUPPORT_FILES
                                LIBRARY DESTINATION lib
   )
   if(WIN32)
-     install(FILES ${PROJECT_SOURCE_DIR}/thirdParty/xerces/xerces-c-3.1.1-x86_64-windows-vc-10.0/bin/xerces-c_3_1.dll DESTINATION bin)
+     set(fbc_xerces_dll "${PROJECT_SOURCE_DIR}/thirdParty/xerces/xerces-c-3.1.1-x86_64-windows-vc-10.0/bin/xerces-c_3_1.dll")
+     install(FILES "${fbc_xerces_dll}" DESTINATION bin)
      # Runtime dependencies (Boost) come from the Conan packages.
      install(FILES $<TARGET_RUNTIME_DLLS:FBCTools> DESTINATION bin)
      install(FILES $<TARGET_RUNTIME_DLLS:FBCTools_BMI> DESTINATION bin)
   endif()
+
+if(TARGET GTest::gtest_main)
+    add_subdirectory(test)
+endif()

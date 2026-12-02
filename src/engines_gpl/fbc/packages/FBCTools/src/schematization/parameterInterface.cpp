@@ -65,8 +65,7 @@ void parameterInterface::addFileContent(string schemaDir, string filename, fileT
         }
         catch (const xml_schema::Exception& e)
         {
-            cout << e << endl;
-            throw runtime_error("error parsing rtcParameterConfig.xml (treeVector.xsd) file");
+            throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
         }
 
         // read parameters from file
@@ -91,8 +90,7 @@ void parameterInterface::addFileContent(string schemaDir, string filename, fileT
         }
         catch (const xml_schema::Exception& e)
         {
-            cout << e << endl;
-            throw runtime_error("error parsing rtcParameterConfig.xml (pi_modelparameters.xsd) file");
+            throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
         }
 
         for (int i = 0; i < (int)root->getGroup().size(); i++)

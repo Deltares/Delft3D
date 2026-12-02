@@ -21,11 +21,13 @@
  * @date 2015
  */
 
+#include <cstdio>
 #include <iterator>
 #include <stdexcept>
 #include <sstream>
 #include <fstream>
 #include <limits>
+#include <memory>
 #include <string>
 #include <boost/filesystem.hpp>
 #include <boost/property_tree/json_parser.hpp>
@@ -69,17 +71,44 @@ static rtcToolsRuntime* runtime = NULL;
 static double* cache = NULL;
 static int step;
 static double dt;
+static BMI::BMILogger errorLogger = nullptr;
+
+static int reportInitializationError(const std::string& detail)
+{
+    const std::string message = "RTC initialization failed: " + detail;
+    if (errorLogger)
+    {
+        errorLogger(BMI::ERRORS, message.c_str());
+    }
+    else
+    {
+        std::fprintf(stderr, "%s\n", message.c_str());
+    }
+    return 1;
+}
 
 // BMI interface
 
-BMI_API int BMI::initialize(const char* moduleDir)
+BMI_API void BMI::set_logger(BMILogger logger) { errorLogger = logger; }
+
+BMI_API int BMI::initialize(const char* moduleDir) try
 {
     // Parse module configuration file
     // We do this 3Di-style, that is, with a "settings.json" in the given folder.
     boost::filesystem::path modulePath(moduleDir);
 
     boost::filesystem::path settingsPath(modulePath / "settings.json");
-    std::ifstream f(settingsPath.string());
+    std::ifstream f;
+    boost::system::error_code statusError;
+    if (boost::filesystem::is_regular_file(settingsPath, statusError))
+    {
+        f.open(settingsPath.string());
+    }
+    if (!f.is_open())
+    {
+        throw std::runtime_error("cannot read '" + settingsPath.string() +
+                                 "'. Check that the RTC input directory points to the folder containing settings.json.");
+    }
 
     boost::property_tree::ptree pt;
     boost::property_tree::read_json(f, pt);
@@ -96,13 +125,14 @@ BMI_API int BMI::initialize(const char* moduleDir)
     xmlPath = boost::filesystem::absolute(xmlPath, modulePath);
 
     // Create RTC-Tools runtime object
-    runtime = new rtcToolsRuntime(schemaPath.string().c_str(), xmlPath.string().c_str());
+    std::unique_ptr<rtcToolsRuntime> newRuntime(
+        new rtcToolsRuntime(schemaPath.string().c_str(), xmlPath.string().c_str()));
 
     // Cleanup
     f.close();
 
     // Check mode
-    switch (runtime->getRuntimeSettings()->modeInfo[0].mode)
+    switch (newRuntime->getRuntimeSettings()->modeInfo.at(0).mode)
     {
         case SIMULATE:
         case OPTIMIZE:
@@ -112,7 +142,7 @@ BMI_API int BMI::initialize(const char* moduleDir)
         default:
             // Unsupported mode
             std::stringstream ss;
-            ss << "BMI initialize(...) - error: Unsupported mode " << runtime->getRuntimeSettings()->modeInfo[0].mode
+            ss << "Unsupported mode " << newRuntime->getRuntimeSettings()->modeInfo[0].mode
                << "!";
             std::string s = ss.str();
             piDiagInterface::addLine(1, s);
@@ -121,27 +151,39 @@ BMI_API int BMI::initialize(const char* moduleDir)
 
     // Allocate value cache
     // Search for the highest index; just using size(IDMap) does not always work.
-    auto IDMap = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap();
+    auto* tensor = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor();
+    auto IDMap = tensor->getScalarIDMap();
     int cacheSize = 0;
     for (auto it = IDMap.begin(); it != IDMap.end(); it++)
     {
         if (it->second > cacheSize) cacheSize = it->second;
     }
     cacheSize++;
-    cache = new double[cacheSize];
+    std::unique_ptr<double[]> newCache(new double[cacheSize]);
 
     // Step size in seconds
-    dt = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getDT() / 1000.0;
+    dt = tensor->getDT() / 1000.0;
 
     // Initial step
     step = 0;
 
     // state import is at step 0, set lastTimeState accordingly
-    auto currentTime = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getTime(step) / 1000.0; // in seconds
-    runtime->setLastTimeStateExported(currentTime);
+    auto currentTime = tensor->getTime(step) / 1000.0; // in seconds
+    newRuntime->setLastTimeStateExported(currentTime);
 
     // Done
+    runtime = newRuntime.release();
+    cache = newCache.release();
     return 0;
+}
+catch (const boost::property_tree::ptree_error& error)
+{
+    const auto settingsPath = boost::filesystem::path(moduleDir) / "settings.json";
+    return reportInitializationError("invalid settings in '" + settingsPath.string() + "': " + error.what());
+}
+catch (const std::exception& error)
+{
+    return reportInitializationError(error.what());
 }
 
 BMI_API int BMI::finalize()

@@ -285,8 +285,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
     }
     catch (const xml_schema::Exception& e)
     {
-        cout << e << endl;
-        throw runtime_error("error parsing rtcRuntimeConfig.xml file");
+        throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
     }
 
     piDiagInterface::addLine(4, "rtcToolsRuntime: runtimeSettings.schemaDir = " + runtimeSettings.schemaDir.string());
@@ -442,14 +441,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
 
         // get required info from pi file
         string filename = utils::getAbsoluteFilename(runtimeSettings.workDir, pi.getFile());
-        if (!utils::fileAvailable(filename))
-        {
-            piDiagInterface::addLine(1,
-                                     "void rtcToolsRuntime::parseRunTimeConfigSettings(), file not found - " + filename,
-                                     RTCTOOLSRUNTIME_CODE);
-            throw runtime_error(
-                "void rtcToolsRuntime::parseRunTimeConfigSettings() - error - time series import file not found");
-        }
+        assertFile(filename);
         ::xml_schema::Properties timeSeriesCollectionComplexTypeProperties;
         timeSeriesCollectionComplexTypeProperties.schema_location(
             "http://www.wldelft.nl/fews/PI",
@@ -461,8 +453,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
         }
         catch (const xml_schema::Exception& e)
         {
-            cout << e << endl;
-            throw runtime_error("error parsing timeseries_import.xml file");
+            throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
         }
 
         // the first time series available
@@ -498,13 +489,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
 
         // get required info from pi file
         string filename = utils::getAbsoluteFilename(runtimeSettings.workDir, pi.getFile());
-        if (!utils::fileAvailable(filename))
-        {
-            piDiagInterface::addLine(1,
-                                     "void rtcToolsRuntime::parseRunTimeConfigSettings(), file not found - " + filename,
-                                     RTCTOOLSRUNTIME_CODE);
-            throw runtime_error("void rtcToolsRuntime::parseRunTimeConfigSettings() - error - pi run file not found");
-        }
+        assertFile(filename);
         ::xml_schema::Properties runComplexTypeProperties;
         runComplexTypeProperties.schema_location(
             "http://www.wldelft.nl/fews/PI",
@@ -516,8 +501,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
         }
         catch (const xml_schema::Exception& e)
         {
-            cout << e << endl;
-            throw runtime_error("error parsing run.xml file");
+            throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
         }
 
         // start and end time

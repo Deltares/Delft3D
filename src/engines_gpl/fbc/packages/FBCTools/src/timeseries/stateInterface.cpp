@@ -29,6 +29,7 @@
 #include "piDiagInterface.h"
 #include "dataBinding/treeVector.hxx"
 #include "timeSeriesSparseTensor.h"
+#include "utilities/utils.h"
 #include <stdexcept>
 
 #define isnan(a) ((a) != (a))
@@ -61,14 +62,14 @@ void stateInterface::read()
     properties.schema_location("http://www.openda.org",
                                utils::xsd_filename(utils::getAbsoluteFilename(schemaDir, "treeVector.xsd")));
     auto_ptr<TreeVectorFileXML> root;
+    const string filename = utils::getAbsoluteFilename(workDir, "state_import.xml");
     try
     {
-        root = parseTreeVectorFile(utils::getAbsoluteFilename(workDir, "state_import.xml"), 0, properties);
+        root = parseTreeVectorFile(filename, 0, properties);
     }
     catch (const xml_schema::Exception& e)
     {
-        cout << e << endl;
-        throw runtime_error("error parsing state_import.xml file");
+        throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
     }
 
     // check number of states in file

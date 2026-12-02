@@ -22,7 +22,11 @@ namespace BMI
     #define BMI_API_VERSION_MINOR 0
 
     #if defined _WIN32
-        #define BMI_API __declspec(dllexport)
+        #ifdef FBCTools_BMI_EXPORTS
+            #define BMI_API __declspec(dllexport)
+        #else
+            #define BMI_API __declspec(dllimport)
+        #endif
         /* Calling convention, stdcall in windows, cdecl in the rest of the world */
         #define BMI_CALLCONV __stdcall
     #else

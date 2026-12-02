@@ -186,7 +186,7 @@ private:
     void char_to_ints(const char* line, int** iarr, int* count);
 
     std::map<std::string, int> ncfiles;
-    static void _log(Level level, const char* msg); /* BMILogger function */
+    static void BMI_CALLCONV _log(Level level, const char* msg); /* BMILogger function */
     Clock::Timestamp timerStartStamp;
     Clock::Timestamp timerSumStamp;
 };

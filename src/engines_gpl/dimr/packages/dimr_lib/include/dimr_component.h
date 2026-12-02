@@ -18,8 +18,7 @@
 #endif
 
 /* logger to be set from outside so we can log messages */
-// typedef int  (CDECLOPT *BMI_SET_LOGGER)		(void(*)(int, char *));
-typedef int(CDECLOPT* BMI_SET_LOGGER)(BMILogger);
+using BMI_SET_LOGGER = decltype(&set_logger);
 typedef int(CDECLOPT* BMI_DIMR_SET_LOGGER)(Log*);
 
 typedef int(CDECLOPT* BMI_INITIALIZE)(const char*);
