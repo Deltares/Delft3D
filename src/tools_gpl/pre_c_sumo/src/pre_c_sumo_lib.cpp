@@ -156,24 +156,30 @@ namespace pre_c_sumo
         }
 
         double current_time_seconds = 0.0;
-        if (!waitForNF2FFFiles(csumo_settings.value(), current_time_seconds))
-        {
-            std::println(stderr, "Error: Timeout on waiting for NF2FF data for time = {} seconds",
-                         current_time_seconds);
-            return -1;
-        }
-        const std::vector<NF2FFReader> initial_nf2ff_readers =
-            readNF2FFFiles(csumo_settings.value(), current_time_seconds);
-        auto initial_result =
-            convertNFtoConnectedSinkSources(csumo_settings.value(), initial_nf2ff_readers, csumo_3d_mesh);
+        //if (!waitForNF2FFFiles(csumo_settings.value(), current_time_seconds))
+        //{
+        //    std::println(stderr, "Error: Timeout on waiting for NF2FF data for time = {} seconds",
+        //                 current_time_seconds);
+        //    return -1;
+        //}
+        //const std::vector<NF2FFReader> initial_nf2ff_readers =
+        //    readNF2FFFiles(csumo_settings.value(), current_time_seconds);
+        //auto initial_result =
+        //    convertNFtoConnectedSinkSources(csumo_settings.value(), initial_nf2ff_readers, csumo_3d_mesh);
 
-        if (!initial_result.has_value())
-        {
-            std::println(stderr, "Error: Unable to convert initial NF2FF data: {}", initial_result.error().message);
-            return -1;
-        }
+        //if (!initial_result.has_value())
+        //{
+        //    std::println(stderr, "Error: Unable to convert initial NF2FF data: {}", initial_result.error().message);
+        //    return -1;
+        //}
 
-        ConnectedSinkSources initial_connected_sink_sources = initial_result.value();
+        //ConnectedSinkSources initial_connected_sink_sources = initial_result.value();
+        ConnectedSinkSources initial_connected_sink_sources{};
+        initial_connected_sink_sources.add_entry(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, {0.0, 0.0});
+        initial_connected_sink_sources.add_entry(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, {0.0, 0.0});
+        initial_connected_sink_sources.add_entry(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, {0.0, 0.0});
+        initial_connected_sink_sources.add_entry(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, {0.0, 0.0});
+        initial_connected_sink_sources.add_entry(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, {0.0, 0.0});
 
         // Set sources_sinks mesh
         constexpr std::string_view sources_sinks_mesh = "sources_sinks_nodes";
@@ -230,6 +236,14 @@ namespace pre_c_sumo
                 participant.setMeshVertices(sources_sinks_mesh, sources_sinks.coordinates, sources_sinks.precice_ids);
                 std::println("Reset Sources_Sinks. Mesh set to {} vertices.",
                              connected_sink_sources.get_number_of_entries());
+                auto write_result = connected_sink_sources.write_to_precice(participant, "sources_sinks_nodes",
+                                                                            sources_sinks.precice_ids);
+                if (!write_result.has_value())
+                {
+                    std::println(stderr, "Error: Unable to write sources/sinks data at time {} s: {}",
+                                 current_time_seconds, write_result.error().message);
+                    return -1;
+                }
             }
             else
             {
@@ -237,15 +251,6 @@ namespace pre_c_sumo
                              connected_sink_sources.get_number_of_entries(), sources_sinks.precice_ids.size());
             }
 
-            auto write_result =
-                connected_sink_sources.write_to_precice(participant, "sources_sinks_nodes", sources_sinks.precice_ids);
-
-            if (!write_result.has_value())
-            {
-                std::println(stderr, "Error: Unable to write sources/sinks data at time {} s: {}", current_time_seconds,
-                             write_result.error().message);
-                return -1;
-            }
 
             participant.advance(coupling_time_step);
             current_time_seconds += coupling_time_step;
