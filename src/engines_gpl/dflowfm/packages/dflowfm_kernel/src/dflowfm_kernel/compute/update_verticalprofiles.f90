@@ -51,7 +51,7 @@ contains
                         turbulent_dissipation_ws, turbulent_dissipation_ws_old, turbulent_kinetic_energy_wu, turbulent_kinetic_energy_wu_old, &
                         turbulent_dissipation_wu, turbulent_dissipation_wu_old, sum_q_times_turbulent_kinetic_energy_ws, ktop, kbot, &
                         sum_q_times_turbulent_dissipation_ws, sum_inflowing_discharges_ws, q1, &
-                        EPS4, trsh_u1lb, ustw, zws, ak, bk, ck, dk, hs, epshu, ucx, ucy, qw, kmxn, &
+                        EPS4, trsh_u1lb, ustw, zws, ak, bk, ck, dk, hs, epshu, ucx, ucy, qw, kmxn, VISKIN, &
                         jarichardsononoutput, sigrho, javeg, dke, rnveg, diaveg, jacdvegsp, cdvegsp, cdveg, clveg, r3, ek, tke_min, kmxl, &
                         c1e, c1t, c2t, C9OF1, EPS6, eps_min, jalogprofkepsbndin, dmiss, jamodelspecific, eddyviscositybedfacmax, &
                         vicwws, kmxx, tur_time_int_factor, EPS20, tur_time_int_method, TURB_LAX_ALL, jawavebreakerturbulence, &
@@ -89,6 +89,7 @@ contains
       real(kind=dp), dimension(kmxx) :: dzw !< [m] Vertical distance between layer centers. (= 0.5 * (dzu(k) + dzu(k+1)))
       real(kind=dp), dimension(kmxx) :: bruva
       real(kind=dp) :: buoyancy_flux !< [k: m2/s3, epsilon: m2/s4] Buoyancy flux.
+      real(kind=dp) :: interface_diffusivity
       real(kind=dp) :: womegu(kmxx), pkwav(kmxx)
       real(kind=dp) :: dzs(kmxx), dzws(kmxx), hdzbs
       real(kind=dp) :: gradk, gradt, grad, gradd, gradu
@@ -287,12 +288,13 @@ contains
                end if
 
                ! Setting up system of equations for turbulent kinetic energy (k)
+               interface_diffusivity = VISKIN + 0.5_dp * (vicwwu(Lb0) + vicwwu(Lb)) * SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE
                do L = Lb, Lt - 1 ! Loop over layer interfaces. Doesn't work for kmx==1
                   Lu = L + 1
 
                   k = L - Lb + 1
-                  call add_vertical_diffusion(dzu(k), dzu(k + 1), dzw(k), vicwwu(L - 1:Lu), turbulent_kinetic_energy_wu_old(L - 1:Lu), &
-                                              real(SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, kind=dp), ak(k), bk(k), ck(k), dk(k))
+                  call add_vertical_diffusion(dzu(k), dzu(k + 1), dzw(k), vicwwu(L:Lu), turbulent_kinetic_energy_wu_old(L - 1:Lu), &
+                                              real(SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, kind=dp), interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
                   ! Source and sink terms turbulent kinetic energy (k)
                   if (use_density()) then
@@ -486,14 +488,15 @@ contains
                   call apply_horizontal_coupling(turbulent_dissipation_wu_old, turbulent_dissipation_ws)
                end if
 
+               interface_diffusivity = VISKIN + 0.5_dp * (vicwwu(Lb0) + vicwwu(Lb)) * SIGMA_TURBULENT_DISSIPATION_INVERSE
                do L = Lb, Lt - 1
                   Lu = L + 1
 
                   k = L - Lb + 1
                   ku = k + 1
 
-                  call add_vertical_diffusion(dzu(k), dzu(ku), dzw(k), vicwwu(L - 1:Lu), turbulent_dissipation_wu_old(L - 1:Lu), &
-                                              SIGMA_TURBULENT_DISSIPATION_INVERSE, ak(k), bk(k), ck(k), dk(k))
+                  call add_vertical_diffusion(dzu(k), dzu(ku), dzw(k), vicwwu(L:Lu), turbulent_dissipation_wu_old(L - 1:Lu), &
+                                              SIGMA_TURBULENT_DISSIPATION_INVERSE, interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
 
@@ -734,12 +737,13 @@ contains
                ck(0:kxL) = 0.0_dp
                dk(0:kxL) = dt_inverse * turbulent_kinetic_energy_ws_old(kb0:kt)
 
+               interface_diffusivity = VISKIN + 0.5_dp * (vicwws(kb0) + vicwws(kb)) * SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE
                do L = kb, kt - 1 ! Loop over layer interfaces. Doesn't work for kmx==1
                   Lu = L + 1
 
                   k = L - kb + 1
-                  call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L - 1:Lu), turbulent_kinetic_energy_ws_old(L - 1:Lu), &
-                                              real(SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, kind=dp), ak(k), bk(k), ck(k), dk(k))
+                  call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L:Lu), turbulent_kinetic_energy_ws_old(L - 1:Lu), &
+                                              real(SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, kind=dp), interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
                   !c Source and sink terms                                                                           k turkin
                   if (use_density()) then
@@ -821,12 +825,13 @@ contains
                ! Vertical diffusion; Neumann condition on surface;
                ! Dirichlet condition on bed ; teta method:
 
+               interface_diffusivity = VISKIN + 0.5_dp * (vicwws(kb0) + vicwws(kb)) * SIGMA_TURBULENT_DISSIPATION_INVERSE
                do L = kb, kt - 1
                   Lu = L + 1
 
                   k = L - kb + 1
-                  call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L - 1:Lu), turbulent_dissipation_ws_old(L - 1:Lu), &
-                                              SIGMA_TURBULENT_DISSIPATION_INVERSE, ak(k), bk(k), ck(k), dk(k))
+                  call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L:Lu), turbulent_dissipation_ws_old(L - 1:Lu), &
+                                              SIGMA_TURBULENT_DISSIPATION_INVERSE, interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
                   !c Source and sink terms                                                                epsilon
                   if (bruva(k) < 0.0_dp) then ! instable, increase rhs
@@ -1008,27 +1013,27 @@ contains
 
    !> Add theta-weighted vertical diffusion to one interior row of a turbulence equation.
    pure subroutine add_vertical_diffusion(thickness_below, thickness_above, interface_spacing, eddy_viscosity, old_profile, &
-                                         sigma_inverse, lower, diagonal, upper, rhs)
+                                         sigma_inverse, interface_diffusivity, lower, diagonal, upper, rhs)
       use m_flow, only: VISKIN, THETA_KEPS_DIFFUSION
 
       real(kind=dp), intent(in) :: thickness_below !< [m] Thickness of the layer below the current interface.
       real(kind=dp), intent(in) :: thickness_above !< [m] Thickness of the layer above the current interface.
       real(kind=dp), intent(in) :: interface_spacing !< [m] Distance between the layer centers below and above the current interface.
-      real(kind=dp), dimension(3), intent(in) :: eddy_viscosity !< [m2/s] Eddy viscosity at the lower, current, and upper interfaces.
+      real(kind=dp), dimension(2), intent(in) :: eddy_viscosity !< [m2/s] Eddy viscosity at the current and upper interfaces.
       real(kind=dp), dimension(3), intent(in) :: old_profile !< Previous-step k, epsilon, or tau at the lower, current, and upper interfaces.
       real(kind=dp), intent(in) :: sigma_inverse !< Inverse turbulent Prandtl number for the equation being assembled.
+      real(kind=dp), intent(inout) :: interface_diffusivity !< [m2/s] Lower diffusivity on entry; upper diffusivity for the next row on exit.
       real(kind=dp), intent(inout) :: lower !< Matrix coefficient coupling this row to the interface below.
       real(kind=dp), intent(inout) :: diagonal !< Matrix coefficient for the current interface.
       real(kind=dp), intent(inout) :: upper !< Matrix coefficient coupling this row to the interface above.
       real(kind=dp), intent(inout) :: rhs !< Right-hand side of this row, updated with explicit diffusion.
 
       real(kind=dp), parameter :: theta_complement = 1.0_dp - THETA_KEPS_DIFFUSION
-      real(kind=dp) :: diffusivity_below, diffusivity_above, diffusion_below, diffusion_above
+      real(kind=dp) :: diffusion_below, diffusion_above
 
-      diffusivity_below = VISKIN + 0.5_dp * (eddy_viscosity(1) + eddy_viscosity(2)) * sigma_inverse
-      diffusivity_above = VISKIN + 0.5_dp * (eddy_viscosity(2) + eddy_viscosity(3)) * sigma_inverse
-      diffusion_below = diffusivity_below / (interface_spacing * thickness_below)
-      diffusion_above = diffusivity_above / (interface_spacing * thickness_above)
+      diffusion_below = interface_diffusivity / (interface_spacing * thickness_below)
+      interface_diffusivity = VISKIN + 0.5_dp * (eddy_viscosity(1) + eddy_viscosity(2)) * sigma_inverse
+      diffusion_above = interface_diffusivity / (interface_spacing * thickness_above)
 
       lower = lower - diffusion_below * THETA_KEPS_DIFFUSION
       diagonal = diagonal + (diffusion_below + diffusion_above) * THETA_KEPS_DIFFUSION
@@ -1057,7 +1062,7 @@ contains
       real(kind=dp), dimension(0:), intent(inout) :: rhs !< Right-hand side of the turbulence equation.
 
       integer :: L, k, n1, n2, kup, k1, k2
-      real(kind=dp) :: ac1, ac2, arLL, volki
+      real(kind=dp) :: ac1, ac2, arLL, volki, center_velocity, advection
 
       ac1 = acL(flow_link)
       ac2 = 1.0_dp - ac1
@@ -1066,7 +1071,19 @@ contains
 
       do L = bottom_layer, top_layer - 1
          k = L - bottom_layer + 1
-         call add_vertical_upwind_advection(k, omega, interface_spacing, lower, diagonal, upper)
+         center_velocity = 0.5_dp * omega(k)
+         if (k > 1) then
+            center_velocity = center_velocity + 0.5_dp * omega(k - 1)
+         end if
+         if (center_velocity > 0.0_dp) then
+            advection = center_velocity / interface_spacing(k)
+            diagonal(k) = diagonal(k) + advection
+            lower(k) = lower(k) - advection
+         else if (k > 1) then ! Do not alter the prescribed bed boundary row.
+            advection = -center_velocity / interface_spacing(k - 1)
+            diagonal(k - 1) = diagonal(k - 1) + advection
+            upper(k - 1) = upper(k - 1) - advection
+         end if
 
          if (turbulent_advection_scheme == 3) then
             if (q1(L) + q1(L + 1) > 0.0_dp) then
@@ -1098,52 +1115,37 @@ contains
       integer, intent(in) :: bottom_layer !< Index of the lowest cell layer.
       integer, intent(in) :: top_layer !< Index of the highest cell layer.
       real(kind=dp), intent(in) :: cell_area !< [m2] Horizontal area of the cell.
-      real(kind=dp), dimension(:), intent(in) :: omega !< [m/s] Vertical transport velocity at each interface.
-      real(kind=dp), dimension(:), intent(in) :: interface_spacing !< [m] Vertical distance between layer centers.
-      real(kind=dp), dimension(:), intent(in) :: sum_q_times_quantity !< Horizontal inflow flux of the transported quantity at cell interfaces.
-      real(kind=dp), dimension(0:), intent(inout) :: lower !< Matrix coefficients coupling each row to the interface below.
-      real(kind=dp), dimension(0:), intent(inout) :: diagonal !< Matrix coefficients for each row's own interface.
-      real(kind=dp), dimension(0:), intent(inout) :: upper !< Matrix coefficients coupling each row to the interface above.
-      real(kind=dp), dimension(0:), intent(inout) :: rhs !< Right-hand side of the turbulence equation.
+      real(kind=dp), dimension(:), contiguous, intent(in) :: omega !< [m/s] Vertical transport velocity at each interface.
+      real(kind=dp), dimension(:), contiguous, intent(in) :: interface_spacing !< [m] Vertical distance between layer centers.
+      real(kind=dp), dimension(:), contiguous, intent(in) :: sum_q_times_quantity !< Horizontal inflow flux of the transported quantity at cell interfaces.
+      real(kind=dp), dimension(0:), contiguous, intent(inout) :: lower !< Matrix coefficients coupling each row to the interface below.
+      real(kind=dp), dimension(0:), contiguous, intent(inout) :: diagonal !< Matrix coefficients for each row's own interface.
+      real(kind=dp), dimension(0:), contiguous, intent(inout) :: upper !< Matrix coefficients coupling each row to the interface above.
+      real(kind=dp), dimension(0:), contiguous, intent(inout) :: rhs !< Right-hand side of the turbulence equation.
 
       integer :: L, k
-      real(kind=dp) :: inverse_volume
+      real(kind=dp) :: inverse_volume, center_velocity, advection
 
       do L = bottom_layer, top_layer - 1
          k = L - bottom_layer + 1
-         call add_vertical_upwind_advection(k, omega, interface_spacing, lower, diagonal, upper)
+         center_velocity = 0.5_dp * omega(k)
+         if (k > 1) then
+            center_velocity = center_velocity + 0.5_dp * omega(k - 1)
+         end if
+         if (center_velocity > 0.0_dp) then
+            advection = center_velocity / interface_spacing(k)
+            diagonal(k) = diagonal(k) + advection
+            lower(k) = lower(k) - advection
+         else if (k > 1) then ! Do not alter the prescribed bed boundary row.
+            advection = -center_velocity / interface_spacing(k - 1)
+            diagonal(k - 1) = diagonal(k - 1) + advection
+            upper(k - 1) = upper(k - 1) - advection
+         end if
          inverse_volume = 1.0_dp / (interface_spacing(k) * cell_area)
          rhs(k) = rhs(k) + sum_q_times_quantity(L) * inverse_volume
          diagonal(k) = diagonal(k) + sum_inflowing_discharges_ws(L) * inverse_volume
       end do
    end subroutine add_cell_center_turbulence_advection
-
-   !> Add implicit upwind advection between neighboring vertical interfaces.
-   pure subroutine add_vertical_upwind_advection(k, omega, interface_spacing, lower, diagonal, upper)
-      integer, intent(in) :: k !< Interior row above the layer center where the advecting velocity is evaluated.
-      real(kind=dp), dimension(:), intent(in) :: omega !< [m/s] Vertical transport velocity at each interface.
-      real(kind=dp), dimension(:), intent(in) :: interface_spacing !< [m] Distance between the layer centers straddling each interface.
-      real(kind=dp), dimension(0:), intent(inout) :: lower !< Matrix coefficients coupling each row to the interface below; row 0 is the bed.
-      real(kind=dp), dimension(0:), intent(inout) :: diagonal !< Matrix coefficients for each row's own interface; row 0 is the bed.
-      real(kind=dp), dimension(0:), intent(inout) :: upper !< Matrix coefficients coupling each row to the interface above; row 0 is the bed.
-
-      real(kind=dp) :: center_velocity, advection
-
-      center_velocity = 0.5_dp * omega(k)
-      if (k > 1) then
-         center_velocity = center_velocity + 0.5_dp * omega(k - 1)
-      end if
-
-      if (center_velocity > 0.0_dp) then
-         advection = center_velocity / interface_spacing(k)
-         diagonal(k) = diagonal(k) + advection
-         lower(k) = lower(k) - advection
-      else if (k > 1) then ! Do not alter the prescribed bed boundary row.
-         advection = -center_velocity / interface_spacing(k - 1)
-         diagonal(k - 1) = diagonal(k - 1) + advection
-         upper(k - 1) = upper(k - 1) - advection
-      end if
-   end subroutine add_vertical_upwind_advection
 
    !> Calculates vertical density gradient for Brunt-Vaisala frequency
    subroutine calculate_drhodz(zws, drhodz)
