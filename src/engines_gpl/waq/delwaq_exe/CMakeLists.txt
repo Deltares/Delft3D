@@ -19,11 +19,6 @@ create_target(
 set(oss_dependencies waq_external_access_layer
         waq_logging)
 
-if(UNIX)
-        target_link_libraries(${executable_name} PRIVATE
-                libuuid::libuuid)
-endif(UNIX)
-
 target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
 
 # Set additional compilation properties
