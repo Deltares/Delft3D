@@ -32,8 +32,7 @@
 module m_spatial_field
    use precision, only: dp
    use fm_location_types, only: TARGET_LAYER_BOTTOM, TARGET_LAYER_TOP, TARGET_LAYER_UNIFORM, TARGET_LAYER_ALL_3D
-   use timespace_parameters, only: OPERAND_OVERRIDE
-   use m_ec_interpolationsettings, only: RCEL_DEFAULT
+   use timespace_parameters, only: OPERAND_OVERRIDE, t_averaging_input
    use m_missing, only: dmiss
 
    implicit none(type, external)
@@ -53,14 +52,6 @@ module m_spatial_field
    character(len=INI_VALUE_LEN), dimension(:), allocatable :: time_dependent_spatial_quantities
    integer :: num_time_dependent_spatial_quantities = 0
 
-   !> Averaging parameters, only meaningful when method = averaging.
-   type :: t_averaging_input
-      integer :: averaging_type = 1 !< averagingType=   EC integer enum; 1 = mean (default).
-      real(dp) :: rel_size = RCEL_DEFAULT !< averagingRelSize= negative = use EC default.
-      integer :: num_min = 1 !< averagingNumMin=
-      real(dp) :: percentile = 0.0_dp !< averagingPercentile=
-   end type t_averaging_input
-
    !> All parsed keyword values from a single [Spatial] or [Meteo] block.
    type :: t_spatial_field_input
       character(len=INI_VALUE_LEN) :: quantity = ' ' !< Physical quantity name, e.g. 'windx', 'rainfall_rate'.
@@ -77,7 +68,7 @@ module m_spatial_field
       integer :: method = -1 !< FM interpolation method enum, derived by validate_spatial_field_input. -1 = not yet derived.
       integer :: filetype = -1 !< FM file type enum, derived by validate_spatial_field_input. -1 = not yet derived.
       real(dp) :: data_value !< Time and space independent value, used for multiplying quantities with a constant factor.
-      real(dp) :: max_search_radius = -1.0_dp !< Maximum donor distance (m) for spatial extrapolation; nonpositive means no limit.
+      real(dp) :: max_search_radius = -1.0_dp !< Maximum search radius (m) for spatial extrapolation. Negative means no limit.
       logical :: invert_mask = .false. !< .true., the mask polygon selection must be inverted.
       logical :: is_variable_name_available = .false. !< .true. when the forcingVariableName= keyword was present in the block.
       logical :: is_extrapolation_allowed = .false. !< .true. when extrapolation beyond the source data extent is permitted.

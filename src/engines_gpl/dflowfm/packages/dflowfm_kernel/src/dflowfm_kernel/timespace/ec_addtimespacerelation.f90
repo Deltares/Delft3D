@@ -39,13 +39,13 @@ contains
                                                    dtnodal, quiet, varname, varname2, data_value, targetMaskSelect, &
                                                    tgt_data1, tgt_data2, tgt_data3, tgt_data4, &
                                                    tgt_item1, tgt_item2, tgt_item3, tgt_item4, &
-                                                   multuni1, multuni2, multuni3, multuni4, target_location, interpolation_options)
+                                                   multuni1, multuni2, multuni3, multuni4, target_location, averaging_input)
       use m_fm_wq_processes_sub, only: get_waqinputname
       use m_ec_module, only: ecFindFileReader, ec_filetype_to_conv_type ! TODO: Refactor this private data access (UNST-703).
       use m_ec_field, only: ecFieldCreate1dArray
       use m_ec_quantity, only: ecQuantitySetTimeint
-      use m_ec_support, only: ecSupportFindField, ecSupportFindConverter
-      use m_ec_interpolationsettings, only: t_interpolation_options, t_averaging_options
+      use m_ec_support, only: ecSupportFindField
+      use m_ec_interpolationsettings, only: iav, nummin, rcel, percentileminmax
       use m_ec_provider, only: ecInterpolateSampleFile
       use m_ec_filereader_read, only: ecParseARCinfoMask
       use m_flowparameters, only: jawave
@@ -103,7 +103,7 @@ contains
       integer, optional, intent(inout), target :: multuni3 !< item ID 3
       integer, optional, intent(inout), target :: multuni4 !< item ID 4
       integer, optional, intent(in) :: target_location !< FM mesh location represented by the target coordinates.
-      type(t_interpolation_options), optional, intent(in) :: interpolation_options !< Per-relation interpolation settings.
+      type(t_averaging_input), optional, intent(in) :: averaging_input !< Averaging settings for sample forcing.
       !
       integer :: ec_filetype !< EC-module's enumeration.
       integer :: ec_convtype !< EC-module's convType_ enumeration.
@@ -141,11 +141,11 @@ contains
       real(dp), dimension(NTRANSFORMCOEF) :: sample_coefficients
       integer, dimension(:), allocatable :: sample_mask
       integer :: sample_field_id, sample_quantity_id, i
-      type(tEcConverter), pointer :: converter
+      integer :: iav_store, nummin_store
+      real(dp) :: rcel_store, percentileminmax_store
       real(dp), dimension(:), allocatable :: selection_x, selection_y, selection_z
       real(dp), dimension(:, :), allocatable :: polygon_x, polygon_y
       integer, dimension(:), allocatable :: vertex_counts
-      type(t_averaging_options) :: averaging_options
       integer, dimension(4) :: sample_target_items
 
       logical :: success
@@ -233,11 +233,22 @@ contains
                call set_ec_message('Sample averaging requires the FM target location.')
                goto 1234
             end if
-            if (present(interpolation_options)) then
-               averaging_options = interpolation_options%averaging
+            iav_store = iav
+            nummin_store = nummin
+            rcel_store = rcel
+            percentileminmax_store = percentileminmax
+            if (present(averaging_input)) then
+               iav = averaging_input%averaging_type
+               nummin = averaging_input%num_min
+               rcel = averaging_input%rel_size
+               percentileminmax = averaging_input%percentile
             end if
-            if (.not. sample_averaging_polygons(target_location, ndx, averaging_options%relative_size, &
+            if (.not. sample_averaging_polygons(target_location, ndx, rcel, &
                                                        polygon_x, polygon_y, vertex_counts, sample_mask)) then
+               iav = iav_store
+               nummin = nummin_store
+               rcel = rcel_store
+               percentileminmax = percentileminmax_store
                call set_ec_message('Sample averaging requires cell, link, or node geometry.')
                goto 1234
             end if
@@ -252,12 +263,24 @@ contains
          end if
          sample_field_id = ecCreateField(ecInstancePtr)
          if (.not. ecFieldCreate1dArray(ecInstancePtr, sample_field_id, ndx)) then
+            if (ec_method == interpolate_averaging) then
+               iav = iav_store
+               nummin = nummin_store
+               rcel = rcel_store
+               percentileminmax = percentileminmax_store
+            end if
             goto 1234
          end if
          sample_field => ecSupportFindField(ecInstancePtr, sample_field_id)
          success = ecInterpolateSampleFile(filename, ec_method, x, y, sample_field%arr1d, dmiss, jsferic, jasfer3d, &
                                            npl, jins, selection_x, selection_y, selection_z, sample_coefficients, &
-                                           averaging_options, sample_mask, polygon_x, polygon_y, vertex_counts)
+                                           sample_mask, polygon_x, polygon_y, vertex_counts)
+         if (ec_method == interpolate_averaging) then
+            iav = iav_store
+            nummin = nummin_store
+            rcel = rcel_store
+            percentileminmax = percentileminmax_store
+         end if
          if (.not. success) then
             goto 1234
          end if
@@ -731,11 +754,6 @@ contains
       ! Construct a new Connection, and connect source and target Items.
       ! ================================================================
       connectionId = ecCreateConnection(ecInstancePtr)
-
-      if (present(interpolation_options)) then
-         converter => ecSupportFindConverter(ecInstancePtr, converterId)
-         converter%extrapolation_radius = interpolation_options%extrapolation_radius
-      end if
 
       if (ec_filetype == provFile_samples) then
          if (.not. ecSetConnectionTargetMask(ecInstancePtr, connectionId, sample_mask)) then

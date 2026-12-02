@@ -345,6 +345,35 @@ contains
    end subroutine test_legacy_sample_averaging_ignores_duplicates
 
    !$gtest
+   subroutine test_legacy_sample_missing_file_fails() bind(C)
+      use fm_external_forcings_data, only: NTRANSFORMCOEF
+      use fm_location_types, only: UNC_LOC_S
+      use m_missing, only: dmiss
+      use m_polygon, only: m_polygon_destructor
+      use m_sferic, only: jsferic
+      use timespace, only: timespaceinitialfield
+      use timespace_parameters, only: SAMPLES, METHOD_TRIANGULATION, OPERAND_OVERRIDE
+
+      type(t_abort_threshold_guard) :: abort_threshold
+      real(dp), dimension(NTRANSFORMCOEF) :: coefficients
+      real(dp), dimension(1) :: values
+      logical :: success
+      integer :: ierr
+
+      ierr = m_polygon_destructor()
+      jsferic = 0
+      coefficients = dmiss
+      values = 42.0_dp
+      call abort_threshold%set(LEVEL_FATAL)
+
+      success = timespaceinitialfield([0.0_dp], [0.0_dp], values, size(values), 'nonexistent_sample_file.xyz', &
+                                      SAMPLES, METHOD_TRIANGULATION, OPERAND_OVERRIDE, coefficients, UNC_LOC_S)
+
+      call f90_expect_false(success, 'missing sample file should fail timespaceinitialfield')
+      call f90_expect_near(values(1), 42.0_dp, 1.0e-12_dp, 'target value should remain unchanged on failure')
+   end subroutine test_legacy_sample_missing_file_fails
+
+   !$gtest
    subroutine test_waqparameter_polygon_preserves_uncovered_values() bind(C)
       use m_flow, only: kmx, ndkx
       use m_polygon, only: m_polygon_destructor

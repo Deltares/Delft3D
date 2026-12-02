@@ -28,9 +28,19 @@
 !-------------------------------------------------------------------------------
 
 module timespace_parameters
+   use precision, only: dp
+   use m_ec_interpolationsettings, only: RCEL_DEFAULT
    use string_module, only: str_tolower
 
    implicit none(type, external)
+
+   !> Averaging parameters, only meaningful when method = averaging.
+   type :: t_averaging_input
+      integer :: averaging_type = 1 !< averagingType=   EC integer enum; 1 = mean (default).
+      real(dp) :: rel_size = RCEL_DEFAULT !< averagingRelSize= negative = use EC default.
+      integer :: num_min = 1 !< averagingNumMin=
+      real(dp) :: percentile = 0.0_dp !< averagingPercentile=
+   end type t_averaging_input
 
    ! enumeration for filetypes van de providers
    integer, parameter :: FILE_TYPE_UNKNOWN = -1

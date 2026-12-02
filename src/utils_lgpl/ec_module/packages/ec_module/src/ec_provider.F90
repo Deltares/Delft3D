@@ -1397,13 +1397,13 @@ contains
    ! =======================================================================
 
    !> Read an XYZ sample file and interpolate onto the supplied target points.
-   !! Averaging additionally requires the caller's mesh footprints.
+   !! Averaging uses the current m_ec_interpolationsettings globals and requires the caller's mesh footprints.
    function ecInterpolateSampleFile(filename, method, x, y, values, missing, jsferic, jasfer3d, &
-                                    npl, jins, xpl, ypl, zpl, coefficients, averaging_options, mask, &
+                                    npl, jins, xpl, ypl, zpl, coefficients, mask, &
                                     polygon_x, polygon_y, vertex_counts) result(success)
       use kdtree2Factory
       use m_ec_basic_interpolation, only: TRIINTfast, averaging2, TerrorInfo
-      use m_ec_interpolationsettings, only: t_averaging_options
+      use m_ec_triangle, only: jagetwf
       use messageHandling, only: mess, LEVEL_WARN
 
       character(len=*), intent(in) :: filename !< ASCII XYZ sample file.
@@ -1415,7 +1415,6 @@ contains
       integer, intent(in) :: npl, jins !< Number of selection polygon vertices and inside/outside setting.
       real(dp), dimension(:), intent(in) :: xpl, ypl, zpl !< Selection polygon coordinates.
       real(dp), dimension(:), intent(in) :: coefficients !< Triangulation settings.
-      type(t_averaging_options), intent(in) :: averaging_options !< Settings used for the averaging method.
       integer, dimension(:), intent(in), optional :: mask !< Target points to interpolate (1) or skip (0).
       real(dp), dimension(:, :), intent(in), optional :: polygon_x, polygon_y !< Averaging footprints.
       integer, dimension(:), intent(in), optional :: vertex_counts !< Number of vertices per averaging footprint.
@@ -1424,7 +1423,7 @@ contains
       real(dp), dimension(:), allocatable :: xs, ys
       real(dp), dimension(:, :), allocatable :: zs, interpolated
       integer, dimension(:), allocatable :: sample_order
-      integer :: lun, stat, ns, kx, nt, jdla, use_kdtree
+      integer :: lun, stat, ns, kx, nt, jdla, use_kdtree, jagetwf_store
       type(TerrorInfo) :: error_info
 
       success = .false.
@@ -1451,8 +1450,11 @@ contains
       case (interpolate_triangle)
          ! Use the Delaunay branch of triinterp2, without legacy raster detection.
          use_kdtree = 1
+         jagetwf_store = jagetwf
+         jagetwf = 0
          call TRIINTfast(xs, ys, zs, ns, 1, x, y, interpolated, nt, jdla, use_kdtree, jsferic, npl, jins, &
-                         missing, jasfer3d, xpl, ypl, zpl, coefficients, save_weights=.false., kc=mask)
+                         missing, jasfer3d, xpl, ypl, zpl, coefficients, kc=mask)
+         jagetwf = jagetwf_store
       case (interpolate_averaging)
          if (.not. (present(polygon_x) .and. present(polygon_y) .and. present(vertex_counts))) then
             call set_ec_message('XYZ sample averaging requires target footprints.')
@@ -1468,7 +1470,7 @@ contains
          allocate (sample_order(ns)) ! Not used in k-d tree mode.
          call averaging2(1, ns, xs, ys, zs, sample_order, x, y, interpolated, nt, polygon_x, polygon_y, &
                          size(polygon_x, 1), vertex_counts, 1, missing, jsferic, jasfer3d, jins, npl, xpl, ypl, zpl, &
-                         error_info, averaging_options, mask)
+                         error_info, mask)
          call delete_kdtree2(treeglob)
          if (allocated(error_info%message)) then
             if (error_info%success) then

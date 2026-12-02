@@ -3239,10 +3239,11 @@ contains
       use m_ec_provider, only: ecInterpolateSampleFile
       use m_ec_parameters, only: interpolate_triangle, interpolate_averaging
       use m_ec_message, only: set_ec_message
-      use m_ec_interpolationsettings, only: t_averaging_options
+      use m_ec_interpolationsettings, only: iav, nummin, rcel, percentileminmax
       use m_missing, only: dmiss, jins
       use m_polygon, only: npl, xpl, ypl, zpl
       use m_sferic, only: jsferic, jasfer3d
+      use precision_basics, only: comparereal
 
       character(len=*), intent(in) :: filename !< ASCII XYZ sample file.
       integer, intent(in) :: method !< FM interpolation method.
@@ -3253,8 +3254,8 @@ contains
       integer, dimension(:), optional, intent(in) :: mask !< Target inclusion mask.
       logical :: success
 
-      integer :: ec_method
-      type(t_averaging_options) :: averaging_options
+      integer :: ec_method, iav_store, nummin_store
+      real(dp) :: rcel_store, percentileminmax_store
       real(dp), dimension(:, :), allocatable :: polygon_x, polygon_y
       integer, dimension(:), allocatable :: vertex_counts, target_mask
       real(dp), dimension(:), allocatable :: selection_x, selection_y, selection_z
@@ -3273,46 +3274,48 @@ contains
       select case (method)
       case (METHOD_TRIANGULATION)
          ec_method = interpolate_triangle
+         success = ecInterpolateSampleFile(filename, ec_method, x, y, values, dmiss, jsferic, jasfer3d, &
+                                           npl, jins, selection_x, selection_y, selection_z, coefficients, &
+                                           target_mask)
       case (METHOD_AVERAGING)
          ec_method = interpolate_averaging
-         averaging_options = sample_averaging_options(coefficients)
-         if (.not. sample_averaging_polygons(location, size(values), averaging_options%relative_size, &
+         iav_store = iav
+         nummin_store = nummin
+         rcel_store = rcel
+         percentileminmax_store = percentileminmax
+         if (comparereal(coefficients(4), dmiss) /= 0) then
+            iav = int(coefficients(4))
+         end if
+         if (comparereal(coefficients(5), dmiss) /= 0) then
+            rcel = coefficients(5)
+         end if
+         if (comparereal(coefficients(7), dmiss) /= 0) then
+            percentileminmax = coefficients(7)
+         end if
+         if (comparereal(coefficients(8), dmiss) /= 0) then
+            nummin = int(coefficients(8))
+         end if
+         if (.not. sample_averaging_polygons(location, size(values), rcel, &
                                                     polygon_x, polygon_y, vertex_counts, target_mask)) then
+            iav = iav_store
+            nummin = nummin_store
+            rcel = rcel_store
+            percentileminmax = percentileminmax_store
             call set_ec_message('XYZ sample averaging requires cell, link, or node geometry.')
             return
          end if
+         success = ecInterpolateSampleFile(filename, ec_method, x, y, values, dmiss, jsferic, jasfer3d, &
+                                           npl, jins, selection_x, selection_y, selection_z, coefficients, &
+                                           target_mask, polygon_x, polygon_y, vertex_counts)
+         iav = iav_store
+         nummin = nummin_store
+         rcel = rcel_store
+         percentileminmax = percentileminmax_store
       case default
          call set_ec_message('XYZ samples support triangulation and averaging.')
          return
       end select
-      success = ecInterpolateSampleFile(filename, ec_method, x, y, values, dmiss, jsferic, jasfer3d, &
-                                        npl, jins, selection_x, selection_y, selection_z, coefficients, &
-                                        averaging_options, target_mask, polygon_x, polygon_y, vertex_counts)
    end function interpolate_fm_sample_file
-
-   !> Translate the legacy coefficients, inheriting any unspecified settings.
-   function sample_averaging_options(coefficients) result(options)
-      use m_ec_interpolationsettings, only: t_averaging_options, averaging_settings
-      use m_missing, only: dmiss
-      use precision_basics, only: comparereal
-
-      real(dp), dimension(:), intent(in) :: coefficients !< Legacy interpolation settings.
-      type(t_averaging_options) :: options
-
-      options = averaging_settings
-      if (comparereal(coefficients(4), dmiss) /= 0) then
-         options%method = int(coefficients(4))
-      end if
-      if (comparereal(coefficients(5), dmiss) /= 0) then
-         options%relative_size = coefficients(5)
-      end if
-      if (comparereal(coefficients(7), dmiss) /= 0) then
-         options%percentile = coefficients(7)
-      end if
-      if (comparereal(coefficients(8), dmiss) /= 0) then
-         options%min_samples = int(coefficients(8))
-      end if
-   end function sample_averaging_options
 
    !> Build a search polygon around each FM target to select samples for averaging.
    function sample_averaging_polygons(location, num_points, relative_size, polygon_x, polygon_y, vertex_counts, mask) result(success)
@@ -3397,6 +3400,7 @@ contains
       use m_bilinear_interpolation, only: raster_data
       use m_filez, only: oldfil, doclose, newfil
       use m_ec_message, only: dump_ec_message_stack
+      use unstruc_messages, only: callback_msg
       use precision_basics, only: comparereal
 
       ! Arguments
@@ -3428,14 +3432,17 @@ contains
       integer :: minp0, inside, k, jdla, mout
       integer :: n1, n2
       integer :: ierror, jakc
+      integer :: iav_store, nummin_store
       integer :: jakdtree
       integer :: local_method
       integer, dimension(:), allocatable :: nnn
-      type(t_averaging_options) :: averaging_options
+      real(kind=dp) :: rcel_store
+      real(kind=dp) :: percentileminmax_store
       real(kind=dp), dimension(:), allocatable :: zh
       real(kind=dp), dimension(:, :), allocatable :: xx, yy
       type(raster_data) :: raster
       character(len=5) :: sd
+      character(len=1024) :: ec_message
       type(TerrorInfo) :: errorInfo
 
       success = .false.
@@ -3461,6 +3468,10 @@ contains
       interpolate_field: block
       if (filetype == SAMPLES .and. method /= METHOD_CONSTANT) then
          success = interpolate_fm_sample_file(filename, method, xu, yu, zh, iprimpos, transformcoef, kcc)
+         if (.not. success) then
+            ec_message = dump_ec_message_stack(LEVEL_ERROR, callback_msg)
+            return
+         end if
          do k = 1, nx
             if (comparereal(zh(k), dmiss) /= 0) then
                call operate(zu(k), zh(k), operand)
@@ -3578,9 +3589,33 @@ contains
 
          case (METHOD_AVERAGING)
 
-            averaging_options = sample_averaging_options(transformcoef)
+            ! store settings
+            iav_store = iav
+            rcel_store = rcel
+            percentileminmax_store = percentileminmax
+            nummin_store = nummin
 
-            if (.not. sample_averaging_polygons(iprimpos, nx, averaging_options%relative_size, xx, yy, nnn, kcc)) then
+            if (comparereal(transformcoef(4), dmiss) /= 0) then
+               iav = int(transformcoef(4))
+            end if
+
+            if (comparereal(transformcoef(5), dmiss) /= 0) then
+               rcel = transformcoef(5)
+            end if
+
+            if (comparereal(transformcoef(7), dmiss) /= 0) then
+               percentileminmax = transformcoef(7)
+            end if
+
+            if (comparereal(transformcoef(8), dmiss) /= 0) then
+               nummin = int(transformcoef(8))
+            end if
+
+            if (.not. sample_averaging_polygons(iprimpos, nx, rcel, xx, yy, nnn, kcc)) then
+               iav = iav_store
+               rcel = rcel_store
+               percentileminmax = percentileminmax_store
+               nummin = nummin_store
                write (msgbuf, '(3a,i0)') 'Cannot build averaging polygons for file ''', trim(filename), &
                   ''': unsupported target location ', iprimpos
                call warn_flush()
@@ -3599,7 +3634,7 @@ contains
             end if
 
             call averaging2(1, ns, xs, ys, zs, ipsam, xu, yu, zh, nx, xx, yy, size(xx, 1), nnn, jakdtree, &
-                            dmiss, jsferic, jasfer3D, JINS, NPL, xpl, ypl, zpl, errorInfo, averaging_options, kcc)
+                            dmiss, jsferic, jasfer3D, JINS, NPL, xpl, ypl, zpl, errorInfo, kcc)
             deallocate (xx, yy, nnn)
 
             if (errorInfo%cntNoSamples > 0) then
@@ -3611,6 +3646,12 @@ contains
                msgbuf = errorInfo%message
                call warn_flush()
             end if
+
+            ! restore settings
+            iav = iav_store
+            rcel = rcel_store
+            percentileminmax = percentileminmax_store
+            nummin = nummin_store
 
             if (jakdtree == 1) then
                call delete_kdtree2(treeglob)
@@ -3909,8 +3950,8 @@ module m_meteo
                                                       dtnodal, quiet, varname, varname2, data_value, targetMaskSelect, &
                                                       tgt_data1, tgt_data2, tgt_data3, tgt_data4, &
                                                       tgt_item1, tgt_item2, tgt_item3, tgt_item4, &
-                                                      multuni1, multuni2, multuni3, multuni4, target_location, interpolation_options)
-         use m_ec_interpolationsettings, only: t_interpolation_options
+                                                      multuni1, multuni2, multuni3, multuni4, target_location, averaging_input)
+         use timespace_parameters, only: t_averaging_input
          character(len=*), intent(in) :: name !< Name for the target Quantity, possibly compounded with a tracer name.
          real(hp), dimension(:), intent(in) :: x !< Array of x-coordinates for the target ElementSet.
          real(hp), dimension(:), intent(in) :: y !< Array of y-coordinates for the target ElementSet.
@@ -3948,7 +3989,7 @@ module m_meteo
          integer, optional, intent(inout), target :: multuni3 !< item ID 3
          integer, optional, intent(inout), target :: multuni4 !< item ID 4
          integer, optional, intent(in) :: target_location !< FM mesh location represented by the target coordinates.
-         type(t_interpolation_options), optional, intent(in) :: interpolation_options !< Per-relation interpolation settings.
+         type(t_averaging_input), optional, intent(in) :: averaging_input !< Averaging settings for sample forcing.
       end function ec_addtimespacerelation
    end interface
 
