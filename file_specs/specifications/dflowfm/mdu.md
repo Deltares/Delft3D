@@ -241,7 +241,7 @@ This section contains the settings of specific parts of the flow solver, such as
 | `maxItVerticalForesterTem` | Maximum number of vertical Forester iterations for temperature (0: no vertical filter for temperature, > 0: max nr of iterations). | `0` | `≥0` |  |  |
 | `transportAutoTimeStepDiff` | Auto timestepdiff in transport. | `0` | <ul><li>**`0`**: lim diff, no lim Dt_tr</li><li>**`1`**: no lim diff, lim Dt_tr</li><li>**`2`**: no lim diff, no lim Dt_tr</li><li>**`3`**: implicit (only 2D)</li></ul> |  |  |
 | `implicitDiffusion2D` | Implicit diffusion 2D. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
-| `turbulenceModel` | Turbulence model. | `3` | <ul><li>**`0`**: no</li><li>**`1`**: constant</li><li>**`2`**: algebraic</li><li>**`3`**: k-epsilon</li><li>**`4`**: k-tau</li></ul> |  |  |
+| `turbulenceModel` | Turbulence model. | `3` | <ul><li>**`0`**: no</li><li>**`1`**: constant</li><li>**`2`**: algebraic</li><li>**`3`**: k-epsilon on flow links</li><li>**`4`**: k-tau</li><li>**`5`** 🔬: k-epsilon on cell centers</li></ul> |  |  |
 | `c1e` | c1 coefficient in turbulence model. | `1.489` |  |  |  |
 | `c3eStable` | c3e coefficient (for stable stratification) in k-eps turbulence model. | `0.0` |  |  |  |
 | `c3eUnstable` | c3e coefficient (for unstable stratification) in k-eps turbulence model. | `1.489` |  |  |  |
@@ -394,7 +394,7 @@ In this field, physical model parameters can be inserted, for instance related t
 | `tracerConcentrationMin` 🔬 | Lower limit of cell centre tracer concentration after transport timestep. | `-1e+300` |  |  |  |
 | `heat_eachStep` | Switch for heat each time step or each user time step. | `0` | <ul><li>**`0`**: each user time step</li><li>**`1`**: each time step</li></ul> |  |  |
 | `nudgeTimeUni` | Uniform nudge relaxation time. | `3600.0` |  | [s] |  |
-| `iniWithNudge` | Initialize salinity and temperature with nudge variables. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li><li>**`2`**: only initialize, no nudging</li></ul> |  |  |
+| `iniWithNudge` ⚠️ | Initialize salinity and temperature with nudge variables. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li><li>**`2`**: only initialize, no nudging</li></ul> |  |  |
 | `secondaryFlow` | Secondary flow. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `betaSpiral` | Weight factor of the spiral flow intensity on flow dispersion stresses. 0.0=disabled. | `0.0` |  | [-] |  |
 | `breachGrowth` | Method for distributing dam breach width over dam break flow links. | `symmetric-asymmetric` | <ul><li>**`symmetric`**: symmetrical growth</li><li>**`proportional`**: proportional growth relative to available width</li><li>**`symmetric-asymmetric`**: symmetrical growth until end reached on one side</li></ul> |  |  |
@@ -1026,6 +1026,7 @@ The keyword and options listed below are available for research purposes.
 | `[numerics] testFixedWeirs` |  |
 | `[numerics] trsh_u1lb` |  |
 | `[numerics] turbulenceAdvection` |  |
+| `[numerics] turbulenceModel=5` |  |
 | `[numerics] vertAdvTypMom3OnBnd` |  |
 | `[numerics] zLayerCenterBedVel` |  |
 | `[numerics] zwsbTol` |  |
@@ -1158,6 +1159,7 @@ The keywords and options listed below are deprecated and will be removed in a fu
 | `[numerics] vertAdvTypSal` | Use `[numerics] verticalAdvectionType` instead. |
 | `[numerics] vertAdvTypTem` | Use `[numerics] verticalAdvectionType` instead. |
 | `[output] wriMap_flow_flux_q1_main` | Use `[output] wriMap_flowflux_q1_1d_sections` instead. |
+| `[physics] iniWithNudge` | Use external forcing quantities initialSalinity and initialTemperature with targetLayer = 3D instead. |
 | `[physics] jadelvappos` | Keyword will be removed in a future release. |
 | `[physics] SecchiDepth2` | Use `[physics] SecchiDepthNonPenetrative` instead. |
 | `[physics] SecchiDepth2Fraction` | Use `[physics] SecchiDepthNonPenetrativeFraction` instead. |

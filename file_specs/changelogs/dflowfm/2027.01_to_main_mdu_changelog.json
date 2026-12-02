@@ -632,6 +632,25 @@
     {
       "type": "added",
       "target": {
+        "section": "numerics",
+        "property": "turbulenceModel",
+        "enum_value": "5"
+      }
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "turbulenceModel",
+        "enum_value": "3"
+      },
+      "field": "description",
+      "old_value": "k-epsilon",
+      "new_value": "k-epsilon on flow links"
+    },
+    {
+      "type": "added",
+      "target": {
         "section": "output",
         "property": "wriMap_Chezy_on_flow_links_1d_sections",
         "enum_value": null
@@ -1821,6 +1840,37 @@
         "property": "tracerConcentrationMin",
         "enum_value": null
       }
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "physics",
+        "property": "iniWithNudge",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Use external forcing quantities initialSalinity and initialTemperature with targetLayer = 3D instead."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "physics",
+        "property": "iniWithNudge",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-11-26"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "physics",
+        "property": "iniWithNudge",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "GA",
+      "new_value": "deprecated"
     },
     {
       "type": "added",

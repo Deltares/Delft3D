@@ -1582,8 +1582,14 @@
                         "0": "no",
                         "1": "constant",
                         "2": "algebraic",
-                        "3": "k-epsilon",
-                        "4": "k-tau"
+                        "3": "k-epsilon on flow links",
+                        "4": "k-tau",
+                        "5": {
+                            "description": "k-epsilon on cell centers",
+                            "status": {
+                                "value": "research"
+                            }
+                        }
                     }
                 },
                 {
@@ -3227,6 +3233,11 @@
                         "0": "no",
                         "1": "yes",
                         "2": "only initialize, no nudging"
+                    },
+                    "status": {
+                        "value": "deprecated",
+                        "comment": "Use external forcing quantities initialSalinity and initialTemperature with targetLayer = 3D instead.",
+                        "date": "2026-11-26"
                     }
                 },
                 {
