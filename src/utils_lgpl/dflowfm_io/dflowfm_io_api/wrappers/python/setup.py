@@ -9,6 +9,7 @@ versions.
 from pathlib import Path
 
 from setuptools import setup
+from setuptools.dist import Distribution
 
 LIB_DIR = Path(__file__).parent / "src" / "dflowfm_io" / "_lib"
 LIB_PATTERNS = ("*.dll", "*.so", "*.dylib", "*.pyd")
@@ -23,6 +24,14 @@ def find_lib():
     return [lib for pattern in LIB_PATTERNS for lib in LIB_DIR.glob(pattern)]
 
 
+class BinaryDistribution(Distribution):
+    """A distribution that ships a compiled native library, so it is built as platform-specific."""
+
+    def has_ext_modules(self):
+        """setuptools hook: report the distribution as containing binaries."""
+        return True
+
+
 # The bdist_wheel command moved into setuptools in 70.1; fall back to the standalone wheel package
 # on older versions. If neither is importable the ImportError propagates and the build fails — which
 # is correct: without this tag override the wheel would be mis-tagged py3-none-any.
@@ -35,16 +44,11 @@ except ImportError:
 class BundledWheel(bdist_wheel):
     """A wheel that bundles a compiled native library.
 
-    Overrides the stock ``bdist_wheel`` command to (1) tag the wheel per platform instead of
-    ``py3-none-any``, and (2) refuse to build if the native library has not been staged.
+    Overrides the stock ``bdist_wheel`` command to (1) tag the wheel ``py3-none-<platform>`` instead
+    of ``cpXY-cpXY-<platform>``, and (2) refuse to build if the native library has not been staged.
     """
 
     # --- setuptools bdist_wheel hooks (names fixed by the framework) ---
-
-    def finalize_options(self):
-        """setuptools hook: finalize command options, then mark the wheel platform-specific."""
-        super().finalize_options()
-        self.mark_as_platform_specific()
 
     def run(self):
         """setuptools hook: verify the native library is staged, then build the wheel."""
@@ -56,10 +60,6 @@ class BundledWheel(bdist_wheel):
         return self.platform_wheel_tag()
 
     # --- named helpers doing the actual work ---
-
-    def mark_as_platform_specific(self):
-        """Flag the wheel as non-pure so it gets a platform tag (it carries a binary)."""
-        self.root_is_pure = False
 
     def require_bundled_library(self):
         """Abort the build if no native library has been staged (avoids a broken wheel)."""
@@ -77,4 +77,4 @@ class BundledWheel(bdist_wheel):
         return "py3", "none", plat
 
 
-setup(cmdclass={"bdist_wheel": BundledWheel})
+setup(distclass=BinaryDistribution, cmdclass={"bdist_wheel": BundledWheel})
