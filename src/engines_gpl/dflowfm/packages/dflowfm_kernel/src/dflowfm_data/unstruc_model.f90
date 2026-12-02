@@ -1064,6 +1064,10 @@ contains
       call prop_get(md_ptr, 'numerics', 'Horadvtypzlayer', jahazlayer)
 
       call prop_get(md_ptr, 'numerics', 'Pure1D', jaPure1D)
+      if (jaPure1D > 5) then
+         call mess(LEVEL_ERROR, 'jaPure1D value greater than 5 is not supported.')
+      end if
+      
       call prop_get(md_ptr, 'numerics', 'Junction1D', jaJunction1D)
 
       call prop_get(md_ptr, 'numerics', 'Zlayercenterbedvel', jaZlayercenterbedvel)
