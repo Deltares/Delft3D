@@ -12,7 +12,7 @@ import Delft3D.linux.containers.*
 
 object TestPythonCiTools : BuildType({
     id("TestPythonCiTools")
-    name = "Lint Python CI tools"
+    name = "Python CI tools checks"
     buildNumberPattern = "%build.vcs.number%"
     description = "ruff, mypy, and pytest for ci/python."
 

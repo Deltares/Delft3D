@@ -10,7 +10,8 @@ requires-python = ">=3.12"
 dependencies = [
     "httpx~=0.29.0",
     "minio~=7.2.20",
-    "s3-path-wrangler~=0.5.0"
+    "s3-path-wrangler~=0.5.0",
+    "types-paramiko[dev]>=5.1.0.20261125",
 ]
 
 [project.optional-dependencies]
