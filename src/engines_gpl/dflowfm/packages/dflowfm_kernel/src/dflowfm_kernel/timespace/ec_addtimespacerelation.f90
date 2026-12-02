@@ -42,18 +42,10 @@ contains
                                                    multuni1, multuni2, multuni3, multuni4, target_location, averaging_input)
       use m_fm_wq_processes_sub, only: get_waqinputname
       use m_ec_module, only: ecFindFileReader, ec_filetype_to_conv_type ! TODO: Refactor this private data access (UNST-703).
-      use m_ec_field, only: ecFieldCreate1dArray
-      use m_ec_quantity, only: ecQuantitySetTimeint
-      use m_ec_support, only: ecSupportFindField
-      use m_ec_interpolationsettings, only: iav, nummin, rcel, percentileminmax
-      use m_ec_provider, only: ecInterpolateSampleFile
       use m_ec_filereader_read, only: ecParseARCinfoMask
       use m_flowparameters, only: jawave
-      use m_sferic, only: jsferic, jasfer3d
-      use m_missing, only: dmiss, jins
-      use m_polygon, only: npl, xpl, ypl, zpl
-      use fm_external_forcings_data, only: NTRANSFORMCOEF
-      use precision_basics, only: comparereal
+      use m_sferic, only: jsferic
+      use m_missing, only: dmiss
       use m_flowtimes, only: refdate_mjd
       use string_module, only: str_upper, str_tolower, strcmpi
       use timespace_parameters
@@ -137,16 +129,8 @@ contains
       real(kind=dp), dimension(:), pointer :: dataPtr3 => null() !< Pointer to FM's optional third 1D data array (e.g. in case of spiderweb)
       real(kind=dp), dimension(:), pointer :: dataPtr4 => null() !< Pointer to FM's optional fourth 1D data array (e.g. in case of hacs)
       type(tEcFileReader), pointer :: fileReaderPtr => null() !<
-      type(tEcField), pointer :: sample_field
-      real(dp), dimension(NTRANSFORMCOEF) :: sample_coefficients
       integer, dimension(:), allocatable :: sample_mask
-      integer :: sample_field_id, sample_quantity_id, i
-      integer :: iav_store, nummin_store
-      real(dp) :: rcel_store, percentileminmax_store
-      real(dp), dimension(:), allocatable :: selection_x, selection_y, selection_z
-      real(dp), dimension(:, :), allocatable :: polygon_x, polygon_y
-      integer, dimension(:), allocatable :: vertex_counts
-      integer, dimension(4) :: sample_target_items
+      integer :: sample_field_id
 
       logical :: success
       logical :: quiet_
@@ -227,69 +211,10 @@ contains
             call set_ec_message('Sample forcing requires a single scalar value per horizontal target point.')
             goto 1234
          end if
-         sample_mask = merge(1, 0, mask /= 0)
-         if (ec_method == interpolate_averaging) then
-            if (.not. present(target_location)) then
-               call set_ec_message('Sample averaging requires the FM target location.')
-               goto 1234
-            end if
-            iav_store = iav
-            nummin_store = nummin
-            rcel_store = rcel
-            percentileminmax_store = percentileminmax
-            if (present(averaging_input)) then
-               iav = averaging_input%averaging_type
-               nummin = averaging_input%num_min
-               rcel = averaging_input%rel_size
-               percentileminmax = averaging_input%percentile
-            end if
-            if (.not. sample_averaging_polygons(target_location, ndx, rcel, &
-                                                       polygon_x, polygon_y, vertex_counts, sample_mask)) then
-               iav = iav_store
-               nummin = nummin_store
-               rcel = rcel_store
-               percentileminmax = percentileminmax_store
-               call set_ec_message('Sample averaging requires cell, link, or node geometry.')
-               goto 1234
-            end if
-         end if
-
-         sample_coefficients = dmiss
-         allocate (selection_x(npl), selection_y(npl), selection_z(npl))
-         if (npl > 0) then
-            selection_x = xpl(1:npl)
-            selection_y = ypl(1:npl)
-            selection_z = zpl(1:npl)
-         end if
-         sample_field_id = ecCreateField(ecInstancePtr)
-         if (.not. ecFieldCreate1dArray(ecInstancePtr, sample_field_id, ndx)) then
-            if (ec_method == interpolate_averaging) then
-               iav = iav_store
-               nummin = nummin_store
-               rcel = rcel_store
-               percentileminmax = percentileminmax_store
-            end if
+         if (.not. prepare_sample_field(filename, ec_method, x, y, mask, sample_field_id, sample_mask, &
+                                        target_location, averaging_input)) then
             goto 1234
          end if
-         sample_field => ecSupportFindField(ecInstancePtr, sample_field_id)
-         success = ecInterpolateSampleFile(filename, ec_method, x, y, sample_field%arr1d, dmiss, jsferic, jasfer3d, &
-                                           npl, jins, selection_x, selection_y, selection_z, sample_coefficients, &
-                                           sample_mask, polygon_x, polygon_y, vertex_counts)
-         if (ec_method == interpolate_averaging) then
-            iav = iav_store
-            nummin = nummin_store
-            rcel = rcel_store
-            percentileminmax = percentileminmax_store
-         end if
-         if (.not. success) then
-            goto 1234
-         end if
-         sample_mask = mask
-         do i = 1, ndx
-            if (comparereal(sample_field%arr1d(i), dmiss) == 0) then
-               sample_mask(i) = 0
-            end if
-         end do
       else if (ec_filetype == provFile_bc) then
          ! NOTE: In .bc files, the quantity name must include a tracer/sedfrac/waq function/constituent name, so use original name:
          if (.not. ecCreateInitializeBCFileReader(ecInstancePtr, forcingfile, location, name, &
@@ -770,57 +695,10 @@ contains
       end if
 
       if (ec_filetype == provFile_samples) then
-         ! Samples are already on the target grid and do not need a file reader or time interpolation.
-         sample_quantity_id = ecCreateQuantity(ecInstancePtr)
-         if (.not. ecSetQuantity(ecInstancePtr, sample_quantity_id, name='samples_item', vectormax=1)) then
+         if (.not. connect_sample_source_to_targets(connectionId, elementSetId, sample_field_id, &
+                                                    targetItemPtr1, targetItemPtr2, targetItemPtr3, targetItemPtr4)) then
             goto 1234
          end if
-         if (.not. ecQuantitySetTimeint(ecInstancePtr, sample_quantity_id, timeint_lin, constant=.true.)) then
-            goto 1234
-         end if
-         sourceItemId = ecCreateItem(ecInstancePtr)
-         if (.not. ecSetItemRole(ecInstancePtr, sourceItemId, itemType_source)) then
-            goto 1234
-         end if
-         if (.not. ecSetItemType(ecInstancePtr, sourceItemId, accessType_memory)) then
-            goto 1234
-         end if
-         if (.not. ecSetItemQuantity(ecInstancePtr, sourceItemId, sample_quantity_id)) then
-            goto 1234
-         end if
-         if (.not. ecSetItemElementSet(ecInstancePtr, sourceItemId, elementSetId)) then
-            goto 1234
-         end if
-         if (.not. ecSetItemSourceT0Field(ecInstancePtr, sourceItemId, sample_field_id)) then
-            goto 1234
-         end if
-         if (.not. ecAddConnectionSourceItem(ecInstancePtr, connectionId, sourceItemId)) then
-            goto 1234
-         end if
-         sample_target_items = ec_undef_int
-         if (associated(targetItemPtr1)) then
-            sample_target_items(1) = targetItemPtr1
-         end if
-         if (associated(targetItemPtr2)) then
-            sample_target_items(2) = targetItemPtr2
-         end if
-         if (associated(targetItemPtr3)) then
-            sample_target_items(3) = targetItemPtr3
-         end if
-         if (associated(targetItemPtr4)) then
-            sample_target_items(4) = targetItemPtr4
-         end if
-         do i = 1, size(sample_target_items)
-            if (sample_target_items(i) == ec_undef_int) then
-               cycle
-            end if
-            if (.not. ecAddConnectionTargetItem(ecInstancePtr, connectionId, sample_target_items(i))) then
-               goto 1234
-            end if
-            if (.not. ecAddItemConnection(ecInstancePtr, sample_target_items(i), connectionId)) then
-               goto 1234
-            end if
-         end do
          if (present(tgt_item1) .and. associated(targetItemPtr1)) then
             tgt_item1 = targetItemPtr1
          end if
@@ -1679,5 +1557,187 @@ contains
       end if
 
    end function ec_addtimespacerelation
+
+   !> Pre-interpolate a scalar XYZ sample file into an EC field on the target points and derive the valid-sample mask.
+   function prepare_sample_field(filename, ec_method, x, y, mask, sample_field_id, sample_mask, &
+                                 target_location, averaging_input) result(success)
+      use precision, only: dp
+      use fm_external_forcings_data, only: NTRANSFORMCOEF
+      use m_ec_field, only: ecFieldCreate1dArray
+      use m_ec_interpolationsettings, only: iav, nummin, rcel, percentileminmax
+      use m_ec_provider, only: ecInterpolateSampleFile
+      use m_ec_support, only: ecSupportFindField
+      use m_missing, only: dmiss, jins
+      use m_polygon, only: npl, xpl, ypl, zpl
+      use m_sferic, only: jsferic, jasfer3d
+      use precision_basics, only: comparereal
+      use timespace, only: sample_averaging_polygons
+      use timespace_parameters, only: t_averaging_input
+
+      character(len=*), intent(in) :: filename !< ASCII XYZ sample file path.
+      integer, intent(in) :: ec_method !< EC spatial interpolation method.
+      real(kind=dp), dimension(:), intent(in) :: x !< Target x-coordinates.
+      real(kind=dp), dimension(:), intent(in) :: y !< Target y-coordinates.
+      integer, dimension(:), intent(in) :: mask !< Target inclusion mask.
+      integer, intent(out) :: sample_field_id !< Created EC field ID holding interpolated sample values.
+      integer, dimension(:), allocatable, intent(out) :: sample_mask !< Target mask with uncovered sample points zeroed out.
+      integer, optional, intent(in) :: target_location !< FM mesh location for averaging footprint geometry.
+      type(t_averaging_input), optional, intent(in) :: averaging_input !< Averaging settings for sample forcing.
+      logical :: success !< .true. if interpolation succeeded.
+
+      type(tEcField), pointer :: sample_field
+      real(kind=dp), dimension(NTRANSFORMCOEF) :: sample_coefficients
+      real(kind=dp), dimension(:), allocatable :: selection_x, selection_y, selection_z
+      real(kind=dp), dimension(:, :), allocatable :: polygon_x, polygon_y
+      integer, dimension(:), allocatable :: vertex_counts
+      integer :: ndx, i, iav_store, nummin_store
+      real(kind=dp) :: rcel_store, percentileminmax_store
+
+      success = .false.
+      sample_field_id = ec_undef_int
+      ndx = size(x)
+      sample_mask = merge(1, 0, mask /= 0)
+
+      if (ec_method == interpolate_averaging) then
+         if (.not. present(target_location)) then
+            call set_ec_message('Sample averaging requires the FM target location.')
+            return
+         end if
+         iav_store = iav
+         nummin_store = nummin
+         rcel_store = rcel
+         percentileminmax_store = percentileminmax
+         if (present(averaging_input)) then
+            iav = averaging_input%averaging_type
+            nummin = averaging_input%num_min
+            rcel = averaging_input%rel_size
+            percentileminmax = averaging_input%percentile
+         end if
+         if (.not. sample_averaging_polygons(target_location, ndx, rcel, &
+                                             polygon_x, polygon_y, vertex_counts, sample_mask)) then
+            iav = iav_store
+            nummin = nummin_store
+            rcel = rcel_store
+            percentileminmax = percentileminmax_store
+            call set_ec_message('Sample averaging requires cell, link, or node geometry.')
+            return
+         end if
+      end if
+
+      sample_coefficients = dmiss
+      allocate (selection_x(npl), selection_y(npl), selection_z(npl))
+      if (npl > 0) then
+         selection_x = xpl(1:npl)
+         selection_y = ypl(1:npl)
+         selection_z = zpl(1:npl)
+      end if
+
+      sample_field_id = ecCreateField(ecInstancePtr)
+      if (.not. ecFieldCreate1dArray(ecInstancePtr, sample_field_id, ndx)) then
+         if (ec_method == interpolate_averaging) then
+            iav = iav_store
+            nummin = nummin_store
+            rcel = rcel_store
+            percentileminmax = percentileminmax_store
+         end if
+         return
+      end if
+
+      sample_field => ecSupportFindField(ecInstancePtr, sample_field_id)
+      success = ecInterpolateSampleFile(filename, ec_method, x, y, sample_field%arr1d, dmiss, jsferic, jasfer3d, &
+                                        npl, jins, selection_x, selection_y, selection_z, sample_coefficients, &
+                                        sample_mask, polygon_x, polygon_y, vertex_counts)
+      if (ec_method == interpolate_averaging) then
+         iav = iav_store
+         nummin = nummin_store
+         rcel = rcel_store
+         percentileminmax = percentileminmax_store
+      end if
+      if (.not. success) then
+         return
+      end if
+
+      sample_mask = mask
+      do i = 1, ndx
+         if (comparereal(sample_field%arr1d(i), dmiss) == 0) then
+            sample_mask(i) = 0
+         end if
+      end do
+   end function prepare_sample_field
+
+   !> Create a constant memory-backed EC source item for a pre-interpolated sample field and wire it to target items.
+   function connect_sample_source_to_targets(connection_id, element_set_id, sample_field_id, &
+                                             target_item1, target_item2, target_item3, target_item4) result(success)
+      use m_ec_quantity, only: ecQuantitySetTimeint
+
+      integer, intent(in) :: connection_id !< EC connection ID.
+      integer, intent(in) :: element_set_id !< Target element set ID shared with the pre-interpolated sample source item.
+      integer, intent(in) :: sample_field_id !< EC field ID containing the pre-interpolated sample values.
+      integer, pointer, intent(in) :: target_item1 !< Optional first target item ID.
+      integer, pointer, intent(in) :: target_item2 !< Optional second target item ID.
+      integer, pointer, intent(in) :: target_item3 !< Optional third target item ID.
+      integer, pointer, intent(in) :: target_item4 !< Optional fourth target item ID.
+      logical :: success !< .true. if the source item and target connections were registered.
+
+      integer :: sample_quantity_id, source_item_id, i
+      integer, dimension(4) :: sample_target_items
+
+      success = .false.
+      ! Samples are already on the target grid and do not need a file reader or time interpolation.
+      sample_quantity_id = ecCreateQuantity(ecInstancePtr)
+      if (.not. ecSetQuantity(ecInstancePtr, sample_quantity_id, name='samples_item', vectormax=1)) then
+         return
+      end if
+      if (.not. ecQuantitySetTimeint(ecInstancePtr, sample_quantity_id, timeint_lin, constant=.true.)) then
+         return
+      end if
+
+      source_item_id = ecCreateItem(ecInstancePtr)
+      if (.not. ecSetItemRole(ecInstancePtr, source_item_id, itemType_source)) then
+         return
+      end if
+      if (.not. ecSetItemType(ecInstancePtr, source_item_id, accessType_memory)) then
+         return
+      end if
+      if (.not. ecSetItemQuantity(ecInstancePtr, source_item_id, sample_quantity_id)) then
+         return
+      end if
+      if (.not. ecSetItemElementSet(ecInstancePtr, source_item_id, element_set_id)) then
+         return
+      end if
+      if (.not. ecSetItemSourceT0Field(ecInstancePtr, source_item_id, sample_field_id)) then
+         return
+      end if
+      if (.not. ecAddConnectionSourceItem(ecInstancePtr, connection_id, source_item_id)) then
+         return
+      end if
+
+      sample_target_items = ec_undef_int
+      if (associated(target_item1)) then
+         sample_target_items(1) = target_item1
+      end if
+      if (associated(target_item2)) then
+         sample_target_items(2) = target_item2
+      end if
+      if (associated(target_item3)) then
+         sample_target_items(3) = target_item3
+      end if
+      if (associated(target_item4)) then
+         sample_target_items(4) = target_item4
+      end if
+      do i = 1, size(sample_target_items)
+         if (sample_target_items(i) == ec_undef_int) then
+            cycle
+         end if
+         if (.not. ecAddConnectionTargetItem(ecInstancePtr, connection_id, sample_target_items(i))) then
+            return
+         end if
+         if (.not. ecAddItemConnection(ecInstancePtr, sample_target_items(i), connection_id)) then
+            return
+         end if
+      end do
+
+      success = .true.
+   end function connect_sample_source_to_targets
 
 end submodule m_ec_addtimespacerelation
