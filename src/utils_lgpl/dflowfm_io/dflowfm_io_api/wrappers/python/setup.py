@@ -9,6 +9,7 @@ versions.
 from pathlib import Path
 
 from setuptools import setup
+from setuptools.command.bdist_wheel import bdist_wheel
 from setuptools.dist import Distribution
 
 LIB_DIR = Path(__file__).parent / "src" / "dflowfm_io" / "_lib"
@@ -30,15 +31,6 @@ class BinaryDistribution(Distribution):
     def has_ext_modules(self):
         """setuptools hook: report the distribution as containing binaries."""
         return True
-
-
-# The bdist_wheel command moved into setuptools in 70.1; fall back to the standalone wheel package
-# on older versions. If neither is importable the ImportError propagates and the build fails — which
-# is correct: without this tag override the wheel would be mis-tagged py3-none-any.
-try:
-    from setuptools.command.bdist_wheel import bdist_wheel
-except ImportError:
-    from wheel.bdist_wheel import bdist_wheel
 
 
 class BundledWheel(bdist_wheel):
