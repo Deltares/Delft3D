@@ -28,9 +28,13 @@ gtest_discover_tests(dflowfm_io_api_tests
 )
 
 if(Python3_FOUND)
+    cmake_path(SET PYTHON_SRC_DIR NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../wrappers/python/src")
     cmake_path(SET PYTHON_TEST_DIR NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../wrappers/python/tests")
     add_test(
         NAME dflowfm_io_python_tests
         COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${PYTHON_TEST_DIR} -p "test_*.py" -v
+    )
+    set_tests_properties(dflowfm_io_python_tests PROPERTIES
+        ENVIRONMENT_MODIFICATION "PYTHONPATH=path_list_prepend:${PYTHON_SRC_DIR}"
     )
 endif()

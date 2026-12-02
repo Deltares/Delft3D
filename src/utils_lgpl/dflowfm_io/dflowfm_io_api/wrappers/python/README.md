@@ -71,3 +71,14 @@ Notes:
   option is declared in `dflowfm_io/cmake/options.cmake`).
 - The wheel target builds and stages the native library first, so `_lib/` is always populated before
   `pip wheel` packages it.
+
+## Running Python tests
+
+After building through CMake, run from this directory in your virtual environment:
+
+```bash
+python -m pip install -e . pytest  # Once per environment
+python -m pytest tests
+```
+
+Python edits need no reinstall; native or schema changes require a CMake rebuild.

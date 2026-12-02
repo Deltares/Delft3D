@@ -1,0 +1,109 @@
+name: Build and test dflowfm_io wheels
+
+on:
+  push:
+    paths:
+      - ".github/workflows/dflowfm_io_wheels.yml"
+      - "src/utils_lgpl/dflowfm_io/**"
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - ".github/workflows/dflowfm_io_wheels.yml"
+      - "src/utils_lgpl/dflowfm_io/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.runner }} (${{ matrix.architecture }})
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
+      UV_PYTHON_PREFERENCE: only-managed
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            architecture: arm64
+          - runner: macos-15-intel
+            architecture: x86_64
+          - runner: windows-2022
+            architecture: x86_64
+          - runner: ubuntu-24.04
+            architecture: x86_64
+            container: quay.io/pypa/manylinux_2_28_x86_64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set paths
+        id: paths
+        shell: bash
+        run: |
+          source_dir="$GITHUB_WORKSPACE/src/utils_lgpl/dflowfm_io"
+          build_dir="$GITHUB_WORKSPACE/build"
+          echo "source_dir=$source_dir" >> "$GITHUB_OUTPUT"
+          echo "build_dir=$build_dir" >> "$GITHUB_OUTPUT"
+          echo "wheel_dir=$build_dir/dflowfm_io_api/wrappers/python/wheel" >> "$GITHUB_OUTPUT"
+          echo "python_test_dir=$source_dir/dflowfm_io_api/wrappers/python/tests" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        uses: astral-sh/setup-uv@v10.4.1
+        with:
+          python-version: "3.11"
+          activate-environment: true
+
+      - name: Install build tools
+        run: uv pip install pip ninja
+
+      - name: Set up MSVC
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "$env:ProgramFiles\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64
+          'PATH', 'INCLUDE', 'LIB', 'LIBPATH' | ForEach-Object {
+            "$_=$([Environment]::GetEnvironmentVariable($_))" >> $env:GITHUB_ENV
+          }
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake \
+            -S "${{ steps.paths.outputs.source_dir }}" \
+            -B "${{ steps.paths.outputs.build_dir }}" \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.architecture }} \
+            -DPython3_FIND_VIRTUALENV=ONLY \
+            -DDFLOWFM_IO_BUILD_WRAPPER_PACKAGES=ON
+
+      - name: Build library, tests and wheel
+        run: cmake --build "${{ steps.paths.outputs.build_dir }}"
+
+      - name: Run all tests
+        run: ctest --test-dir "${{ steps.paths.outputs.build_dir }}" --output-on-failure --parallel
+
+      - name: Retag wheel (Linux)
+        if: runner.os == 'Linux'
+        working-directory: ${{ steps.paths.outputs.wheel_dir }}
+        run: |
+          auditwheel repair --plat manylinux_2_28_x86_64 --only-plat --wheel-dir . *-linux_*.whl
+          rm *-linux_*.whl
+
+      - name: Install and test wheel
+        shell: bash
+        run: |
+          uv pip install pytest "${{ steps.paths.outputs.wheel_dir }}"/*.whl
+          python -m pytest "${{ steps.paths.outputs.python_test_dir }}"
+
+      - name: Upload wheel
+        uses: actions/upload-artifact@v7
+        with:
+          name: dflowfm_io-${{ matrix.runner }}-${{ matrix.architecture }}
+          path: ${{ steps.paths.outputs.wheel_dir }}/*.whl
+          if-no-files-found: error

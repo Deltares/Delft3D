@@ -1,10 +1,7 @@
 import unittest
-import sys
 import os
 from datetime import datetime
 from pathlib import Path
-
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from dflowfm_io import MduDocument, MduSchema
 
