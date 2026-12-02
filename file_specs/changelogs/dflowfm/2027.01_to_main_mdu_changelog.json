@@ -125,6 +125,246 @@
       }
     },
     {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_area_fraction",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_area_fraction",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_default",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_default",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_lower_surface_height",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_lower_surface_height",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_open_water_level",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_open_water_level",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_pressure",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_pressure",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_surface_height",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_surface_height",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_temperature",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_temperature",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_thickness",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_ice_thickness",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_snow_temperature",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_snow_temperature",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_snow_thickness",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "ice",
+        "property": "wriHis_snow_thickness",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
       "type": "added",
       "target": {
         "section": "numerics",
@@ -326,6 +566,91 @@
     {
       "type": "added",
       "target": {
+        "section": "numerics",
+        "property": "logProfAtUBndIn",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Once the keyword is removed/becomes obsolete, `logProfAtUBndIn = 1` will be used."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "logProfAtUBndIn",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-11-24"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "logProfAtUBndIn",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "logProfAtUBndIn",
+        "enum_value": "2"
+      },
+      "field": "description",
+      "old_value": "log U1 and k-eps accordingly",
+      "new_value": "User-specified"
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "pure1D",
+        "enum_value": "3"
+      }
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "pure1D",
+        "enum_value": "4"
+      }
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "pure1D",
+        "enum_value": "5"
+      }
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "turbulenceModel",
+        "enum_value": "5"
+      }
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "turbulenceModel",
+        "enum_value": "3"
+      },
+      "field": "description",
+      "old_value": "k-epsilon",
+      "new_value": "k-epsilon on flow links"
+    },
+    {
+      "type": "added",
+      "target": {
         "section": "output",
         "property": "wriMap_Chezy_on_flow_links_1d_sections",
         "enum_value": null
@@ -346,6 +671,1084 @@
         "property": "wriMap_flowflux_q1_1d_sections",
         "enum_value": null
       }
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_airdensity",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_airdensity",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_balance",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_balance",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_bedlevel",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_bedlevel",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_bubblescreens",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_bubblescreens",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_constituents",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_constituents",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_crs_constituents",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_crs_constituents",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_crs_flow",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_crs_flow",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_density",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_density",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_discharge",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_discharge",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_heat_fluxes",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_heat_fluxes",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wrihis_heatflux",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": "",
+      "new_value": []
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wrihis_heatflux",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "string",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_infiltration",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_infiltration",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_lateral",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_lateral",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_rain",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_rain",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_runupgauge",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_runupgauge",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_salinity",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_salinity",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_sediment",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_sediment",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_sourcesink",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_sourcesink",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_bridge",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_bridge",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_compound",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_compound",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_culvert",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_culvert",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_dam",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_dam",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_damBreak",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_damBreak",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_gate",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_gate",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_gen",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_gen",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_longculvert",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_longculvert",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_orifice",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_orifice",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_pump",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_pump",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_uniWeir",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_uniWeir",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_weir",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_structure_weir",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_taucurrent",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_taucurrent",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_temperature",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_temperature",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_turbulence",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_turbulence",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_upward_velocity_component",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_upward_velocity_component",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_velocity",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_velocity",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_velocity_vector",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_velocity_vector",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_water_quality_output",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_water_quality_output",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_waterdepth",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_waterdepth",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_waterlevel_s1",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_waterlevel_s1",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_waves",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_waves",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_wind",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_wind",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_windstress",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_windstress",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_wqBot",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_wqBot",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_wqBot3d",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0,
+      "new_value": [
+        "0"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_wqBot3d",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_zcor",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1,
+      "new_value": [
+        "1"
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "output",
+        "property": "wriHis_zcor",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "intbool",
+      "new_value": "list[string]"
     },
     {
       "type": "changed",
@@ -441,6 +1844,37 @@
     {
       "type": "added",
       "target": {
+        "section": "physics",
+        "property": "iniWithNudge",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Use external forcing quantities initialSalinity and initialTemperature with targetLayer = 3D instead."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "physics",
+        "property": "iniWithNudge",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-11-26"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "physics",
+        "property": "iniWithNudge",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "GA",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "added",
+      "target": {
         "section": "processes",
         "property": "sedimentationTransportCoupling",
         "enum_value": null
@@ -476,6 +1910,102 @@
       "field": "status.value",
       "old_value": "deprecated",
       "new_value": "obsolete"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "sediment",
+        "property": "d50",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0.0002,
+      "new_value": [
+        0.0002
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "sediment",
+        "property": "d50",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "float",
+      "new_value": "list[float]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "sediment",
+        "property": "initialSedimentConcentration",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 0.0,
+      "new_value": [
+        0.0
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "sediment",
+        "property": "initialSedimentConcentration",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "float",
+      "new_value": "list[float]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "sediment",
+        "property": "rhoSed",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 2650.0,
+      "new_value": [
+        2650.0
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "sediment",
+        "property": "rhoSed",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "float",
+      "new_value": "list[float]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "sediment",
+        "property": "uniformErodableThickness",
+        "enum_value": null
+      },
+      "field": "default_value",
+      "old_value": 1.0,
+      "new_value": [
+        1.0
+      ]
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "sediment",
+        "property": "uniformErodableThickness",
+        "enum_value": null
+      },
+      "field": "value_type",
+      "old_value": "float",
+      "new_value": "list[float]"
     }
   ]
 }
