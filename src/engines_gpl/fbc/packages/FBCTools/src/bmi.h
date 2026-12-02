@@ -41,7 +41,7 @@ namespace BMI
     extern "C" {
     #endif
 
-    /* control functions. These return an error code. */
+    /* Control functions return nonzero on failure and report the error to the registered logger, or to stderr. */
     BMI_API int initialize(const char* config_file);
 
     BMI_API int update(double dt);

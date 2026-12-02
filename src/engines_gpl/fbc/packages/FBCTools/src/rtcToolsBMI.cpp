@@ -73,9 +73,8 @@ static int step;
 static double dt;
 static BMI::BMILogger errorLogger = nullptr;
 
-static int reportInitializationError(const std::string& detail)
+static void reportError(const std::string& message)
 {
-    const std::string message = "RTC initialization failed: " + detail;
     if (errorLogger)
     {
         errorLogger(BMI::ERRORS, message.c_str());
@@ -84,7 +83,6 @@ static int reportInitializationError(const std::string& detail)
     {
         std::fprintf(stderr, "%s\n", message.c_str());
     }
-    return 1;
 }
 
 // BMI interface
@@ -179,30 +177,46 @@ BMI_API int BMI::initialize(const char* moduleDir) try
 catch (const boost::property_tree::ptree_error& error)
 {
     const auto settingsPath = boost::filesystem::path(moduleDir) / "settings.json";
-    return reportInitializationError("invalid settings in '" + settingsPath.string() + "': " + error.what());
+    reportError("RTC initialization failed: invalid settings in '" + settingsPath.string() + "': " + error.what());
+    return 1;
 }
 catch (const std::exception& error)
 {
-    return reportInitializationError(error.what());
+    reportError(std::string("RTC initialization failed: ") + error.what());
+    return 1;
 }
 
-BMI_API int BMI::finalize()
+BMI_API int BMI::finalize() try
 {
+    if (!runtime)
+    {
+        throw std::logic_error("RTC is not initialized");
+    }
+
+    std::unique_ptr<rtcToolsRuntime> finishedRuntime(runtime);
+    std::unique_ptr<double[]> finishedCache(cache);
+    runtime = nullptr;
+    cache = nullptr;
+
     // Flush diagnostics
     piDiagInterface::write();
 
-    // Release memory
-    runtime->finish(step);
-    delete runtime;
-
-    delete[] cache;
-
-    // Done
+    finishedRuntime->finish(step);
     return 0;
 }
-
-BMI_API int BMI::update(double dt)
+catch (const std::exception& error)
 {
+    reportError(std::string("RTC finalization failed: ") + error.what());
+    return 1;
+}
+
+BMI_API int BMI::update(double dt) try
+{
+    if (!runtime)
+    {
+        throw std::logic_error("RTC is not initialized");
+    }
+
     // The time increment is determined by RTC-Tools
     if (dt >= 0)
     {
@@ -237,6 +251,11 @@ BMI_API int BMI::update(double dt)
 
     // Done
     return 0;
+}
+catch (const std::exception& error)
+{
+    reportError(std::string("RTC update failed: ") + error.what());
+    return 1;
 }
 
 BMI_API void BMI::get_var_count(int* count)

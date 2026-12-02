@@ -12,7 +12,7 @@ namespace fs = boost::filesystem;
 
 namespace
 {
-class FbcBmiInitialization : public testing::Test
+class FbcBmi : public testing::Test
 {
 protected:
     void SetUp() override
@@ -46,10 +46,15 @@ protected:
     void expectInitializationError(const fs::path& file, const char* detail)
     {
         EXPECT_NE(BMI::initialize(directory.string().c_str()), 0);
+        expectError(file.string(), detail);
+    }
+
+    void expectError(const std::string& context, const char* detail)
+    {
         ASSERT_EQ(messages.size(), 1u);
         EXPECT_EQ(messages.front().first, BMI::ERRORS);
         const auto& text = messages.front().second;
-        EXPECT_NE(text.find(file.string()), std::string::npos) << text;
+        EXPECT_NE(text.find(context), std::string::npos) << text;
         EXPECT_NE(text.find(detail), std::string::npos) << text;
     }
 
@@ -61,31 +66,31 @@ private:
     inline static std::vector<std::pair<BMI::Level, std::string>> messages;
 };
 
-TEST_F(FbcBmiInitialization, MissingSettingsNamesExpectedFile)
+TEST_F(FbcBmi, MissingSettingsNamesExpectedFile)
 {
     expectInitializationError(directory / "settings.json", "Check that the RTC input directory");
 }
 
-TEST_F(FbcBmiInitialization, MalformedSettingsReportsParseError)
+TEST_F(FbcBmi, MalformedSettingsReportsParseError)
 {
     ASSERT_NO_FATAL_FAILURE(writeSettings("{invalid"));
     expectInitializationError(directory / "settings.json", "expected key string");
 }
 
-TEST_F(FbcBmiInitialization, MissingSettingsKeyNamesRequiredKey)
+TEST_F(FbcBmi, MissingSettingsKeyNamesRequiredKey)
 {
     ASSERT_NO_FATAL_FAILURE(writeSettings(R"({"xmlDir":"xml"})"));
     expectInitializationError(directory / "settings.json", "schemaDir");
 }
 
-TEST_F(FbcBmiInitialization, MissingSchemaNamesExpectedFile)
+TEST_F(FbcBmi, MissingSchemaNamesExpectedFile)
 {
     ASSERT_NO_FATAL_FAILURE(writeSettings(R"({"schemaDir":"xsd","xmlDir":"xml"})"));
     ASSERT_TRUE(fs::create_directory(directory / "xml"));
     expectInitializationError(directory / "xsd" / "pi_diag.xsd", "file not found");
 }
 
-TEST_F(FbcBmiInitialization, InvalidRuntimeXmlIncludesParserDetail)
+TEST_F(FbcBmi, InvalidRuntimeXmlIncludesParserDetail)
 {
     ASSERT_NO_FATAL_FAILURE(writeSettings(R"({"schemaDir":"xsd","xmlDir":"xml"})"));
     fs::copy(FBC_TEST_SCHEMA_DIR, directory / "xsd", fs::copy_options::recursive);
@@ -97,5 +102,17 @@ TEST_F(FbcBmiInitialization, InvalidRuntimeXmlIncludesParserDetail)
     ASSERT_TRUE(xml);
 
     expectInitializationError(runtimeConfig, "rtcRuntimeConfig.xml:1:");
+}
+
+TEST_F(FbcBmi, UpdateBeforeInitializationReportsError)
+{
+    EXPECT_NE(BMI::update(-1.0), 0);
+    expectError("RTC update failed:", "not initialized");
+}
+
+TEST_F(FbcBmi, FinalizeBeforeInitializationReportsError)
+{
+    EXPECT_NE(BMI::finalize(), 0);
+    expectError("RTC finalization failed:", "not initialized");
 }
 } // namespace
