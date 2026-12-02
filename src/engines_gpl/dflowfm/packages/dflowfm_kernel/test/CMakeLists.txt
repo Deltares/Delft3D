@@ -7,6 +7,7 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
     SOURCES
         src/dflowfm_test_cleanup.f90
         src/test_dflowfm_kernel_example.f90
+        src/test_dflowfm_io.f90
         src/test_dflowfm_version.F90
         src/test_interpolate_on_polyline.f90
         src/test_fdster.f90
@@ -50,7 +51,7 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
         src/test_statistical_output.f90
         src/test_storage_nodes.f90
         src/test_temporal_statistics.f90
-    LIBRARIES dflowfm_kernel test_helpers netCDF::netcdff
+    LIBRARIES dflowfm_kernel test_helpers netCDF::netcdff dflowfm_io_fortran
     VISUAL_STUDIO_PATH engines_gpl/dflowfm/test
 )
 add_subdirectory(helpers)
