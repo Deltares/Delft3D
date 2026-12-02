@@ -28,6 +28,7 @@
 #include "boost/date_time/posix_time/posix_time.hpp"
 #include "dataBinding/pi_run.hxx"
 #include <omp.h>
+#include <memory>
 
 #if _MSC_VER && _MSC_VER < 1900
     #define snprintf sprintf_s
@@ -278,7 +279,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
     assertFile(filename);
 
     // parsing file with runtime information
-    auto_ptr<RtcRuntimeConfigComplexType> root;
+    unique_ptr<RtcRuntimeConfigComplexType> root;
     try
     {
         root = parseRtcRuntimeConfig(filename, 0, rtcRunTimeConfigProperties);
@@ -446,7 +447,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
         timeSeriesCollectionComplexTypeProperties.schema_location(
             "http://www.wldelft.nl/fews/PI",
             utils::xsd_filename(utils::getAbsoluteFilename(runtimeSettings.schemaDir, "pi_timeseries.xsd")));
-        auto_ptr<TimeSeriesCollectionComplexType> TimeSeries;
+        unique_ptr<TimeSeriesCollectionComplexType> TimeSeries;
         try
         {
             TimeSeries = parseTimeSeries(filename, 0, timeSeriesCollectionComplexTypeProperties);
@@ -494,7 +495,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
         runComplexTypeProperties.schema_location(
             "http://www.wldelft.nl/fews/PI",
             utils::xsd_filename(utils::getAbsoluteFilename(runtimeSettings.schemaDir, "pi_run.xsd")));
-        auto_ptr<RunComplexType> run;
+        unique_ptr<RunComplexType> run;
         try
         {
             run = parseRun(filename, 0, runComplexTypeProperties);

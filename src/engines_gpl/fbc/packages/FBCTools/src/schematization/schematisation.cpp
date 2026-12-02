@@ -514,7 +514,7 @@ trigger* schematisation::getTrigger(TriggerComplexType triggerType)
 
         t = new lookupTable(type.getId(), type.getId(), new lookupTableConverter(nRecord, x, y, intOpt, extOpt),
                             tsTensor->getScalarIndex(type.getInput().getX(),
-                                                     type.getInput().getX().getRef() == X2Series2::RefType::IMPLICIT),
+                                                     type.getInput().getX().getRef() == X2Series::RefType::IMPLICIT),
                             iYIn, tsTensor->getScalarIndex(type.getOutput().getY()));
     }
     else if (triggerType.getPolygonLookup().present())
@@ -606,7 +606,7 @@ condition schematisation::getCondition(RelationalConditionComplexType con)
     else if (con.getX1Series().present())
     {
         iX1In = tsTensor->getScalarIndex(con.getX1Series().get(),
-                                         con.getX1Series().get().getRef() == X1Series1::RefType::IMPLICIT);
+                                         con.getX1Series().get().getRef() == X1Series::RefType::IMPLICIT);
     }
     else
     {
@@ -652,7 +652,7 @@ condition schematisation::getCondition(RelationalConditionComplexType con)
     else if (con.getX2Series().present())
     {
         iX2In = tsTensor->getScalarIndex(con.getX2Series().get(),
-                                         con.getX2Series().get().getRef() == X2Series2::RefType::IMPLICIT);
+                                         con.getX2Series().get().getRef() == X2Series::RefType::IMPLICIT);
     }
     else
     {
@@ -730,7 +730,7 @@ rule* schematisation::getRule(RuleComplexType ruleType)
 
         r = new lookupTable(type.getId(), type.getId(), new lookupTableConverter(nRecord, x, y, intOpt, extOpt),
                             tsTensor->getScalarIndex(type.getInput().getX(),
-                                                     type.getInput().getX().getRef() == X2Series2::RefType::IMPLICIT),
+                                                     type.getInput().getX().getRef() == X2Series::RefType::IMPLICIT),
                             iYIn, tsTensor->getScalarIndex(type.getOutput().getY()));
 
         // interval controller
@@ -768,7 +768,7 @@ rule* schematisation::getRule(RuleComplexType ruleType)
         r = new intervalController(type.getId(), type.getId(), type.getSettingBelow(), type.getSettingAbove(),
                                    stepMaxSpeed, stepMaxStep, dbAbsolute, dbRelative,
                                    tsTensor->getScalarIndex(type.getInput().getX(), type.getInput().getX().getRef() ==
-                                                                                        X2Series2::RefType::IMPLICIT),
+                                                                                        X2Series::RefType::IMPLICIT),
                                    tsTensor->getScalarIndex(type.getInput().getSetpoint()),
                                    tsTensor->getScalarIndex(type.getOutput().getY()),
                                    tsTensor->getScalarIndex(type.getOutput().getStatus()));
@@ -1122,7 +1122,7 @@ component* schematisation::getComponent(ComponentComplexType cType)
 
             c = new lookupTable(type.getId(), type.getId(), new lookupTableConverter(nRecord, x, y, intOpt, extOpt),
                                 tsTensor->getScalarIndex(type.getInput().getX(), type.getInput().getX().getRef() ==
-                                                                                     X2Series2::RefType::IMPLICIT),
+                                                                                     X2Series::RefType::IMPLICIT),
                                 iYIn, tsTensor->getScalarIndex(type.getOutput().getY()));
         }
         catch (exception& e)

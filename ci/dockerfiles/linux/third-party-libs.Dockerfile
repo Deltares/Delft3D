@@ -77,40 +77,6 @@ make install
 popd
 EOF-uuid
 
-FROM base AS xerces-c
-
-ARG DEBUG
-ARG CACHE_ID_SUFFIX
-
-RUN --mount=type=cache,target=/var/cache/src/,id=xerces-c-${CACHE_ID_SUFFIX} <<"EOF-xerces-c"
-source /etc/bashrc
-set -eo pipefail
-
-URL='https://github.com/apache/xerces-c/archive/refs/tags/v3.2.5.tar.gz'
-BASEDIR='xerces-c-3.2.5'
-if [[ -d "/var/cache/src/${BASEDIR}" ]]; then
-    echo "CACHED ${BASEDIR}"
-else
-    echo "Fetching ${URL}..."
-    wget --quiet --output-document=- "$URL" | tar --extract --gzip --file=- --directory='/var/cache/src'
-fi
-
-mkdir --parents "/var/cache/src/${BASEDIR}/build"
-pushd "/var/cache/src/${BASEDIR}/build"
-if [[ "$DEBUG" = "0" ]]; then
-    cmake .. -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx \
-        -DCMAKE_C_FLAGS="-O3 -DNDEBUG -fPIC" -DCMAKE_CXX_FLAGS="-O3 -DNDEBUG -fPIC" \
-        -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release
-else
-    cmake .. -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx \
-        -DCMAKE_C_FLAGS="-g -O0 -fPIC" -DCMAKE_CXX_FLAGS="-g -O0 -fPIC" \
-        -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Debug
-fi
-make --jobs=$(nproc)
-make install
-popd
-EOF-xerces-c
-
 FROM base AS hdf5
 
 ARG INTEL_FORTRAN_COMPILER
@@ -300,5 +266,4 @@ export LIBRARY_PATH=/usr/local/lib:\$LIBRARY_PATH
 EOT
 
 COPY --from=uuid --link /usr/local /usr/local/
-COPY --from=xerces-c --link /usr/local /usr/local/
 COPY --from=esmf --link /usr/local/ /usr/local/

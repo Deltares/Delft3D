@@ -7,7 +7,7 @@ set_target_properties(test_fbctools_bmi PROPERTIES FOLDER engines_gpl/fbc/test)
 if(WIN32)
     add_custom_command(TARGET test_fbctools_bmi POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different -t $<TARGET_FILE_DIR:test_fbctools_bmi>
-            $<TARGET_RUNTIME_DLLS:test_fbctools_bmi> "${fbc_xerces_dll}"
+            "$<REMOVE_DUPLICATES:$<TARGET_RUNTIME_DLLS:test_fbctools_bmi>;$<TARGET_RUNTIME_DLLS:FBCTools_BMI>>"
         COMMAND_EXPAND_LISTS
     )
 endif()
@@ -23,9 +23,7 @@ if(TARGET dimr AND TARGET dimr_lib)
             -P "${CMAKE_CURRENT_SOURCE_DIR}/check_dimr_fbc_log.cmake"
     )
     if(WIN32)
-        cmake_path(GET fbc_xerces_dll PARENT_PATH fbc_xerces_dir)
         set(runtime_dirs
-            "${fbc_xerces_dir}"
             "$<TARGET_RUNTIME_DLL_DIRS:dimr>"
             "$<TARGET_RUNTIME_DLL_DIRS:FBCTools_BMI>"
             "$<TARGET_FILE_DIR:FBCTools_BMI>"

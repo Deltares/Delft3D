@@ -31,6 +31,7 @@
 #include "timeSeriesSparseTensor.h"
 #include "utilities/utils.h"
 #include <stdexcept>
+#include <memory>
 
 #define isnan(a) ((a) != (a))
 
@@ -61,7 +62,7 @@ void stateInterface::read()
     ::xml_schema::Properties properties;
     properties.schema_location("http://www.openda.org",
                                utils::xsd_filename(utils::getAbsoluteFilename(schemaDir, "treeVector.xsd")));
-    auto_ptr<TreeVectorFileXML> root;
+    unique_ptr<TreeVectorFileXML> root;
     const string filename = utils::getAbsoluteFilename(workDir, "state_import.xml");
     try
     {
