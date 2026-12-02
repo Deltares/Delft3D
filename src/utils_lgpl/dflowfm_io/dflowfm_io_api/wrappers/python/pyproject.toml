@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "dflowfm_io"
 version = "0.1.0"
 description = "Python bindings for the shared D-Flow FM IO library (dflowfm_io_api)."
 requires-python = ">=3.10"
-license = { text = "LGPL-2.1-or-later" }
+license = "LGPL-2.1-or-later"
 readme = "README.md"
 
 [tool.setuptools.packages.find]
