@@ -2,7 +2,7 @@ module dflowfm_io
    use, intrinsic :: iso_c_binding
    use, intrinsic :: iso_fortran_env, only: int64, real64
    use dflowfm_io_c
-   use dflowfm_io_helpers, only: set_string_list_impl, f_to_c_string, c_string_to_f, c_string_array_to_f
+   use dflowfm_io_helpers, only: set_c_string_list, c_string_to_f, c_string_array_to_f
    implicit none
    private
 
@@ -86,6 +86,7 @@ contains
       class(MduModel), intent(inout) :: self
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
       result_code = int(c_mdu_create(self%handle))
@@ -97,6 +98,7 @@ contains
       class(MduModel), intent(inout) :: self
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
       result_code = int(c_mdu_destroy(self%handle))
@@ -106,6 +108,7 @@ contains
 
    function mdu_has_valid_handle_f(self) result(valid)
       class(MduModel), intent(in) :: self
+
       logical :: valid
 
       valid = c_associated(self%handle)
@@ -132,6 +135,7 @@ contains
 
    subroutine mdu_finalizer(self)
       type(MduModel), intent(inout) :: self
+
       integer(c_int32_t) :: res
 
       res = c_mdu_destroy(self%handle)
@@ -140,6 +144,7 @@ contains
    subroutine mdu_assign(lhs, rhs)
       class(MduModel), intent(inout) :: lhs
       type(MduModel), intent(in) :: rhs
+
       error stop "ERROR: MduModel can't be copied or assigned"
    end subroutine
 
@@ -151,9 +156,10 @@ contains
       character(len=*), intent(in) :: filename
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_load_from_file(self%handle, f_to_c_string(filename)))
+      result_code = int(c_mdu_load_from_file(self%handle, f_c_string(filename)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -163,6 +169,7 @@ contains
       character(len=*), intent(in) :: data
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
       result_code = int(c_mdu_load_from_string(self%handle, data, int(len(data), c_int64_t)))
@@ -175,9 +182,10 @@ contains
       character(len=*), intent(in) :: filename
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_save_to_file(self%handle, f_to_c_string(filename)))
+      result_code = int(c_mdu_save_to_file(self%handle, f_c_string(filename)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -187,6 +195,7 @@ contains
       character(len=:), allocatable, intent(out) :: data
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       type(c_ptr) :: cptr
       integer :: result_code
 
@@ -207,10 +216,11 @@ contains
       integer, intent(out) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer(c_int32_t) :: c_value
       integer :: result_code
 
-      result_code = int(c_mdu_get_int(self%handle, f_to_c_string(key), c_value))
+      result_code = int(c_mdu_get_int(self%handle, f_c_string(key), c_value))
       value = int(c_value)
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
@@ -222,10 +232,11 @@ contains
       logical, intent(out) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer(c_int32_t) :: c_value
       integer :: result_code
 
-      result_code = int(c_mdu_get_bool(self%handle, f_to_c_string(key), c_value))
+      result_code = int(c_mdu_get_bool(self%handle, f_c_string(key), c_value))
       value = (c_value /= 0)
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
@@ -237,9 +248,10 @@ contains
       real(kind=real64), intent(out) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_get_double(self%handle, f_to_c_string(key), value))
+      result_code = int(c_mdu_get_double(self%handle, f_c_string(key), value))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -250,10 +262,11 @@ contains
       character(len=:), allocatable, intent(out) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       type(c_ptr) :: cptr
       integer :: result_code
 
-      result_code = int(c_mdu_get_string(self%handle, f_to_c_string(key), cptr))
+      result_code = int(c_mdu_get_string(self%handle, f_c_string(key), cptr))
       if (result_code == DFLOWFM_IO_RESULT_SUCCESS) then
          value = c_string_to_f(cptr)
       end if
@@ -267,10 +280,11 @@ contains
       character(len=:), allocatable, intent(out) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       type(c_ptr) :: cptr
       integer :: result_code
 
-      result_code = int(c_mdu_get_path(self%handle, f_to_c_string(key), cptr))
+      result_code = int(c_mdu_get_path(self%handle, f_c_string(key), cptr))
       if (result_code == DFLOWFM_IO_RESULT_SUCCESS) then
          value = c_string_to_f(cptr)
       end if
@@ -285,10 +299,11 @@ contains
       logical, intent(out) :: has_value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer(c_int32_t) :: c_has_value
       integer :: result_code
 
-      result_code = int(c_mdu_get_datetime(self%handle, f_to_c_string(key), epoch, c_has_value))
+      result_code = int(c_mdu_get_datetime(self%handle, f_c_string(key), epoch, c_has_value))
       has_value = (c_has_value /= 0)
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
@@ -300,10 +315,11 @@ contains
       integer, intent(out) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer(c_int32_t) :: c_value
       integer :: result_code
 
-      result_code = int(c_mdu_get_int_enum(self%handle, f_to_c_string(key), c_value))
+      result_code = int(c_mdu_get_int_enum(self%handle, f_c_string(key), c_value))
       value = int(c_value)
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
@@ -315,10 +331,11 @@ contains
       character(len=:), allocatable, intent(out) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       type(c_ptr) :: cptr
       integer :: result_code
 
-      result_code = int(c_mdu_get_string_enum(self%handle, f_to_c_string(key), cptr))
+      result_code = int(c_mdu_get_string_enum(self%handle, f_c_string(key), cptr))
       if (result_code == DFLOWFM_IO_RESULT_SUCCESS) then
          value = c_string_to_f(cptr)
       end if
@@ -335,11 +352,12 @@ contains
       character(len=:), allocatable, intent(out) :: values(:)
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       type(c_ptr) :: list_ptr
       integer(c_int64_t) :: c_size
       integer :: result_code
 
-      result_code = int(c_mdu_get_string_list(self%handle, f_to_c_string(key), list_ptr, c_size))
+      result_code = int(c_mdu_get_string_list(self%handle, f_c_string(key), list_ptr, c_size))
       if (result_code == DFLOWFM_IO_RESULT_SUCCESS) then
          values = c_string_array_to_f(list_ptr, c_size)
       end if
@@ -353,11 +371,12 @@ contains
       character(len=:), allocatable, intent(out) :: values(:)
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       type(c_ptr) :: list_ptr
       integer(c_int64_t) :: c_size
       integer :: result_code
 
-      result_code = int(c_mdu_get_path_list(self%handle, f_to_c_string(key), list_ptr, c_size))
+      result_code = int(c_mdu_get_path_list(self%handle, f_c_string(key), list_ptr, c_size))
       if (result_code == DFLOWFM_IO_RESULT_SUCCESS) then
          values = c_string_array_to_f(list_ptr, c_size)
       end if
@@ -371,12 +390,13 @@ contains
       real(kind=real64), allocatable, intent(out) :: values(:)
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       type(c_ptr) :: list_ptr
       integer(c_int64_t) :: c_size
       real(c_double), pointer :: fptr(:)
       integer :: result_code
 
-      result_code = int(c_mdu_get_double_list(self%handle, f_to_c_string(key), list_ptr, c_size))
+      result_code = int(c_mdu_get_double_list(self%handle, f_c_string(key), list_ptr, c_size))
       if (result_code == DFLOWFM_IO_RESULT_SUCCESS .and. c_associated(list_ptr) .and. c_size > 0) then
          call c_f_pointer(list_ptr, fptr, [int(c_size)])
          values = fptr
@@ -396,9 +416,10 @@ contains
       integer, intent(in) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_set_int(self%handle, f_to_c_string(key), int(value, c_int32_t)))
+      result_code = int(c_mdu_set_int(self%handle, f_c_string(key), int(value, c_int32_t)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -409,12 +430,13 @@ contains
       logical, intent(in) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer(c_int32_t) :: c_value
       integer :: result_code
 
       c_value = 0
       if (value) c_value = 1
-      result_code = int(c_mdu_set_bool(self%handle, f_to_c_string(key), c_value))
+      result_code = int(c_mdu_set_bool(self%handle, f_c_string(key), c_value))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -425,9 +447,10 @@ contains
       real(kind=real64), intent(in) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_set_double(self%handle, f_to_c_string(key), value))
+      result_code = int(c_mdu_set_double(self%handle, f_c_string(key), value))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -438,9 +461,10 @@ contains
       character(len=*), intent(in) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_set_string(self%handle, f_to_c_string(key), f_to_c_string(value)))
+      result_code = int(c_mdu_set_string(self%handle, f_c_string(key), f_c_string(value)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -451,9 +475,10 @@ contains
       character(len=*), intent(in) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_set_path(self%handle, f_to_c_string(key), f_to_c_string(value)))
+      result_code = int(c_mdu_set_path(self%handle, f_c_string(key), f_c_string(value)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -465,12 +490,13 @@ contains
       logical, intent(in) :: has_value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer(c_int32_t) :: c_has_value
       integer :: result_code
 
       c_has_value = 0
       if (has_value) c_has_value = 1
-      result_code = int(c_mdu_set_datetime(self%handle, f_to_c_string(key), epoch, c_has_value))
+      result_code = int(c_mdu_set_datetime(self%handle, f_c_string(key), epoch, c_has_value))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -481,9 +507,10 @@ contains
       integer, intent(in) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_set_int_enum(self%handle, f_to_c_string(key), int(value, c_int32_t)))
+      result_code = int(c_mdu_set_int_enum(self%handle, f_c_string(key), int(value, c_int32_t)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -494,9 +521,10 @@ contains
       character(len=*), intent(in) :: value
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_set_string_enum(self%handle, f_to_c_string(key), f_to_c_string(value)))
+      result_code = int(c_mdu_set_string_enum(self%handle, f_c_string(key), f_c_string(value)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -510,9 +538,10 @@ contains
       character(len=*), intent(in) :: values(:)
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = set_string_list_impl(.false., self%handle, key, values)
+      result_code = set_c_string_list(c_mdu_set_string_list, self%handle, key, values)
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -523,9 +552,10 @@ contains
       character(len=*), intent(in) :: values(:)
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = set_string_list_impl(.true., self%handle, key, values)
+      result_code = set_c_string_list(c_mdu_set_path_list, self%handle, key, values)
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -536,9 +566,10 @@ contains
       real(kind=real64), intent(in) :: values(:)
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       integer :: result_code
 
-      result_code = int(c_mdu_set_double_list(self%handle, f_to_c_string(key), values, &
+      result_code = int(c_mdu_set_double_list(self%handle, f_c_string(key), values, &
                                              int(size(values), c_int64_t)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
@@ -552,6 +583,7 @@ contains
       type(MduIssue), allocatable, intent(out) :: issues(:)
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
+
       type(c_ptr) :: list_ptr
       integer(c_int64_t) :: c_size
       type(c_mdu_issue_t), pointer :: c_issues(:)
