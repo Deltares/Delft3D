@@ -29,6 +29,7 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <utility>
 #include <boost/filesystem.hpp>
 #include <boost/property_tree/json_parser.hpp>
 
@@ -69,8 +70,8 @@ dllexp char* get_rtctools_version_id() { return rtctools_version_id; }
 
 namespace
 {
-rtcToolsRuntime* runtime = nullptr;
-double* cache = nullptr;
+std::unique_ptr<rtcToolsRuntime> runtime;
+std::unique_ptr<double[]> cache;
 int step;
 double dt;
 BMI::BMILogger errorLogger = nullptr;
@@ -194,8 +195,8 @@ void initializeRtc(const char* moduleDir)
     // state import is at step 0, set lastTimeState accordingly
     auto currentTime = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor()->getTime(step) / 1000.0; // in seconds
     newRuntime->setLastTimeStateExported(currentTime);
-    runtime = newRuntime.release();
-    cache = newCache.release();
+    runtime = std::move(newRuntime);
+    cache = std::move(newCache);
 }
 
 void finalizeRtc()
@@ -204,10 +205,8 @@ void finalizeRtc()
     {
         throw std::logic_error("RTC is not initialized");
     }
-    std::unique_ptr<rtcToolsRuntime> finishedRuntime(runtime);
-    std::unique_ptr<double[]> finishedCache(cache);
-    runtime = nullptr;
-    cache = nullptr;
+    const auto finishedRuntime = std::move(runtime);
+    const auto finishedCache = std::move(cache);
 
     // Flush diagnostics
     piDiagInterface::write();

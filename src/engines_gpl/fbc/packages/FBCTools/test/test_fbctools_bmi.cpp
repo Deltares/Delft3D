@@ -79,10 +79,13 @@ TEST_F(FbcBmi, FinalizeBeforeInitializationReportsError)
     expectError("RTC finalization failed:", "not initialized");
 }
 
-TEST_F(FbcBmi, ValidModelCompletesLifecycle)
+TEST_F(FbcBmi, RejectsDoubleInitializationWithoutDisruptingActiveModel)
 {
     fs::copy(FBC_TEST_EXAMPLE_DIR, directory, fs::copy_options::recursive);
     ASSERT_EQ(BMI::initialize(directory.string().c_str()), 0);
+
+    EXPECT_NE(BMI::initialize(directory.string().c_str()), 0);
+    expectError("RTC initialization failed:", "already initialized");
 
     const double input = 1.0;
     BMI::set_var("input_ObservationPoint01_water_level", &input);
