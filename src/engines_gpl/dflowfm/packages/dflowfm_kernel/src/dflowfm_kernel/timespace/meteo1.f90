@@ -3234,11 +3234,151 @@ contains
       end if
    end subroutine operate
 
+   !> Supply FM geometry for EC interpolation of a scalar XYZ field.
+   function interpolate_fm_sample_file(filename, method, x, y, values, location, coefficients, mask) result(success)
+      use m_ec_provider, only: ecInterpolateSampleFile
+      use m_ec_parameters, only: interpolate_triangle, interpolate_averaging
+      use m_ec_message, only: set_ec_message
+      use m_ec_interpolationsettings, only: iav, nummin, rcel, percentileminmax
+      use m_missing, only: dmiss, jins
+      use m_polygon, only: npl, xpl, ypl, zpl
+      use m_sferic, only: jsferic, jasfer3d
+      use precision_basics, only: comparereal
+
+      character(len=*), intent(in) :: filename !< ASCII XYZ sample file.
+      integer, intent(in) :: method !< FM interpolation method.
+      real(dp), dimension(:), intent(in) :: x, y !< Target coordinates.
+      real(dp), dimension(:), intent(out) :: values !< Interpolated values or dmiss.
+      integer, intent(in) :: location !< FM target location type.
+      real(dp), dimension(:), intent(in) :: coefficients !< Legacy interpolation settings.
+      integer, dimension(:), optional, intent(in) :: mask !< Target inclusion mask.
+      logical :: success
+
+      integer :: ec_method, iav_store, nummin_store
+      real(dp) :: rcel_store, percentileminmax_store
+      real(dp), dimension(:, :), allocatable :: polygon_x, polygon_y
+      integer, dimension(:), allocatable :: vertex_counts, target_mask
+      real(dp), dimension(:), allocatable :: selection_x, selection_y, selection_z
+
+      success = .false.
+      values = dmiss
+      if (present(mask)) then
+         target_mask = merge(1, 0, mask /= 0)
+      end if
+      allocate (selection_x(npl), selection_y(npl), selection_z(npl))
+      if (npl > 0) then
+         selection_x = xpl(1:npl)
+         selection_y = ypl(1:npl)
+         selection_z = zpl(1:npl)
+      end if
+      select case (method)
+      case (METHOD_TRIANGULATION)
+         ec_method = interpolate_triangle
+         success = ecInterpolateSampleFile(filename, ec_method, x, y, values, dmiss, jsferic, jasfer3d, &
+                                           npl, jins, selection_x, selection_y, selection_z, coefficients, &
+                                           target_mask)
+      case (METHOD_AVERAGING)
+         ec_method = interpolate_averaging
+         iav_store = iav
+         nummin_store = nummin
+         rcel_store = rcel
+         percentileminmax_store = percentileminmax
+         if (comparereal(coefficients(4), dmiss) /= 0) then
+            iav = int(coefficients(4))
+         end if
+         if (comparereal(coefficients(5), dmiss) /= 0) then
+            rcel = coefficients(5)
+         end if
+         if (comparereal(coefficients(7), dmiss) /= 0) then
+            percentileminmax = coefficients(7)
+         end if
+         if (comparereal(coefficients(8), dmiss) /= 0) then
+            nummin = int(coefficients(8))
+         end if
+         if (.not. sample_averaging_polygons(location, size(values), rcel, &
+                                                    polygon_x, polygon_y, vertex_counts, target_mask)) then
+            iav = iav_store
+            nummin = nummin_store
+            rcel = rcel_store
+            percentileminmax = percentileminmax_store
+            call set_ec_message('XYZ sample averaging requires cell, link, or node geometry.')
+            return
+         end if
+         success = ecInterpolateSampleFile(filename, ec_method, x, y, values, dmiss, jsferic, jasfer3d, &
+                                           npl, jins, selection_x, selection_y, selection_z, coefficients, &
+                                           target_mask, polygon_x, polygon_y, vertex_counts)
+         iav = iav_store
+         nummin = nummin_store
+         rcel = rcel_store
+         percentileminmax = percentileminmax_store
+      case default
+         call set_ec_message('XYZ samples support triangulation and averaging.')
+         return
+      end select
+   end function interpolate_fm_sample_file
+
+   !> Build a search polygon around each FM target to select samples for averaging.
+   function sample_averaging_polygons(location, num_points, relative_size, polygon_x, polygon_y, vertex_counts, mask) result(success)
+      use fm_location_types, only: UNC_LOC_U, UNC_LOC_S, UNC_LOC_CN
+      use gridoperations, only: get_cellpolygon, make_dual_cell
+      use m_flowgeom, only: ln2lne, ln, Wu1Duni
+      use m_netw, only: xzw, yzw, xk, yk, kn, netcell, nmk
+      use m_sferic, only: jsferic
+
+      integer, intent(in) :: location, num_points
+      real(dp), intent(in) :: relative_size
+      real(dp), dimension(:, :), allocatable, intent(out) :: polygon_x, polygon_y
+      integer, dimension(:), allocatable, intent(out) :: vertex_counts
+      integer, dimension(:), optional, intent(in) :: mask
+      logical :: success
+
+      integer :: max_vertices, i, link
+      integer, dimension(:), allocatable :: link_counts, original_links
+      real(dp) :: elevation
+
+      success = .false.
+      select case (location)
+      case (UNC_LOC_U)
+         allocate (polygon_x(4, num_points), polygon_y(4, num_points), vertex_counts(num_points))
+         vertex_counts = 4
+         do i = 1, num_points
+            link = ln2lne(i)
+            polygon_x(:, i) = [xzw(ln(1, i)), xk(kn(1, link)), xzw(ln(2, i)), xk(kn(2, link))]
+            polygon_y(:, i) = [yzw(ln(1, i)), yk(kn(1, link)), yzw(ln(2, i)), yk(kn(2, link))]
+         end do
+      case (UNC_LOC_S)
+         max_vertices = maxval(netcell%n)
+         if (jsferic == 1) then
+            max_vertices = max_vertices + 2
+         end if
+         allocate (polygon_x(max_vertices, num_points), polygon_y(max_vertices, num_points), vertex_counts(num_points))
+         allocate (link_counts(max_vertices), original_links(max_vertices))
+         do i = 1, num_points
+            call get_cellpolygon(i, max_vertices, vertex_counts(i), relative_size, polygon_x(:, i), polygon_y(:, i), &
+                                 link_counts, original_links, elevation)
+         end do
+      case (UNC_LOC_CN)
+         max_vertices = 3 * maxval(nmk)
+         allocate (polygon_x(max_vertices, num_points), polygon_y(max_vertices, num_points), vertex_counts(num_points))
+         vertex_counts = 0
+         do i = 1, num_points
+            if (present(mask)) then
+               if (mask(i) /= 1) then
+                  cycle
+               end if
+            end if
+            call make_dual_cell(i, max_vertices, relative_size, polygon_x(:, i), polygon_y(:, i), vertex_counts(i), Wu1Duni)
+         end do
+      case default
+         return
+      end select
+      success = .true.
+   end function sample_averaging_polygons
+
    function timespaceinitialfield(xu, yu, zu, nx, filename, filetype, method, operand, transformcoef, iprimpos, kcc) result(success) !
       use kdtree2Factory
       use m_samples
       use m_netw
-      use m_flowgeom, only: ln2lne, Ln, Lnx, Wu1Duni
       use m_partitioninfo
       use unstruc_netcdf
       use fm_external_forcings_data, only: qid
@@ -3249,11 +3389,9 @@ contains
       use m_polygon, only: NPL, xpl, ypl, zpl
       use m_ec_basic_interpolation, only: triinterp2, averaging2, TerrorInfo
       use geometry_module, only: dbpinpol
-      use gridoperations
       use unstruc_model, only: getoutputdir
       use system_utils, only: FILESEP
       use m_arcinfo
-      use fm_location_types, only: UNC_LOC_S, UNC_LOC_U, UNC_LOC_CN
       use m_reapol
       use m_delsam
       use m_reasam
@@ -3261,6 +3399,9 @@ contains
       use m_read_samples_from_geotiff, only: read_samples_from_geotiff
       use m_bilinear_interpolation, only: raster_data
       use m_filez, only: oldfil, doclose, newfil
+      use m_ec_message, only: dump_ec_message_stack
+      use unstruc_messages, only: callback_msg
+      use precision_basics, only: comparereal
 
       ! Arguments
 
@@ -3289,21 +3430,19 @@ contains
       ! Local variables
       integer :: ierr
       integer :: minp0, inside, k, jdla, mout
-      integer :: n6, L, Lk, n, n1, n2, i
+      integer :: n1, n2
       integer :: ierror, jakc
       integer :: iav_store, nummin_store
       integer :: jakdtree
       integer :: local_method
       integer, dimension(:), allocatable :: nnn
-      integer, dimension(:), allocatable :: LnnL, Lorg
-      real(kind=dp) :: zz
       real(kind=dp) :: rcel_store
       real(kind=dp) :: percentileminmax_store
       real(kind=dp), dimension(:), allocatable :: zh
-      real(kind=dp), dimension(:), allocatable :: xxx, yyy
       real(kind=dp), dimension(:, :), allocatable :: xx, yy
       type(raster_data) :: raster
       character(len=5) :: sd
+      character(len=1024) :: ec_message
       type(TerrorInfo) :: errorInfo
 
       success = .false.
@@ -3325,6 +3464,24 @@ contains
       allocate (zh(nx), stat=ierr)
       call aerr('zh(nx)', ierr, nx)
       zh = dmiss_default
+
+      interpolate_field: block
+      if (filetype == SAMPLES .and. method /= METHOD_CONSTANT) then
+         success = interpolate_fm_sample_file(filename, method, xu, yu, zh, iprimpos, transformcoef, kcc)
+         if (.not. success) then
+            ec_message = dump_ec_message_stack(LEVEL_ERROR, callback_msg)
+            return
+         end if
+         do k = 1, nx
+            if (comparereal(zh(k), dmiss) /= 0) then
+               call operate(zu(k), zh(k), operand)
+               zh(k) = zu(k)
+            else
+               zh(k) = dmiss_default
+            end if
+         end do
+         exit interpolate_field
+      end if
 
       if (filetype /= ncflow .and. filetype /= arcinfo .and. filetype /= geotiff) then
          call oldfil(minp0, filename)
@@ -3438,73 +3595,32 @@ contains
             percentileminmax_store = percentileminmax
             nummin_store = nummin
 
-            if (transformcoef(4) /= DMISS) then
+            if (comparereal(transformcoef(4), dmiss) /= 0) then
                iav = int(transformcoef(4))
             end if
 
-            if (transformcoef(5) /= DMISS) then
+            if (comparereal(transformcoef(5), dmiss) /= 0) then
                rcel = transformcoef(5)
             end if
 
-            if (transformcoef(7) /= DMISS) then
+            if (comparereal(transformcoef(7), dmiss) /= 0) then
                percentileminmax = transformcoef(7)
             end if
 
-            if (transformcoef(8) /= DMISS) then
+            if (comparereal(transformcoef(8), dmiss) /= 0) then
                nummin = int(transformcoef(8))
             end if
 
-            if (iprimpos == UNC_LOC_U) then ! primitime position = velocitypoint, cellfacemid
-               n6 = 4
-               allocate (xx(n6, lnx), yy(n6, lnx), nnn(lnx))
-               do L = 1, lnx
-                  xx(1, L) = xzw(ln(1, L))
-                  yy(1, L) = yzw(ln(1, L))
-                  xx(3, L) = xzw(ln(2, L))
-                  yy(3, L) = yzw(ln(2, L))
-                  Lk = ln2lne(L)
-                  xx(2, L) = xk(kn(1, Lk))
-                  yy(2, L) = yk(kn(1, Lk))
-                  xx(4, L) = xk(kn(2, Lk))
-                  yy(4, L) = yk(kn(2, Lk))
-               end do
-
-               nnn = 4 ! array nnn
-            else if (iprimpos == UNC_LOC_S) then ! primitime position = waterlevelpoint, cell centre
-               n6 = maxval(netcell%n)
-               if (jsferic == 1) then
-                  n6 = n6 + 2 ! safety at poles
-               end if
-
-               allocate (xx(n6, nx), yy(n6, nx), nnn(nx))
-               allocate (LnnL(n6), Lorg(n6))
-
-               do n = 1, nx
-                  call get_cellpolygon(n, n6, nnn(n), rcel, xx(1, n), yy(1, n), LnnL, Lorg, zz)
-               end do
-
-               deallocate (LnnL, Lorg)
-            else if (iprimpos == UNC_LOC_CN) then ! primitime position = netnode, cell corner
-               n6 = 3 * maxval(nmk) ! 2: safe upper bound , 3 : even safer!
-               allocate (xx(n6, numk), yy(n6, numk), nnn(numk), xxx(n6), yyy(n6))
-
-               do k = 1, numk
-                  if (jakc == 1) then
-                     if (kcc(k) /= 1) then
-                        cycle
-                     end if
-                  end if
-
-                  ! get the cell list
-                  call make_dual_cell(k, n6, rcel, xxx, yyy, nnn(k), Wu1Duni)
-
-                  do i = 1, nnn(k)
-                     xx(i, k) = xxx(i)
-                     yy(i, k) = yyy(i)
-                  end do
-               end do
-
-               deallocate (xxx, yyy)
+            if (.not. sample_averaging_polygons(iprimpos, nx, rcel, xx, yy, nnn, kcc)) then
+               iav = iav_store
+               rcel = rcel_store
+               percentileminmax = percentileminmax_store
+               nummin = nummin_store
+               write (msgbuf, '(3a,i0)') 'Cannot build averaging polygons for file ''', trim(filename), &
+                  ''': unsupported target location ', iprimpos
+               call warn_flush()
+               call delsam(-1)
+               return
             end if
 
             if (jakdtree == 1) then
@@ -3517,7 +3633,7 @@ contains
                end if
             end if
 
-            call averaging2(1, ns, xs, ys, zs, ipsam, xu, yu, zh, nx, xx, yy, n6, nnn, jakdtree, &
+            call averaging2(1, ns, xs, ys, zs, ipsam, xu, yu, zh, nx, xx, yy, size(xx, 1), nnn, jakdtree, &
                             dmiss, jsferic, jasfer3D, JINS, NPL, xpl, ypl, zpl, errorInfo, kcc)
             deallocate (xx, yy, nnn)
 
@@ -3568,8 +3684,9 @@ contains
 
       end select
 
-      success = .true.
       call doclose(minp0)
+      end block interpolate_field
+      success = .true.
 
       if (jawriteDFMinterpretedvalues > 0) then
          n1 = index(trim(filename), FILESEP, .true.)
@@ -3653,7 +3770,7 @@ contains
          call restorepol()
 
       else if (filetype == arcinfo) then ! arcinfo bilinear todo
-      else if (filetype == triangulation) then ! triangulation    todo
+      else if (filetype == SAMPLES) then ! samples, not yet supported for integer targets
       end if
       success = .true.
    end function timespaceinitialfield_int
@@ -3833,7 +3950,8 @@ module m_meteo
                                                       dtnodal, quiet, varname, varname2, data_value, targetMaskSelect, &
                                                       tgt_data1, tgt_data2, tgt_data3, tgt_data4, &
                                                       tgt_item1, tgt_item2, tgt_item3, tgt_item4, &
-                                                      multuni1, multuni2, multuni3, multuni4)
+                                                      multuni1, multuni2, multuni3, multuni4, target_location, averaging_input)
+         use timespace_parameters, only: t_averaging_input
          character(len=*), intent(in) :: name !< Name for the target Quantity, possibly compounded with a tracer name.
          real(hp), dimension(:), intent(in) :: x !< Array of x-coordinates for the target ElementSet.
          real(hp), dimension(:), intent(in) :: y !< Array of y-coordinates for the target ElementSet.
@@ -3870,6 +3988,8 @@ module m_meteo
          integer, optional, intent(inout), target :: multuni2 !< multiple uni item ID 2
          integer, optional, intent(inout), target :: multuni3 !< item ID 3
          integer, optional, intent(inout), target :: multuni4 !< item ID 4
+         integer, optional, intent(in) :: target_location !< FM mesh location represented by the target coordinates.
+         type(t_averaging_input), optional, intent(in) :: averaging_input !< Averaging settings for sample forcing.
       end function ec_addtimespacerelation
    end interface
 
@@ -4042,7 +4162,7 @@ contains
          ec_filetype = provFile_spiderweb
       case (CURVI) ! 6
          ec_filetype = provFile_curvi
-      case (TRIANGULATION) ! 7
+      case (SAMPLES) ! 7
          ec_filetype = provFile_samples
       case (TRIANGULATIONMAGDIR) ! 8
          ec_filetype = provFile_triangulationmagdir

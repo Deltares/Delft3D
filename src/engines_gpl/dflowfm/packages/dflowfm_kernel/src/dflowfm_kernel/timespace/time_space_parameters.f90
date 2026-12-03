@@ -28,9 +28,19 @@
 !-------------------------------------------------------------------------------
 
 module timespace_parameters
+   use precision, only: dp
+   use m_ec_interpolationsettings, only: RCEL_DEFAULT
    use string_module, only: str_tolower
 
    implicit none(type, external)
+
+   !> Averaging parameters, only meaningful when method = averaging.
+   type :: t_averaging_input
+      integer :: averaging_type = 1 !< averagingType=   EC integer enum; 1 = mean (default).
+      real(dp) :: rel_size = RCEL_DEFAULT !< averagingRelSize= negative = use EC default.
+      integer :: num_min = 1 !< averagingNumMin=
+      real(dp) :: percentile = 0.0_dp !< averagingPercentile=
+   end type t_averaging_input
 
    ! enumeration for filetypes van de providers
    integer, parameter :: FILE_TYPE_UNKNOWN = -1
@@ -40,7 +50,7 @@ module timespace_parameters
    integer, parameter :: ARCINFO = 4 ! 1 veld per tijdstap 2 dim array        bilin/direct
    integer, parameter :: SPIDERWEB = 5 ! 3 veld per tijdstap 3 dim array        bilin/spw
    integer, parameter :: CURVI = 6 ! 1 veld per tijdstap 2 dim array        bilin/findnm
-   integer, parameter :: TRIANGULATION = 7 ! 1 veld per tijdstap                    triang
+   integer, parameter :: SAMPLES = 7 !< ASCII spatial samples (legacy FILETYPE=7).
    integer, parameter :: TRIANGULATIONMAGDIR = 8 ! 2 velden u,v per tijdstap 3 dim array  triang, vectormax = 2
    ! op basis van windreeksen op stations mag/dir
    integer, parameter :: POLY_TIM = 9 ! for line oriented bnd conditions, refs to uniform, fourier or harmonic
@@ -182,7 +192,7 @@ contains
       case ('polygon')
          file_type = INSIDE_POLYGON
       case ('sample')
-         file_type = TRIANGULATION
+         file_type = SAMPLES
       case ('spiderweb')
          file_type = SPIDERWEB
       case ('uniform')

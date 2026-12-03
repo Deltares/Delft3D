@@ -276,7 +276,7 @@ contains
                                  is_static_spatial_input, allocate_time_dependent_spatial_quantities, &
                                  register_time_dependent_spatial_quantity
       use precision_basics, only: comparereal
-      use string_module, only: str_tolower
+      use string_module, only: strcmpi, str_tolower
       use tree_data_types, only: tree_data, tree_data_ptr
       use tree_structures, only: tree_get_name, tree_num_nodes
       use timespace_parameters, only: METHOD_UNKNOWN
@@ -312,7 +312,8 @@ contains
                cycle
             end select
 
-            if (comparereal(input%data_value, dmiss) /= 0) then
+            ! Neither constant values nor samples can make another spatial input time-dependent.
+            if (comparereal(input%data_value, dmiss) /= 0 .or. strcmpi(input%forcing_file_type, 'sample')) then
                cycle
             end if
             input%quantity = quantity_name_config_file_to_internal_name(input%quantity)
@@ -1000,8 +1001,10 @@ contains
    !> Register an EC time-space relation for a spatial field.
    !! BCASCII uses the forcing-file argument; other file types use a variable name or data value.
    function add_timespace_field_relation(quantity, target_x, target_y, mask, vector_max, forcing_file, &
-                                         forcing_file_type, filetype, method, oper, variable_name, data_value, ec_item, target_data) result(res)
+                                         forcing_file_type, filetype, method, oper, variable_name, data_value, ec_item, target_data, &
+                                         target_location, averaging_input) result(res)
       use m_meteo, only: ec_addtimespacerelation
+      use timespace_parameters, only: t_averaging_input
       use string_module, only: str_tolower
 
       character(len=*), intent(in) :: quantity !< Quantity identifier for the EC item.
@@ -1018,19 +1021,24 @@ contains
       integer, intent(in) :: oper !< Operand applied to the forcing values.
       integer, intent(inout) :: ec_item !< EC item identifier, set when the relation is registered.
       real(dp), dimension(:), pointer, intent(inout) :: target_data !< Target array associated with the EC relation.
+      integer, optional, intent(in) :: target_location !< FM mesh location of the target coordinates.
+      type(t_averaging_input), optional, intent(in) :: averaging_input !< Averaging settings for sample forcing.
       logical :: res !< .true. if the EC relation was registered successfully.
 
       select case (trim(str_tolower(forcing_file_type)))
       case ('bcascii')
          res = ec_addtimespacerelation(quantity, target_x, target_y, mask, vector_max, 'global', filetype, &
-                                       method, oper, forcingfile=forcing_file, tgt_item1=ec_item, tgt_data1=target_data)
+                                       method, oper, forcingfile=forcing_file, tgt_item1=ec_item, tgt_data1=target_data, &
+                                       target_location=target_location, averaging_input=averaging_input)
       case default
          if (len_trim(variable_name) > 0) then
             res = ec_addtimespacerelation(quantity, target_x, target_y, mask, vector_max, forcing_file, filetype, &
-                                          method, oper, varname=variable_name, tgt_item1=ec_item, tgt_data1=target_data)
+                                          method, oper, varname=variable_name, tgt_item1=ec_item, tgt_data1=target_data, &
+                                          target_location=target_location, averaging_input=averaging_input)
          else
             res = ec_addtimespacerelation(quantity, target_x, target_y, mask, vector_max, forcing_file, filetype, &
-                                          method, oper, data_value=data_value, tgt_item1=ec_item, tgt_data1=target_data)
+                                          method, oper, data_value=data_value, tgt_item1=ec_item, tgt_data1=target_data, &
+                                          target_location=target_location, averaging_input=averaging_input)
          end if
       end select
    end function add_timespace_field_relation
@@ -1368,7 +1376,7 @@ contains
             else
                res = add_timespace_field_relation(quantity, target_x, target_y, mask, kx, forcing_file, &
                                                   forcing_file_type, filetype, method, oper, variable_name, &
-                                                  input%data_value, ec_item, target_data)
+                                                  input%data_value, ec_item, target_data, target_location_type, input%averaging_input)
             end if
          end if
 
