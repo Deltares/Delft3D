@@ -118,10 +118,6 @@ void initializeRtc(const char* moduleDir)
     {
         throw std::logic_error("RTC is already initialized");
     }
-    if (!moduleDir)
-    {
-        throw std::invalid_argument("RTC input directory must not be null");
-    }
     piDiagInterface::freeRtcDiagWriter();
 
     // Parse module configuration file
@@ -157,6 +153,9 @@ void initializeRtc(const char* moduleDir)
     // Create RTC-Tools runtime object
     auto newRuntime = std::make_unique<rtcToolsRuntime>(schemaPath.string().c_str(), xmlPath.string().c_str());
 
+    // Cleanup
+    settingsFile.close();
+
     // Check mode
     const auto mode = newRuntime->getRuntimeSettings()->modeInfo.at(0).mode;
     switch (mode)
@@ -169,7 +168,7 @@ void initializeRtc(const char* moduleDir)
         default:
             // Unsupported mode
             std::stringstream ss;
-            ss << "Unsupported mode " << mode << "!";
+            ss << "BMI initialize(...) - error: Unsupported mode " << mode << "!";
             std::string s = ss.str();
             piDiagInterface::addLine(1, s);
             throw runtime_error(s);
@@ -177,8 +176,7 @@ void initializeRtc(const char* moduleDir)
 
     // Allocate value cache
     // Search for the highest index; just using size(IDMap) does not always work.
-    auto* tensor = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor();
-    const auto& IDMap = tensor->getScalarIDMap();
+    auto IDMap = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap();
     int cacheSize = 0;
     for (auto it = IDMap.begin(); it != IDMap.end(); it++)
     {
@@ -188,13 +186,13 @@ void initializeRtc(const char* moduleDir)
     auto newCache = std::make_unique<double[]>(cacheSize);
 
     // Step size in seconds
-    dt = tensor->getDT() / 1000.0;
+    dt = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor()->getDT() / 1000.0;
 
     // Initial step
     step = 0;
 
     // state import is at step 0, set lastTimeState accordingly
-    auto currentTime = tensor->getTime(step) / 1000.0; // in seconds
+    auto currentTime = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor()->getTime(step) / 1000.0; // in seconds
     newRuntime->setLastTimeStateExported(currentTime);
     runtime = newRuntime.release();
     cache = newCache.release();
