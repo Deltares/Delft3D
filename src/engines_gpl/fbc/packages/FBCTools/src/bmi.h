@@ -41,7 +41,7 @@ namespace BMI
     extern "C" {
     #endif
 
-    /* Control functions return nonzero on failure and log to the registered logger or stderr. */
+     /* control functions. These return an error code. */
     BMI_API int initialize(const char* config_file);
 
     BMI_API int update(double dt);
@@ -80,7 +80,7 @@ namespace BMI
     /* logger to be set from outside so we can log messages */
     typedef void(BMI_CALLCONV* BMILogger)(Level level, const char* msg);
 
-    /* Register a borrowed callback; pass nullptr to restore stderr before the callback becomes invalid. */
+    /* set logger by setting a pointer to the log function */
     BMI_API void set_logger(BMILogger logger);
     #ifdef __cplusplus
     }
