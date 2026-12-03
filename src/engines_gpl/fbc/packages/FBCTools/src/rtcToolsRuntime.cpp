@@ -258,7 +258,13 @@ rtcToolsRuntime::rtcToolsRuntime(const char schemaDir[], const char workDir[], v
     }
 }
 
-rtcToolsRuntime::~rtcToolsRuntime(void) = default;
+rtcToolsRuntime::~rtcToolsRuntime(void)
+{
+    delete schema;
+    delete parInt;
+    delete tsModel;
+    delete[] rtcSim;
+}
 
 void rtcToolsRuntime::parseRuntimeConfigFile()
 {
@@ -280,7 +286,8 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
     }
     catch (const xml_schema::Exception& e)
     {
-        throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
+        cout << e << endl;
+        throw runtime_error("error parsing rtcRuntimeConfig.xml file");
     }
 
     piDiagInterface::addLine(4, "rtcToolsRuntime: runtimeSettings.schemaDir = " + runtimeSettings.schemaDir.string());
@@ -321,7 +328,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
     }
 
     // import of the parameter file if present
-    parInt = std::make_unique<parameterInterface>();
+    parInt = new parameterInterface();
     for (int i = 0; i < (int)runtimeSettings.parameterConfigFile.size(); i++)
     {
         filename = utils::getAbsoluteFilename(runtimeSettings.workDir, runtimeSettings.parameterConfigFile[i].filename);
@@ -436,7 +443,14 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
 
         // get required info from pi file
         string filename = utils::getAbsoluteFilename(runtimeSettings.workDir, pi.getFile());
-        assertFile(filename);
+        if (!utils::fileAvailable(filename))
+        {
+            piDiagInterface::addLine(1,
+                                     "void rtcToolsRuntime::parseRunTimeConfigSettings(), file not found - " + filename,
+                                     RTCTOOLSRUNTIME_CODE);
+            throw runtime_error(
+                "void rtcToolsRuntime::parseRunTimeConfigSettings() - error - time series import file not found");
+        }
         ::xml_schema::Properties timeSeriesCollectionComplexTypeProperties;
         timeSeriesCollectionComplexTypeProperties.schema_location(
             "http://www.wldelft.nl/fews/PI",
@@ -448,7 +462,8 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
         }
         catch (const xml_schema::Exception& e)
         {
-            throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
+            cout << e << endl;
+            throw runtime_error("error parsing timeseries_import.xml file");
         }
 
         // the first time series available
@@ -484,7 +499,13 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
 
         // get required info from pi file
         string filename = utils::getAbsoluteFilename(runtimeSettings.workDir, pi.getFile());
-        assertFile(filename);
+        if (!utils::fileAvailable(filename))
+        {
+            piDiagInterface::addLine(1,
+                                     "void rtcToolsRuntime::parseRunTimeConfigSettings(), file not found - " + filename,
+                                     RTCTOOLSRUNTIME_CODE);
+            throw runtime_error("void rtcToolsRuntime::parseRunTimeConfigSettings() - error - pi run file not found");
+        }
         ::xml_schema::Properties runComplexTypeProperties;
         runComplexTypeProperties.schema_location(
             "http://www.wldelft.nl/fews/PI",
@@ -496,7 +517,8 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
         }
         catch (const xml_schema::Exception& e)
         {
-            throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
+            cout << e << endl;
+            throw runtime_error("error parsing run.xml file");
         }
 
         // start and end time
@@ -653,8 +675,8 @@ void rtcToolsRuntime::parseInputFiles()
     // read time series data
     string filename = utils::getAbsoluteFilename(wDir, runtimeSettings.dataConfigFile);
     assertFile(filename);
-    tsModel = std::make_unique<timeSeriesModel>(sDir, wDir, filename, t1, t2, dt, nEnsemble, ensembleMap,
-                                               allocateAdjoint, runtimeSettings.limitedMemory);
+    tsModel = new timeSeriesModel(sDir, wDir, filename, t1, t2, dt, nEnsemble, ensembleMap, allocateAdjoint,
+                                  runtimeSettings.limitedMemory);
     int nTimeStep = tsModel->getTimeSeriesTensor()->getNTimeStep();
 
     // set the ensemble map
@@ -663,15 +685,14 @@ void rtcToolsRuntime::parseInputFiles()
     // read schematisation
     filename = utils::getAbsoluteFilename(wDir, runtimeSettings.toolsConfigFile);
     assertFile(filename);
-    schema = std::make_unique<schematisation>(sDir, filename, tsModel->getTimeSeriesTensor(), parInt.get(),
-                                              &runtimeSettings);
+    schema = new schematisation(sDir, filename, tsModel->getTimeSeriesTensor(), parInt, &runtimeSettings);
 
     // prepare simulation
-    rtcSim = std::make_unique<rtcToolsSimulator[]>(ensembleMap.size());
+    rtcSim = new rtcToolsSimulator[ensembleMap.size()];
     for (int i = 0; i < (int)ensembleMap.size(); i++)
     {
-        rtcSim[i] = rtcToolsSimulator(i, tsModel->getTimeSeriesTensor()->getTimeSeriesMatrix(ensembleMap[i]),
-                                      schema.get(), getPVec()[i], &runtimeSettings);
+        rtcSim[i] = rtcToolsSimulator(i, tsModel->getTimeSeriesTensor()->getTimeSeriesMatrix(ensembleMap[i]), schema,
+                                      getPVec()[i], &runtimeSettings);
     }
 
     // state import
@@ -700,7 +721,7 @@ void rtcToolsRuntime::setParameters(int n, string* id, double* input)
         this->parInt->setDblParameters(n, id, input);
 
         // re-initialize schematization with new parameters
-        this->schema->initialize(this->parInt.get());
+        this->schema->initialize(this->parInt);
     }
     catch (...)
     {

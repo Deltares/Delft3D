@@ -42,7 +42,6 @@
 #include <string>
 #include <iostream>
 #include <exception>
-#include <memory>
 #include <ctime>
 
 using namespace rtctools::timeseries;
@@ -73,29 +72,27 @@ namespace rtctools
         int iForecastTime;
         bool eval_g_new;
 
-        rtcRuntimeConfigSettings runtimeSettings;
-
         /**
          * @brief time series model with 3D matrix of
          * input and output time series, dimensions are representing
          * ensembles, time steps, and series
          */
-        std::unique_ptr<timeSeriesModel> tsModel;
+        timeSeriesModel* tsModel;
 
         /**
          * @brief interface with external parameters (accessible for model calibration)
          */
-        std::unique_ptr<parameterInterface> parInt;
+        parameterInterface* parInt;
 
         /**
          * @brief model schematisation
          */
-        std::unique_ptr<schematisation> schema;
+        schematisation* schema;
 
         /**
          * @brief array with simulator objects for each ensemble
          */
-        std::unique_ptr<rtcToolsSimulator[]> rtcSim;
+        rtcToolsSimulator* rtcSim;
 
         // period
         // number of milliseconds after January 1, 1970
@@ -114,6 +111,8 @@ namespace rtctools
         vector<int> ensembleMap;
 
         /* OPENMI-specific functions */
+
+        rtcRuntimeConfigSettings runtimeSettings;
 
         vector<double> getPVec();
         static void assertFile(string filename);
@@ -227,7 +226,7 @@ namespace rtctools
         /**
          * @brief Gets time series model
          */
-        timeSeriesModel* getTimeSeriesModel() { return this->tsModel.get(); };
+        timeSeriesModel* getTimeSeriesModel() { return this->tsModel; };
 
         /**
          * @brief Gets a time series matrix from the time series model

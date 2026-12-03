@@ -75,9 +75,10 @@ schematisation::schematisation(boost::filesystem::path schemaDir, string filenam
     {
         rtcToolsConfig = parseRtcToolsConfig(filename, 0, properties);
     }
-    catch (const xml_schema::Exception& e)
+    catch (const exception& e)
     {
-        throw runtime_error("error parsing '" + filename + "': " + rtctools::utilities::to_string(e));
+        cout << e.what() << endl;
+        throw runtime_error("error parsing rtcToolsConfig.xml file");
     }
 
     // initializing
