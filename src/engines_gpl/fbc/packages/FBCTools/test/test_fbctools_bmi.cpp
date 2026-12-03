@@ -60,6 +60,12 @@ private:
     inline static std::vector<std::pair<BMI::Level, std::string>> messages;
 };
 
+TEST_F(FbcBmi, MissingSettingsReportsExpectedPath)
+{
+    EXPECT_NE(BMI::initialize(directory.string().c_str()), 0);
+    expectError((directory / "settings.json").string(), "Check that the RTC input directory");
+}
+
 TEST_F(FbcBmi, MalformedSettingsReportsParseError)
 {
     ASSERT_NO_FATAL_FAILURE(writeSettings("{invalid"));

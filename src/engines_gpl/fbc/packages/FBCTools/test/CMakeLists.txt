@@ -15,26 +15,3 @@ endif()
 
 include(GoogleTest)
 gtest_discover_tests(test_fbctools_bmi)
-
-if(TARGET dimr AND TARGET dimr_lib)
-    add_test(NAME dimr_fbc_initialization_error
-        COMMAND ${CMAKE_COMMAND}
-            "-DDIMR=$<TARGET_FILE:dimr>"
-            "-DCASE_DIR=${CMAKE_CURRENT_BINARY_DIR}/dimr_fbc_initialization_error/$<CONFIG>"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/check_dimr_fbc_log.cmake"
-    )
-    if(WIN32)
-        set(runtime_dirs
-            "$<TARGET_RUNTIME_DLL_DIRS:dimr>"
-            "$<TARGET_RUNTIME_DLL_DIRS:FBCTools_BMI>"
-            "$<TARGET_FILE_DIR:FBCTools_BMI>"
-        )
-        set_tests_properties(dimr_fbc_initialization_error PROPERTIES ENVIRONMENT_MODIFICATION
-            "$<LIST:TRANSFORM,${runtime_dirs},PREPEND,PATH=path_list_prepend:>"
-        )
-    else()
-        set_tests_properties(dimr_fbc_initialization_error PROPERTIES ENVIRONMENT_MODIFICATION
-            "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dimr_lib>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:FBCTools_BMI>"
-        )
-    endif()
-endif()
