@@ -21,12 +21,15 @@
  * @date 2015
  */
 
+#include <cstdio>
 #include <iterator>
 #include <stdexcept>
 #include <sstream>
 #include <fstream>
 #include <limits>
+#include <memory>
 #include <string>
+#include <utility>
 #include <boost/filesystem.hpp>
 #include <boost/property_tree/json_parser.hpp>
 
@@ -65,24 +68,77 @@ dllexp char* get_rtctools_version_id() { return rtctools_version_id; }
 
 #define MAXSTRLEN 1024
 
-static rtcToolsRuntime* runtime = NULL;
-static double* cache = NULL;
-static int step;
-static double dt;
-
-// BMI interface
-
-BMI_API int BMI::initialize(const char* moduleDir)
+namespace
 {
+std::unique_ptr<rtcToolsRuntime> runtime;
+std::unique_ptr<double[]> cache;
+int step;
+double dt;
+BMI::BMILogger errorLogger = nullptr;
+
+void reportError(const char* operation, const char* detail) noexcept
+{
+    if (errorLogger)
+    {
+        try
+        {
+            const auto message = std::string("RTC ") + operation + " failed: " + detail;
+            errorLogger(BMI::ERRORS, message.c_str());
+            return;
+        }
+        catch (...)
+        {
+            // Fall back to stderr if the host logger throws.
+        }
+    }
+    std::fprintf(stderr, "RTC %s failed: %s\n", operation, detail);
+}
+
+template <typename Operation>
+int exceptionToResult(const char* name, Operation operation) noexcept
+{
+    try
+    {
+        operation();
+        return 0;
+    }
+    catch (const std::exception& error)
+    {
+        reportError(name, error.what());
+    }
+    catch (...)
+    {
+        reportError(name, "unknown exception");
+    }
+    return 1;
+}
+
+void initializeRtc(const char* moduleDir)
+{
+    if (runtime)
+    {
+        throw std::logic_error("RTC is already initialized");
+    }
+    piDiagInterface::freeRtcDiagWriter();
+
     // Parse module configuration file
     // We do this 3Di-style, that is, with a "settings.json" in the given folder.
     boost::filesystem::path modulePath(moduleDir);
 
     boost::filesystem::path settingsPath(modulePath / "settings.json");
-    std::ifstream f(settingsPath.string());
+    std::ifstream settingsFile;
+    if (boost::filesystem::is_regular_file(settingsPath))
+    {
+        settingsFile.open(settingsPath.string());
+    }
+    if (!settingsFile.is_open())
+    {
+        throw std::runtime_error("cannot read '" + settingsPath.string() +
+                                 "'. Check that the RTC input directory points to the folder containing settings.json.");
+    }
 
     boost::property_tree::ptree pt;
-    boost::property_tree::read_json(f, pt);
+    boost::property_tree::read_json(settingsFile, pt);
 
     // Look up paths from settings
     std::string schemaDir = pt.get<std::string>("schemaDir");
@@ -96,13 +152,14 @@ BMI_API int BMI::initialize(const char* moduleDir)
     xmlPath = boost::filesystem::absolute(xmlPath, modulePath);
 
     // Create RTC-Tools runtime object
-    runtime = new rtcToolsRuntime(schemaPath.string().c_str(), xmlPath.string().c_str());
+    auto newRuntime = std::make_unique<rtcToolsRuntime>(schemaPath.string().c_str(), xmlPath.string().c_str());
 
     // Cleanup
-    f.close();
+    settingsFile.close();
 
     // Check mode
-    switch (runtime->getRuntimeSettings()->modeInfo[0].mode)
+    const auto mode = newRuntime->getRuntimeSettings()->modeInfo.at(0).mode;
+    switch (mode)
     {
         case SIMULATE:
         case OPTIMIZE:
@@ -112,8 +169,7 @@ BMI_API int BMI::initialize(const char* moduleDir)
         default:
             // Unsupported mode
             std::stringstream ss;
-            ss << "BMI initialize(...) - error: Unsupported mode " << runtime->getRuntimeSettings()->modeInfo[0].mode
-               << "!";
+            ss << "BMI initialize(...) - error: Unsupported mode " << mode << "!";
             std::string s = ss.str();
             piDiagInterface::addLine(1, s);
             throw runtime_error(s);
@@ -121,46 +177,49 @@ BMI_API int BMI::initialize(const char* moduleDir)
 
     // Allocate value cache
     // Search for the highest index; just using size(IDMap) does not always work.
-    auto IDMap = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap();
+    auto IDMap = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap();
     int cacheSize = 0;
     for (auto it = IDMap.begin(); it != IDMap.end(); it++)
     {
         if (it->second > cacheSize) cacheSize = it->second;
     }
     cacheSize++;
-    cache = new double[cacheSize];
+    auto newCache = std::make_unique<double[]>(cacheSize);
 
     // Step size in seconds
-    dt = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getDT() / 1000.0;
+    dt = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor()->getDT() / 1000.0;
 
     // Initial step
     step = 0;
 
     // state import is at step 0, set lastTimeState accordingly
-    auto currentTime = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getTime(step) / 1000.0; // in seconds
-    runtime->setLastTimeStateExported(currentTime);
-
-    // Done
-    return 0;
+    auto currentTime = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor()->getTime(step) / 1000.0; // in seconds
+    newRuntime->setLastTimeStateExported(currentTime);
+    runtime = std::move(newRuntime);
+    cache = std::move(newCache);
 }
 
-BMI_API int BMI::finalize()
+void finalizeRtc()
 {
+    if (!runtime)
+    {
+        throw std::logic_error("RTC is not initialized");
+    }
+    const auto finishedRuntime = std::move(runtime);
+    const auto finishedCache = std::move(cache);
+
     // Flush diagnostics
     piDiagInterface::write();
-
-    // Release memory
-    runtime->finish(step);
-    delete runtime;
-
-    delete[] cache;
-
-    // Done
-    return 0;
+    finishedRuntime->finish(step);
 }
 
-BMI_API int BMI::update(double dt)
+void updateRtc(double dt)
 {
+    if (!runtime)
+    {
+        throw std::logic_error("RTC is not initialized");
+    }
+
     // The time increment is determined by RTC-Tools
     if (dt >= 0)
     {
@@ -192,10 +251,21 @@ BMI_API int BMI::update(double dt)
         runtime->writeStateExport(step, true);
         runtime->setLastTimeStateExported(currentTime);
     }
-
-    // Done
-    return 0;
 }
+} // namespace
+
+// BMI interface
+
+BMI_API void BMI::set_logger(BMILogger logger) { errorLogger = logger; }
+
+BMI_API int BMI::initialize(const char* moduleDir)
+{
+    return exceptionToResult("initialization", [moduleDir] { initializeRtc(moduleDir); });
+}
+
+BMI_API int BMI::update(double dt) { return exceptionToResult("update", [dt] { updateRtc(dt); }); }
+
+BMI_API int BMI::finalize() { return exceptionToResult("finalization", finalizeRtc); }
 
 BMI_API void BMI::get_var_count(int* count)
 {

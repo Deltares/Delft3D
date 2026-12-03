@@ -2366,34 +2366,24 @@ void Dimr::connectLibs(void)
             componentsList.components[i].dllGetVarShape = NULL;
         }
 
-        // BMILogger callback: FLOW1D uses BmiSetLogger
-        if (componentsList.components[i].type == COMP_TYPE_FLOW1D)
+        auto& component = componentsList.components[i];
+        const bool requiresLogger = component.type == COMP_TYPE_FLOW1D || component.type == COMP_TYPE_FM ||
+                                    component.type == COMP_TYPE_COSUMO_BMI || component.type == COMP_TYPE_RTC;
+        if (requiresLogger)
         {
-            componentsList.components[i].setLogger = (BMI_SET_LOGGER)GETPROCADDRESS(dllhandle, BmiSetLogger);
-            if (componentsList.components[i].setLogger == NULL)
+            component.setLogger = reinterpret_cast<BMI_SET_LOGGER>(GETPROCADDRESS(dllhandle, BmiSetLogger));
+            if (!component.setLogger)
             {
                 throw Exception(Exception::ERR_METHOD_NOT_IMPLEMENTED,
                                 "Cannot find function \"%s\" in library \"%s\". Return code: %d", BmiSetLogger, lib,
                                 GetLastError());
             }
-            componentsList.components[i].setLogger((BMILogger)&_log);
-            double level = (double)this->logLevel;
-            componentsList.components[i].dllSetVar("debugLevel", (const void*)&level);
+            component.setLogger(&_log);
         }
-        // BMILogger callback: FLOWFM uses BmiSetLogger2
-        if (componentsList.components[i].type == COMP_TYPE_FM ||
-            componentsList.components[i].type == COMP_TYPE_COSUMO_BMI)
+        if (component.type == COMP_TYPE_FLOW1D)
         {
-            componentsList.components[i].setLogger = (BMI_SET_LOGGER)GETPROCADDRESS(dllhandle, BmiSetLogger);
-            if (componentsList.components[i].setLogger == NULL)
-            {
-                throw Exception(Exception::ERR_METHOD_NOT_IMPLEMENTED,
-                                "Cannot find function \"%s\" in library \"%s\". Return code: %d", BmiSetLogger, lib,
-                                GetLastError());
-            }
-            componentsList.components[i].setLogger((BMILogger)&_log);
-            // Is it possible to set the debugLevel in FM? componentsList.components[i].dllSetVar("debugLevel", (const
-            // void *)&level);
+            double level = (double)this->logLevel;
+            component.dllSetVar("debugLevel", &level);
         }
 
         componentsList.components[i].dllGetVar = (BMI_GETVAR)GETPROCADDRESS(dllhandle, BmiGetVarEntryPoint);
@@ -2639,8 +2629,8 @@ void Dimr::char_to_ints(const char* line, int** iarr, int* count)
     }
 }
 //------------------------------------------------------------------------------
-void Dimr::_log(Level level, const char* msg)
+void BMI_CALLCONV Dimr::_log(Level level, const char* msg)
 {
     Dimr* thisDimr = GetInstance();
-    thisDimr->log->Write(level, thisDimr->my_rank, msg);
+    thisDimr->log->Write(level, thisDimr->my_rank, "%s", msg);
 }
