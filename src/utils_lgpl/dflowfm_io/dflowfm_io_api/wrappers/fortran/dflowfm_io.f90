@@ -2,7 +2,7 @@ module dflowfm_io
    use, intrinsic :: iso_c_binding
    use, intrinsic :: iso_fortran_env, only: int64, real64
    use dflowfm_io_c
-   use dflowfm_io_helpers, only: set_c_string_list, c_string_to_f, c_string_array_to_f
+   use dflowfm_io_string_helpers, only: set_c_string_list, c_string_to_f, c_string_array_to_f
    implicit none
    private
 

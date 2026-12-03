@@ -8,6 +8,7 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
         src/dflowfm_test_cleanup.f90
         src/test_dflowfm_kernel_example.f90
         src/test_dflowfm_io.f90
+        src/test_dflowfm_io_string_helpers.f90
         src/test_dflowfm_version.F90
         src/test_interpolate_on_polyline.f90
         src/test_fdster.f90

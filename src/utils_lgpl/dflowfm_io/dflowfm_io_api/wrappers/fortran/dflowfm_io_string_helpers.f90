@@ -1,5 +1,5 @@
 !> String and list-of-strings marshalling helpers for the Fortran wrapper.
-module dflowfm_io_helpers
+module dflowfm_io_string_helpers
    use, intrinsic :: iso_c_binding, only: c_ptr, c_char, c_size_t, c_int32_t, c_int64_t, &
                                           c_associated, c_loc, c_f_pointer, c_f_strpointer, f_c_string
    implicit none(type, external)
@@ -38,11 +38,12 @@ contains
       character(len=*), dimension(:), intent(in) :: values !< Strings to pass.
       integer :: res
       
-      character(len=sum(len_trim(values)) + size(values), kind=c_char), target :: buffer
+      character(len=:, kind=c_char), allocatable, target :: buffer
       type(c_ptr), dimension(size(values)) :: ptrs
       integer :: i, first, last
 
       ! All strings are packed back to back, each followed by its null terminator.
+      allocate (character(len=sum(len_trim(values)) + size(values), kind=c_char) :: buffer)
       first = 1
       do i = 1, size(values)
          last = first + len_trim(values(i))
@@ -99,4 +100,4 @@ contains
       end do
    end function
 
-end module dflowfm_io_helpers
+end module dflowfm_io_string_helpers
