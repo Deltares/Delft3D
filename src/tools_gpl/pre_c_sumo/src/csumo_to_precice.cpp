@@ -118,8 +118,8 @@ namespace pre_c_sumo
                         single_nf2ff_source ? (-source.z_coordinate + source.half_plume_height) : -source.z_coordinate;
                     const double source_z_bottom =
                         single_nf2ff_source ? (-source.z_coordinate - source.half_plume_height) : -source.z_coordinate;
-                    // Momentum is only defined for the source points, not for the entrainment part
-                    // Entrainment related momentum should be switched on in D-Flow FM using "NFEntrainmentMomentum = 1"
+                    // Velocity is only defined for the source points, not for the entrainment part
+                    // Entrainment related velocity should be switched on in D-Flow FM using "NFEntrainmentMomentum = 1"
                     // (not implemented for coupling via preCICE yet)
                     connections.add_entry(sink.x_coordinate, sink.y_coordinate, sink_z_bottom, sink_z_top,
                                           source.x_coordinate, source.y_coordinate, source_z_bottom, source_z_top,
