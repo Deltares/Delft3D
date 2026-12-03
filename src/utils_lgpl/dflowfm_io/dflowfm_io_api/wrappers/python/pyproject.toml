@@ -5,10 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dflowfm_io"
 version = "0.1.0.dev1"
-description = "Python bindings for the shared D-Flow FM IO library (dflowfm_io_api)."
+description = "Python bindings for the shared D-FlowFM IO library (dflowfm_io_api)."
+authors = [{name = "Deltares"}]
 requires-python = ">=3.11"
 license = "LGPL-2.1-or-later"
 readme = "README.md"
+keywords = ["Delft3D", "D-Flow FM", "D-HYDRO", "MDU", "hydrodynamics"]
+
+[project.urls]
+Repository = "https://github.com/Deltares/Delft3D"
 
 [tool.setuptools.packages.find]
 where = ["src"]
