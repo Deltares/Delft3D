@@ -2,6 +2,7 @@ add_library(dflowfm_io_fortran
     dflowfm_io_c.f90
     dflowfm_io_string_helpers.f90
     dflowfm_io.f90
+    dflowfm_io_generated.f90
 )
 
 target_link_libraries(dflowfm_io_fortran
