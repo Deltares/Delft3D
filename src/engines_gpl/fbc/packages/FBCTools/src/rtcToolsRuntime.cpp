@@ -258,13 +258,7 @@ rtcToolsRuntime::rtcToolsRuntime(const char schemaDir[], const char workDir[], v
     }
 }
 
-rtcToolsRuntime::~rtcToolsRuntime(void)
-{
-    delete schema;
-    delete parInt;
-    delete tsModel;
-    delete[] rtcSim;
-}
+rtcToolsRuntime::~rtcToolsRuntime(void) = default;
 
 void rtcToolsRuntime::parseRuntimeConfigFile()
 {
@@ -327,7 +321,7 @@ void rtcToolsRuntime::parseRuntimeConfigFile()
     }
 
     // import of the parameter file if present
-    parInt = new parameterInterface();
+    parInt = std::make_unique<parameterInterface>();
     for (int i = 0; i < (int)runtimeSettings.parameterConfigFile.size(); i++)
     {
         filename = utils::getAbsoluteFilename(runtimeSettings.workDir, runtimeSettings.parameterConfigFile[i].filename);
@@ -659,8 +653,8 @@ void rtcToolsRuntime::parseInputFiles()
     // read time series data
     string filename = utils::getAbsoluteFilename(wDir, runtimeSettings.dataConfigFile);
     assertFile(filename);
-    tsModel = new timeSeriesModel(sDir, wDir, filename, t1, t2, dt, nEnsemble, ensembleMap, allocateAdjoint,
-                                  runtimeSettings.limitedMemory);
+    tsModel = std::make_unique<timeSeriesModel>(sDir, wDir, filename, t1, t2, dt, nEnsemble, ensembleMap,
+                                               allocateAdjoint, runtimeSettings.limitedMemory);
     int nTimeStep = tsModel->getTimeSeriesTensor()->getNTimeStep();
 
     // set the ensemble map
@@ -669,14 +663,15 @@ void rtcToolsRuntime::parseInputFiles()
     // read schematisation
     filename = utils::getAbsoluteFilename(wDir, runtimeSettings.toolsConfigFile);
     assertFile(filename);
-    schema = new schematisation(sDir, filename, tsModel->getTimeSeriesTensor(), parInt, &runtimeSettings);
+    schema = std::make_unique<schematisation>(sDir, filename, tsModel->getTimeSeriesTensor(), parInt.get(),
+                                              &runtimeSettings);
 
     // prepare simulation
-    rtcSim = new rtcToolsSimulator[ensembleMap.size()];
+    rtcSim = std::make_unique<rtcToolsSimulator[]>(ensembleMap.size());
     for (int i = 0; i < (int)ensembleMap.size(); i++)
     {
-        rtcSim[i] = rtcToolsSimulator(i, tsModel->getTimeSeriesTensor()->getTimeSeriesMatrix(ensembleMap[i]), schema,
-                                      getPVec()[i], &runtimeSettings);
+        rtcSim[i] = rtcToolsSimulator(i, tsModel->getTimeSeriesTensor()->getTimeSeriesMatrix(ensembleMap[i]),
+                                      schema.get(), getPVec()[i], &runtimeSettings);
     }
 
     // state import
@@ -705,7 +700,7 @@ void rtcToolsRuntime::setParameters(int n, string* id, double* input)
         this->parInt->setDblParameters(n, id, input);
 
         // re-initialize schematization with new parameters
-        this->schema->initialize(this->parInt);
+        this->schema->initialize(this->parInt.get());
     }
     catch (...)
     {

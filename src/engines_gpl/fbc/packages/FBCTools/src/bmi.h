@@ -41,7 +41,8 @@ namespace BMI
     extern "C" {
     #endif
 
-    /* Control functions return nonzero on failure and report the error to the registered logger, or to stderr. */
+    /* Control functions return nonzero on failure. Void accessors report failures without a status.
+       Errors go to the registered logger, or to stderr if none is registered. */
     BMI_API int initialize(const char* config_file);
 
     BMI_API int update(double dt);
@@ -68,7 +69,7 @@ namespace BMI
 
     BMI_API void get_var_name(int index, char* name);
 
-    /* get a pointer pointer - a reference to a multidimensional array */
+    /* Return a pointer to a cached scalar, valid until finalization. On failure, *ptr is not modified. */
     BMI_API void get_var(const char* name, void** ptr);
 
     /* Set the variable from contiguous memory referenced to by ptr */
@@ -80,7 +81,7 @@ namespace BMI
     /* logger to be set from outside so we can log messages */
     typedef void(BMI_CALLCONV* BMILogger)(Level level, const char* msg);
 
-    /* set logger by setting a pointer to the log function */
+    /* Register a borrowed callback; pass nullptr to restore stderr before the callback becomes invalid. */
     BMI_API void set_logger(BMILogger logger);
     #ifdef __cplusplus
     }

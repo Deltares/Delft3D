@@ -6,8 +6,8 @@
 //
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+// General Public License version 2 for more details.
 //
 // You should have received a copy of the GNU General Public License
 // along with this program; if not, write to the Free Software
@@ -22,13 +22,17 @@
  */
 
 #include <cstdio>
-#include <iterator>
-#include <stdexcept>
-#include <sstream>
+#include <cstring>
 #include <fstream>
+#include <iostream>
+#include <iterator>
 #include <limits>
 #include <memory>
+#include <sstream>
+#include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 #include <boost/filesystem.hpp>
 #include <boost/property_tree/json_parser.hpp>
 
@@ -50,355 +54,328 @@
     #undef max
 #endif
 
+namespace
+{
+struct RtcSession
+{
+    std::unique_ptr<rtcToolsRuntime> runtime;
+    std::vector<double> cache;
+    int step = 0;
+    double dt = 0.0;
+};
+
+std::unique_ptr<RtcSession> session;
+
+void BMI_CALLCONV consoleLogger(BMI::Level, const char* message) { std::cerr << message << '\n'; }
+
+BMI::BMILogger errorLogger = consoleLogger;
+
+void reportError(const char* operation, const char* detail) noexcept
+{
+    try
+    {
+        const auto message = std::string("RTC ") + operation + " failed: " + detail;
+        errorLogger(BMI::ERRORS, message.c_str());
+    }
+    catch (...)
+    {
+        // Reporting may itself throw, including in a host-supplied logger.
+        std::fprintf(stderr, "RTC %s failed: %s (could not report through RTC logger)\n", operation, detail);
+    }
+}
+
+template <typename Action>
+int exceptionToResult(const char* operation, Action&& action) noexcept
+{
+    try
+    {
+        std::forward<Action>(action)();
+        return 0;
+    }
+    catch (const std::exception& error)
+    {
+        reportError(operation, error.what());
+    }
+    catch (...)
+    {
+        reportError(operation, "unknown exception");
+    }
+    return 1;
+}
+
+RtcSession& activeSession()
+{
+    if (!session)
+    {
+        throw std::logic_error("RTC is not initialized");
+    }
+    return *session;
+}
+
+void requireArgument(const void* ptr, const char* name)
+{
+    if (!ptr)
+    {
+        throw std::invalid_argument(std::string(name) + " must not be null");
+    }
+}
+
+auto readSettings(const boost::filesystem::path& settingsPath)
+{
+    std::ifstream settingsFile;
+    if (boost::filesystem::is_regular_file(settingsPath))
+    {
+        settingsFile.open(settingsPath.string());
+    }
+    if (!settingsFile.is_open())
+    {
+        throw std::runtime_error("cannot read '" + settingsPath.string() +
+                                 "'. Check that the RTC input directory points to the folder containing settings.json.");
+    }
+
+    try
+    {
+        boost::property_tree::ptree settings;
+        boost::property_tree::read_json(settingsFile, settings);
+        return std::pair{settings.get<std::string>("schemaDir"), settings.get<std::string>("xmlDir")};
+    }
+    catch (const std::exception& error)
+    {
+        throw std::runtime_error("invalid settings in '" + settingsPath.string() + "': " + error.what());
+    }
+}
+} // namespace
+
 dllexp void get_attribute(const char* attribute_name, char* attribute_value)
 {
-    if (strcmp(attribute_name, "version") == 0)
-    {
-        strcpy(attribute_value, rtctools_version);
-        int len = strlen(rtctools_version);
-        attribute_value[len] = '\0';
-        return;
-    }
+    exceptionToResult("get_attribute", [&] {
+        requireArgument(attribute_name, "attribute name");
+        requireArgument(attribute_value, "attribute value");
+        if (std::strcmp(attribute_name, "version") == 0)
+        {
+            std::strcpy(attribute_value, rtctools_version);
+        }
+    });
 }
 
 dllexp char* get_rtctools_version() { return rtctools_version; }
 
 dllexp char* get_rtctools_version_id() { return rtctools_version_id; }
 
-#define MAXSTRLEN 1024
+BMI_API void BMI::set_logger(BMILogger logger) { errorLogger = logger ? logger : consoleLogger; }
 
-static rtcToolsRuntime* runtime = NULL;
-static double* cache = NULL;
-static int step;
-static double dt;
-static BMI::BMILogger errorLogger = nullptr;
-
-static void reportError(const std::string& message)
+BMI_API int BMI::initialize(const char* moduleDir)
 {
-    if (errorLogger)
-    {
-        errorLogger(BMI::ERRORS, message.c_str());
-    }
-    else
-    {
-        std::fprintf(stderr, "%s\n", message.c_str());
-    }
-}
+    return exceptionToResult("initialization", [&] {
+        if (session)
+        {
+            throw std::logic_error("RTC is already initialized");
+        }
+        requireArgument(moduleDir, "RTC input directory");
+        piDiagInterface::freeRtcDiagWriter();
 
-// BMI interface
+        const boost::filesystem::path modulePath(moduleDir);
+        const auto [schemaDir, xmlDir] = readSettings(modulePath / "settings.json");
+        const auto schemaPath = boost::filesystem::absolute(schemaDir, modulePath);
+        const auto xmlPath = boost::filesystem::absolute(xmlDir, modulePath);
 
-BMI_API void BMI::set_logger(BMILogger logger) { errorLogger = logger; }
+        auto newSession = std::make_unique<RtcSession>();
+        newSession->runtime = std::make_unique<rtcToolsRuntime>(schemaPath.string().c_str(), xmlPath.string().c_str());
 
-BMI_API int BMI::initialize(const char* moduleDir) try
-{
-    if (runtime)
-    {
-        throw std::logic_error("RTC is already initialized");
-    }
-
-    piDiagInterface::freeRtcDiagWriter();
-
-    // Parse module configuration file
-    // We do this 3Di-style, that is, with a "settings.json" in the given folder.
-    boost::filesystem::path modulePath(moduleDir);
-
-    boost::filesystem::path settingsPath(modulePath / "settings.json");
-    std::ifstream f;
-    boost::system::error_code statusError;
-    if (boost::filesystem::is_regular_file(settingsPath, statusError))
-    {
-        f.open(settingsPath.string());
-    }
-    if (!f.is_open())
-    {
-        throw std::runtime_error("cannot read '" + settingsPath.string() +
-                                 "'. Check that the RTC input directory points to the folder containing settings.json.");
-    }
-
-    boost::property_tree::ptree pt;
-    boost::property_tree::read_json(f, pt);
-
-    // Look up paths from settings
-    std::string schemaDir = pt.get<std::string>("schemaDir");
-    std::string xmlDir = pt.get<std::string>("xmlDir");
-
-    // Resolve paths relative to module folder
-    boost::filesystem::path schemaPath(schemaDir);
-    boost::filesystem::path xmlPath(xmlDir);
-
-    schemaPath = boost::filesystem::absolute(schemaPath, modulePath);
-    xmlPath = boost::filesystem::absolute(xmlPath, modulePath);
-
-    // Create RTC-Tools runtime object
-    std::unique_ptr<rtcToolsRuntime> newRuntime(
-        new rtcToolsRuntime(schemaPath.string().c_str(), xmlPath.string().c_str()));
-
-    // Cleanup
-    f.close();
-
-    // Check mode
-    switch (newRuntime->getRuntimeSettings()->modeInfo.at(0).mode)
-    {
-        case SIMULATE:
-        case OPTIMIZE:
-            // Supported modes
-            break;
-
-        default:
-            // Unsupported mode
+        const auto mode = newSession->runtime->getRuntimeSettings()->modeInfo.at(0).mode;
+        if (mode != SIMULATE && mode != OPTIMIZE)
+        {
             std::stringstream ss;
-            ss << "Unsupported mode " << newRuntime->getRuntimeSettings()->modeInfo[0].mode
-               << "!";
-            std::string s = ss.str();
-            piDiagInterface::addLine(1, s);
-            throw runtime_error(s);
-    }
+            ss << "Unsupported mode " << mode << "!";
+            const auto message = ss.str();
+            piDiagInterface::addLine(1, message);
+            throw std::runtime_error(message);
+        }
 
-    // Allocate value cache
-    // Search for the highest index; just using size(IDMap) does not always work.
-    auto* tensor = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor();
-    auto IDMap = tensor->getScalarIDMap();
-    int cacheSize = 0;
-    for (auto it = IDMap.begin(); it != IDMap.end(); it++)
-    {
-        if (it->second > cacheSize) cacheSize = it->second;
-    }
-    cacheSize++;
-    std::unique_ptr<double[]> newCache(new double[cacheSize]);
-
-    // Step size in seconds
-    dt = tensor->getDT() / 1000.0;
-
-    // Initial step
-    step = 0;
-
-    // state import is at step 0, set lastTimeState accordingly
-    auto currentTime = tensor->getTime(step) / 1000.0; // in seconds
-    newRuntime->setLastTimeStateExported(currentTime);
-
-    // Done
-    runtime = newRuntime.release();
-    cache = newCache.release();
-    return 0;
-}
-catch (const boost::property_tree::ptree_error& error)
-{
-    const auto settingsPath = boost::filesystem::path(moduleDir) / "settings.json";
-    reportError("RTC initialization failed: invalid settings in '" + settingsPath.string() + "': " + error.what());
-    return 1;
-}
-catch (const std::exception& error)
-{
-    reportError(std::string("RTC initialization failed: ") + error.what());
-    return 1;
+        auto* tensor = newSession->runtime->getTimeSeriesModel()->getTimeSeriesTensor();
+        // Scalar indices can be sparse; the cache must cover the highest one.
+        int maxIndex = 0;
+        for (const auto& entry : tensor->getScalarIDMap())
+        {
+            if (entry.second > maxIndex)
+            {
+                maxIndex = entry.second;
+            }
+        }
+        newSession->cache.resize(static_cast<std::size_t>(maxIndex) + 1);
+        newSession->dt = tensor->getDT() / 1000.0;
+        newSession->runtime->setLastTimeStateExported(tensor->getTime(0) / 1000.0);
+        session = std::move(newSession);
+    });
 }
 
-BMI_API int BMI::finalize() try
+BMI_API int BMI::finalize()
 {
-    if (!runtime)
-    {
-        throw std::logic_error("RTC is not initialized");
-    }
-
-    std::unique_ptr<rtcToolsRuntime> finishedRuntime(runtime);
-    std::unique_ptr<double[]> finishedCache(cache);
-    runtime = nullptr;
-    cache = nullptr;
-
-    // Flush diagnostics
-    piDiagInterface::write();
-
-    finishedRuntime->finish(step);
-    return 0;
-}
-catch (const std::exception& error)
-{
-    reportError(std::string("RTC finalization failed: ") + error.what());
-    return 1;
+    return exceptionToResult("finalization", [] {
+        activeSession();
+        const auto finishedSession = std::move(session);
+        piDiagInterface::write();
+        finishedSession->runtime->finish(finishedSession->step);
+    });
 }
 
-BMI_API int BMI::update(double dt) try
+BMI_API int BMI::update(double dt)
 {
-    if (!runtime)
-    {
-        throw std::logic_error("RTC is not initialized");
-    }
+    return exceptionToResult("update", [&] {
+        auto& current = activeSession();
+        auto& runtime = *current.runtime;
+        auto* tensor = runtime.getTimeSeriesModel()->getTimeSeriesTensor();
+        if (current.step >= tensor->getNTimeStep() - 1)
+        {
+            throw std::out_of_range("next time step is outside the time series");
+        }
+        if (dt >= 0)
+        {
+            piDiagInterface::addLine(1, "BMI update(dt) - error: dt >= 0 - Timestep is provided by RTC-Tools.  Set dt to -1.");
+        }
 
-    // The time increment is determined by RTC-Tools
-    if (dt >= 0)
-    {
-        const string msg = "BMI update(dt) - error: dt >= 0 - Timestep is provided by RTC-Tools.  Set dt to -1.";
-        dt = -1;
-        piDiagInterface::addLine(1, msg);
-        // throw runtime_error(msg);
-    }
+        // Log both explicit and implicit inputs before executing the next step.
+        runtime.writeOutput(current.step, false);
+        runtime.execute(++current.step);
 
-    // Write output
-    // We perform this task here, rather than after execute().  In this way, all set values are logged, regardless of
-    // whether they are set implicitly or explicitly: Step n - 1:  Set values at n - 1, n    .  Log values at n - 1.
-    // Compute values at n    . Step n    :  Set values at n    , n + 1.  Log values at n    .  Compute values at n + 1.
-    // Step n + 1:  Set values at n + 1, n + 2.  Log values at n + 1.  Compute values at n + 2.
-    runtime->writeOutput(step, false);
-
-    // Increment current time step
-    step++;
-
-    // Perform mode-dependent update action
-    runtime->execute(step);
-
-    // Write state
-    auto currentTime = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getTime(step) / 1000.0; // in seconds
-    if (runtime->getStateFileExportTimeStep() > 0 && currentTime >= runtime->getStartExportStateFile() &&
-        currentTime < runtime->getEndExportStateFile() &&
-        currentTime - runtime->getLastTimeStateExported() >= runtime->getStateFileExportTimeStep())
-    {
-        runtime->writeStateExport(step, true);
-        runtime->setLastTimeStateExported(currentTime);
-    }
-
-    // Done
-    return 0;
-}
-catch (const std::exception& error)
-{
-    reportError(std::string("RTC update failed: ") + error.what());
-    return 1;
+        const auto currentTime = tensor->getTime(current.step) / 1000.0;
+        if (runtime.getStateFileExportTimeStep() > 0 && currentTime >= runtime.getStartExportStateFile() &&
+            currentTime < runtime.getEndExportStateFile() &&
+            currentTime - runtime.getLastTimeStateExported() >= runtime.getStateFileExportTimeStep())
+        {
+            runtime.writeStateExport(current.step, true);
+            runtime.setLastTimeStateExported(currentTime);
+        }
+    });
 }
 
 BMI_API void BMI::get_var_count(int* count)
 {
-    // Return count of all variables
-    *count = (int)runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap().size();
+    exceptionToResult("get_var_count", [&] {
+        requireArgument(count, "count");
+        const auto& ids = activeSession().runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap();
+        *count = static_cast<int>(ids.size());
+    });
 }
 
 BMI_API void BMI::get_var_name(int n, char* name)
 {
-    // Retrieve name of n'th variable
-    map<string, int>::const_iterator it =
-        runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap().begin();
-
-    std::advance(it, n);
-
-    strncpy(name, it->first.c_str(), MAXSTRLEN);
+    exceptionToResult("get_var_name", [&] {
+        requireArgument(name, "name");
+        const auto& ids = activeSession().runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap();
+        if (n < 0 || static_cast<std::size_t>(n) >= ids.size())
+        {
+            throw std::out_of_range("variable index out of range: " + std::to_string(n));
+        }
+        std::strncpy(name, std::next(ids.begin(), n)->first.c_str(), MAXSTRINGLEN - 1);
+        name[MAXSTRINGLEN - 1] = '\0';
+    });
 }
 
 BMI_API void BMI::get_var_type(const char* name, char* type)
 {
-    // All variables are doubles
-    strcpy(type, "double");
+    exceptionToResult("get_var_type", [&] {
+        requireArgument(type, "type");
+        std::strcpy(type, "double");
+    });
 }
 
 BMI_API void BMI::get_var_rank(const char* name, int* rank)
 {
-    // All variables are scalar (0-rank)
-    *rank = 0;
+    exceptionToResult("get_var_rank", [&] {
+        requireArgument(rank, "rank");
+        *rank = 0; // All variables are scalar.
+    });
 }
 
 BMI_API void BMI::get_var_shape(const char* name, int* shape)
 {
-    // Scalar variables have no shape
+    // Scalar variables have no shape.
 }
 
 BMI_API void BMI::get_start_time(double* start_time)
 {
-    switch (runtime->getRuntimeSettings()->modeInfo[0].mode)
-    {
-        case SIMULATE:
-            // Return start time
-            *start_time = (double)runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getStartTime();
-
-            break;
-
-        case OPTIMIZE:
-            // Return -inf
+    exceptionToResult("get_start_time", [&] {
+        requireArgument(start_time, "start time");
+        auto& runtime = *activeSession().runtime;
+        if (runtime.getRuntimeSettings()->modeInfo.front().mode == OPTIMIZE)
+        {
             *start_time = std::numeric_limits<double>::min();
-
-            break;
-
-        default:
-            // Do nothing
-            break;
-    }
+        }
+        else
+        {
+            *start_time = static_cast<double>(runtime.getTimeSeriesModel()->getTimeSeriesTensor()->getStartTime());
+        }
+    });
 }
 
 BMI_API void BMI::get_end_time(double* end_time)
 {
-    switch (runtime->getRuntimeSettings()->modeInfo[0].mode)
-    {
-        case SIMULATE:
-            // Return start time
-            *end_time = (double)runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getEndTime();
-
-            break;
-
-        case OPTIMIZE:
-            // Return +inf
+    exceptionToResult("get_end_time", [&] {
+        requireArgument(end_time, "end time");
+        auto& runtime = *activeSession().runtime;
+        if (runtime.getRuntimeSettings()->modeInfo.front().mode == OPTIMIZE)
+        {
             *end_time = std::numeric_limits<double>::max();
-
-            break;
-
-        default:
-            // Do nothing
-            break;
-    }
+        }
+        else
+        {
+            *end_time = static_cast<double>(runtime.getTimeSeriesModel()->getTimeSeriesTensor()->getEndTime());
+        }
+    });
 }
 
-BMI_API void BMI::get_current_time(double* current_time) { *current_time = step * dt; }
+BMI_API void BMI::get_current_time(double* current_time)
+{
+    exceptionToResult("get_current_time", [&] {
+        requireArgument(current_time, "current time");
+        const auto& current = activeSession();
+        *current_time = current.step * current.dt;
+    });
+}
 
 BMI_API void BMI::get_time_step(double* time_step)
 {
-    // Return time step size
-    *time_step = dt;
+    exceptionToResult("get_time_step", [&] {
+        requireArgument(time_step, "time step");
+        *time_step = activeSession().dt;
+    });
 }
 
 BMI_API void BMI::get_var(const char* name, void** data_ptr)
 {
-    // Cache latest variable value
-    int index = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIndex(name);
-
-    cache[index] = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getValue(0, step, index);
-
-    // Return pointer to cache
-    *data_ptr = (char*)&(cache[index]);
+    exceptionToResult("get_var", [&] {
+        requireArgument(name, "variable name");
+        requireArgument(data_ptr, "data output");
+        auto& current = activeSession();
+        auto* tensor = current.runtime->getTimeSeriesModel()->getTimeSeriesTensor();
+        const int index = tensor->getScalarIndex(name);
+        auto& cachedValue = current.cache.at(index);
+        cachedValue = tensor->getValue(0, current.step, index);
+        *data_ptr = &cachedValue;
+    });
 }
 
 BMI_API void BMI::set_var(const char* name, const void* data)
 {
-    // Define the time step at which to set the variable
-    int target_step = step;
-
-    // Parse variable name
-    size_t name_len = strlen(name);
-    char* parsed_name = (char*)alloca(name_len + 1);
-    if (name[name_len - 1] == '*')
-    {
-        // n               n+1
-        // o----------------o   D-FLOW
-        //              .
-        //          .
-        //      .
-        //  .
-        // o----------------o   RTC
-        //
-        // In the above scenario, the flow values at step n+1 are passed to RTC at RTC timestep n.
-        // In this case, the variable name can be annotated with an asterisk (*), which causes it to be
-        // stored in the slot for RTC timestep n + 1.  RTC should then be configured to relate this
-        // variable implicitly to the output variable.
-        strncpy(parsed_name, name, name_len - 1);
-        parsed_name[name_len - 1] = '\0';
-
-        target_step++;
-    }
-    else
-    {
-        strncpy(parsed_name, name, name_len);
-        parsed_name[name_len] = '\0';
-    }
-
-    // Set variable value
-    int index = runtime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIndex(parsed_name);
-
-    double value = *((double*)data);
-
-    runtime->getTimeSeriesModel()->getTimeSeriesTensor()->setValue(0, target_step, index, value);
+    exceptionToResult("set_var", [&] {
+        requireArgument(name, "variable name");
+        requireArgument(data, "data");
+        const auto& current = activeSession();
+        auto* tensor = current.runtime->getTimeSeriesModel()->getTimeSeriesTensor();
+        std::string variableName(name);
+        int targetStep = current.step;
+        // A trailing asterisk selects the next step for implicit coupling.
+        if (!variableName.empty() && variableName.back() == '*')
+        {
+            variableName.pop_back();
+            if (targetStep >= tensor->getNTimeStep() - 1)
+            {
+                throw std::out_of_range("next time step is outside the time series");
+            }
+            ++targetStep;
+        }
+        const int index = tensor->getScalarIndex(variableName);
+        tensor->setValue(0, targetStep, index, *static_cast<const double*>(data));
+    });
 }

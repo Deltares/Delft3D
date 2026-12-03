@@ -5,6 +5,7 @@
 
 #include <fstream>
 #include <iterator>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -59,6 +60,8 @@ protected:
         EXPECT_NE(text.find(detail), std::string::npos) << text;
     }
 
+    void clearMessages() { messages.clear(); }
+
     fs::path directory;
 
 private:
@@ -69,6 +72,12 @@ private:
 
 TEST_F(FbcBmi, MissingSettingsNamesExpectedFile)
 {
+    expectInitializationError(directory / "settings.json", "Check that the RTC input directory");
+}
+
+TEST_F(FbcBmi, DirectoryInPlaceOfSettingsNamesExpectedFile)
+{
+    ASSERT_TRUE(fs::create_directory(directory / "settings.json"));
     expectInitializationError(directory / "settings.json", "Check that the RTC input directory");
 }
 
@@ -138,5 +147,69 @@ TEST_F(FbcBmi, FinalizeBeforeInitializationReportsError)
 {
     EXPECT_NE(BMI::finalize(), 0);
     expectError("RTC finalization failed:", "not initialized");
+}
+
+TEST_F(FbcBmi, GetVarBeforeInitializationLogsWithoutChangingOutput)
+{
+    double previousValue = 2.0;
+    void* data = &previousValue;
+    BMI::get_var("water_level", &data);
+    EXPECT_EQ(data, &previousValue);
+    expectError("RTC get_var failed:", "not initialized");
+}
+
+TEST_F(FbcBmi, SetVarBeforeInitializationReportsError)
+{
+    const double value = 2.0;
+    BMI::set_var("water_level", &value);
+    expectError("RTC set_var failed:", "not initialized");
+}
+
+TEST_F(FbcBmi, UnknownVariablesAreLoggedWithoutInvalidatingCachedOutput)
+{
+    fs::copy(FBC_TEST_EXAMPLE_DIR, directory, fs::copy_options::recursive);
+    ASSERT_EQ(BMI::initialize(directory.string().c_str()), 0);
+
+    const double input = 1.0;
+    BMI::set_var("input_ObservationPoint01_water_level", &input);
+    BMI::set_var("input_ObservationPoint01_water_level*", &input);
+    EXPECT_EQ(BMI::update(-1.0), 0);
+
+    void* output = nullptr;
+    BMI::get_var("output_weir_crest_level", &output);
+    EXPECT_NE(output, nullptr);
+    void* const cachedOutput = output;
+
+    BMI::get_var("unknown_input", &output);
+    EXPECT_EQ(output, cachedOutput);
+    expectError("RTC get_var failed:", "unknown_input");
+
+    clearMessages();
+    BMI::set_var("unknown_input", &input);
+    expectError("RTC set_var failed:", "unknown_input");
+
+    EXPECT_EQ(BMI::finalize(), 0);
+}
+
+void BMI_CALLCONV throwingLogger(BMI::Level, const char*) { throw std::runtime_error("host logger failed"); }
+
+TEST_F(FbcBmi, ThrowingLoggerDoesNotEscapeBmi)
+{
+    BMI::set_logger(throwingLogger);
+    testing::internal::CaptureStderr();
+    const int result = BMI::update(-1.0);
+    const auto output = testing::internal::GetCapturedStderr();
+    EXPECT_NE(result, 0);
+    EXPECT_NE(output.find("RTC update failed: RTC is not initialized"), std::string::npos) << output;
+}
+
+TEST_F(FbcBmi, UnregisteringLoggerRestoresConsoleOutput)
+{
+    BMI::set_logger(nullptr);
+    testing::internal::CaptureStderr();
+    const int result = BMI::update(-1.0);
+    const auto output = testing::internal::GetCapturedStderr();
+    EXPECT_NE(result, 0);
+    EXPECT_NE(output.find("RTC update failed: RTC is not initialized"), std::string::npos) << output;
 }
 } // namespace

@@ -137,6 +137,4 @@ set(FBC_SUPPORT_FILES
      install(FILES $<TARGET_RUNTIME_DLLS:FBCTools_BMI> DESTINATION bin)
   endif()
 
-if(TARGET GTest::gtest_main)
-    add_subdirectory(test)
-endif()
+add_subdirectory(test)
