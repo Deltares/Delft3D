@@ -4,6 +4,40 @@ Python bindings for the shared D-Flow FM IO library (`dflowfm_io_api`). The nati
 inside the wheel (`dflowfm_io/_lib/`) and loaded automatically, so consumers only need to
 `pip install` the platform wheel.
 
+## Installation
+
+Install the package from PyPI with:
+
+```bash
+python -m pip install dflowfm_io
+```
+
+### Prerequisites
+
+- Python 3.11 or later.
+- On Windows, the
+  [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+  may be required.
+
+### Supported platforms
+
+- 64-bit Windows.
+- 64-bit x86 Linux with glibc 2.28 or later.
+- macOS 15 or later on Intel or Apple Silicon.
+
+## Example
+
+```python
+from dflowfm_io import MduDocument
+
+document = MduDocument()
+document.load_from_file("model.mdu")
+print(document.model.get_string("general.program"))
+
+for issue in document.report.get_issues():
+    print(issue)
+```
+
 ## Generated code
 
 The typed Layer-2 `MduSchema` is **generated** from `json/mdu.json` — do **not** hand-edit it:
