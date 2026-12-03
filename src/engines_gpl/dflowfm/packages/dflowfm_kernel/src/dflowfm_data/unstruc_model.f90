@@ -1186,6 +1186,10 @@ contains
       if (kmx > 0) then
          call notify_default_change('numerics', 'barocPOnBnd', '2026.01', 1, jaBarocponbnd, success)
       end if
+      if (jabarocponbnd == 1 .and. jadiagnostictransport == 1) then
+         call mess(LEVEL_WARN, 'barocPOnBnd = 1 and diagnosticTransport = 1 could lead to incorrect baroclinic gradients at the open boundaries. '// &
+                   'Either set [numerics] barocPOnBnd to 0 or prescribe boundary conditions for salinity and temperature at the open boundaries.')
+      end if
       call prop_get(md_ptr, 'numerics', 'maxitpresdens', max_iterations_pressure_density)
       call prop_get(md_ptr, 'numerics', 'Rhointerfaces', rhointerfaces)
 
@@ -3599,7 +3603,7 @@ contains
       call prop_set(prop_ptr, 'meteo', 'airSeaInteractionModel', trim(tmpstr), 'Air-sea interaction model (options: ''none'', ''MOST'' (Monin-Obukhov Similarity Theory)).')
 
       call convert_atmospheric_stability_function_integer_to_string(atmospheric_stability_function, tmpstr)
-      call prop_set(prop_ptr, 'meteo', 'stabilityFunctions', trim(tmpstr), 'Atmospheric stability function (options: ''none'', ''ECMWF'').')
+      call prop_set(prop_ptr, 'meteo', 'stabilityFunctions', trim(tmpstr), 'Atmospheric stability functions (options: ''none'', ''ECMWF'').')
 
       call convert_free_convection_integer_to_string(free_convection, tmpstr)
       call prop_set(prop_ptr, 'meteo', 'freeConvection', trim(tmpstr), 'Free convection switch (options: ''off'', ''on'').')

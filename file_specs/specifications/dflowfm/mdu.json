@@ -6520,10 +6520,10 @@
                     "key": "stabilityFunctions",
                     "default_value": "none",
                     "value_type": "enum",
-                    "description": "Atmospheric stability function to be used in the atmospheric stability module.",
+                    "description": "Atmospheric stability functions to be used in the atmospheric stability module.",
                     "enum_values": {
-                        "none": "No atmospheric stability function.",
-                        "ecmwf": "ECMWF atmospheric stability function."
+                        "none": "No atmospheric stability functions.",
+                        "ecmwf": "ECMWF atmospheric stability functions."
                     }
                 },
                 {
