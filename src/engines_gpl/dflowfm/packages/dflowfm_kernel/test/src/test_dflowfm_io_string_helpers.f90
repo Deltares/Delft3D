@@ -1,62 +1,11 @@
 module test_dflowfm_io_string_helpers
-   use, intrinsic :: iso_c_binding, only: c_ptr, c_char, c_int32_t, c_int64_t, c_null_char, c_null_ptr, &
-                                          c_loc, c_associated
+   use, intrinsic :: iso_c_binding, only: c_ptr, c_char, c_int64_t, c_null_char, c_null_ptr, c_loc
    use assertions_gtest
-   use dflowfm_io_string_helpers, only: set_c_string_list, c_string_to_f, c_string_array_to_f
+   use dflowfm_io_string_helpers, only: f_to_c_string_array, c_string_to_f, c_string_array_to_f
 
    implicit none(type, external)
 
-   integer, parameter :: CAPTURE_LENGTH = 64
-   integer(c_int32_t), parameter :: FAKE_SETTER_RESULT = 42
-
-   ! State recorded by fake_string_list_setter.
-   type(c_ptr) :: captured_handle = c_null_ptr
-   character(len=:), allocatable :: captured_key
-   integer :: captured_size = -1
-   character(len=CAPTURE_LENGTH), dimension(:), allocatable :: captured_values
-   integer, dimension(:), allocatable :: captured_lengths
-
 contains
-
-   !> Stand-in for a C list setter that records what it receives.
-   function fake_string_list_setter(handle, key, list, n_values) result(res) bind(C)
-      type(c_ptr), value, intent(in) :: handle
-      character(kind=c_char), dimension(*), intent(in) :: key
-      type(c_ptr), dimension(*), intent(in) :: list
-      integer(c_int64_t), value, intent(in) :: n_values
-
-      integer(c_int32_t) :: res
-      character(len=:), allocatable :: value
-      integer :: i
-
-      call reset_capture()
-      captured_handle = handle
-      i = 1
-      do while (key(i) /= c_null_char)
-         captured_key = captured_key//key(i)
-         i = i + 1
-      end do
-      captured_size = int(n_values)
-      allocate (captured_values(captured_size), captured_lengths(captured_size))
-      do i = 1, captured_size
-         value = c_string_to_f(list(i))
-         captured_values(i) = value
-         captured_lengths(i) = len(value)
-      end do
-      res = FAKE_SETTER_RESULT
-   end function fake_string_list_setter
-
-   subroutine reset_capture()
-      captured_handle = c_null_ptr
-      captured_key = ''
-      captured_size = -1
-      if (allocated(captured_values)) then
-         deallocate (captured_values)
-      end if
-      if (allocated(captured_lengths)) then
-         deallocate (captured_lengths)
-      end if
-   end subroutine reset_capture
 
    !---------------------------------------------------------------------------
    ! c_string_to_f
@@ -222,82 +171,79 @@ contains
    end subroutine test_c_string_array_to_f_reads_only_requested_count
 
    !---------------------------------------------------------------------------
-   ! set_c_string_list
+   ! f_to_c_string_array
    !---------------------------------------------------------------------------
    !$gtest
-   subroutine test_set_c_string_list_passes_trimmed_key_and_values() bind(C)
-      integer :: res
+   subroutine test_f_to_c_string_array_trims_trailing_blanks() bind(C)
+      character(len=:, kind=c_char), allocatable, target :: buffer
+      type(c_ptr), dimension(:), allocatable :: ptrs
 
-      call reset_capture()
+      call f_to_c_string_array(["First ", "Second"], buffer, ptrs)
 
-      res = set_c_string_list(fake_string_list_setter, c_null_ptr, "general.files  ", ["First ", "Second"])
-
-      call f90_expect_eq(res, int(FAKE_SETTER_RESULT))
-      call f90_expect_streq(captured_key, "general.files")
-      if (.not. f90_assert_eq(captured_size, 2)) then
+      if (.not. f90_assert_eq(size(ptrs), 2)) then
          return
       end if
-      call f90_expect_eq(captured_lengths(1), 5)
-      call f90_expect_eq(captured_lengths(2), 6)
-      call f90_expect_streq(trim(captured_values(1)), "First")
-      call f90_expect_streq(trim(captured_values(2)), "Second")
-   end subroutine test_set_c_string_list_passes_trimmed_key_and_values
+      call f90_expect_eq(len(c_string_to_f(ptrs(1))), 5)
+      call f90_expect_streq(c_string_to_f(ptrs(1)), "First")
+      call f90_expect_streq(c_string_to_f(ptrs(2)), "Second")
+   end subroutine test_f_to_c_string_array_trims_trailing_blanks
 
    !$gtest
-   subroutine test_set_c_string_list_keeps_leading_blanks() bind(C)
-      integer :: res
+   subroutine test_f_to_c_string_array_keeps_leading_blanks() bind(C)
+      character(len=:, kind=c_char), allocatable, target :: buffer
+      type(c_ptr), dimension(:), allocatable :: ptrs
 
-      call reset_capture()
+      call f_to_c_string_array(["  lead", "x     "], buffer, ptrs)
 
-      res = set_c_string_list(fake_string_list_setter, c_null_ptr, "key", ["  lead", "x     "])
-
-      if (.not. f90_assert_eq(captured_size, 2)) then
+      if (.not. f90_assert_eq(size(ptrs), 2)) then
          return
       end if
-      call f90_expect_eq(captured_lengths(1), 6)
-      call f90_expect_eq(captured_lengths(2), 1)
-      call f90_expect_streq(captured_values(1)(1:6), "  lead")
-   end subroutine test_set_c_string_list_keeps_leading_blanks
+      call f90_expect_streq(c_string_to_f(ptrs(1)), "  lead")
+      call f90_expect_streq(c_string_to_f(ptrs(2)), "x")
+   end subroutine test_f_to_c_string_array_keeps_leading_blanks
 
    !$gtest
-   subroutine test_set_c_string_list_blank_value_gives_empty_string() bind(C)
-      integer :: res
+   subroutine test_f_to_c_string_array_blank_value_gives_empty_string() bind(C)
+      character(len=:, kind=c_char), allocatable, target :: buffer
+      type(c_ptr), dimension(:), allocatable :: ptrs
 
-      call reset_capture()
+      call f_to_c_string_array(["   ", "a  ", "   "], buffer, ptrs)
 
-      res = set_c_string_list(fake_string_list_setter, c_null_ptr, "key", ["   ", "a  ", "   "])
-
-      if (.not. f90_assert_eq(captured_size, 3)) then
+      if (.not. f90_assert_eq(size(ptrs), 3)) then
          return
       end if
-      call f90_expect_eq(captured_lengths(1), 0)
-      call f90_expect_eq(captured_lengths(2), 1)
-      call f90_expect_eq(captured_lengths(3), 0)
-   end subroutine test_set_c_string_list_blank_value_gives_empty_string
+      call f90_expect_eq(len(c_string_to_f(ptrs(1))), 0)
+      call f90_expect_streq(c_string_to_f(ptrs(2)), "a")
+      call f90_expect_eq(len(c_string_to_f(ptrs(3))), 0)
+   end subroutine test_f_to_c_string_array_blank_value_gives_empty_string
 
    !$gtest
-   subroutine test_set_c_string_list_empty_list() bind(C)
+   subroutine test_f_to_c_string_array_empty_list() bind(C)
       character(len=8), dimension(0) :: no_values
-      integer :: res
+      character(len=:, kind=c_char), allocatable, target :: buffer
+      type(c_ptr), dimension(:), allocatable :: ptrs
 
-      call reset_capture()
+      call f_to_c_string_array(no_values, buffer, ptrs)
 
-      res = set_c_string_list(fake_string_list_setter, c_null_ptr, "key", no_values)
-
-      call f90_expect_eq(res, int(FAKE_SETTER_RESULT))
-      call f90_expect_eq(captured_size, 0)
-   end subroutine test_set_c_string_list_empty_list
+      call f90_expect_eq(size(ptrs), 0)
+   end subroutine test_f_to_c_string_array_empty_list
 
    !$gtest
-   subroutine test_set_c_string_list_passes_handle_through() bind(C)
-      integer, target :: dummy_object
-      integer :: res
+   subroutine test_f_to_c_string_array_round_trip() bind(C)
+      character(len=:, kind=c_char), allocatable, target :: buffer
+      type(c_ptr), dimension(:), allocatable, target :: ptrs
+      character(len=:), dimension(:), allocatable :: values
 
-      call reset_capture()
+      call f_to_c_string_array(["alpha", "b    "], buffer, ptrs)
 
-      res = set_c_string_list(fake_string_list_setter, c_loc(dummy_object), "key", ["value"])
+      values = c_string_array_to_f(c_loc(ptrs), size(ptrs, kind=c_int64_t))
 
-      call f90_expect_true(c_associated(captured_handle, c_loc(dummy_object)))
-   end subroutine test_set_c_string_list_passes_handle_through
+      if (.not. f90_assert_eq(size(values), 2)) then
+         return
+      end if
+      call f90_expect_eq(len(values), 5)
+      call f90_expect_streq(values(1), "alpha")
+      call f90_expect_streq(values(2), "b    ")
+   end subroutine test_f_to_c_string_array_round_trip
 
 end module test_dflowfm_io_string_helpers

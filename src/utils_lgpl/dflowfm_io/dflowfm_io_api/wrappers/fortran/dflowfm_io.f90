@@ -2,7 +2,7 @@ module dflowfm_io
    use, intrinsic :: iso_c_binding
    use, intrinsic :: iso_fortran_env, only: int64, real64
    use dflowfm_io_c
-   use dflowfm_io_string_helpers, only: set_c_string_list, c_string_to_f, c_string_array_to_f
+   use dflowfm_io_string_helpers, only: f_to_c_string_array, c_string_to_f, c_string_array_to_f
    implicit none
    private
 
@@ -539,9 +539,12 @@ contains
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
 
+      character(len=:, kind=c_char), allocatable, target :: buffer
+      type(c_ptr), dimension(:), allocatable :: ptrs
       integer :: result_code
 
-      result_code = set_c_string_list(c_mdu_set_string_list, self%handle, key, values)
+      call f_to_c_string_array(values, buffer, ptrs)
+      result_code = int(c_mdu_set_string_list(self%handle, f_c_string(key), ptrs, size(ptrs, kind=c_int64_t)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -553,9 +556,12 @@ contains
       logical, intent(out) :: success
       procedure(mdu_error_handler_i) :: error_handler
 
+      character(len=:, kind=c_char), allocatable, target :: buffer
+      type(c_ptr), dimension(:), allocatable :: ptrs
       integer :: result_code
 
-      result_code = set_c_string_list(c_mdu_set_path_list, self%handle, key, values)
+      call f_to_c_string_array(values, buffer, ptrs)
+      result_code = int(c_mdu_set_path_list(self%handle, f_c_string(key), ptrs, size(ptrs, kind=c_int64_t)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
@@ -569,8 +575,7 @@ contains
 
       integer :: result_code
 
-      result_code = int(c_mdu_set_double_list(self%handle, f_c_string(key), values, &
-                                             int(size(values), c_int64_t)))
+      result_code = int(c_mdu_set_double_list(self%handle, f_c_string(key), values, int(size(values), c_int64_t)))
       call self%handle_result(result_code, error_handler)
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
