@@ -40,7 +40,10 @@ contains
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'maxItPresDens', DEPRECATED)
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'filter', DEPRECATED, 'It is no longer supported, the provided value is ignored.')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'sobekdfm_relax', DEPRECATED, 'It is no longer supported, the provided value is ignored. Use [numerics] lateral_fixedweir_relax instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'Jbasqbnddownwindhs', DEPRECATED, 'Implementation, and hence results (3D), has changed. Keyword/option will be removed in the future. After removing, the implementation will be that of jbasqbnddownwindhs = 1 (produces better results in vicinity of discharge boundary)')
+      call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'Jbasqbnddownwindhs', DEPRECATED,&
+                                  'Implementation, and hence results, has changed.' // new_line('a') //&
+                                  '            This only applies to 3D simulations in combination with Jbasqbnddownwindhs = 1.' // new_line('a') //&
+                                  '            Future implementation will be only that belonging with Jbasqbnddownwindhs = 1 (better results in vicinity of a discharge boundary).')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'Jadelvappos', DEPRECATED)
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'SecchiDepth2', DEPRECATED, 'Use SecchiDepthNonPenetrative instead.')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'SecchiDepth2Fraction', DEPRECATED, 'Use SecchiDepthNonPenetrativeFraction instead.')
