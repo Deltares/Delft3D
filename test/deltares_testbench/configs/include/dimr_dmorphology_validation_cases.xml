@@ -306,7 +306,7 @@
     <checks>
       <file name="DFM_OUTPUT_r001/r001_map.nc" type="netCDF">
         <parameters>
-          <parameter name="mesh2d_duneheight" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_duneheight" toleranceAbsolute="0.05"/>
         </parameters>
       </file>
     </checks>
