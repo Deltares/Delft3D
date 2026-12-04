@@ -222,10 +222,10 @@ namespace pre_c_sumo
                 const double source_z_bottom =
                     single_nf2ff_source ? (-source.z_coordinate - source.half_plume_height) : -source.z_coordinate;
                 const double source_velocity = source.velocity ? source.velocity->magnitude : 0.0;
-                const double source_moment_direction = source.velocity ? source.velocity->direction : 0.0;
+                const double source_velocity_direction = source.velocity ? source.velocity->direction : 0.0;
                 connections.add_entry(0.0, 0.0, 0.0, 0.0, source.x_coordinate, source.y_coordinate, source_z_bottom,
                                       source_z_top, discharge, source_velocity,
-                                      source_moment_direction, constituents);
+                                      source_velocity_direction, constituents);
             }
         }
 
