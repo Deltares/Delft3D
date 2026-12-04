@@ -729,7 +729,7 @@ contains
       integer :: isour
       integer :: iconst_operator
       integer :: sourId
-      real(kind=dp) :: source_speed
+      real(kind=dp) :: source_velocity
       real(kind=dp), dimension(:), allocatable :: intake_avg_consts !< If CONST_OPERATOR = EXCESS: Constituent values, averaged over all intake points
       !
       ! Body
@@ -807,13 +807,13 @@ contains
          ! Do not use "D0" nor "SIGMA0" from Cosumo input file.
          ! Use columns 7 (UMAG) and 8 (UDIR) from each source line
          !
-         ! With qi = wi * Q_TOT, use ai = qi / UMAG to keep the specified speed.
+         ! With qi = wi * Q_TOT, use ai = qi / UMAG to keep the specified velocity.
          ! For a common UMAG, the fluxes qi**2 / ai = qi * UMAG sum to Q_TOT * UMAG.
-         source_speed = nf_sour(idif, sourId, NF_IUMAG)
-         if (source_speed < EPS_DP) then
+         source_velocity = nf_sour(idif, sourId, NF_IUMAG)
+         if (source_velocity < EPS_DP) then
             source_sinks%area(source_sinks%num_total) = 0.0_dp
          else
-            source_sinks%area(source_sinks%num_total) = source_sink_all_discharges(1, source_sinks%num_total) / source_speed
+            source_sinks%area(source_sinks%num_total) = source_sink_all_discharges(1, source_sinks%num_total) / source_velocity
          end if
          ! Direction:
          ! nf_sour(:,:,NF_IUDIR)                           : 0=east , 90=north

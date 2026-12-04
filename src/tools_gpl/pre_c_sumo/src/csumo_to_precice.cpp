@@ -212,7 +212,7 @@ namespace pre_c_sumo
         {
             const bool single_nf2ff_source = diffuser.sources.size() == 1;
             // Add explicit source discharges independently of entrainment. Weight only the discharge:
-            // FM computes each source area as discharge / speed, so the momentum flux is discharge * speed.
+            // FM computes each source area as discharge / velocity, so the momentum flux is discharge * velocity.
             for (const auto& source : sources)
             {
                 const double weight_fraction = source.weight.value_or(1.0) / source_weight_norm;
@@ -221,10 +221,10 @@ namespace pre_c_sumo
                     single_nf2ff_source ? (-source.z_coordinate + source.half_plume_height) : -source.z_coordinate;
                 const double source_z_bottom =
                     single_nf2ff_source ? (-source.z_coordinate - source.half_plume_height) : -source.z_coordinate;
-                const double source_speed = source.velocity ? source.velocity->magnitude : 0.0;
+                const double source_velocity = source.velocity ? source.velocity->magnitude : 0.0;
                 const double source_moment_direction = source.velocity ? source.velocity->direction : 0.0;
                 connections.add_entry(0.0, 0.0, 0.0, 0.0, source.x_coordinate, source.y_coordinate, source_z_bottom,
-                                      source_z_top, discharge, source_speed,
+                                      source_z_top, discharge, source_velocity,
                                       source_moment_direction, constituents);
             }
         }
