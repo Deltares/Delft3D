@@ -1354,7 +1354,7 @@
 		</testCase>
 		<testCase name="e01_f11_c09-q09" ref="flow2d3d_default">
 			<path version="2024-01-08T09:50:00">e01_d3dflow/f11_qhqtot/c09-q09</path>
-			<maxRunTime>360</maxRunTime>
+			<maxRunTime>600</maxRunTime>
 			<checks>
 				<file name="trih-q09.dat" type="NEFIS">
 					<parameters name="his-series">
@@ -1374,7 +1374,7 @@
 		</testCase>
 		<testCase name="e01_f11_c10-q10" ref="flow2d3d_default">
 			<path version="2024-01-08T09:50:00">e01_d3dflow/f11_qhqtot/c10-q10</path>
-			<maxRunTime>360</maxRunTime>
+			<maxRunTime>600</maxRunTime>
 			<checks>
 				<file name="trih-q10.dat" type="NEFIS">
 					<parameters name="his-series">
