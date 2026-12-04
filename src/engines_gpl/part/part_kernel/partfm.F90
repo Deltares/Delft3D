@@ -145,11 +145,9 @@ contains
         filebase = fname(1)(1:Ldot)
 
         !
-        ! For oil: the deflection angle
+        ! For oil: the deflection angle (read by rdpart)
         !
-        if (oil .and. hyd%num_layers > 1) then
-            defang = const(noconsp)
-        else
+        if (.not. (oil .and. hyd%num_layers > 1)) then
             defang = 0.0
         end if
 
