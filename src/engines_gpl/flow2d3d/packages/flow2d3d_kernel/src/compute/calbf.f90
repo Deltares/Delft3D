@@ -331,7 +331,7 @@ subroutine calbf(stage     ,nmmax     ,nmaxddb   ,dps       ,s1        , &
     select case (bdfrlxtype)
        case(1)
           ! TH = given
-          T_relax          = max(bedformT_H/morfac_correction,hdtb)
+          T_relax          = max(bedformT_H,hdtb)
           do nm = 1, nmmax
              if (kfs(nm)>0) then
                 sour(nm) = duneheightequi(nm)/T_relax
@@ -344,7 +344,7 @@ subroutine calbf(stage     ,nmmax     ,nmaxddb   ,dps       ,s1        , &
           do nm = 1, nmmax
              if (kfs(nm)>0) then
                 if ( abs(ubedform(nm)) > 1e-20_fp ) then
-                   T_relax  = max(bedformL_H/ubedform(nm)/morfac_correction,hdtb)
+                   T_relax  = max(bedformL_H/ubedform(nm),hdtb)
                    sour(nm) = duneheightequi(nm)/T_relax
                    sink(nm) = 1.0_fp/T_relax
                 endif
@@ -357,7 +357,7 @@ subroutine calbf(stage     ,nmmax     ,nmaxddb   ,dps       ,s1        , &
              if (kfs(nm)>0) then
                 bedformL_H = bdfL_Hc*dunelength(nm)
                 if ( abs(ubedform(nm)) > 1e-20_fp ) then
-                   T_relax  = max(bedformL_H/ubedform(nm)/morfac_correction,hdtb)
+                   T_relax  = max(bedformL_H/ubedform(nm),hdtb)
                    sour(nm) = duneheightequi(nm)/T_relax
                    sink(nm) = 1.0_fp/T_relax
                 endif
@@ -372,7 +372,7 @@ subroutine calbf(stage     ,nmmax     ,nmaxddb   ,dps       ,s1        , &
                 phi   = max(min((bdfHmax/depth)**bdfL_Hp,bdfPmax),1.0_fp)
                 bedformL_H = phi*dunelength(nm)
                 if ( abs(ubedform(nm)) > 1e-20_fp ) then
-                   T_relax  = max(bedformL_H/ubedform(nm)/morfac_correction,hdtb)
+                   T_relax  = max(bedformL_H/ubedform(nm),hdtb)
                    sour(nm) = duneheightequi(nm)/T_relax
                    sink(nm) = 1.0_fp/T_relax
                 endif

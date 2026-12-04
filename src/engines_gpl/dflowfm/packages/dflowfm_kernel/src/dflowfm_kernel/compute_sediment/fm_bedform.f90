@@ -591,7 +591,7 @@ contains
       select case (bdfrlxtype)
       case (1)
          ! TH = given
-         T_relax = max(bedformT_H * tfac / morfac_correction, dt_dune) ! bedformT_H must be in mdu TUnits!
+         T_relax = max(bedformT_H * tfac, dt_dune) ! bedformT_H must be in mdu TUnits!
          do nm = 1, ndx
             if (hs(nm) > epshs) then
                sour(nm) = duneheightequi(nm) / T_relax
@@ -604,7 +604,7 @@ contains
          do nm = 1, ndx
             if (hs(nm) > epshs) then
                if (abs(ubedform(nm)) > 1e-20_fp) then
-                  T_relax = max(bedformL_H / ubedform(nm) / morfac_correction, dt_dune)
+                  T_relax = max(bedformL_H / ubedform(nm), dt_dune)
                   sour(nm) = duneheightequi(nm) / T_relax
                   sink(nm) = 1.0_fp / T_relax
                end if
@@ -617,7 +617,7 @@ contains
             if (hs(nm) > epshs) then
                bedformL_H = bdfL_Hc * dunelength(nm)
                if (abs(ubedform(nm)) > 1e-20_fp) then
-                  T_relax = max(bedformL_H / ubedform(nm) / morfac_correction, dt_dune)
+                  T_relax = max(bedformL_H / ubedform(nm), dt_dune)
                   sour(nm) = duneheightequi(nm) / T_relax
                   sink(nm) = 1.0_fp / T_relax
                end if
@@ -631,7 +631,7 @@ contains
                phi = max(min((bdfHmax / hs(nm))**bdfL_Hp, bdfPmax), 1.0_fp)
                bedformL_H = phi * dunelength(nm)
                if (abs(ubedform(nm)) > 1e-20_fp) then
-                  T_relax = max(bedformL_H / ubedform(nm) / morfac_correction, dt_dune)
+                  T_relax = max(bedformL_H / ubedform(nm), dt_dune)
                   sour(nm) = duneheightequi(nm) / T_relax
                   sink(nm) = 1.0_fp / T_relax
                end if
@@ -862,13 +862,9 @@ contains
                   uwbih = 0.0_fp
                end if
 
-               if (stm_included .and. (.not. seddia_from_bfm)) then
-                  d50l = 0.0002_fp ! provide default values
-                  d90l = 0.0003_fp
-                  if (lsedtot > 0) then
-                     d50l = dxx(k, i50)
-                     d90l = dxx(k, i90)
-                  end if
+               if (stm_included .and. (.not. seddia_from_bfm) .and. dxx(k, i50) > 0.0_fp) then
+                  d50l = dxx(k, i50)
+                  d90l = dxx(k, i90)
                else if (spatial_bedform) then
                   d50l = bedformD50(k)
                   d90l = bedformD90(k)
