@@ -471,14 +471,15 @@ contains
       use fm_external_forcings_data, only: filetype, qhpliname
       use fm_external_forcings_utils, only: quantity_pli_combination_is_registered, register_quantity_pli_combination
       use fm_external_forcings_update_boundaries, only: addtimespacerelation_boundaries
-      use timespace_parameters, only: NODE_ID, OPERAND_OVERRIDE, OPERAND_ADD, OPERAND_UNKNOWN, convert_operand_string_to_integer
-      use timespace_data, only: WEIGHTFACTORS, POLY_TIM, SPACEANDTIME, getmeteoerror
+      use timespace_parameters, only: NODE_ID, DATAVALUE, OPERAND_OVERRIDE, OPERAND_ADD, OPERAND_MULTIPLY, OPERAND_UNKNOWN, convert_operand_string_to_integer
+      use timespace_data, only: WEIGHTFACTORS, POLY_TIM, SPACEANDTIME, JUSTUPDATE, getmeteoerror
+      use precision, only: dp
       use tree_structures, only: tree_get_name, tree_get_data_string
       use messageHandling, only: mess, LEVEL_ERROR, err_flush, warn_flush, msgbuf
       use string_module, only: strcmpi
       use properties, only: prop_get
       use unstruc_files, only: resolvePath
-      use fm_external_forcings_data, only: kbndu      
+      use fm_external_forcings_data, only: kbndu, nbndu
 
       ! Arguments
       type(tree_data), pointer, intent(in) :: block_ptr !< Pointer to boundary block in extforce file; child node of the extforce file tree
@@ -496,12 +497,13 @@ contains
       character(len=INI_VALUE_LEN) :: location_file, quantity, forcing_file, property_name, property_value
       type(tree_data), pointer :: key_value_ptr
       character(len=300) :: error_message
-      integer :: operand, ibndu, facdis
-      logical :: is_successful, position_success
+      integer :: operand, facdis
+      logical :: is_successful, position_success, add_discharge_factor
       integer :: method, num_items_in_block, j
 
       ! Initialization
       res = .true.
+      add_discharge_factor = .false.
 
       ! First check for required input:
       call prop_get(block_ptr, '', 'quantity', quantity, is_successful)
@@ -626,15 +628,13 @@ contains
                         call det_net2pli_position(location_file, facdis, position_success)
                         is_successful = is_successful .and. position_success
                      end if
-                     if (is_successful) then
-                        ! fill kbndu(8,:) with multiplification discharge boundaries
-                        do ibndu = 1, size(kbndu,2)
-                           if (kbndu(7,ibndu) == ib) then
-                               kbndu(8,ibndu) = facdis
-                           end if
-                        end do
+                     if (is_successful .and. facdis /= 1) then
+                        is_successful = addtimespacerelation_boundaries(quantity, location_file, filetype=DATAVALUE, method=JUSTUPDATE, &
+                                                                        operand=OPERAND_MULTIPLY, data_value=real(facdis, dp), &
+                                                                        target_mask=merge(1, 0, kbndu(7, :) == ib))
                      end if
-                 end if
+
+                  end if
                end if
                res = res .and. is_successful ! Remember any previous errors.
                operand = OPERAND_UNKNOWN

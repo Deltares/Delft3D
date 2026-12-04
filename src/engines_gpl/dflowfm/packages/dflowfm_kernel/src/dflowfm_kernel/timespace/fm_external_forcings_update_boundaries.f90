@@ -170,7 +170,7 @@ contains
 
       if (item_dischargebnd /= ec_undef_int) then
          success = ec_gettimespacevalue(ecInstancePtr, item_dischargebnd, irefdate, tzone, tunit, time)
-         zbndq = zbndq*kbndu(8,:)
+         ! zbndq = zbndq*kbndu(8,:)
          if (.not. success) then
             goto 888
          end if
@@ -311,7 +311,7 @@ contains
    end subroutine set_external_forcings_boundaries
 
    !> Calls the ec_addtimespacerelation with all proper unstruc-specific target arrays and element set masks.
-   function addtimespacerelation_boundaries(qid, filename, filetype, method, operand, forcing_file, targetindex) result(success)
+   function addtimespacerelation_boundaries(qid, filename, filetype, method, operand, forcing_file, targetindex, data_value, target_mask) result(success)
       use fm_external_forcings_data, no1 => qid, no2 => filetype, no3 => operand, no4 => success
       use fm_external_forcings_utils, only: check_keyword_zerozbndinflowadvection, get_tracername, get_sedfracname
       use m_meteo, no5 => qid, no6 => filetype, no7 => operand, no8 => success
@@ -329,6 +329,8 @@ contains
       integer, intent(in) :: operand !< Operand w.r.t. previous data
       character(len=*), optional, intent(in) :: forcing_file !< Optional forcings file, if it differs from the filename (i.e., if filename=*.pli, and forcing_file=*.bc)
       integer, optional, intent(in) :: targetIndex !< target position or rank of (complete!) vector in target array
+      real(kind=dp), optional, intent(in) :: data_value !< Constant source value.
+      integer, dimension(:), optional, intent(in) :: target_mask !< Mask for a discharge boundary's target points.
 
       ! Local variables
       logical :: success
@@ -360,7 +362,13 @@ contains
          if (qid == 'absgenbnd') then
             jawave = 4
          end if
-         success = ec_addtimespacerelation(qid, xbndu, ybndu, kdu, kx, filename, filetype, method, operand, xy2bndu, forcingfile=forcing_file, targetindex=targetindex)
+         if (present(target_mask)) then
+            success = ec_addtimespacerelation(qid, xbndu, ybndu, target_mask, kx, filename, filetype, method, operand, &
+                                              xy2bndu, forcingfile=forcing_file, targetindex=targetindex, data_value=data_value)
+         else
+            success = ec_addtimespacerelation(qid, xbndu, ybndu, kdu, kx, filename, filetype, method, operand, &
+                                              xy2bndu, forcingfile=forcing_file, targetindex=targetindex, data_value=data_value)
+         end if
 
       else if (nbndu > 0 .and. qid == 'velocitybnd') then
          pzmin => zminmaxu(1:nbndu)
