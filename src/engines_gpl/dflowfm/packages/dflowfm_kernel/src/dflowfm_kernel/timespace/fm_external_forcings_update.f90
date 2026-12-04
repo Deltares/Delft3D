@@ -34,7 +34,7 @@ module fm_external_forcings_update
    use m_meteo, only: ec_gettimespacevalue, ecgetvalues, twav, success, air_pressure, pavbnd, ja_airdensity, item_air_density, &
                       air_density, ja_computed_airdensity, item_airpressure, item_air_temperature, air_temperature, &
                       item_dew_point_temperature, dew_point_temperature, update_wind_stress_each_time_step, temperature_model, &
-                      TEMPERATURE_MODEL_EXCESS, TEMPERATURE_MODEL_COMPOSITE, ja_friction_coefficient_time_dependent, item_frcu, frcu, &
+                      TEMPERATURE_MODEL_EXCESS, TEMPERATURE_MODEL_COMPOSITE, ja_friction_coefficient_time_dependent, item_frcu, frcu, tzone, &
                       ecsupporttimeunitconversionfactor, ncdamsg, item_damlevel, zcdam, ncgensg, item_generalstructure, zcgen, npumpsg, &
                       item_pump, qpump, item_longculvert_valve_relative_opening, nvalv, item_valve1d, jatidep, jaselfal, ecinstanceptr, &
                       item_lateraldischarge, npumpswithlevels, item_discharge_salinity_temperature_sorsin, &
@@ -52,7 +52,8 @@ module fm_external_forcings_update
                       item_general_structure_gateloweredgelevel, item_general_structure_gateHeight, item_general_structure_crestwidth, item_general_structure_gateopeningwidth, &
                       item_dambreak_crestlevel, item_dambreak_breachwidth, &
                       sdu_first, subsupl_tp, subsupl, item_subsiduplift, subsupl_t0, nbndt, kbndt, air_sea_interaction_model, &
-                      AIR_SEA_INTERACTION_MODEL_MOST, wx, wy, wcharnock, item_sea_surface_temperature, TEMPERATURE_MODEL_NONE
+                      AIR_SEA_INTERACTION_MODEL_MOST, wx, wy, wcharnock, item_sea_surface_temperature, TEMPERATURE_MODEL_NONE  
+                      ! tzone is used in subroutines below, no-use warning and can be ignored
    use m_source_sink, only: source_sinks, source_sink_all_discharges
    use ieee_arithmetic, only: ieee_is_nan
    use m_bedform, only: bfm_included, bfmpar
