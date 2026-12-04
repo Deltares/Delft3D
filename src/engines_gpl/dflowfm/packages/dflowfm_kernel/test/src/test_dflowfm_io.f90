@@ -3,6 +3,14 @@ module test_dflowfm_io
    use, intrinsic :: iso_fortran_env, only: int64, real64
    use assertions_gtest
    use dflowfm_io
+   use dflowfm_io_core, only: mdu_get_int_core, mdu_get_bool_core, mdu_get_double_core, &
+                             mdu_get_string_core, mdu_get_path_core, mdu_get_datetime_core, &
+                             mdu_get_int_enum_core, mdu_get_string_enum_core, &
+                             mdu_get_string_list_core, mdu_get_path_list_core, mdu_get_double_list_core, &
+                             mdu_set_int_core, mdu_set_bool_core, mdu_set_double_core, &
+                             mdu_set_string_core, mdu_set_path_core, mdu_set_datetime_core, &
+                             mdu_set_int_enum_core, mdu_set_string_enum_core, &
+                             mdu_set_string_list_core, mdu_set_path_list_core, mdu_set_double_list_core
 
    implicit none
 
@@ -69,7 +77,7 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%get_int("geometry.kmx", value)
+      call mdu_get_int_core(model, "geometry.kmx", value)
       call f90_expect_eq(value, 0)
    end subroutine test_load_from_string
 
@@ -85,14 +93,14 @@ contains
 
       call source_model%create(success, terminate_on_error)
       call source_model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
-      call source_model%set_string("general.program", "File round trip")
+      call mdu_set_string_core(source_model, "general.program", "File round trip")
       call source_model%save_to_file(filename, success, terminate_on_error)
       call f90_expect_eq(success, .true.)
 
       call loaded_model%create(success, terminate_on_error)
       call loaded_model%load_from_file(filename, success, terminate_on_error)
       call f90_expect_eq(success, .true.)
-      call loaded_model%get_string("general.program", value)
+      call mdu_get_string_core(loaded_model, "general.program", value)
       call f90_expect_streq(trim(value)//c_null_char, "File round trip"//c_null_char)
 
       open (newunit=unit, file=filename, status="old", iostat=io_status)
@@ -109,8 +117,8 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_int("geometry.kmx", 5)
-      call model%get_int("geometry.kmx", value)
+      call mdu_set_int_core(model, "geometry.kmx", 5)
+      call mdu_get_int_core(model, "geometry.kmx", value)
       call f90_expect_eq(value, 5)
    end subroutine test_set_and_get_int
 
@@ -123,8 +131,8 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_bool("geometry.usecaching", .false.)
-      call model%get_bool("geometry.usecaching", value)
+      call mdu_set_bool_core(model, "geometry.usecaching", .false.)
+      call mdu_get_bool_core(model, "geometry.usecaching", value)
       call f90_expect_eq(value, .false.)
    end subroutine test_set_and_get_bool
 
@@ -137,8 +145,8 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_double("numerics.cflmax", 0.9_real64)
-      call model%get_double("numerics.cflmax", value)
+      call mdu_set_double_core(model, "numerics.cflmax", 0.9_real64)
+      call mdu_get_double_core(model, "numerics.cflmax", value)
       call f90_expect_near(value, 0.9_real64, 1.0e-10_real64)
    end subroutine test_set_and_get_double
 
@@ -151,8 +159,8 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_string("general.program", "My Program")
-      call model%get_string("general.program", value)
+      call mdu_set_string_core(model, "general.program", "My Program")
+      call mdu_get_string_core(model, "general.program", value)
       call f90_expect_streq(trim(value)//c_null_char, "My Program"//c_null_char)
    end subroutine test_set_and_get_string
 
@@ -165,8 +173,8 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_path("geometry.netfile", "new_net.nc")
-      call model%get_path("geometry.netfile", value)
+      call mdu_set_path_core(model, "geometry.netfile", "new_net.nc")
+      call mdu_get_path_core(model, "geometry.netfile", value)
       call f90_expect_streq(trim(value)//c_null_char, "new_net.nc"//c_null_char)
    end subroutine test_set_and_get_path
 
@@ -179,8 +187,8 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_int_enum("general.autostart", 1)
-      call model%get_int_enum("general.autostart", value)
+      call mdu_set_int_enum_core(model, "general.autostart", 1)
+      call mdu_get_int_enum_core(model, "general.autostart", value)
       call f90_expect_eq(value, 1)
    end subroutine test_set_and_get_int_enum
 
@@ -193,8 +201,8 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_string_enum("time.tunit", "M")
-      call model%get_string_enum("time.tunit", value)
+      call mdu_set_string_enum_core(model, "time.tunit", "M")
+      call mdu_get_string_enum_core(model, "time.tunit", value)
       call f90_expect_streq(trim(value)//c_null_char, "M"//c_null_char)
    end subroutine test_set_and_get_string_enum
 
@@ -208,8 +216,8 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_datetime("time.refdate", 978307200_int64, .true.) ! 2001-01-01 UTC
-      call model%get_datetime("time.refdate", epoch, has_value)
+      call mdu_set_datetime_core(model, "time.refdate", 978307200_int64, .true.) ! 2001-01-01 UTC
+      call mdu_get_datetime_core(model, "time.refdate", epoch, has_value)
       call f90_expect_eq(has_value, .true.)
       call f90_expect_eq(int(epoch), 978307200)
    end subroutine test_set_and_get_datetime
@@ -227,9 +235,9 @@ contains
 
       reported_errors = 0
       call model%set_error_handler(ignore_error)
-      call model%set_string_list("general.program", ["First ", "Second"])
+      call mdu_set_string_list_core(model, "general.program", ["First ", "Second"])
       call f90_expect_eq(reported_errors, 1)
-      call model%get_string_list("general.program", values)
+      call mdu_get_string_list_core(model, "general.program", values)
       call f90_expect_eq(reported_errors, 2)
       call f90_expect_eq(allocated(values), .false.)
    end subroutine test_string_list_type_mismatch_fails
@@ -243,9 +251,9 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_double_list("wind.cdbreakpoints", &
-                                 [0.001_real64, 0.005_real64, 0.01_real64])
-      call model%get_double_list("wind.cdbreakpoints", values)
+      call mdu_set_double_list_core(model, "wind.cdbreakpoints", &
+                                    [0.001_real64, 0.005_real64, 0.01_real64])
+      call mdu_get_double_list_core(model, "wind.cdbreakpoints", values)
       call f90_expect_eq(size(values), 3)
       call f90_expect_near(values(1), 0.001_real64, 1.0e-10_real64)
       call f90_expect_near(values(2), 0.005_real64, 1.0e-10_real64)
@@ -261,8 +269,8 @@ contains
       call model%create(success, terminate_on_error)
       call model%load_from_string(MINIMAL_MDU, success, terminate_on_error)
 
-      call model%set_path_list("geometry.drypointsfile", ["pt1.pol", "pt2.pol"])
-      call model%get_path_list("geometry.drypointsfile", values)
+      call mdu_set_path_list_core(model, "geometry.drypointsfile", ["pt1.pol", "pt2.pol"])
+      call mdu_get_path_list_core(model, "geometry.drypointsfile", values)
       call f90_expect_eq(size(values), 2)
       call f90_expect_streq(trim(values(1))//c_null_char, "pt1.pol"//c_null_char)
       call f90_expect_streq(trim(values(2))//c_null_char, "pt2.pol"//c_null_char)
@@ -294,7 +302,7 @@ contains
 
       reported_errors = 0
       call model%set_error_handler(ignore_error)
-      call model%get_int("nonexisting.key", value)
+      call mdu_get_int_core(model, "nonexisting.key", value)
       call f90_expect_eq(reported_errors, 1)
       call model%get_last_error(error)
       call f90_expect_eq(len(error) > 0, .true.)
