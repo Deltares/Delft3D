@@ -56,6 +56,7 @@ use dfm_gen_filter
 implicit none
 type(Type_Command_Line_Interface) :: cli          !< Command Line Interface (CLI).
 integer(I4P)                      :: ierr         !< Error trapping flag.
+integer                           :: exit_code = 0 !< Process exit code, non-zero if a command failed.
 character(len=MAXNAMELEN), allocatable :: infiles(:)  !< Input file name(s)
 character(len=MAXNAMELEN)              :: listfile    !< List file containing all input file name(s)
 character(len=MAXNAMELEN)              :: mdufile     !< Base MDU filename; need not exist when merging in the output directory.
@@ -308,9 +309,11 @@ goto 999
 
 888 continue ! Error handling
    write (*,'(a)') 'Error code: '//trim(str(n=ierr))
+   exit_code = 1
 
 999 continue
    if (allocated(infiles))  deallocate(infiles)
    if (allocated(outfiles)) deallocate(outfiles)
+   if (exit_code /= 0) stop 1
 !!-----------------------------------------------------------------------------------------------------------------------------------
 end program dfmoutput

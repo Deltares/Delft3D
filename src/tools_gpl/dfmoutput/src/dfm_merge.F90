@@ -233,6 +233,7 @@ contains
       integer :: id_flownodedomain, id_flownodeglobnr, id_edgefaces, id_netfacenodes, id_edgenodes, id_netedgefaces, id_netfaceedges
       integer :: ierri
       integer :: maxlen, nlen, plen, mlen, ii, id, iv, it, itm, ip, ik, is, ie, ntsel, ndims, nvardims, vartype, nsedtotsel, nsedsussel
+      integer, allocatable :: ncontourpts(:, :) !< Nr. of flow element contour points (vectormax dimension, differs per partition), maintained for all input files.
       integer :: netfacemaxnodesg, numkt, lnxt, ndxt, numlt
       integer, allocatable :: ndxc(:), lnxc(:), numkc(:), numlc(:), ndx_bndc(:) ! number of ndx, lnx,... of all input files on a certain mesh
       integer :: ndxMax, lnxMax, numkMax, numlMax, ndx_bndMax
@@ -311,6 +312,7 @@ contains
       integer :: isBndLink = 0, id_infile
       integer :: jamerge_cntv = 1 ! merge topology connectivity variables
       integer :: jaread_sep = 0 ! read the variable seperately
+      integer :: nkx_file ! size of the vectormax dimension of the current variable in the current input file
 
       character(len=NF90_MAX_NAME) :: varname, dimname
       character(len=NF90_MAX_NAME), allocatable :: timedimname(:, :) ! time
@@ -596,6 +598,7 @@ contains
       call realloc(numkg, (/maxTopodim, nfiles + 1/), keepExisting=.false., fill=0)
       call realloc(numlg, (/maxTopodim, nfiles + 1/), keepExisting=.false., fill=0)
       call realloc(netfacemaxnodes, (/maxTopodim, nfiles + 1/), keepExisting=.false., fill=0)
+      call realloc(ncontourpts, (/maxTopodim, nfiles/), keepExisting=.false., fill=0)
       call realloc(ndxbnd, (/maxTopodim, nfiles + 1/), keepExisting=.false., fill=0)
 
       call realloc(timedimname, (/maxTopodim, nfiles/), keepExisting=.false., fill='')
@@ -805,6 +808,9 @@ contains
                         ! Dimension "nmesh1d_FlowElemContourPts" cannot be checked by ionc_check_dim_on_a_mesh, so add another check on dimname
                         cycle
                      end if
+                     if (index(dimname, 'FlowElemContourPts') > 0) then
+                        ncontourpts(itopo, ii) = nlen
+                     end if
                      if (id /= id_facedim(itopo, ii) .and. id /= id_nodedim(itopo, ii) .and. id /= id_netedgedim(itopo, ii) .and. id /= id_netfacemaxnodesdim(itopo, ii) .and. id /= id_laydim(itopo, ii) .and. id /= id_wdim(itopo, ii)) then
                         ! No special dimension, so probably just some vectormax-type dimension that
                         ! we may need later for some variables, so store it.
@@ -883,6 +889,10 @@ contains
                      ! No special dimension, so probably just some vectormax-type dimension that
                      ! we may need later for some variables, so store it.
                      dimids(id, itopo, ii) = id ! Only stored to filter on non-missing values in def_dim loop later
+
+                     if (index(dimname, 'FlowElemContourPts') > 0) then
+                        ncontourpts(itopo, ii) = nlen
+                     end if
 
                      ! check if it is a dimension for sediment variables
                      if (strcmpi(dimname, 'nSedTot')) then
@@ -1988,8 +1998,11 @@ contains
                ! When one file has only triangular mesh and one file has only rectangular mesh, then a variable, e.g. 'NetElemNode'
                ! has dimension 3 and 4, respectively. Then this variable in the target merged map should have dimension nlen=4,
                ! which is the maximum (UNST-1842).
-               if (dimname == 'nNetElemMaxNode' .or. dimname == 'max_n'//trim(meshname(itopo, ifileScan))//'_face_nodes' .or. dimname == trim(meshname(itopo, ifileScan))//'_nMax_face_nodes' .or. dimname == 'nFlowElemContourPts') then
+               if (dimname == 'nNetElemMaxNode' .or. dimname == 'max_n'//trim(meshname(itopo, ifileScan))//'_face_nodes' .or. dimname == trim(meshname(itopo, ifileScan))//'_nMax_face_nodes') then
                   nlen = maxval(netfacemaxnodes)
+               else if (index(dimname, 'FlowElemContourPts') > 0) then
+                  ! The max number of contour points is partition-specific, so take the maximum over all input files.
+                  nlen = maxval(ncontourpts(itopo, :))
                end if
 
                if (jaugrid == 1 .and. maxTopodim == 2 .and. dimname == 'Two' .and. id_dimTwo > 0) then ! mesh1d and mesh2d share the same dimension "Two", and it has been defined in the output file
@@ -2290,6 +2303,8 @@ contains
       ifileScan = ifile(minTopodim)
       if (nt(ifileScan) == 0) then ! Time-independent data file
          ntsel = 1 ! This enables writing a single snapshot of time-independent data variables in the merging code later on.
+         allocate (itimsel(1))
+         itimsel = 1
       else
          ! For now: do all times.
          ntsel = nt(ifileScan)
@@ -2613,10 +2628,21 @@ contains
                      ! should be consistent in the current file. If this dimension is smaller than the maximal nlen, then a seperate array
                      ! "itmpvar2D_tmpmax" will be defined by the current vectormax dimension. We first read values into this new array and then
                      ! put them into array "itmpvar2D" (UNST-1842).
-                     if (var_kxdimpos(ikx0, iv, itopo) /= -1 .and. (dimname == 'nNetElemMaxNode' .or. dimname == 'max_n'//trim(meshname(itopo, ifile(itopo)))//'_face_nodes' .or. dimname == trim(meshname(itopo, ifile(itopo)))//'_nMax_face_nodes' .or. dimname == 'nFlowElemContourPts')) then
-                        count_read(is) = netfacemaxnodes(itopo, ii)
-                        if (netfacemaxnodes(itopo, ii) < nlen) then
-                           jaread_sep = 1
+                     ! The vectormax dimension of the flow element contours (e.g. 'nmesh1d_FlowElemContourPts') is also partition-specific,
+                     ! but it is not related to the max number of face nodes, so it has its own per-file size.
+                     if (var_kxdimpos(ikx0, iv, itopo) /= -1) then
+                        nkx_file = -1 ! Stays -1 for vectormax dimensions that are the same in all files
+                        if (index(dimname, 'FlowElemContourPts') > 0) then
+                           nkx_file = ncontourpts(itopo, ii)
+                        else if (dimname == 'nNetElemMaxNode' .or. dimname == 'max_n'//trim(meshname(itopo, ifile(itopo)))//'_face_nodes' .or. dimname == trim(meshname(itopo, ifile(itopo)))//'_nMax_face_nodes') then
+                           nkx_file = netfacemaxnodes(itopo, ii)
+                        end if
+
+                        if (nkx_file >= 0) then
+                           count_read(is) = nkx_file
+                           if (nkx_file < nlen) then
+                              jaread_sep = 1
+                           end if
                         end if
                      end if
 
@@ -2634,7 +2660,7 @@ contains
                               call realloc(tmpvar2D_tmpmax, (/count_read(is), count_read(ie)/), keepExisting=.false., fill=fill_value_double)
                               ierr = nf90_get_var(ncids(ii), varids(ii, iv, itopo), tmpvar2D_tmpmax, count=count_read(is:ie), start=start_idx(is:ie))
                               tmpvar2D(:, nitemglob0 + 1:nitemglob0 + count_read(ie)) = fill_value_double
-                              tmpvar2D(1:netfacemaxnodes(itopo, ii), nitemglob0 + 1:nitemglob0 + count_read(ie)) = tmpvar2D_tmpmax(1:count_read(is), 1:count_read(ie))
+                              tmpvar2D(1:nkx_file, nitemglob0 + 1:nitemglob0 + count_read(ie)) = tmpvar2D_tmpmax(1:count_read(is), 1:count_read(ie))
                               jaread_sep = 0
                            else
                               if (numkx(iv, itopo) == 2) then
@@ -2652,7 +2678,7 @@ contains
                               call realloc(itmpvar2D_tmpmax, (/count_read(is), count_read(ie)/), keepExisting=.false., fill=fill_value_int)
                               ierr = nf90_get_var(ncids(ii), varids(ii, iv, itopo), itmpvar2D_tmpmax, count=count_read(is:ie), start=start_idx(is:ie))
                               itmpvar2D(:, nitemglob0 + 1:nitemglob0 + count_read(ie)) = fill_value_int
-                              itmpvar2D(1:netfacemaxnodes(itopo, ii), nitemglob0 + 1:nitemglob0 + count_read(ie)) = itmpvar2D_tmpmax(1:count_read(is), 1:count_read(ie))
+                              itmpvar2D(1:nkx_file, nitemglob0 + 1:nitemglob0 + count_read(ie)) = itmpvar2D_tmpmax(1:count_read(is), 1:count_read(ie))
                               jaread_sep = 0
                            else
                               ierr = nf90_get_var(ncids(ii), varids(ii, iv, itopo), itmpvar2D(:, nitemglob0 + 1:), count=count_read(is:ie), start=start_idx(is:ie))
