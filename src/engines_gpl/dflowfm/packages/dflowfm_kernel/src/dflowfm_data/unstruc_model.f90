@@ -3405,15 +3405,17 @@ contains
          call prop_set(prop_ptr, 'numerics', 'checkerboardmonitor', jacheckmonitor, 'compute and output checkerboard monitor (1) or not (0)')
       end if
 
-      if (writeall .or. locsaltlev /= 1.0_dp) then
+      ! These LocSalt-settings are intended for use with "ModelSpecific"; see where this variable is used. Do not include it in "writeall", as it may confuse users who are not developers.
+      if (locsaltlev /= 1.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltLev', locsaltlev, 'salinity level for case of lock exchange')
       end if
-      if (writeall .or. locsaltmin /= 5.0_dp) then
+      if (locsaltmin /= 5.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltMin', locsaltmin, 'minimum salinity for case of lock exchange')
       end if
-      if (writeall .or. locsaltmax /= 10.0_dp) then
+      if (locsaltmax /= 10.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltMax', locsaltmax, 'maximum salinity for case of lock exchange')
       end if
+      
       call prop_set(prop_ptr, 'numerics', 'Numlimdt_baorg', Numlimdt_baorg, 'if previous numlimdt > Numlimdt_baorg keep original cell area ba in cutcell')
       if (writeall .or. baorgfracmin > 0) then
          call prop_set(prop_ptr, 'numerics', 'Baorgfracmin', Baorgfracmin, 'Cell area = max(orgcellarea*Baorgfracmin, cutcell area) ')
