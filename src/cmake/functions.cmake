@@ -355,7 +355,6 @@ function(create_test test_name)
         target_link_directories(
                 ${test_name} PRIVATE
                 ${mpi_library_path}
-                ${checkout_src_root}/third_party_open/pthreads/bin/x64
         )
         set_target_properties(${test_name} PROPERTIES FOLDER ${op_visual_studio_folder})
     endif(WIN32)

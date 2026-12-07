@@ -77,6 +77,9 @@ find_package(codesynthesis-xsd CONFIG REQUIRED)
 if(UNIX)
     find_package(libuuid CONFIG REQUIRED)
 endif()
+if(WIN32)
+    find_package(pthreads4w CONFIG REQUIRED)
+endif()
 
 # main repository directory
 cmake_path(GET CMAKE_CURRENT_SOURCE_DIR PARENT_PATH PARENT_DIR)
@@ -132,10 +135,6 @@ set(OSS_MPI "IntelMPI" CACHE STRING "MPI library is IntelMPI")
 if(WIN32)
     message(CHECK_START "Setting paths for windows")
     list(APPEND CMAKE_MESSAGE_INDENT "  ")
-
-    # Set pthreads library
-    set(pthreads_path ${checkout_src_root}/third_party_open/pthreads/include/x64)
-    message(STATUS "pthreads set to ${pthreads_path}")
 
     # Set mpi_include_path
     if("${OSS_MPI}" STREQUAL "IntelMPI")

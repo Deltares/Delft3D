@@ -35,8 +35,7 @@ if(WIN32)
         # Set linker properties
         target_link_directories(${executable_name}
                 PRIVATE
-                "${mpi_library_path}"
-                "${checkout_src_root}/third_party_open/pthreads/bin/x64")
+                "${mpi_library_path}")
 
         target_link_libraries(${executable_name} PRIVATE
                 "comctl32.lib"
@@ -47,8 +46,7 @@ if(WIN32)
                 "Shlwapi.lib"
                 "Gdi32.lib"
                 "Winspool.lib"
-                "${mpi_fortran_library}"
-                "pthreadVC2.lib")
+                "${mpi_fortran_library}")
 
         # Set linker options
         target_link_options(${executable_name} PRIVATE ${nologo_flag})

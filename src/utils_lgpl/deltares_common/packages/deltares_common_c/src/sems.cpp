@@ -47,10 +47,7 @@
  * INCLUDE FILES AND DEFINITIONS
  */
 
-// The following definition is needed since VisualStudio2015 before including <pthread.h>:
-#define HAVE_STRUCT_TIMESPEC
-
-#include <pthread.h>
+#include <mutex>
 
 /*
  * C-functions called from fortran
@@ -96,7 +93,6 @@ void STDCALL PSEMNEFIS(void);
 void STDCALL VSEMNEFIS(void);
 void STDCALL PSEMFINISH(void);
 void STDCALL VSEMFINISH(void);
-void STDCALL SEMEXIT(void);
 
 #if defined(__cplusplus)
 }
@@ -106,43 +102,28 @@ void STDCALL SEMEXIT(void);
  * Global variables
  */
 
-static pthread_mutex_t inimutex = PTHREAD_MUTEX_INITIALIZER;
-static pthread_mutex_t nfsmutex = PTHREAD_MUTEX_INITIALIZER;
-static pthread_mutex_t lunmutex = PTHREAD_MUTEX_INITIALIZER;
-static pthread_mutex_t finmutex = PTHREAD_MUTEX_INITIALIZER;
-
-void STDCALL PSEMINIT(void) /* Initialize   */ { pthread_mutex_lock(&inimutex); }
-void STDCALL VSEMINIT(void) { pthread_mutex_unlock(&inimutex); }
-
-void STDCALL PSEMLUN(void) /* New Lun      */ { pthread_mutex_lock(&lunmutex); }
-void STDCALL VSEMLUN(void) { pthread_mutex_unlock(&lunmutex); }
-
-void STDCALL PSEMNEFIS(void) /* Nefis put/get r/c/l/i*/ { pthread_mutex_lock(&nfsmutex); }
-void STDCALL VSEMNEFIS(void) { pthread_mutex_unlock(&nfsmutex); }
-
-void STDCALL PSEMFINISH(void) /* Finish up */ { pthread_mutex_lock(&finmutex); }
-void STDCALL VSEMFINISH(void) { pthread_mutex_unlock(&finmutex); }
-
-void STDCALL SEMEXIT(void)
+namespace
 {
-// This function should be called by the main thread, after all sub threads are finished
-// Unfortunately, the main thread is stopped after initialization
-#if defined(WIN32)
-    if (inimutex != 0)
-    {
-        pthread_mutex_destroy(&inimutex);
-    }
-    if (lunmutex != 0)
-    {
-        pthread_mutex_destroy(&lunmutex);
-    }
-    if (nfsmutex != 0)
-    {
-        pthread_mutex_destroy(&nfsmutex);
-    }
-    if (finmutex != 0)
-    {
-        pthread_mutex_destroy(&finmutex);
-    }
-#endif
-}
+// Naming follows Dijkstra's semaphore operations: P (proberen, "try") acquires and
+// V (verhogen, "increase") releases. Technically these are not semaphores but plain
+// (binary, non-counting) mutexes: PSEM* locks and VSEM* unlocks.
+// The P and V calls of a pair are executed by the same thread, as std::mutex requires.
+// The mutexes are intentionally never destroyed: error paths in Delft3D4 can leave a
+// mutex locked, and destroying a locked std::mutex during process exit is undefined.
+std::mutex& inimutex = *new std::mutex;
+std::mutex& nfsmutex = *new std::mutex;
+std::mutex& lunmutex = *new std::mutex;
+std::mutex& finmutex = *new std::mutex;
+} // namespace
+
+void STDCALL PSEMINIT(void) /* Initialize   */ { inimutex.lock(); }
+void STDCALL VSEMINIT(void) { inimutex.unlock(); }
+
+void STDCALL PSEMLUN(void) /* New Lun      */ { lunmutex.lock(); }
+void STDCALL VSEMLUN(void) { lunmutex.unlock(); }
+
+void STDCALL PSEMNEFIS(void) /* Nefis put/get r/c/l/i*/ { nfsmutex.lock(); }
+void STDCALL VSEMNEFIS(void) { nfsmutex.unlock(); }
+
+void STDCALL PSEMFINISH(void) /* Finish up */ { finmutex.lock(); }
+void STDCALL VSEMFINISH(void) { finmutex.unlock(); }

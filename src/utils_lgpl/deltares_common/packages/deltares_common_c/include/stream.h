@@ -47,10 +47,7 @@
 
 #include <platformst.h>
 
-// The following definition is needed since VisualStudio2015 before including <pthread.h>:
-#define HAVE_STRUCT_TIMESPEC
-
-#include <pthread.h>
+#include <mutex>
 
 #if !defined(IRIX)
     #include <cstddef>
@@ -97,7 +94,7 @@ public:
 
 private:
     static bool initialized;
-    static pthread_mutex_t mutex;
+    static std::mutex mutex;
 
     StreamType streamtype;
     bool connected;

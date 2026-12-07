@@ -38,11 +38,11 @@
 
 #define DD_MAIN
 
+#include "flow2d3d.h"
+
 #ifdef WIN32
     #define getpid GetCurrentProcessId
 #endif
-
-#include "flow2d3d.h"
 
 //------------------------------------------------------------------------------
 //  Local function declarations
