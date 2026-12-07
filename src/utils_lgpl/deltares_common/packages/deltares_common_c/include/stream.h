@@ -47,8 +47,6 @@
 
 #include <platformst.h>
 
-#include <mutex>
-
 #if !defined(IRIX)
     #include <cstddef>
 #endif
@@ -94,7 +92,6 @@ public:
 
 private:
     static bool initialized;
-    static std::mutex mutex;
 
     StreamType streamtype;
     bool connected;

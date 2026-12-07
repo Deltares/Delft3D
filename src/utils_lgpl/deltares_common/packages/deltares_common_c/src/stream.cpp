@@ -43,6 +43,8 @@
 
 #include "stream.h"
 
+#include <atomic>
+
 // Network resolution includes
 #if defined(WIN32)
     #include <winsock2.h> // Must be first; includes ws2def.h
@@ -79,7 +81,6 @@
 //  Static class members and Constants
 
 bool Stream::initialized = false;
-std::mutex Stream::mutex;
 
 enum
 {
@@ -652,9 +653,7 @@ void Stream::initialize(void)
 
 int Stream::next_seqn(void)
 {
-    static int seqn = 101;
-
-    std::lock_guard<std::mutex> lock(Stream::mutex);
+    static std::atomic<int> seqn{101};
     return seqn++;
 }
 
