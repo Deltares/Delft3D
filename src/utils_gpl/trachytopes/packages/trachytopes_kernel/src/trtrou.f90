@@ -1431,7 +1431,6 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
     character(1)   :: cdir = ''
     character(12)  :: cnum
     character(256) :: errmsg
-    character(256) :: info_msg   
     
 !
 !! executable statements -------------------------------------------------------
@@ -1525,10 +1524,8 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
           ! Use BedformD50 and BedformD90
           !
           call mess(LEVEL_INFO, 'Alluvial roughness predictor uses the following sediment properties')
-          write(info_msg,'(12x,2a)') 'D50 (keyword BdfD50) :', trim(flnmD50)
-          call mess(LEVEL_INFO, info_msg)
-          write(info_msg,'(12x,2a)') 'D90 (keyword BdfD90) :', trim(flnmD90)
-          call mess(LEVEL_INFO, info_msg)
+          call mess(LEVEL_INFO,  'D50 (keyword BdfD50) :', trim(flnmD50))
+          call mess(LEVEL_INFO,  'D90 (keyword BdfD90) :', trim(flnmD90))
        endif
        !
     endif
