@@ -415,10 +415,10 @@ contains
                   dke(1:Lt - Lb + 1) = 0.0_dp
                   k1 = ln(1, LL)
                   k2 = ln(2, LL)
-                  rnv = 0.5_dp * (rnveg(ln(1, LL)) + rnveg(ln(2, LL)))
+                  rnv = 0.5_dp * (rnveg(k1) + rnveg(k2))
                   if (rnv > 0.0_dp) then ! if plants are here
                      do L = Lb, Lt
-                        um = sqrt(u1(L) * u1(L) + v(L) * v(L)) ! umod (m2/s2)
+                        um = sqrt(u1(L) * u1(L) + v(L) * v(L))
                         if (um > 0.0_dp) then ! and if there is flow,
                            k = L - Lb + 1
                            k1 = ln(1, L)
@@ -443,8 +443,8 @@ contains
                               ap1 = 1.0 - diav * diav * rnv * pi * 0.25 ! Free area
                               xlveg = Clveg * sqrt(ap1 / rnv) ! typical length between plants
                               tauinv = c2e * sqrt(CMUKEP) * (wk / xlveg**2)**r3
-                              teps = 0.5_dp * (turbulent_dissipation_wu_old(L) + turbulent_dissipation_wu_old(L))
-                              tkin = 0.5_dp * (turbulent_kinetic_energy_wu_old(L) + turbulent_kinetic_energy_wu_old(L))
+                              teps = turbulent_dissipation_wu_old(L)
+                              tkin = turbulent_kinetic_energy_wu_old(L)
                               if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
                                  tauinf = c2e * teps / tkin !
                               else if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
