@@ -12,10 +12,6 @@ if(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
   set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 endif()
 
-set(CMAKE_CXX_STANDARD 11)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
 # Enable position independent code for libraries
 set(CMAKE_POSITION_INDEPENDENT_CODE TRUE)
 
@@ -25,21 +21,17 @@ if(OpenMP_FOUND)
     add_compile_options("${OpenMP_CXX_FLAGS}")
 endif()
 
-# Boost C++ is provided by the Conan package, see src/cmake/CMakeLists.txt.
-# The top level find_package(Boost CONFIG REQUIRED) already defines the targets
-# when FBCTools is built as part of a Delft3D configuration.
+# Boost C++, Xerces-C++ and the CodeSynthesis XSD support library are provided by
+# Conan packages, see src/cmake/CMakeLists.txt. The top level find_package calls
+# already define the targets when FBCTools is built as part of a Delft3D configuration.
 if(NOT TARGET Boost::filesystem)
     find_package(Boost CONFIG REQUIRED COMPONENTS filesystem date_time)
 endif()
-
-if(LINUX)
-   find_package(XercesC REQUIRED)
-   if(XercesC_FOUND)
-      message(STATUS "Found Xerces-C: ${XercesC_VERSION}")
-      include_directories(${XercesC_INCLUDE_DIRS})
-   else()
-      message(FATAL_ERROR "Xerces-C not found")
-   endif()
+if(NOT TARGET XercesC::XercesC)
+    find_package(XercesC CONFIG REQUIRED)
+endif()
+if(NOT TARGET codesynthesis-xsd::codesynthesis-xsd)
+    find_package(codesynthesis-xsd CONFIG REQUIRED)
 endif()
 
 # Set warning levels
@@ -47,16 +39,13 @@ if(MSVC)
     set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /W3")
     set(CMAKE_C_FLAGS_DEBUG   "${CMAKE_C_FLAGS_DEBUG} /W3")
 else()
-    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -Wall -std=c++11")
-    set(CMAKE_C_FLAGS_DEBUG   "${CMAKE_C_FLAGS_DEBUG} -Wall -std=c++11")
+    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -Wall")
+    set(CMAKE_C_FLAGS_DEBUG   "${CMAKE_C_FLAGS_DEBUG} -Wall")
 endif()
 
 if(MSVC)
     set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /W0")
     set(CMAKE_C_FLAGS_RELEASE   "${CMAKE_C_FLAGS_RELEASE} /W0")
-else()
-    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -std=c++11")
-    set(CMAKE_C_FLAGS_RELEASE   "${CMAKE_C_FLAGS_RELEASE} -std=c++11")
 endif()
 
 set (version_include_dir ${PROJECT_SOURCE_DIR}/../../version/)
@@ -72,15 +61,6 @@ include_directories("${PROJECT_SOURCE_DIR}/src/postprocess")
 include_directories("${PROJECT_SOURCE_DIR}/src/schematization")
 include_directories("${PROJECT_SOURCE_DIR}/src/timeseries")
 include_directories("${PROJECT_SOURCE_DIR}/src/utilities")
-
-
-if(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
-    include_directories("${PROJECT_SOURCE_DIR}/thirdParty/xsd/xsd-3.3.0-i686-windows/libxsd")
-    include_directories("${PROJECT_SOURCE_DIR}/thirdParty/xerces/xerces-c-3.1.1-x86_64-windows-vc-10.0/include")
-    link_directories("${PROJECT_SOURCE_DIR}/thirdParty/xerces/xerces-c-3.1.1-x86_64-windows-vc-10.0/lib/")
-elseif(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
-    include_directories("${PROJECT_SOURCE_DIR}/thirdParty/xsd/xsd-3.3.0-x86_64-linux-gnu/libxsd")
-endif()
 
 # Add source folder (FBCTools_static target)
 add_subdirectory(src)
@@ -104,12 +84,14 @@ endif()
 # Link dependencies
 if(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
     set(LINK_LIBRARIES FBCTools_static
-                       xerces-c_3
+                       codesynthesis-xsd::codesynthesis-xsd
+                       XercesC::XercesC
                        Boost::filesystem
                        Boost::date_time)
 elseif(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
     set(LINK_LIBRARIES FBCTools_static
-                       ${XercesC_LIBRARIES}
+                       codesynthesis-xsd::codesynthesis-xsd
+                       XercesC::XercesC
                        dl
                        Boost::date_time
                        Boost::filesystem)
@@ -150,8 +132,7 @@ set(FBC_SUPPORT_FILES
                                LIBRARY DESTINATION lib
   )
   if(WIN32)
-     install(FILES ${PROJECT_SOURCE_DIR}/thirdParty/xerces/xerces-c-3.1.1-x86_64-windows-vc-10.0/bin/xerces-c_3_1.dll DESTINATION bin)
-     # Runtime dependencies (Boost) come from the Conan packages.
+     # Runtime dependencies (Boost, Xerces-C++) come from the Conan packages.
      install(FILES $<TARGET_RUNTIME_DLLS:FBCTools> DESTINATION bin)
      install(FILES $<TARGET_RUNTIME_DLLS:FBCTools_BMI> DESTINATION bin)
   endif()
