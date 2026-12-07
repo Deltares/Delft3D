@@ -71,7 +71,9 @@ module unstruc_netcdf
               t_unc_netelem_ids, unc_def_net_elem, unc_write_net_elem, &
               unc_def_idomain, unc_def_iglobal, fill_netlink_geometry, &
               open_files_, open_datasets_, nopen_files_, unc_read_merged_map, t_unc_merged, &
-              read_mesh2d_face_z, face_z_stdname
+              read_mesh2d_face_z, face_z_stdname, cell_turbulence_restart_names
+
+   character(len=8), dimension(3), parameter :: cell_turbulence_restart_names = ['turkinws', 'turepsws', 'vicwws  ']
 
    interface unc_put_var_rst
       module procedure unc_put_var_rst_dble
@@ -1383,10 +1385,12 @@ contains
 !! The netnode and -links have been written already.
    subroutine unc_write_rst_filepointer(irstfile, tim)
       use precision, only: dp
+      use messagehandling, only: LEVEL_FATAL
+      use m_turbulence, only: turbulent_kinetic_energy_ws, turbulent_dissipation_ws, vicwws
       use m_flow, only: jarstbnd, ndxbnd_own, kmx, threttim, jasal, nbnds, temperature_model, TEMPERATURE_MODEL_NONE, &
                         bndsf, numtracers, nbndtr, dmiss, corioadamsbashfordfac, iturbulencemodel, ncdamsg, ifixedweirscheme, his_write_settings, map_write_settings, &
                         jawave, jasecflow, intmiss, s1, s0, no_waves, flow_without_waves, jawaveswartdelwaq, TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, &
-                        taus, czs, spirint, work1, ucx, ucy, ucz, ucxq, ucyq, work0, ww1, u1, u0, q1, hu, &
+                        TURBULENCE_MODEL_KEPS_CELL_CENTERS, taus, czs, spirint, work1, ucx, ucy, ucz, ucxq, ucyq, work0, ww1, u1, u0, q1, hu, &
                         fvcoro, vicwwu, turbulent_dissipation_wu, turbulent_kinetic_energy_wu, qw, qa, sqi, squ, map_fixed_weir_energy_loss, sa1, tem1, thtbnds, thzbnds, kmxd, &
                         thtbndtm, thzbndtm, thtbndsd, thzbndsd, bndsf, bndtr, ibnd_own, nbndtm, nbndsd, numfracs, nbndsf
       use m_fm_icecover, only: ice_area_fraction, ice_thickness, ice_pressure, ice_temperature, snow_thickness, snow_temperature, ja_icecover, ICECOVER_NONE, ICECOVER_SEMTNER
@@ -1422,6 +1426,7 @@ contains
       integer, intent(in) :: irstfile
       real(kind=hp), intent(in) :: tim
 
+      integer, dimension(3) :: id_cell_turbulence
       integer, save :: ierr
       integer, save :: &
          !id_netcelldim, id_netcellmaxnodedim, id_netcellcontourptsdim, &
@@ -1824,6 +1829,11 @@ contains
                ierr = nf90_put_att(irstfile, id_tureps1, 'long_name', 'turbulent time scale')
                ierr = nf90_put_att(irstfile, id_tureps1, 'units', 's-1')
             end if
+         else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+            call prepare_error('Could not write model 5 turbulence to the NetCDF restart file.')
+            call define_cell_turbulence(1, 'turbulent kinetic energy at cell interfaces', 'm2 s-2')
+            call define_cell_turbulence(2, 'turbulent energy dissipation at cell interfaces', 'm2 s-3')
+            call define_cell_turbulence(3, 'turbulent vertical eddy viscosity at cell interfaces', 'm2 s-1')
          end if
       else
          ! Definition and attributes of flow data on centres: x-component of the velocity
@@ -2934,6 +2944,10 @@ contains
                end do
             end do
             ierr = nf90_put_var(irstfile, id_turbulent_kinetic_energy_wu, work0(0:kmx, 1:lnx), start=[1, 1, itim], count=[kmx + 1, lnx, 1])
+         else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+            call write_cell_turbulence(1, turbulent_kinetic_energy_ws)
+            call write_cell_turbulence(2, turbulent_dissipation_ws)
+            call write_cell_turbulence(3, vicwws)
          end if
 
          ! qw
@@ -3705,6 +3719,42 @@ contains
          end if
       end if
 
+   contains
+
+      subroutine define_cell_turbulence(field, long_name, units)
+         integer, intent(in) :: field
+         character(len=*), intent(in) :: long_name, units
+         integer :: varid
+
+         ierr = nf90_def_var(irstfile, cell_turbulence_restart_names(field), nf90_double, [id_wdim, id_flowelemdim, id_timedim], varid)
+         call check_error(ierr, 'defining restart field '//trim(cell_turbulence_restart_names(field)), LEVEL_FATAL)
+         id_cell_turbulence(field) = varid
+         ierr = nf90_put_att(irstfile, varid, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         call check_error(ierr, 'setting restart field coordinates', LEVEL_FATAL)
+         ierr = nf90_put_att(irstfile, varid, 'long_name', long_name)
+         call check_error(ierr, 'setting restart field long name', LEVEL_FATAL)
+         ierr = nf90_put_att(irstfile, varid, 'units', units)
+         call check_error(ierr, 'setting restart field units', LEVEL_FATAL)
+         ierr = nf90_put_att(irstfile, varid, '_FillValue', dmiss)
+         call check_error(ierr, 'setting restart field fill value', LEVEL_FATAL)
+      end subroutine define_cell_turbulence
+
+      subroutine write_cell_turbulence(field, values)
+         integer, intent(in) :: field
+         real(kind=dp), dimension(:), intent(in) :: values
+         integer :: cell, bottom, top, layer_bottom, layer_count
+
+         work0 = dmiss
+         do cell = 1, ndxi
+            call getkbotktop(cell, bottom, top)
+            call getlayerindices(cell, layer_bottom, layer_count)
+            work0(layer_bottom - 1:layer_bottom + top - bottom, cell) = values(bottom - 1:top)
+         end do
+         ierr = nf90_put_var(irstfile, id_cell_turbulence(field), work0(0:kmx, 1:ndxi), &
+                             start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
+         call check_error(ierr, 'writing restart field '//trim(cell_turbulence_restart_names(field)), LEVEL_FATAL)
+      end subroutine write_cell_turbulence
+
    end subroutine unc_write_rst_filepointer
 
 !> Writes a single snapshot of the unstructured flow net + flow data to a netCDF file.
@@ -3803,7 +3853,8 @@ contains
       use m_get_chezy, only: get_chezy
       use messagehandling, only: err_flush
       use m_nudge, only: nudge_rate, nudge_temperature, nudge_salinity
-      use m_turbulence, only: in_situ_density, potential_density, vicwws_total, difwws_total
+      use m_turbulence, only: in_situ_density, potential_density, vicwws_total, difwws_total, &
+                              turbulent_kinetic_energy_ws, turbulent_dissipation_ws
       use m_source_sink, only: source_sinks
       use m_flowgeom_interpolate, only: link_to_node_vector
       use m_links_to_centers, only: links_to_centers
@@ -4452,16 +4503,20 @@ contains
 
          ! Turbulence.
          if (map_write_settings%tur > 0 .and. kmx > 0) then
-            if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
+            if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
                ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_kinetic_energy_wu, nc_precision, UNC_LOC_WU, 'turkin1', 'specific_turbulent_kinetic_energy_of_sea_water', 'turbulent kinetic energy', 'm2 s-2', jabndnd=jabndnd_)
                ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwwu, nc_precision, UNC_LOC_WU, 'vicwwu', 'eddy_viscosity', 'turbulent vertical eddy viscosity at velocity points', 'm2 s-1', jabndnd=jabndnd_)
                ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwws, nc_precision, UNC_LOC_W, 'vicwws', 'eddy_viscosity', 'turbulent vertical eddy viscosity at pressure points', 'm2 s-1', jabndnd=jabndnd_)
                ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwws_total, nc_precision, UNC_LOC_W, 'vicwws_total', 'eddy_viscosity', 'total vertical eddy viscosity at pressure points', 'm2 s-1', jabndnd=jabndnd_)
                ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_difwws_total, nc_precision, UNC_LOC_W, 'difwws_total', 'eddy_diffusivity', 'total vertical eddy diffusivity of salinity at pressure points', 'm2 s-1', jabndnd=jabndnd_)
-               if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
+               if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
                   ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tureps1, nc_precision, UNC_LOC_WU, 'tureps1', 'specific_turbulent_kinetic_energy_dissipation_in_sea_water', 'turbulent energy dissipation', 'm2 s-3', jabndnd=jabndnd_)
                else if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
                   ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tureps1, nc_precision, UNC_LOC_WU, 'tureps1', '', 'turbulent time scale', 's-1', jabndnd=jabndnd_)
+               end if
+               if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+                  ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_kinetic_energy_ws, nc_precision, UNC_LOC_W, 'turkinws', 'specific_turbulent_kinetic_energy_of_sea_water', 'turbulent kinetic energy at cell centres', 'm2 s-2', jabndnd=jabndnd_)
+                  ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_dissipation_ws, nc_precision, UNC_LOC_W, 'turepsws', 'specific_turbulent_kinetic_energy_dissipation_in_sea_water', 'turbulent energy dissipation at cell centres', 'm2 s-3', jabndnd=jabndnd_)
                end if
             end if
          end if
@@ -5477,7 +5532,7 @@ contains
 
       ! Turbulence.
       if (map_write_settings%tur > 0 .and. kmx > 0) then
-         if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
+         if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
             vicwwu_total = 0.0_dp
             vicwws_total = 0.0_dp
             do LL = 1, lnx
@@ -5493,6 +5548,10 @@ contains
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwws_total, UNC_LOC_W, vicwws_total, jabndnd=jabndnd_)
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_difwws_total, UNC_LOC_W, difwws_total, jabndnd=jabndnd_)
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tureps1, UNC_LOC_WU, turbulent_dissipation_wu, jabndnd=jabndnd_)
+            if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+               ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_kinetic_energy_ws, UNC_LOC_W, turbulent_kinetic_energy_ws, jabndnd=jabndnd_)
+               ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_dissipation_ws, UNC_LOC_W, turbulent_dissipation_ws, jabndnd=jabndnd_)
+            end if
          end if
       end if
 
@@ -12090,6 +12149,7 @@ contains
                  id_ucxqbnd, id_ucyqbnd
 
       integer :: id_tmp
+      logical :: has_cell_turbulence
       integer :: layerfrac, layerthk
       integer, allocatable :: id_ttrabnd(:), id_ztrabnd(:)
       integer, allocatable :: id_tsedfracbnd(:), id_zsedfracbnd(:)
@@ -12673,6 +12733,35 @@ contains
                ierr = get_var_and_shift(imapfile, 'turkin1', turbulent_kinetic_energy_wu, tmpvar1, UNC_LOC_WU, kmx, Lstart, um%lnx_ghost, it_read, &
                                         um%jamergedmap, um%ilink_ghost, um%ilinkghost_merge)
                call check_error(ierr, 'turkin1_ghost_cells')
+            end if
+         else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+            ! Older files may have none or only some of these fields. Do not restore a partial state.
+            has_cell_turbulence = .true.
+            do i = 1, size(cell_turbulence_restart_names)
+               ierr = nf90_inq_varid(imapfile, cell_turbulence_restart_names(i), id_tmp)
+               if (ierr == nf90_enotvar) then
+                  has_cell_turbulence = .false.
+               else if (ierr /= nf90_noerr) then
+                  call check_error(ierr, cell_turbulence_restart_names(i))
+                  goto 999
+               end if
+            end do
+
+            if (has_cell_turbulence) then
+               ierr = read_cell_turbulence(1, turbulent_kinetic_energy_ws)
+               if (ierr /= nf90_noerr) then
+                  goto 999
+               end if
+               ierr = read_cell_turbulence(2, turbulent_dissipation_ws)
+               if (ierr /= nf90_noerr) then
+                  goto 999
+               end if
+               ierr = read_cell_turbulence(3, vicwws)
+               if (ierr /= nf90_noerr) then
+                  goto 999
+               end if
+            else
+               call mess(LEVEL_WARN, 'Restart file lacks one or more model 5 turbulence fields (turkinws, turepsws, vicwws); keeping initialized turbulence.')
             end if
          end if
       else
@@ -13393,6 +13482,23 @@ contains
       if (allocated(tmpvar2)) then
          deallocate (tmpvar2)
       end if
+
+   contains
+
+      function read_cell_turbulence(field, values) result(status)
+         integer, intent(in) :: field
+         real(kind=dp), dimension(:), intent(inout) :: values
+         integer :: status
+
+         status = get_var_and_shift(imapfile, cell_turbulence_restart_names(field), values, tmpvar1, UNC_LOC_W, kmx, &
+                                    kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
+         call check_error(status, cell_turbulence_restart_names(field))
+         if (status == nf90_noerr .and. um%jafillghost == 1) then
+            status = get_var_and_shift(imapfile, cell_turbulence_restart_names(field), values, tmpvar1, UNC_LOC_W, kmx, &
+                                       kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
+            call check_error(status, trim(cell_turbulence_restart_names(field))//'_ghost_cells')
+         end if
+      end function read_cell_turbulence
 
    end subroutine unc_read_map_or_rst
 

@@ -46,7 +46,7 @@ contains
                         s1, nshiptxy, zsp, wave_surfbeat, ucx, ucy, zws, hs, epshu, ucz, jasal, temperature_model, &
                         TEMPERATURE_MODEL_NONE, TEMPERATURE_MODEL_EXCESS, TEMPERATURE_MODEL_COMPOSITE, &
                         potential_density, apply_thermobaricity, in_situ_density, squ, sqi, iturbulencemodel, vicwws, difwws, &
-                        drhodz, brunt_vaisala_coefficient, idensform, jarichardsononoutput, richs, hu, vicwwu, turbulent_kinetic_energy_wu, turbulent_dissipation_wu, VISKIN, &
+                        drhodz, brunt_vaisala_coefficient, idensform, jarichardsononoutput, richs, hu, vicwwu, VISKIN, &
                         rich, infiltrationmodel, dfm_hyd_infilt_const, dfm_hyd_infilt_horton, &
                         infiltcap, infilt, qsunmap, qevamap, qconmap, qlongmap, qfrevamap, qfrconmap, qtotmap, wdsu_x, wdsu_y, &
                         use_density, w_star, obukhov_length, transfer_coeff_momentum, transfer_coeff_sensible_heat, transfer_coeff_latent_heat, &
@@ -88,7 +88,7 @@ contains
       use m_get_link1, only: getlink1
       use m_fm_wq_processes, only: kbx, wqbot, waqoutputs
       use m_xbeach_data, only: R
-      use m_turbulence, only: vicwwu_total, vicwws_total, difwws_total, SIGRHO, turbulent_kinetic_energy_wu, turbulent_dissipation_wu
+      use m_turbulence, only: vicwwu_total, vicwws_total, difwws_total, SIGRHO, turbulent_kinetic_energy_wu, turbulent_dissipation_wu, turbulent_kinetic_energy_ws, turbulent_dissipation_ws
       use m_physcoef, only: background_vertical_eddy_viscosity
       use fm_statistical_output, only: model_is_3d
       use m_links_to_centers, only: links_to_centers
@@ -662,8 +662,8 @@ contains
                do kk = kb - 1, kt
                   klay = kk - kb + nlayb + 1
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS .and. his_write_settings%tur > 0) then
-                     valobs(i, IPNT_TKIN + klay - 1) = turbulent_kinetic_energy_wu(kk)
-                     valobs(i, IPNT_TEPS + klay - 1) = turbulent_dissipation_wu(kk)
+                     valobs(i, IPNT_TKIN + klay - 1) = turbulent_kinetic_energy_ws(kk)
+                     valobs(i, IPNT_TEPS + klay - 1) = turbulent_dissipation_ws(kk)
                   end if
                   ! Taken care of by interpolate_horizontal
 !                  valobs(i, IPNT_ZWS + klay - 1) = zws(kk)

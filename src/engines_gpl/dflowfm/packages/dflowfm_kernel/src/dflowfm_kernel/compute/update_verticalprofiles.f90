@@ -92,6 +92,7 @@ contains
       real(kind=dp) :: interface_diffusivity
       real(kind=dp) :: womegu(kmxx), pkwav(kmxx)
       real(kind=dp) :: dzs(kmxx), dzws(kmxx), hdzbs
+      real(kind=dp), dimension(:), allocatable :: bed_roughness_at_links, bed_roughness_at_cells
       real(kind=dp) :: gradk, gradt, grad, gradd, gradu
       real(kind=dp) :: wk, wke, vk, um, tauinv, tauinf, xlveg, rnv, diav, ap1, alf, teps, tkin
       real(kind=dp) :: cfuhi3D, vicwmax, zint, z1, vicwww, alfaT, tke, eps
@@ -481,8 +482,7 @@ contains
                bk(0:kxL) = dt_inverse
                ck(0:kxL) = 0.0_dp
                dk(0:kxL) = dt_inverse * turbulent_dissipation_wu_old(Lb0:Lt)
-               ! Vertical diffusion; Neumann condition on surface;
-               ! Dirichlet condition on bed ; teta method:
+               ! Theta-weighted vertical diffusion on interior interfaces.
 
                if (tur_time_int_factor > 0) then
                   call apply_horizontal_coupling(turbulent_dissipation_wu_old, turbulent_dissipation_ws)
@@ -680,6 +680,7 @@ contains
 
       case (TURBULENCE_MODEL_KEPS_CELL_CENTERS)
 
+         allocate (bed_roughness_at_links(lnx), bed_roughness_at_cells(ndx))
          call calculate_drhodz(zws, drhodz)
 
          if (turbulent_advection_scheme > 0) then
@@ -690,11 +691,12 @@ contains
 
          do LL = 1, lnx ! all this at velocity points
             ustb(LL) = 0.0_dp
+            bed_roughness_at_links(LL) = 0.0_dp
             if (hu(LL) > 0.0_dp) then
                Lb = Lbot(LL)
                Lt = Ltop(LL)
 
-               call get_ustb_cfuhi(LL, Lb, ustb(LL), cfuhi(LL), hdzb, z00, cfuhi3D) ! K-EPS, K-TAU z00 wave-enhanced roughness for jawave>0
+               call get_ustb_cfuhi(LL, Lb, ustb(LL), cfuhi(LL), hdzb, bed_roughness_at_links(LL), cfuhi3D)
 
                if (hu(LL) < trsh_u1Lb) then
                   advi(Lb:Lt) = advi(Lb:Lt) + cfuhi3D / real(Lt - Lb + 1, kind=dp)
@@ -705,6 +707,7 @@ contains
          end do
          call linkstocenters2Donly(ustbs, ustb)
          call linkstocenters2Donly(ustws, ustw)
+         call linkstocenters2Donly(bed_roughness_at_cells, bed_roughness_at_links)
 
          do kk = 1, ndx
 
@@ -854,19 +857,27 @@ contains
 
                end do
 
-               ak(kxL) = -1.0_dp ! Flux at the free surface:
+               ak(0) = 0.0_dp
+               bk(0) = 1.0_dp
                bk(kxL) = 1.0_dp
                ck(kxL) = 0.0_dp
-               dk(kxL) = 4.0_dp * abs(ustws(kk))**3 / (VON_KARMAN * dzs(kt - kb + 1))
-
-               ak(0) = 0.0_dp ! at the bed:
-               bk(0) = 1.0_dp
-               ck(0) = -1.0_dp
-               if (ustbs(kk) > 0 .and. kxL > 1) then
-                  hdzbs = 0.5_dp * dzs(1) + c9of1 * z00 ! half bottom layer plus 9z0
-                  dk(0) = dzs(1) * abs(ustbs(kk))**3 / (VON_KARMAN * hdzbs * hdzbs)
+               if (kxL == 1) then
+                  ! With no interior interface, the two flux rows cannot determine epsilon.
+                  ! Prescribe local-equilibrium epsilon = |u_*|^3 / (kappa * half-layer thickness).
+                  ak(1) = 0.0_dp
+                  ck(0) = 0.0_dp
+                  dk(0:1) = 2.0_dp * [abs(ustbs(kk))**3, abs(ustws(kk))**3] / (VON_KARMAN * dzs(1))
                else
-                  dk(0) = 0.0_dp
+                  ak(kxL) = -1.0_dp ! Flux at the free surface
+                  dk(kxL) = 4.0_dp * abs(ustws(kk))**3 / (VON_KARMAN * dzs(kxL))
+
+                  ck(0) = -1.0_dp ! Flux at the bed
+                  if (ustbs(kk) > 0.0_dp) then
+                     hdzbs = 0.5_dp * dzs(1) + c9of1 * bed_roughness_at_cells(kk)
+                     dk(0) = dzs(1) * abs(ustbs(kk))**3 / (VON_KARMAN * hdzbs * hdzbs)
+                  else
+                     dk(0) = 0.0_dp
+                  end if
                end if
 
                if (turbulent_advection_scheme >= 3) then
