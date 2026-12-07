@@ -355,7 +355,6 @@ contains
       integer, allocatable :: topo2mesh(:, :) ! A mapping from topology index to meshid
       character(len=:), allocatable :: att_value
       integer :: ilink1d2dglob, idimtime, idimlink1d2d, idimstring, idim
-      integer :: id_dimTwo
       integer :: firstfile, max_face_globalnr, max_node_globalnr, global_max
       integer, allocatable :: global_ids(:), node_global_to_output(:)
 
