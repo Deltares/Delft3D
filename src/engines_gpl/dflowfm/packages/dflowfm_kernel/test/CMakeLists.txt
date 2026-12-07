@@ -10,8 +10,9 @@ if(UNIX)
     cmake_path(GET ncgen_path PARENT_PATH ncgen_bin_dir)
     set(ncgen_lib_dirs "$<JOIN:$<REMOVE_DUPLICATES:$<TARGET_PROPERTY:netCDF::netcdf,INTERFACE_LINK_DIRECTORIES>>,:>")
     set(ncgen_test_properties
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${ncgen_bin_dir}"
-        ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:${ncgen_lib_dirs}"
+        PROPERTIES
+            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${ncgen_bin_dir}"
+            ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:${ncgen_lib_dirs}"
     )
 endif()
 
@@ -66,7 +67,7 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
         src/test_temporal_statistics.f90
     LIBRARIES dflowfm_kernel test_helpers netCDF::netcdff
     VISUAL_STUDIO_PATH engines_gpl/dflowfm/test
-    PROPERTIES ${ncgen_test_properties}
+    ${ncgen_test_properties}
 )
 add_subdirectory(helpers)
 
