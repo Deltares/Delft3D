@@ -52,27 +52,23 @@ namespace ini::conversion
         }
 
         template <typename T, typename Converter>
-        std::vector<T> SplitValues(std::string_view value, char delimiter, Converter&& converter)
+        std::vector<T> SplitValues(std::string_view value, std::string_view separators, Converter&& converter,
+                                   bool parseQuotes = false)
         {
-            const std::string delimiters = {delimiter, '\r', '\n'};
             std::vector<T> result;
-            std::size_t start = 0;
-            std::size_t end;
+            
+            // Multi-line values are always split on line breaks, in addition to the specified separators.
+            const auto allSeparators = std::string(separators) + "\r\n";
+            auto items = parseQuotes ? split_quoted(value, allSeparators) : split(value, allSeparators);
+            result.reserve(items.size());
 
-            while ((end = value.find_first_of(delimiters, start)) != std::string_view::npos)
+            for (auto& item : items)
             {
-                const std::string trimmed = trim(std::string(value.substr(start, end - start)));
-                if (!trimmed.empty())
+                item = trim(std::move(item));
+                if (!item.empty())
                 {
-                    result.push_back(converter(trimmed));
+                    result.push_back(converter(item));
                 }
-                start = end + 1;
-            }
-
-            const std::string trimmed = trim(std::string(value.substr(start)));
-            if (!trimmed.empty())
-            {
-                result.push_back(converter(trimmed));
             }
 
             return result;
@@ -87,7 +83,8 @@ namespace ini::conversion
             char remaining;
             if (!(iss >> result) || (iss >> remaining))
             {
-                throw std::invalid_argument("String '" + value + "' could not be converted to the target type.");
+                throw std::invalid_argument(
+                    "String '" + value + "' could not be converted to the target type.");
             }
 
             return result;
@@ -97,6 +94,7 @@ namespace ini::conversion
         T ParseFloatingPoint(std::string_view value)
         {
             std::string normalized = trim(std::string(value));
+
             const std::size_t pos = normalized.find_first_of("dD");
             if (pos != std::string::npos)
             {
@@ -169,37 +167,56 @@ namespace ini::conversion
 
     std::string ToMultiValueString(const std::vector<bool>& values, BoolFormat format, char separator)
     {
-        return JoinValues(values, separator, [format](bool value) { return ToString(value, format); });
+        return JoinValues(values, separator, [format](bool value) {
+            return ToString(value, format);
+        });
     }
 
     std::string ToMultiValueString(const std::vector<int>& values, char separator)
     {
-        return JoinValues(values, separator, [](int value) { return ToString(value); });
+        return JoinValues(values, separator, [](int value) {
+            return ToString(value);
+        });
     }
 
     std::string ToMultiValueString(const std::vector<double>& values, FloatFormat format, char separator)
     {
-        return JoinValues(values, separator, [format](double value) { return ToString(value, format); });
+        return JoinValues(values, separator, [format](double value) {
+            return ToString(value, format);
+        });
     }
 
     std::string ToMultiValueString(const std::vector<float>& values, FloatFormat format, char separator)
     {
-        return JoinValues(values, separator, [format](float value) { return ToString(value, format); });
+        return JoinValues(values, separator, [format](float value) {
+            return ToString(value, format);
+        });
     }
 
     std::string ToMultiValueString(const std::vector<time_point>& values, TimePointFormat format, char separator)
     {
-        return JoinValues(values, separator, [format](time_point value) { return ToString(value, format); });
+        return JoinValues(values, separator, [format](time_point value) {
+            return ToString(value, format);
+        });
     }
 
     std::string ToMultiValueString(const std::vector<path>& values, char separator)
     {
-        return JoinValues(values, separator, [](const path& value) { return ToString(value); });
+        return JoinValues(values, separator, [separator](const path& value) {
+            const auto pathString = ToString(value);
+            if (pathString.find(separator) == std::string::npos) return pathString;
+
+            if (pathString.find('"') == std::string::npos) return std::format("\"{}\"", pathString);
+            if (pathString.find('\'') == std::string::npos) return std::format("'{}'", pathString);
+            throw std::invalid_argument("Cannot quote a path containing both single and double quotes.");
+        });
     }
 
     std::string ToMultiValueString(const std::vector<std::string>& values, char separator)
     {
-        return JoinValues(values, separator, [](const std::string& value) { return ToString(value); });
+        return JoinValues(values, separator, [](const std::string& value) {
+            return ToString(value);
+        });
     }
 
     template <>
@@ -286,50 +303,57 @@ namespace ini::conversion
     }
 
     template <>
-    std::vector<bool> FromMultiValueString<bool>(std::string_view value, char delimiter)
+    std::vector<bool> FromMultiValueString<bool>(std::string_view value, std::string_view separators)
     {
-        return SplitValues<bool>(value, delimiter, [](const std::string& item) { return FromString<bool>(item); });
+        return SplitValues<bool>(value, separators, [](const std::string& item) {
+            return FromString<bool>(item);
+        });
     }
 
     template <>
-    std::vector<int> FromMultiValueString<int>(std::string_view value, char delimiter)
+    std::vector<int> FromMultiValueString<int>(std::string_view value, std::string_view separators)
     {
-        return SplitValues<int>(value, delimiter, [](const std::string& item) { return FromString<int>(item); });
+        return SplitValues<int>(value, separators, [](const std::string& item) {
+            return FromString<int>(item);
+        });
     }
 
     template <>
-    std::vector<double> FromMultiValueString<double>(std::string_view value, char delimiter)
+    std::vector<double> FromMultiValueString<double>(std::string_view value, std::string_view separators)
     {
-        return SplitValues<double>(value, delimiter, [](const std::string& item) {
+        return SplitValues<double>(value, separators, [](const std::string& item) {
             return FromString<double>(item);
         });
     }
 
     template <>
-    std::vector<float> FromMultiValueString<float>(std::string_view value, char delimiter)
+    std::vector<float> FromMultiValueString<float>(std::string_view value, std::string_view separators)
     {
-        return SplitValues<float>(value, delimiter, [](const std::string& item) {
+        return SplitValues<float>(value, separators, [](const std::string& item) {
             return FromString<float>(item);
         });
     }
 
-    std::vector<time_point> FromMultiValueString(std::string_view value, TimePointFormat format, char delimiter)
+    std::vector<time_point> FromMultiValueString(std::string_view value, TimePointFormat format,
+                                                 std::string_view separators)
     {
-        return SplitValues<time_point>(value, delimiter, [format](const std::string& item) {
+        return SplitValues<time_point>(value, separators, [format](const std::string& item) {
             return FromString(item, format);
         });
     }
 
     template <>
-    std::vector<path> FromMultiValueString<path>(std::string_view value, char delimiter)
+    std::vector<path> FromMultiValueString<path>(std::string_view value, std::string_view separators)
     {
-        return SplitValues<path>(value, delimiter, [](const std::string& item) { return FromString<path>(item); });
+        return SplitValues<path>(value, separators, [](const std::string& item) {
+            return FromString<path>(item);
+        }, true);
     }
 
     template <>
-    std::vector<std::string> FromMultiValueString<std::string>(std::string_view value, char delimiter)
+    std::vector<std::string> FromMultiValueString<std::string>(std::string_view value, std::string_view separators)
     {
-        return SplitValues<std::string>(value, delimiter, [](const std::string& item) {
+        return SplitValues<std::string>(value, separators, [](const std::string& item) {
             return FromString<std::string>(item);
         });
     }

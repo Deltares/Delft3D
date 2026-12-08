@@ -201,11 +201,11 @@ namespace ini
         /// @brief Gets the converted values of the first multi-value property with the specified key.
         /// @tparam T The target type to convert the values to.
         /// @param key The key to search for (case-insensitive).
-        /// @param delimiter The character used to separate the values. The default is a space.
+        /// @param separators The characters used to separate the values. The default is a space.
         /// @return The converted values, or an empty collection if the property was not found.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        std::vector<T> GetPropertyValues(std::string_view key, char delimiter = ' ') const
+        std::vector<T> GetPropertyValues(std::string_view key, std::string_view separators = " ") const
         {
             const IniProperty* property = FindProperty(key);
             if (property == nullptr)
@@ -213,7 +213,7 @@ namespace ini
                 return {};
             }
 
-            auto convertedValues = property->TryGetValues<T>(delimiter);
+            auto convertedValues = property->TryGetValues<T>(separators);
             return convertedValues.value_or(std::vector<T>{});
         }
 
