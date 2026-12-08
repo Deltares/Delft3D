@@ -3484,7 +3484,7 @@ contains
       real(kind=dp), parameter :: DPENALTY = 1.0e10_dp ! should be smaller than DREJECT
       real(kind=dp), parameter :: DREJECT = 2.0e99_dp ! should be larger than DPENALTY
 
-      logical :: take
+      logical :: take !< Take the cell from the iterated domain.
 
       if (N < 1) then
          return
