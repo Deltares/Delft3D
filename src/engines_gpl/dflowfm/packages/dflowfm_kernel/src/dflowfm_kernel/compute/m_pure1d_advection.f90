@@ -35,6 +35,11 @@
 !! advect_pure1d_sobek evaluates the advection term per link.
 module m_pure1d_advection
 
+   ! Comparison reference: M. Borsboom, "Junction advection", 2017-12-29,
+   ! junctionadvection.tex SVN 65523. Equation numbers below refer to that memo.
+   ! The junction scheme discussed there corresponds to jaPure1D >= 3;
+   ! the uc1D/u1Du path for options 1 and 2 is a separate FM formulation.
+
    implicit none
 
    private
@@ -221,7 +226,6 @@ contains
    !!   In other words, 1D2D links are omitted in the netto discharge calculation, since they contribute to lateral flow rather than the net inflow.
    subroutine prepare_node_link_geometry(n, q_net_1d, surface_area)
       use m_flow, only: qa, s1, wu1D, au1D, sar1D, volu1D
-      use m_flowgeom, only: nd, dx, bob, kcu
       use m_get_prof_1D, only: getprof_1D
       use precision, only: dp
       implicit none
@@ -331,7 +335,7 @@ contains
    end subroutine prepare_node_fluxes
 
    !> Compute the lateral and storage correction per link without modifying global state.
-   !! Per 1D node, the variable lateral_flow contains the total discharge that does noet bear
+   !! Per 1D node, the variable lateral_flow contains the total discharge that does not bear
    !! momentum upon inflow and is calculated as the sum of:
    !! 1. the lateral flow (=qin(n))
    !! 2. minus the storage gain 
@@ -380,9 +384,6 @@ contains
             do LL = 1, nx ! loop over all links of the upstream node
                L = nd(n)%ln(LL) ! positive if link points to node, negative if links points from node
                La = abs(L)
-               ! Count the number of 1D links connected to the node and 
-               ! accumulate the lateral flow contribution from 1d-2d links. 
-               ! 1D-2D links are considered as a lateral flow with respect to the 1D system.
                if (abs(kcu(La)) == 1) then
                   n_1d_links = n_1d_links + 1
                else
