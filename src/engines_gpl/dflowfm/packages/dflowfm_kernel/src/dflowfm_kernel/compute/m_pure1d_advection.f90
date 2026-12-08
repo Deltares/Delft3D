@@ -226,6 +226,7 @@ contains
    !!   In other words, 1D2D links are omitted in the netto discharge calculation, since they contribute to lateral flow rather than the net inflow.
    subroutine prepare_node_link_geometry(n, q_net_in, surface_area)
       use m_flow, only: qa, s1, wu1D, au1D, sar1D, volu1D
+      use m_flowgeom, only: nd, dx, bob, kcu
       use m_get_prof_1D, only: getprof_1D
       use precision, only: dp
       implicit none
