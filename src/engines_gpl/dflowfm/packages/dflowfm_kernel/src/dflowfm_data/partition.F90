@@ -3610,7 +3610,7 @@ contains
 !> The cell whose centre is nearer to the station is preferred. On an exact tie (e.g. a station
 !> on a cell face) the cell with the smaller centre coordinates is preferred. Only geometry is
 !> used, so the choice is the same for every partitioning.
-   logical function is_preferred_obs_cell(xobs, yobs, xnew, ynew, xold, yold)
+   logical function is_preferred_obs_cell(x_obs, y_obs, x_candidate, y_candidate, x_current, y_current)
       use geometry_module, only: dbdistance
       use m_missing, only: dmiss
       use m_sferic, only: jsferic, jasfer3D
