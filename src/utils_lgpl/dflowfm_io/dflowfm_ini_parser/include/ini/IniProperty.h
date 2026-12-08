@@ -13,7 +13,7 @@ namespace ini
     /// @brief Represents a property with a key-value pair in an INI file.
     ///
     /// @details This class encapsulates a key-value pair in an INI section. The value can either
-    ///          be a single value or a multi-value string, where a delimiter separates individual values.
+    ///          be a single value or a multi-value string, with separators between individual values.
     class IniProperty
     {
     public:
@@ -35,8 +35,8 @@ namespace ini
         const std::string& GetKey() const { return key; }
 
         /// @brief Gets the value of the property.
-        /// @details The value can be a single value or a multi-value string where individual
-        ///          values are separated by a delimiter.
+        /// @details The value can be a single value or a multi-value string, with 
+        ///          separators between individual values.
         const std::string& GetValue() const { return value; }
 
         /// @brief Sets the value of the property.
@@ -78,11 +78,11 @@ namespace ini
             return IniProperty(std::move(key), conversion::ToString(value));
         }
 
-        /// @brief Creates a new @ref IniProperty with the specified key and a delimited string
+        /// @brief Creates a new @ref IniProperty with the specified key and a multi-value string
         ///        representation of the specified collection.
         /// @tparam T The type of the values in the collection.
         /// @param key The key of the property.
-        /// @param values The collection of values to format as a delimited string.
+        /// @param values The collection of values to format as a multi-value string.
         /// @param separator The character used to separate the values. The default is a space.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
@@ -120,13 +120,13 @@ namespace ini
             }
         }
 
-        /// @brief Tries to convert the property value, which can be a delimited string, to a
+        /// @brief Tries to convert the property value, which can be a multi-value string, to a
         ///        collection of the specified type.
         /// @tparam T The type to convert the values to.
-        /// @param delimiter The character used to separate the values. The default is a space.
+        /// @param separators The characters used to separate the values. The default is a space.
         /// @return The converted values if successful; otherwise std::nullopt.
         template <typename T>
-        std::optional<std::vector<T>> TryGetValues(char delimiter = ' ') const
+        std::optional<std::vector<T>> TryGetValues(std::string_view separators = " ") const
         {
             if (!HasValue())
             {
@@ -135,7 +135,7 @@ namespace ini
 
             try
             {
-                return conversion::FromMultiValueString<T>(value, delimiter);
+                return conversion::FromMultiValueString<T>(value, separators);
             }
             catch (const std::exception&)
             {
@@ -152,7 +152,7 @@ namespace ini
             this->value = conversion::ToString(value);
         }
 
-        /// @brief Sets the property value by converting the specified collection to a delimited string.
+        /// @brief Sets the property value by converting the specified collection to a multi-value string.
         /// @tparam T The type of the values in the collection.
         /// @param values The collection of values to convert and store.
         /// @param separator The character used to separate the values. The default is a space.

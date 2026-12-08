@@ -285,27 +285,27 @@ namespace ini::test
         EXPECT_EQ(*result, (std::vector<int>{10}));
     }
 
-    TEST(IniPropertyTest, TryGetValues_ValidMultiValueAndSpaceDelimiter_ReturnsConvertedCollection)
+    TEST(IniPropertyTest, TryGetValues_ValidMultiValueAndSpaceSeparator_ReturnsConvertedCollection)
     {
         IniProperty property("TestKey", "10 20 30");
 
-        auto result = property.TryGetValues<int>(' ');
+        auto result = property.TryGetValues<int>(" ");
 
         EXPECT_TRUE(result.has_value());
         EXPECT_EQ(*result, (std::vector<int>{10, 20, 30}));
     }
 
-    TEST(IniPropertyTest, TryGetValues_ValidMultiValueAndSemicolonDelimiter_ReturnsConvertedCollection)
+    TEST(IniPropertyTest, TryGetValues_ValidMultiValueAndMultipleSeparators_ReturnsConvertedCollection)
     {
-        IniProperty property("TestKey", "10;20;30");
+        IniProperty property("TestKey", "10;20 30 40");
 
-        auto result = property.TryGetValues<int>(';');
+        auto result = property.TryGetValues<int>(" ;");
 
         EXPECT_TRUE(result.has_value());
-        EXPECT_EQ(*result, (std::vector<int>{10, 20, 30}));
+        EXPECT_EQ(*result, (std::vector<int>{10, 20, 30, 40}));
     }
 
-    TEST(IniPropertyTest, TryGetValues_ValidMultiValueAndNewlineDelimiter_ReturnsConvertedCollection)
+    TEST(IniPropertyTest, TryGetValues_ValidMultiLineValue_ReturnsConvertedCollection)
     {
         IniProperty property("TestKey", "3 6 \n 9 \r\n 12");
 

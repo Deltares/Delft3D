@@ -877,29 +877,29 @@ namespace ini::test
         EXPECT_TRUE(values.empty());
     }
 
-    TEST(IniSectionTest, GetPropertyValues_ValidFormattedValueAndSpaceDelimiter_ReturnsConvertedValues)
+    TEST(IniSectionTest, GetPropertyValues_ValidFormattedValueAndSpaceSeparator_ReturnsConvertedValues)
     {
         IniSection section("ectionName");
         section.AddProperty("TestKey", "10 20 30");
 
-        const std::vector<int> values = section.GetPropertyValues<int>("TestKey", ' ');
+        const std::vector<int> values = section.GetPropertyValues<int>("TestKey", " ");
 
         const std::vector<int> expected = {10, 20, 30};
         EXPECT_EQ(values, expected);
     }
 
-    TEST(IniSectionTest, GetPropertyValues_ValidFormattedValueAndSemicolonDelimiter_ReturnsConvertedValues)
+    TEST(IniSectionTest, GetPropertyValues_ValidFormattedValueAndMultipleSeparators_ReturnsConvertedValues)
     {
         IniSection section("ectionName");
-        section.AddProperty("TestKey", "10;20;30");
+        section.AddProperty("TestKey", "10;20 30 40");
 
-        const std::vector<int> values = section.GetPropertyValues<int>("TestKey", ';');
+        const std::vector<int> values = section.GetPropertyValues<int>("TestKey", " ;");
 
-        const std::vector<int> expected = {10, 20, 30};
+        const std::vector<int> expected = {10, 20, 30, 40};
         EXPECT_EQ(values, expected);
     }
 
-    TEST(IniSectionTest, GetPropertyValues_ValidFormattedValueAndNewlineDelimiter_ReturnsConvertedValues)
+    TEST(IniSectionTest, GetPropertyValues_ValidFormattedMultiLineValue_ReturnsConvertedValues)
     {
         IniSection section("ectionName");
         section.AddProperty("TestKey", "3 6 \n 9 \r\n 12");

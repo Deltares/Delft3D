@@ -20,6 +20,7 @@ namespace dflowfm_io::conversion
         std::string GetExpectedValueDescription(const PropertySchema& propertySchema)
         {
             static constexpr std::string_view prefix = "Expected value type: ";
+
             switch (propertySchema.value_type)
             {
                 case ValueType::String: return std::format("{}\"string\"", prefix);
@@ -27,7 +28,7 @@ namespace dflowfm_io::conversion
                 case ValueType::IntBool: return std::format("{}\"integer (0 or 1)\"", prefix);
                 case ValueType::Float: return std::format("{}\"float\"", prefix);
                 case ValueType::Path: return std::format("{}\"path\"", prefix);
-                case ValueType::PathList: return std::format("{}\"list of paths (separated by whitespace)\"", prefix);
+                case ValueType::PathList: return std::format("{}\"list of paths (separated by whitespace or semicolon)\"", prefix);
                 case ValueType::FloatList: return std::format("{}\"list of floats (separated by whitespace)\"", prefix);
                 case ValueType::StringList: return std::format("{}\"list of strings (separated by whitespace)\"", prefix);
                 case ValueType::StringEnum:
@@ -211,7 +212,7 @@ namespace dflowfm_io::conversion
             case ValueType::StringList:
                 return ini::conversion::FromMultiValueString<std::string>(raw);
             case ValueType::PathList:
-                return ini::conversion::FromMultiValueString<std::filesystem::path>(raw);
+                return ini::conversion::FromMultiValueString<std::filesystem::path>(raw, " ;");
             case ValueType::FloatList:
                 return ini::conversion::FromMultiValueString<double>(raw);
             case ValueType::StringEnum:
