@@ -35,11 +35,6 @@
 !! advect_pure1d_sobek evaluates the advection term per link.
 module m_pure1d_advection
 
-   ! Comparison reference: M. Borsboom, "Junction advection", 2017-12-29,
-   ! junctionadvection.tex SVN 65523. Equation numbers below refer to that memo.
-   ! The junction scheme discussed there corresponds to jaPure1D >= 3;
-   ! the uc1D/u1Du path for options 1 and 2 is a separate FM formulation.
-
    implicit none
 
    private
@@ -372,6 +367,9 @@ contains
             do LL = 1, nx ! loop over all links of the upstream node
                L = nd(n)%ln(LL) ! positive if link points to node, negative if links points from node
                La = abs(L)
+               ! Count the number of 1D links connected to the node and 
+               ! accumulate the lateral flow contribution from 1d-2d links. 
+               ! 1D-2D links are considered as a lateral flow with respect to the 1D system.
                if (abs(kcu(La)) == 1) then
                   n_1d_links = n_1d_links + 1
                else
