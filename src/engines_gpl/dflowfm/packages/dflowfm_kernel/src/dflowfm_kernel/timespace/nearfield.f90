@@ -816,8 +816,8 @@ contains
             source_sinks%area(source_sinks%num_total) = source_sink_all_discharges(1, source_sinks%num_total) / source_velocity
          end if
          ! Direction:
-         ! nf_sour(:,:,NF_IUDIR)                           : 0=east , 90=north
-         ! To be consistent with Delft3D4, change this into: 0=north, 90=east
+         ! NF2FF UDIR is consumed as a clockwise bearing towards 0=north, 90=east, as in Delft3D4.
+         ! Convert the bearing to the Cartesian angle for x/y components.
          source_sinks%discharge_cosine(source_sinks%num_total, SOURCE_SIDE) = cos(degrad * (90.0_dp - nf_sour(idif, sourId, NF_IUDIR)))
          source_sinks%discharge_sine(source_sinks%num_total, SOURCE_SIDE) = sin(degrad * (90.0_dp - nf_sour(idif, sourId, NF_IUDIR)))
       end do
