@@ -187,10 +187,16 @@ contains
             if (ids < ictmax(ic)) then
                 fac1s = real(itime - ictime(ic, ids)) / real(ictime(ic, ids + 1) - ictime(ic, ids))
                 fac2s = 1.0 - fac1s
+			else
+			    fac1s = 1.0
+			    fac2s = 0.0
             endif
             if (ide < ictmax(ic)) then
                 fac1e = real(itime + idelt - ictime(ic, ide)) / real(ictime(ic, ide + 1) - ictime(ic, ide))
                 fac2e = 1.0 - fac1e
+			else
+			    fac1e = 0.0
+			    fac2e = 1.0
             endif
 
             aconu = tmassu(ic) / ndprt(ie)
