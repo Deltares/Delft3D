@@ -214,10 +214,21 @@ contains
             enddo
             if (ide < ids) ide = ids
 
-            fac1s = real(itime - ictime(ic, ids)) / real(ictime(ic, ids + 1) - ictime(ic, ids))
-            fac2s = 1.0 - fac1s
-            fac1e = real(itime + idelt - ictime(ic, ide)) / real(ictime(ic, ide + 1) - ictime(ic, ide))
-            fac2e = 1.0 - fac1e
+            ! The last breakpoint closes the release table; it has no following interval.
+            if (ids < ictmax(ic)) then
+                fac1s = real(itime - ictime(ic, ids)) / real(ictime(ic, ids + 1) - ictime(ic, ids))
+                fac2s = 1.0 - fac1s
+			else
+			    fac1s = 1.0
+			    fac2s = 0.0
+            endif
+            if (ide < ictmax(ic)) then
+                fac1e = real(itime + idelt - ictime(ic, ide)) / real(ictime(ic, ide + 1) - ictime(ic, ide))
+                fac2e = 1.0 - fac1e
+			else 
+			    fac1e = 0.0	
+			    fac2e = 1.0	
+            endif
 
             aconu = tmassu(ic) / ndprt(ie)
             if (aconu < 1.d-10) cycle
@@ -226,8 +237,10 @@ contains
 
             ipb = nopart + 1
             rest = rem(ic)
+            amass = 0.0_dp
 
-            do id = ids, ide
+            ! No mass is released at or beyond the final breakpoint.
+            do id = ids, min(ide, ictmax(ic) - 1)
                 avcon = ftime(ic, id)
                 if (ids == ide) then    !    both points in the same interval
                     if (linear(ic) == 1) then
