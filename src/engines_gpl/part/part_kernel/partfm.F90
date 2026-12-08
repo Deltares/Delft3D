@@ -156,9 +156,10 @@ contains
 
         call ini_part(partinifile, partrelfile, tstart_user, dts, 0)
 
-        call realloc(xrpart, npmax)
-        call realloc(yrpart, npmax)
-        call realloc(zrpart, npmax)
+        ! Retain all scheduled entries, including locations outside the grid.
+        call realloc(xrpart, max(npmax, Nrpart))
+        call realloc(yrpart, max(npmax, Nrpart))
+        call realloc(zrpart, max(npmax, Nrpart))
 
         call realloc_particles(npmax, .true., ierror)
         irpart = 1
