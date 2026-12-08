@@ -33,7 +33,7 @@ namespace dflowfm_io::conversion
                 case ValueType::Path:
                     return std::format("{}\"path\"", prefix);
                 case ValueType::PathList:
-                    return std::format("{}\"list of paths (separated by whitespace)\"", prefix);
+                    return std::format("{}\"list of paths (separated by whitespace or semicolon)\"", prefix);
                 case ValueType::FloatList:
                     return std::format("{}\"list of floats (separated by whitespace)\"", prefix);
                 case ValueType::StringList:
@@ -214,7 +214,7 @@ namespace dflowfm_io::conversion
             case ValueType::StringList:
                 return ini::conversion::fromMultiValueString<std::string>(raw);
             case ValueType::PathList:
-                return ini::conversion::fromMultiValueString<std::filesystem::path>(raw);
+                return ini::conversion::fromMultiValueString<std::filesystem::path>(raw, " ;");
             case ValueType::FloatList:
                 return ini::conversion::fromMultiValueString<double>(raw);
             case ValueType::StringEnum:

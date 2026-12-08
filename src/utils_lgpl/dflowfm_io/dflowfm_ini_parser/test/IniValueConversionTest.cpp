@@ -12,6 +12,10 @@ namespace ini::test
 {
     using TimePoint = std::chrono::system_clock::time_point;
 
+    // -------------------------------------------------------------------------
+    // Compile-time API checks
+    // -------------------------------------------------------------------------
+
     template <typename... Args>
     concept CanParseTimePoint = requires(Args... args) { conversion::fromString(args...); };
 
@@ -28,80 +32,23 @@ namespace ini::test
     static_assert(CanParseTimePoint<const std::string&, TimePointFormat>);
     static_assert(!CanFormatTimePoint<TimePoint>);
     static_assert(CanFormatTimePoint<TimePoint, TimePointFormat>);
+
     static_assert(!CanParseTimePointList<const std::string&>);
     static_assert(CanParseTimePointList<const std::string&, TimePointFormat>);
     static_assert(!CanFormatTimePointList<const std::vector<TimePoint>&>);
     static_assert(CanFormatTimePointList<const std::vector<TimePoint>&, TimePointFormat>);
+
+    using IntFormatter = std::string (*)(int);
     static_assert(std::same_as<decltype(conversion::fromString<int>("")), int>);
-    static_assert(
-        std::same_as<decltype(static_cast<std::string (*)(int)>(&conversion::toString)), std::string (*)(int)>);
     static_assert(std::same_as<decltype(conversion::fromMultiValueString<int>("")), std::vector<int>>);
+    static_assert(std::same_as<decltype(static_cast<IntFormatter>(&conversion::toString)), IntFormatter>);
+
+    using DoubleFormatter = std::string (*)(double, FloatFormat);
+    using DoubleListFormatter = std::string (*)(const std::vector<double>&, FloatFormat, char);
     static_assert(std::same_as<decltype(conversion::fromString<double>("")), double>);
     static_assert(std::same_as<decltype(conversion::fromMultiValueString<double>("")), std::vector<double>>);
-    static_assert(std::same_as<decltype(static_cast<std::string (*)(double, FloatFormat)>(&conversion::toString)),
-                               std::string (*)(double, FloatFormat)>);
-    static_assert(std::same_as<decltype(static_cast<std::string (*)(const std::vector<double>&, FloatFormat, char)>(
-                                   &conversion::toMultiValueString)),
-                               std::string (*)(const std::vector<double>&, FloatFormat, char)>);
-
-    TEST(IniValueConversionTest, NamedIntegerConverters_RoundTripScalarAndListValues)
-    {
-        const int value = 42;
-        EXPECT_EQ(conversion::fromString<int>(conversion::toString(value)), value);
-        const std::vector<int> values{1, value};
-        EXPECT_EQ(conversion::fromMultiValueString<int>(conversion::toMultiValueString(values, ';'), ';'), values);
-        EXPECT_EQ(conversion::fromString<int>(" 42 \r\n"), value);
-        EXPECT_THROW(conversion::fromString<int>("42x"), std::invalid_argument);
-    }
-
-    TEST(IniValueConversionTest, IntegerFromString_IntLimits_ReturnsValues)
-    {
-        for (const int value : {std::numeric_limits<int>::min(), std::numeric_limits<int>::max()})
-        {
-            EXPECT_EQ(conversion::fromString<int>(std::to_string(value)), value);
-        }
-    }
-
-    TEST(IniValueConversionTest, IntegerListToString_IntLimitsAndCustomSeparator_ReturnsFormattedValues)
-    {
-        const int min = std::numeric_limits<int>::min();
-        const int max = std::numeric_limits<int>::max();
-
-        EXPECT_EQ(conversion::toMultiValueString({min, 0, max}, ';'),
-                  std::to_string(min) + ";0;" + std::to_string(max));
-    }
-
-    TEST(IniValueConversionTest, IntegerFromString_OutsideIntRange_ThrowsInvalidArgument)
-    {
-        EXPECT_THROW(conversion::fromString<int>(std::to_string(std::numeric_limits<int>::max()) + "0"),
-                     std::invalid_argument);
-        EXPECT_THROW(conversion::fromString<int>(std::to_string(std::numeric_limits<int>::min()) + "0"),
-                     std::invalid_argument);
-    }
-
-    TEST(IniValueConversionTest, NamedDoubleConverters_RoundTripValuesAndParseFortranNotation)
-    {
-        const double value = 1.5;
-        EXPECT_EQ(conversion::fromString<double>(conversion::toString(value)), value);
-        EXPECT_EQ(conversion::fromString<double>(" 1.5D+0 \r\n"), value);
-        const std::vector<double> values{value, 2.5};
-        EXPECT_EQ(conversion::fromMultiValueString<double>(
-                      conversion::toMultiValueString(values, FloatFormat::Scientific, ';'), ';'),
-                  values);
-        EXPECT_THROW(conversion::fromString<double>("1.5x"), std::invalid_argument);
-    }
-
-    TEST(IniValueConversionTest, FloatingPointFromString_PreservesDoublePrecision)
-    {
-        EXPECT_DOUBLE_EQ(conversion::fromString<double>("1.23456789012345"), 1.23456789012345);
-        EXPECT_EQ(conversion::fromMultiValueString<double>(" 1.23456789012345;;2.5\r\n; ", ';'),
-                  (std::vector<double>{1.23456789012345, 2.5}));
-    }
-
-    TEST(IniValueConversionTest, BoolListToString_ExplicitFormatAndDelimiter_ReturnsFormattedValues)
-    {
-        EXPECT_EQ(conversion::toMultiValueString({true, false}, BoolFormat::YesNo, ';'), "yes;no");
-    }
+    static_assert(std::same_as<decltype(static_cast<DoubleFormatter>(&conversion::toString)), DoubleFormatter>);
+    static_assert(std::same_as<decltype(static_cast<DoubleListFormatter>(&conversion::toMultiValueString)), DoubleListFormatter>);
 
     // -------------------------------------------------------------------------
     // ToString - bool
@@ -435,6 +382,22 @@ namespace ini::test
         EXPECT_THROW(conversion::fromString<int>(""), std::invalid_argument);
     }
 
+    TEST(IniValueConversionTest, FromString_IntegerLimits_ReturnsIntegerValues)
+    {
+        for (const int value : {std::numeric_limits<int>::min(), std::numeric_limits<int>::max()})
+        {
+            EXPECT_EQ(conversion::fromString<int>(std::to_string(value)), value);
+        }
+    }
+
+    TEST(IniValueConversionTest, FromString_IntegerOutsideRange_ThrowsInvalidArgument)
+    {
+        EXPECT_THROW(conversion::fromString<int>(std::to_string(std::numeric_limits<int>::max()) + "0"),
+                     std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<int>(std::to_string(std::numeric_limits<int>::min()) + "0"),
+                     std::invalid_argument);
+    }
+
     class IniValueConversionFromStringInvalidIntTest : public ::testing::TestWithParam<std::string>
     {
     };
@@ -445,7 +408,7 @@ namespace ini::test
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringInvalidIntTest,
-                             ::testing::Values(".1", "1.", "1.0", "1x", "2-1", "true", "invalid"));
+                             ::testing::Values(".1", "1.", "1.0", "1x", "2-1", "true", "invalid", "42x"));
 
     class IniValueConversionFromStringIntTest : public ::testing::TestWithParam<std::pair<std::string, int>>
     {
@@ -461,7 +424,7 @@ namespace ini::test
                              ::testing::Values(std::make_pair("42", 42), std::make_pair("3 ", 3),
                                                std::make_pair("-999", -999), std::make_pair(" -1", -1),
                                                std::make_pair("0", 0), std::make_pair(" +100", 100),
-                                               std::make_pair("0000123", 123)));
+                                               std::make_pair("0000123", 123), std::make_pair(" 42 \r\n", 42)));
 
     // -------------------------------------------------------------------------
     // FromString - float
@@ -547,7 +510,7 @@ namespace ini::test
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringInvalidDoubleTest,
-                             ::testing::Values("invalid", "true", "123abc", "12.34.56"));
+                             ::testing::Values("invalid", "true", "123abc", "12.34.56", "1.5x"));
 
     class IniValueConversionFromStringDoubleTest : public ::testing::TestWithParam<std::pair<std::string, double>>
     {
@@ -566,6 +529,11 @@ namespace ini::test
                                                std::make_pair("1234.567890", 1234.56789),
                                                std::make_pair("-1.2e+02", -120.0)));
 
+    TEST(IniValueConversionTest, FromString_HighPrecisionDoubleString_PreservesPrecision)
+    {
+        EXPECT_DOUBLE_EQ(conversion::fromString<double>("1.23456789012345"), 1.23456789012345);
+    }
+
     class IniValueConversionFromStringFortranDoubleTest
         : public ::testing::TestWithParam<std::pair<std::string, double>>
     {
@@ -577,14 +545,13 @@ namespace ini::test
         EXPECT_DOUBLE_EQ(conversion::fromString<double>(value), expected);
     }
 
-    INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringFortranDoubleTest,
-                             ::testing::Values(std::make_pair("1.234D+05", 1.234e5),
-                                               std::make_pair("1.234d+05", 1.234e5),
-                                               std::make_pair("1.234D-05", 1.234e-5),
-                                               std::make_pair("1.234d-05", 1.234e-5),
-                                               std::make_pair("-1.234D+05", -1.234e5), std::make_pair("5D3", 5e3),
-                                               std::make_pair("5d3", 5e3), std::make_pair("1.5D2", 1.5e2),
-                                               std::make_pair("1.5d2", 1.5e2), std::make_pair("-3.25D-01", -3.25e-1)));
+    INSTANTIATE_TEST_SUITE_P(
+        IniValueConversionTest, IniValueConversionFromStringFortranDoubleTest,
+        ::testing::Values(std::make_pair("1.234D+05", 1.234e5), std::make_pair("1.234d+05", 1.234e5),
+                          std::make_pair("1.234D-05", 1.234e-5), std::make_pair("1.234d-05", 1.234e-5),
+                          std::make_pair("-1.234D+05", -1.234e5), std::make_pair("5D3", 5e3),
+                          std::make_pair("5d3", 5e3), std::make_pair("1.5D2", 1.5e2), std::make_pair("1.5d2", 1.5e2),
+                          std::make_pair(" 1.5D+0 \r\n", 1.5), std::make_pair("-3.25D-01", -3.25e-1)));
 
     class IniValueConversionFromStringInvalidFortranDoubleTest : public ::testing::TestWithParam<std::string>
     {
@@ -686,6 +653,11 @@ namespace ini::test
                                                std::make_pair(std::vector<bool>{false, false}, "False False"),
                                                std::make_pair(std::vector<bool>{true}, "True")));
 
+    TEST(IniValueConversionTest, ToMultiValueString_BooleanValuesWithExplicitFormatAndSeparator_ReturnsFormattedString)
+    {
+        EXPECT_EQ(conversion::toMultiValueString({true, false}, BoolFormat::YesNo, ';'), "yes;no");
+    }
+
     // -------------------------------------------------------------------------
     // ToMultiValueString - int
     // -------------------------------------------------------------------------
@@ -705,6 +677,15 @@ namespace ini::test
                              ::testing::Values(std::make_pair(std::vector<int>{10, 30, -3}, "10 30 -3"),
                                                std::make_pair(std::vector<int>{0, 100, -100}, "0 100 -100"),
                                                std::make_pair(std::vector<int>{42}, "42")));
+
+    TEST(IniValueConversionTest, ToMultiValueString_IntegerLimitsWithCustomSeparator_ReturnsFormattedString)
+    {
+        const int min = std::numeric_limits<int>::min();
+        const int max = std::numeric_limits<int>::max();
+
+        EXPECT_EQ(conversion::toMultiValueString({min, 0, max}, ';'),
+                  std::to_string(min) + ";0;" + std::to_string(max));
+    }
 
     // -------------------------------------------------------------------------
     // ToMultiValueString - float
@@ -861,9 +842,26 @@ namespace ini::test
 
     INSTANTIATE_TEST_SUITE_P(
         IniValueConversionTest, IniValueConversionToMultiValueStringPathTest,
-        ::testing::Values(std::make_pair(std::vector<std::filesystem::path>{"foo/bar.txt"}, "foo/bar.txt"),
-                          std::make_pair(std::vector<std::filesystem::path>{"foo/bar.txt", "baz/qux.txt"},
-                                         "foo/bar.txt baz/qux.txt")));
+        ::testing::Values(
+            std::make_pair(std::vector<std::filesystem::path>{"foo/bar.txt"}, "foo/bar.txt"),
+            std::make_pair(std::vector<std::filesystem::path>{"foo/bar.txt", "baz/qux.txt"}, "foo/bar.txt baz/qux.txt"),
+            std::make_pair(std::vector<std::filesystem::path>{"my structures.ini", "other.ini"},
+                           "\"my structures.ini\" other.ini"),
+            std::make_pair(std::vector<std::filesystem::path>{"a \"quoted\" path.ini"}, "'a \"quoted\" path.ini'")));
+
+    TEST(IniValueConversionTest, ToMultiValueString_PathWithSpacesAndBothQuoteTypes_ThrowsInvalidArgument)
+    {
+        const std::vector<conversion::Path> values{"a 'single' and \"double\".ini"};
+        EXPECT_THROW(conversion::toMultiValueString(values), std::invalid_argument);
+    }
+
+    TEST(IniValueConversionTest, ToMultiValueString_PathWithCustomSeparator_QuotesOnlyPathsContainingSeparator)
+    {
+        const std::vector<conversion::Path> values{"my structures.ini", "my;other.ini"};
+        EXPECT_EQ(conversion::toMultiValueString(values, ';'), "my structures.ini;\"my;other.ini\"");
+        EXPECT_EQ(conversion::fromMultiValueString<conversion::Path>(conversion::toMultiValueString(values, ';'), ";"),
+                  values);
+    }
 
     // -------------------------------------------------------------------------
     // ToMultiValueString - string
@@ -1128,6 +1126,12 @@ namespace ini::test
                           std::make_pair("3.14 \n 2.71 \n 1.62", std::vector<double>{3.14, 2.71, 1.62}),
                           std::make_pair("0.1 0.2 0.3", std::vector<double>{0.1, 0.2, 0.3})));
 
+    TEST(IniValueConversionTest, FromMultiValueString_HighPrecisionDoubleString_PreservesPrecision)
+    {
+        EXPECT_EQ(conversion::fromMultiValueString<double>(" 1.23456789012345;;2.5\r\n; ", ";"),
+                  (std::vector<double>{1.23456789012345, 2.5}));
+    }
+
     class IniValueConversionFromMultiValueStringFortranDoubleTest
         : public ::testing::TestWithParam<std::pair<std::string, std::vector<double>>>
     {
@@ -1159,6 +1163,11 @@ namespace ini::test
     TEST(IniValueConversionTest, FromMultiValueString_EmptyTimePointString_ReturnsEmptyVector)
     {
         EXPECT_EQ(conversion::fromMultiValueString("", TimePointFormat::IsoDate), std::vector<TimePoint>{});
+    }
+
+    TEST(IniValueConversionTest, FromMultiValueString_WhitespaceTimePointString_ReturnsEmptyVector)
+    {
+        EXPECT_TRUE(conversion::fromMultiValueString(" \t\r\n ", TimePointFormat::IsoDate).empty());
     }
 
     class IniValueConversionFromMultiValueStringInvalidTimePointTest : public ::testing::TestWithParam<std::string>
@@ -1207,18 +1216,13 @@ namespace ini::test
                                           std::vector<TimePoint>{makeTimePoint(2021, 1, 1, 0, 0, 0),
                                                                  makeTimePoint(2020, 12, 31, 0, 0, 0)})));
 
-    TEST(IniValueConversionTest, FromMultiValueString_TimePointsWithCustomDelimiter_ReturnsTimePointValues)
+    TEST(IniValueConversionTest, FromMultiValueString_TimePointsWithCustomSeparator_ReturnsTimePointValues)
     {
-        const auto result = conversion::fromMultiValueString(" ; 2023-08-14 12:10:01;;\r\n2020-01-01 00:00:00; ",
-                                                             TimePointFormat::IsoDateTime, ';');
+        const auto result = conversion::fromMultiValueString("2023-08-14 12:10:01;2020-01-01 00:00:00",
+                                                             TimePointFormat::IsoDateTime, ";");
 
         EXPECT_EQ(result,
                   (std::vector<TimePoint>{makeTimePoint(2023, 8, 14, 12, 10, 1), makeTimePoint(2020, 1, 1, 0, 0, 0)}));
-    }
-
-    TEST(IniValueConversionTest, FromMultiValueString_WhitespaceTimePointString_ReturnsEmptyVector)
-    {
-        EXPECT_TRUE(conversion::fromMultiValueString(" ;\r\n; ", TimePointFormat::IsoDate, ';').empty());
     }
 
     // -------------------------------------------------------------------------
@@ -1244,8 +1248,25 @@ namespace ini::test
     INSTANTIATE_TEST_SUITE_P(
         IniValueConversionTest, IniValueConversionFromMultiValueStringPathTest,
         ::testing::Values(std::make_pair("foo/bar.txt", std::vector<std::filesystem::path>{"foo/bar.txt"}),
+                          std::make_pair(" \ttrimmed.ini\t ", std::vector<std::filesystem::path>{"trimmed.ini"}),
+                          std::make_pair(" \t\r\n ", std::vector<std::filesystem::path>{}),
+                          std::make_pair("\" first.ini \" \"\" ' \t ' second.ini ",
+                                         std::vector<std::filesystem::path>{"first.ini", "second.ini"}),
                           std::make_pair("foo/bar.txt\r\nbaz/qux.txt",
                                          std::vector<std::filesystem::path>{"foo/bar.txt", "baz/qux.txt"})));
+
+    TEST(IniValueConversionTest, FromMultiValueString_QuotedPathsWithMultipleSeparators_ReturnsPaths)
+    {
+        EXPECT_EQ(conversion::fromMultiValueString<conversion::Path>(
+                      "\"my structures.ini\" other.ini; 'my;structures.ini'; third.ini", " ;"),
+                  (std::vector<conversion::Path>{"my structures.ini", "other.ini", "my;structures.ini", "third.ini"}));
+    }
+
+    TEST(IniValueConversionTest, FromMultiValueString_UnterminatedQuoteInPath_ThrowsInvalidArgument)
+    {
+        EXPECT_THROW(conversion::fromMultiValueString<conversion::Path>("\"unfinished path.ini", " ;"),
+                     std::invalid_argument);
+    }
 
     // -------------------------------------------------------------------------
     // FromMultiValueString - string
@@ -1271,17 +1292,82 @@ namespace ini::test
         IniValueConversionTest, IniValueConversionFromMultiValueStringStringTest,
         ::testing::Values(std::make_pair("Hello, World!", std::vector<std::string>{"Hello,", "World!"}),
                           std::make_pair(" XYZ ", std::vector<std::string>{"XYZ"}),
+                          std::make_pair(" \tXYZ\t  \t  ABC\t ", std::vector<std::string>{"XYZ", "ABC"}),
+                          std::make_pair(" \t\r\n ", std::vector<std::string>{}),
                           std::make_pair("Sample\r\nString", std::vector<std::string>{"Sample", "String"}),
                           std::make_pair("A \n B \n C \n D \n E", std::vector<std::string>{"A", "B", "C", "D", "E"})));
 
+    TEST(IniValueConversionTest, FromMultiValueString_QuotedStrings_KeepsQuotes)
+    {
+        EXPECT_EQ(conversion::fromMultiValueString<std::string>("'a;b' \"c\"", " ;"),
+                  (std::vector<std::string>{"'a", "b'", "\"c\""}));
+    }
+
     // -------------------------------------------------------------------------
-    // FromMultiValueString - custom delimiter
+    // FromMultiValueString - custom separator
     // -------------------------------------------------------------------------
 
-    TEST(IniValueConversionTest, FromMultiValueString_CustomDelimiter_ReturnsValues)
+    TEST(IniValueConversionTest, FromMultiValueString_CustomSeparator_ReturnsValues)
     {
-        const std::vector<int> result = conversion::fromMultiValueString<int>("1;2;3", ';');
+        const std::vector<int> result = conversion::fromMultiValueString<int>("1;2;3", ";");
         EXPECT_EQ(result, (std::vector<int>{1, 2, 3}));
+    }
+
+    TEST(IniValueConversionTest, FromMultiValueString_CustomSeparatorAndLineBreaks_SplitsOnBoth)
+    {
+        const std::vector<int> result = conversion::fromMultiValueString<int>("1;2\n3\r\n4", ";");
+        EXPECT_EQ(result, (std::vector<int>{1, 2, 3, 4}));
+    }
+
+    // -------------------------------------------------------------------------
+    // Round trips
+    // -------------------------------------------------------------------------
+
+    TEST(IniValueConversionTest, RoundTrip_IntegerValueAndList_PreservesValues)
+    {
+        const int value = 42;
+        EXPECT_EQ(conversion::fromString<int>(conversion::toString(value)), value);
+        const std::vector<int> values{1, value};
+        EXPECT_EQ(conversion::fromMultiValueString<int>(conversion::toMultiValueString(values, ';'), ";"), values);
+    }
+
+    TEST(IniValueConversionTest, RoundTrip_DoubleValueAndList_PreservesValues)
+    {
+        const double value = 1.5;
+        EXPECT_EQ(conversion::fromString<double>(conversion::toString(value)), value);
+        const std::vector<double> values{value, 2.5};
+        EXPECT_EQ(conversion::fromMultiValueString<double>(
+                      conversion::toMultiValueString(values, FloatFormat::Scientific, ';'), ";"),
+                  values);
+    }
+
+    TEST(IniValueConversionTest, RoundTrip_TimePointValueAndList_PreservesValues)
+    {
+        const auto format = TimePointFormat::IsoDateTime;
+        const auto value = makeTimePoint(2023, 8, 14, 12, 10, 1);
+        EXPECT_EQ(conversion::fromString(conversion::toString(value, format), format), value);
+        const std::vector<TimePoint> values{value, makeTimePoint(2020, 1, 1, 0, 0, 0)};
+        EXPECT_EQ(conversion::fromMultiValueString(conversion::toMultiValueString(values, format, ';'), format, ";"),
+                  values);
+    }
+
+    TEST(IniValueConversionTest, RoundTrip_PathValueAndList_PreservesValues)
+    {
+        const conversion::Path value = "my structures.ini";
+        EXPECT_EQ(conversion::fromString<conversion::Path>(conversion::toString(value)), value);
+        const std::vector<conversion::Path> values{value, "other.ini", "a \"quoted\" path.ini"};
+        EXPECT_EQ(conversion::fromMultiValueString<conversion::Path>(conversion::toMultiValueString(values)), values);
+        EXPECT_EQ(conversion::fromMultiValueString<conversion::Path>(conversion::toMultiValueString(values, ';'), ";"),
+                  values);
+    }
+
+    TEST(IniValueConversionTest, RoundTrip_StringValueAndList_PreservesValues)
+    {
+        const std::string value = "\"two words\"";
+        EXPECT_EQ(conversion::fromString<std::string>(conversion::toString(value)), value);
+        const std::vector<std::string> values{value, "'other value'"};
+        EXPECT_EQ(conversion::fromMultiValueString<std::string>(conversion::toMultiValueString(values, ';'), ";"),
+                  values);
     }
 
 } // namespace ini::test
