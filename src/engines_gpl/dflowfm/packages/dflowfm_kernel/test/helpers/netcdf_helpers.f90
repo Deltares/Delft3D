@@ -3,51 +3,46 @@ module m_netcdf_helpers
    implicit none(type, external)
    private
    public create_netcdf_from_cdl
+
+   character(len=*), parameter :: NC_EXTENSION = ".nc"
 contains
 
    !> Write a CDL fixture and convert it to NetCDF using ncgen from PATH.
-   !! The input filename's final extension is replaced with .cdl and .nc respectively.
-   !! Only ASCII letters, digits, underscores, hyphens, dots, forward slashes and colons are allowed.
+   !! The `.nc` extension of the input filename is replaced with `.cdl` for the CDL file.
+   !! Only a plain filename (ASCII letters, digits, underscores, hyphens and dots) is allowed: no directories.
    subroutine create_netcdf_from_cdl(nc_file, lines, success)
       use, intrinsic :: iso_fortran_env, only: error_unit
-      use system_utils, only: split_filename
 
-      character(len=*), intent(in) :: nc_file !< Name of the netcdf file to generate. The suffix will be replaced by '.nc'
+      character(len=*), intent(in) :: nc_file !< Name of the netcdf file to generate. Must end in '.nc'
       character(len=*), dimension(:), intent(in) :: lines !< CDL file contents.
       logical, optional, intent(out) :: success !< Whether ncgen completed successfully.
 
-      character(len=len(nc_file)) :: directory, stem, extension
-      character(len=:), allocatable :: base_path, cdl_file, output_file
-      character(len=512) :: cmdmsg
-      integer :: cmdstat, exitstat
+      character(len=:), allocatable :: cdl_file
+      character(len=512) :: command_message
+      integer :: command_status, exit_status
 
       if (present(success)) then
          success = .false.
       end if
-      if (.not. is_shell_safe(nc_file)) then
-         write (error_unit, '(a)') "NetCDF fixture filename may not contain special characters."
+      if (.not. is_plain_netcdf_filename(nc_file)) then
+         write (error_unit, '(2a)') "Expected a NetCDF fixture filename with a basename and the extension .nc, containing only "// &
+            "letters, digits, '_', '-' and '.': ", trim(nc_file)
          return
       end if
-      call split_filename(nc_file, directory, stem, extension)
-      if (len_trim(stem) == 0) then
-         write (error_unit, '(2a)') "Expected a NetCDF fixture filename with a basename: ", trim(nc_file)
-         return
-      end if
-      base_path = trim(directory)//trim(stem)
-      cdl_file = base_path//".cdl"
-      output_file = base_path//".nc"
+      cdl_file = nc_file(1:len_trim(nc_file) - len(NC_EXTENSION))//".cdl"
 
-      cmdmsg = ""
+      command_message = ""
       call create_file(cdl_file, lines)
       call execute_command_line( &
-         'ncgen -o "'//output_file//'" "'//cdl_file//'"', &
-         cmdstat=cmdstat, cmdmsg=cmdmsg, exitstat=exitstat)
-      if (cmdstat /= 0) then
-         write (error_unit, '(3a,i0,2a)') "Could not run ncgen for ", output_file, " (cmdstat=", cmdstat, "): ", trim(cmdmsg)
+         'ncgen -o "'//trim(nc_file)//'" "'//cdl_file//'"', &
+         cmdstat=command_status, cmdmsg=command_message, exitstat=exit_status)
+      if (command_status /= 0) then
+         write (error_unit, '(3a,i0,2a)') "Could not run ncgen for ", trim(nc_file), " (cmdstat=", command_status, "): ", &
+            trim(command_message)
          return
       end if
-      if (exitstat /= 0) then
-         write (error_unit, '(3a,i0)') "ncgen failed for ", output_file, " with exit status ", exitstat
+      if (exit_status /= 0) then
+         write (error_unit, '(3a,i0)') "ncgen failed for ", trim(nc_file), " with exit status ", exit_status
          return
       end if
       if (present(success)) then
@@ -55,13 +50,23 @@ contains
       end if
    end subroutine create_netcdf_from_cdl
 
-   !> Only allow certain characters, because `nc_file` ends up in a shell command.
-   pure logical function is_shell_safe(nc_file) result(is_safe)
+   !> Only allow a plain filename with a basename and the `.nc` extension, because `nc_file` ends up in a shell command.
+   !! Path separators and drive colons are excluded on purpose, so fixtures can only be written to the working directory.
+   pure logical function is_plain_netcdf_filename(nc_file) result(is_plain)
       character(len=*), intent(in) :: nc_file !< Filename to validate.
       character(len=*), parameter :: ALLOWED_CHARACTERS = &
-         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-./:"
+         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-."
+      integer :: name_length
 
-      is_safe = verify(trim(nc_file), ALLOWED_CHARACTERS) == 0
-   end function is_shell_safe
+      is_plain = .false.
+      name_length = len_trim(nc_file)
+      if (name_length <= len(NC_EXTENSION)) then
+         return
+      end if
+      if (verify(nc_file(1:name_length), ALLOWED_CHARACTERS) /= 0) then
+         return
+      end if
+      is_plain = nc_file(name_length - len(NC_EXTENSION) + 1:name_length) == NC_EXTENSION
+   end function is_plain_netcdf_filename
 
 end module m_netcdf_helpers

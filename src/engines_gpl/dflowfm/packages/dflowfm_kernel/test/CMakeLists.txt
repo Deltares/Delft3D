@@ -2,12 +2,10 @@ if(TARGET GDAL::GDAL)
     set(geotiff_test_source src/test_bilinear_geotiff.f90)
 endif()
 
-find_program(ncgen_path ncgen REQUIRED)
-
 if(UNIX)
     # Some tests invoke `ncgen`. Make sure it's on the PATH and its shared libraries can be found.
     # On Windows, `ncgen.exe` and its DLLs are copied next to the test executable instead.
-    cmake_path(GET ncgen_path PARENT_PATH ncgen_bin_dir)
+    cmake_path(GET NETCDF_NCGEN_PATH PARENT_PATH ncgen_bin_dir)
     set(ncgen_lib_dirs "$<JOIN:$<REMOVE_DUPLICATES:$<TARGET_PROPERTY:netCDF::netcdf,INTERFACE_LINK_DIRECTORIES>>,:>")
     set(ncgen_test_properties
         PROPERTIES
@@ -94,7 +92,7 @@ if(WIN32)
     # find `ncgen` as well. `ncgen`'s required DLLs should already be in the dflowfm test folder.
     add_custom_command(TARGET test_dflowfm_kernel_gtest PRE_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${ncgen_path}"
+            "${NETCDF_NCGEN_PATH}"
             "$<TARGET_FILE_DIR:test_dflowfm_kernel_gtest>"
     )
 

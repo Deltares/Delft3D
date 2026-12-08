@@ -1,4 +1,5 @@
 import os
+import textwrap
 
 from conan import ConanFile
 from conan.tools.cmake import CMake, CMakeDeps, CMakeToolchain, cmake_layout
@@ -114,9 +115,13 @@ class NetcdfConan(ConanFile):
             rmdir(self, bin_dir)
 
         if self.options.build_utilities:
-            # Lets consumers locate the netcdf tools (ncgen, ncdump, ...) with find_program.
-            save(self, os.path.join(self.package_folder, "res", "netcdf_tools.cmake"),
-                 'list(APPEND CMAKE_PROGRAM_PATH "${CMAKE_CURRENT_LIST_DIR}/../bin")\n')
+            # Gives consumers the location of the netcdf tools, without needing a find_program.
+            save(self, os.path.join(self.package_folder, "res", "netcdf_tools.cmake"), textwrap.dedent("""\
+                set(NETCDF_NCCOPY_PATH "${CMAKE_CURRENT_LIST_DIR}/../bin/nccopy${CMAKE_EXECUTABLE_SUFFIX}")
+                set(NETCDF_NCDUMP_PATH "${CMAKE_CURRENT_LIST_DIR}/../bin/ncdump${CMAKE_EXECUTABLE_SUFFIX}")
+                set(NETCDF_NCGEN_PATH "${CMAKE_CURRENT_LIST_DIR}/../bin/ncgen${CMAKE_EXECUTABLE_SUFFIX}")
+                set(NETCDF_NCGEN3_PATH "${CMAKE_CURRENT_LIST_DIR}/../bin/ncgen3${CMAKE_EXECUTABLE_SUFFIX}")
+                """))
 
     def package_info(self):
         self.cpp_info.set_property("cmake_file_name", "netCDF")
