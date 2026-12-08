@@ -312,7 +312,7 @@ contains
       integer :: isBndLink = 0, id_infile
       integer :: jamerge_cntv = 1 ! merge topology connectivity variables
       integer :: jaread_sep = 0 ! read the variable seperately
-      integer :: nkx_file ! size of the vectormax dimension of the current variable in the current input file
+      integer :: vectormax_dim ! size of the vectormax dimension of the current variable in the current input file
 
       character(len=NF90_MAX_NAME) :: varname, dimname
       character(len=NF90_MAX_NAME), allocatable :: timedimname(:, :) ! time
@@ -598,7 +598,7 @@ contains
       call realloc(numkg, (/maxTopodim, nfiles + 1/), keepExisting=.false., fill=0)
       call realloc(numlg, (/maxTopodim, nfiles + 1/), keepExisting=.false., fill=0)
       call realloc(netfacemaxnodes, (/maxTopodim, nfiles + 1/), keepExisting=.false., fill=0)
-      call realloc(ncontourpts, (/maxTopodim, nfiles/), keepExisting=.false., fill=0)
+      call realloc(ncontourpts, (/maxTopodim, nfiles + 1/), keepExisting=.false., fill=0)
       call realloc(ndxbnd, (/maxTopodim, nfiles + 1/), keepExisting=.false., fill=0)
 
       call realloc(timedimname, (/maxTopodim, nfiles/), keepExisting=.false., fill='')
@@ -2631,16 +2631,16 @@ contains
                      ! The vectormax dimension of the flow element contours (e.g. 'nmesh1d_FlowElemContourPts') is also partition-specific,
                      ! but it is not related to the max number of face nodes, so it has its own per-file size.
                      if (var_kxdimpos(ikx0, iv, itopo) /= -1) then
-                        nkx_file = -1 ! Stays -1 for vectormax dimensions that are the same in all files
+                        vectormax_dim = -1 ! Stays -1 for vectormax dimensions that are the same in all files
                         if (index(dimname, 'FlowElemContourPts') > 0) then
-                           nkx_file = ncontourpts(itopo, ii)
+                           vectormax_dim = ncontourpts(itopo, ii)
                         else if (dimname == 'nNetElemMaxNode' .or. dimname == 'max_n'//trim(meshname(itopo, ifile(itopo)))//'_face_nodes' .or. dimname == trim(meshname(itopo, ifile(itopo)))//'_nMax_face_nodes') then
-                           nkx_file = netfacemaxnodes(itopo, ii)
+                           vectormax_dim = netfacemaxnodes(itopo, ii)
                         end if
 
-                        if (nkx_file >= 0) then
-                           count_read(is) = nkx_file
-                           if (nkx_file < nlen) then
+                        if (vectormax_dim >= 0) then
+                           count_read(is) = vectormax_dim
+                           if (vectormax_dim < nlen) then
                               jaread_sep = 1
                            end if
                         end if
@@ -2660,7 +2660,7 @@ contains
                               call realloc(tmpvar2D_tmpmax, (/count_read(is), count_read(ie)/), keepExisting=.false., fill=fill_value_double)
                               ierr = nf90_get_var(ncids(ii), varids(ii, iv, itopo), tmpvar2D_tmpmax, count=count_read(is:ie), start=start_idx(is:ie))
                               tmpvar2D(:, nitemglob0 + 1:nitemglob0 + count_read(ie)) = fill_value_double
-                              tmpvar2D(1:nkx_file, nitemglob0 + 1:nitemglob0 + count_read(ie)) = tmpvar2D_tmpmax(1:count_read(is), 1:count_read(ie))
+                              tmpvar2D(1:vectormax_dim, nitemglob0 + 1:nitemglob0 + count_read(ie)) = tmpvar2D_tmpmax(1:count_read(is), 1:count_read(ie))
                               jaread_sep = 0
                            else
                               if (numkx(iv, itopo) == 2) then
@@ -2678,7 +2678,7 @@ contains
                               call realloc(itmpvar2D_tmpmax, (/count_read(is), count_read(ie)/), keepExisting=.false., fill=fill_value_int)
                               ierr = nf90_get_var(ncids(ii), varids(ii, iv, itopo), itmpvar2D_tmpmax, count=count_read(is:ie), start=start_idx(is:ie))
                               itmpvar2D(:, nitemglob0 + 1:nitemglob0 + count_read(ie)) = fill_value_int
-                              itmpvar2D(1:nkx_file, nitemglob0 + 1:nitemglob0 + count_read(ie)) = itmpvar2D_tmpmax(1:count_read(is), 1:count_read(ie))
+                              itmpvar2D(1:vectormax_dim, nitemglob0 + 1:nitemglob0 + count_read(ie)) = itmpvar2D_tmpmax(1:count_read(is), 1:count_read(ie))
                               jaread_sep = 0
                            else
                               ierr = nf90_get_var(ncids(ii), varids(ii, iv, itopo), itmpvar2D(:, nitemglob0 + 1:), count=count_read(is:ie), start=start_idx(is:ie))
