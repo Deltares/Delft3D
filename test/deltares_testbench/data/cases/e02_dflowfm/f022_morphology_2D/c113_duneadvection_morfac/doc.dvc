@@ -1,0 +1,6 @@
+outs:
+- md5: deb93298a3c9bda5ff683c9b07610659.dir
+  size: 71337
+  nfiles: 3
+  hash: md5
+  path: doc
