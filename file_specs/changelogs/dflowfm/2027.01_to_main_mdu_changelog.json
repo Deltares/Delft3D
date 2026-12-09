@@ -567,6 +567,99 @@
       "type": "added",
       "target": {
         "section": "numerics",
+        "property": "locSaltLev",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Keyword will be removed in a future release."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltLev",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-12-07"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltLev",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMax",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Keyword will be removed in a future release."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMax",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-12-07"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMax",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMin",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Keyword will be removed in a future release."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMin",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-12-07"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMin",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
         "property": "logProfAtUBndIn",
         "enum_value": null
       },
