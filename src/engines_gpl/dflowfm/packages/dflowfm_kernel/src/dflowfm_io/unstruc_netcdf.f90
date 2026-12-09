@@ -1801,39 +1801,31 @@ contains
          end if
 
          if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
-            ! Definition and attributes of vertical eddy viscosity vicwwu
-            ierr = nf90_def_var(irstfile, 'vicwwu', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], id_vicwwu)
-            ierr = nf90_put_att(irstfile, id_vicwwu, 'coordinates', 'FlowLink_xu FlowLink_yu')
-            ierr = nf90_put_att(irstfile, id_vicwwu, 'long_name', 'turbulent vertical eddy viscosity')
-            ierr = nf90_put_att(irstfile, id_vicwwu, 'units', 'm2 s-1')
-            ierr = nf90_put_att(irstfile, id_vicwwu, '_FillValue', dmiss)
-
-            ! Definition and attributes of kinetic energy
-            ierr = nf90_def_var(irstfile, 'turkin1', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], id_turbulent_kinetic_energy_wu)
-            ierr = nf90_put_att(irstfile, id_turbulent_kinetic_energy_wu, 'coordinates', 'FlowLink_xu FlowLink_yu')
-            ierr = nf90_put_att(irstfile, id_turbulent_kinetic_energy_wu, 'standard_name', 'specific_turbulent_kinetic_energy_of_sea_water')
-            ierr = nf90_put_att(irstfile, id_turbulent_kinetic_energy_wu, 'long_name', 'turbulent kinetic energy')
-            ierr = nf90_put_att(irstfile, id_turbulent_kinetic_energy_wu, 'units', 'm2 s-2')
-            ierr = nf90_put_att(irstfile, id_turbulent_kinetic_energy_wu, '_FillValue', dmiss)
-
-            ! Definition and attributes of energy_dissipation or turbulence_time_scale
-            ierr = nf90_def_var(irstfile, 'tureps1', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], id_tureps1)
-            ierr = nf90_put_att(irstfile, id_tureps1, 'coordinates', 'FlowLink_xu FlowLink_yu')
-            ierr = nf90_put_att(irstfile, id_tureps1, '_FillValue', dmiss)
+            call prepare_error('Could not write flow-link turbulence to the NetCDF restart file.')
+            call define_restart_turbulence('vicwwu', [id_wdim, id_flowlinkdim, id_timedim], id_vicwwu, &
+                                           'FlowLink_xu FlowLink_yu', 'turbulent vertical eddy viscosity', 'm2 s-1')
+            call define_restart_turbulence('turkin1', [id_wdim, id_flowlinkdim, id_timedim], id_turbulent_kinetic_energy_wu, &
+                                           'FlowLink_xu FlowLink_yu', 'turbulent kinetic energy', 'm2 s-2', &
+                                           standard_name='specific_turbulent_kinetic_energy_of_sea_water')
             if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
-               ierr = nf90_put_att(irstfile, id_tureps1, 'standard_name', 'specific_turbulent_kinetic_energy_dissipation_in_sea_water')
-               ierr = nf90_put_att(irstfile, id_tureps1, 'long_name', 'turbulent energy dissipation')
-               ierr = nf90_put_att(irstfile, id_tureps1, 'units', 'm2 s-3')
-            else if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
-               !ierr = nf90_put_att(irstfile, id_tureps1,  'standard_name', '')
-               ierr = nf90_put_att(irstfile, id_tureps1, 'long_name', 'turbulent time scale')
-               ierr = nf90_put_att(irstfile, id_tureps1, 'units', 's-1')
+               call define_restart_turbulence('tureps1', [id_wdim, id_flowlinkdim, id_timedim], id_tureps1, &
+                                              'FlowLink_xu FlowLink_yu', 'turbulent energy dissipation', 'm2 s-3', &
+                                              standard_name='specific_turbulent_kinetic_energy_dissipation_in_sea_water')
+            else
+               call define_restart_turbulence('tureps1', [id_wdim, id_flowlinkdim, id_timedim], id_tureps1, &
+                                              'FlowLink_xu FlowLink_yu', 'turbulent time scale', 's-1')
             end if
          else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
             call prepare_error('Could not write model 5 turbulence to the NetCDF restart file.')
-            call define_cell_turbulence(1, 'turbulent kinetic energy at cell interfaces', 'm2 s-2')
-            call define_cell_turbulence(2, 'turbulent energy dissipation at cell interfaces', 'm2 s-3')
-            call define_cell_turbulence(3, 'turbulent vertical eddy viscosity at cell interfaces', 'm2 s-1')
+            call define_restart_turbulence(cell_turbulence_restart_names(1), [id_wdim, id_flowelemdim, id_timedim], &
+                                           id_cell_turbulence(1), 'FlowElem_xcc FlowElem_ycc', &
+                                           'turbulent kinetic energy at cell interfaces', 'm2 s-2')
+            call define_restart_turbulence(cell_turbulence_restart_names(2), [id_wdim, id_flowelemdim, id_timedim], &
+                                           id_cell_turbulence(2), 'FlowElem_xcc FlowElem_ycc', &
+                                           'turbulent energy dissipation at cell interfaces', 'm2 s-3')
+            call define_restart_turbulence(cell_turbulence_restart_names(3), [id_wdim, id_flowelemdim, id_timedim], &
+                                           id_cell_turbulence(3), 'FlowElem_xcc FlowElem_ycc', &
+                                           'turbulent vertical eddy viscosity at cell interfaces', 'm2 s-1')
          end if
       else
          ! Definition and attributes of flow data on centres: x-component of the velocity
@@ -2912,42 +2904,15 @@ contains
          ierr = nf90_put_var(irstfile, id_unorma, u1(1:lnx), start=[1, itim], count=[lnx, 1])
 
          if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
-            ! write vertical eddy viscosity vicwwu
-            work0 = dmiss
-            do LL = 1, lnx
-               call getLbotLtopmax(LL, Lb, Ltx)
-               call getlayerindicesLmax(LL, nlaybL, nrlayLx)
-               do L = Lb - 1, Ltx
-                  work0(L - Lb + nlaybL, LL) = vicwwu(L)
-               end do
-            end do
-            ierr = nf90_put_var(irstfile, id_vicwwu, work0(0:kmx, 1:lnx), start=[1, 1, itim], count=[kmx + 1, lnx, 1])
-
-            ! write turbulent_dissipation_wu
-            work0 = dmiss
-            do LL = 1, lnx
-               call getLbotLtopmax(LL, Lb, Ltx)
-               call getlayerindicesLmax(LL, nlaybL, nrlayLx)
-               do L = Lb - 1, Ltx
-                  work0(L - Lb + nlaybL, LL) = turbulent_dissipation_wu(L)
-               end do
-            end do
-            ierr = nf90_put_var(irstfile, id_tureps1, work0(0:kmx, 1:lnx), start=[1, 1, itim], count=[kmx + 1, lnx, 1])
-
-            ! write turbulent_kinetic_energy_wu
-            work0 = dmiss
-            do LL = 1, lnx
-               call getLbotLtopmax(LL, Lb, Ltx)
-               call getlayerindicesLmax(LL, nlaybL, nrlayLx)
-               do L = Lb - 1, Ltx
-                  work0(L - Lb + nlaybL, LL) = turbulent_kinetic_energy_wu(L)
-               end do
-            end do
-            ierr = nf90_put_var(irstfile, id_turbulent_kinetic_energy_wu, work0(0:kmx, 1:lnx), start=[1, 1, itim], count=[kmx + 1, lnx, 1])
+            call write_restart_turbulence('vicwwu', id_vicwwu, UNC_LOC_WU, vicwwu)
+            call write_restart_turbulence('tureps1', id_tureps1, UNC_LOC_WU, turbulent_dissipation_wu)
+            call write_restart_turbulence('turkin1', id_turbulent_kinetic_energy_wu, UNC_LOC_WU, turbulent_kinetic_energy_wu)
          else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
-            call write_cell_turbulence(1, turbulent_kinetic_energy_ws)
-            call write_cell_turbulence(2, turbulent_dissipation_ws)
-            call write_cell_turbulence(3, vicwws)
+            call write_restart_turbulence(cell_turbulence_restart_names(1), id_cell_turbulence(1), UNC_LOC_W, &
+                                          turbulent_kinetic_energy_ws)
+            call write_restart_turbulence(cell_turbulence_restart_names(2), id_cell_turbulence(2), UNC_LOC_W, &
+                                          turbulent_dissipation_ws)
+            call write_restart_turbulence(cell_turbulence_restart_names(3), id_cell_turbulence(3), UNC_LOC_W, vicwws)
          end if
 
          ! qw
@@ -3721,39 +3686,59 @@ contains
 
    contains
 
-      subroutine define_cell_turbulence(field, long_name, units)
-         integer, intent(in) :: field
-         character(len=*), intent(in) :: long_name, units
-         integer :: varid
+      subroutine define_restart_turbulence(name, dimids, varid, coordinates, long_name, units, standard_name)
+         character(len=*), intent(in) :: name, coordinates, long_name, units
+         integer, dimension(:), intent(in) :: dimids
+         integer, intent(out) :: varid
+         character(len=*), intent(in), optional :: standard_name
 
-         ierr = nf90_def_var(irstfile, cell_turbulence_restart_names(field), nf90_double, [id_wdim, id_flowelemdim, id_timedim], varid)
-         call check_error(ierr, 'defining restart field '//trim(cell_turbulence_restart_names(field)), LEVEL_FATAL)
-         id_cell_turbulence(field) = varid
-         ierr = nf90_put_att(irstfile, varid, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-         call check_error(ierr, 'setting restart field coordinates', LEVEL_FATAL)
+         ierr = nf90_def_var(irstfile, name, nf90_double, dimids, varid)
+         call check_error(ierr, 'defining restart field '//trim(name), LEVEL_FATAL)
+         ierr = nf90_put_att(irstfile, varid, 'coordinates', coordinates)
+         call check_error(ierr, 'setting coordinates for restart field '//trim(name), LEVEL_FATAL)
+         if (present(standard_name)) then
+            ierr = nf90_put_att(irstfile, varid, 'standard_name', standard_name)
+            call check_error(ierr, 'setting standard name for restart field '//trim(name), LEVEL_FATAL)
+         end if
          ierr = nf90_put_att(irstfile, varid, 'long_name', long_name)
-         call check_error(ierr, 'setting restart field long name', LEVEL_FATAL)
+         call check_error(ierr, 'setting long name for restart field '//trim(name), LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, varid, 'units', units)
-         call check_error(ierr, 'setting restart field units', LEVEL_FATAL)
+         call check_error(ierr, 'setting units for restart field '//trim(name), LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, varid, '_FillValue', dmiss)
-         call check_error(ierr, 'setting restart field fill value', LEVEL_FATAL)
-      end subroutine define_cell_turbulence
+         call check_error(ierr, 'setting fill value for restart field '//trim(name), LEVEL_FATAL)
+      end subroutine define_restart_turbulence
 
-      subroutine write_cell_turbulence(field, values)
-         integer, intent(in) :: field
+      subroutine write_restart_turbulence(name, varid, location, values)
+         character(len=*), intent(in) :: name
+         integer, intent(in) :: varid, location
          real(kind=dp), dimension(:), intent(in) :: values
-         integer :: cell, bottom, top, layer_bottom, layer_count
+         integer :: column, column_count, bottom, top, layer_bottom, layer_count
+
+         select case (location)
+         case (UNC_LOC_W)
+            column_count = ndxi
+         case (UNC_LOC_WU)
+            column_count = lnx
+         case default
+            call mess(LEVEL_FATAL, 'Unsupported location for turbulence restart field '//trim(name))
+            return
+         end select
 
          work0 = dmiss
-         do cell = 1, ndxi
-            call getkbotktop(cell, bottom, top)
-            call getlayerindices(cell, layer_bottom, layer_count)
-            work0(layer_bottom - 1:layer_bottom + top - bottom, cell) = values(bottom - 1:top)
+         do column = 1, column_count
+            if (location == UNC_LOC_W) then
+               call getkbotktop(column, bottom, top)
+               call getlayerindices(column, layer_bottom, layer_count)
+            else
+               call getLbotLtopmax(column, bottom, top)
+               call getlayerindicesLmax(column, layer_bottom, layer_count)
+            end if
+            work0(layer_bottom - 1:layer_bottom + top - bottom, column) = values(bottom - 1:top)
          end do
-         ierr = nf90_put_var(irstfile, id_cell_turbulence(field), work0(0:kmx, 1:ndxi), &
-                             start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
-         call check_error(ierr, 'writing restart field '//trim(cell_turbulence_restart_names(field)), LEVEL_FATAL)
-      end subroutine write_cell_turbulence
+         ierr = nf90_put_var(irstfile, varid, work0(0:kmx, 1:column_count), &
+                             start=[1, 1, itim], count=[kmx + 1, column_count, 1])
+         call check_error(ierr, 'writing restart field '//trim(name), LEVEL_FATAL)
+      end subroutine write_restart_turbulence
 
    end subroutine unc_write_rst_filepointer
 
