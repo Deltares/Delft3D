@@ -71,8 +71,8 @@ namespace pre_c_sumo::precice
         write_or_zero("sources_z_min", data.source_z_bottom_vector);
         write_or_zero("sources_z_max", data.source_z_top_vector);
         write_or_zero("sources_sinks_discharge", data.discharge_vector);
-        write_or_zero("sources_momentum_magnitude_weighted", data.momentum_magnitude_weighted_vector);
-        write_or_zero("sources_momentum_direction", data.momentum_direction_vector);
+        write_or_zero("sources_velocity_magnitude", data.velocity_magnitude_vector);
+        write_or_zero("sources_velocity_direction", data.velocity_direction_vector);
         for (std::size_t index = 0; index < constituent_ids.size(); ++index)
         {
             write_or_zero(constituent_ids[index], data.constituents_vectors[index]);
