@@ -43,13 +43,13 @@ contains
    !! independent of left-right orientation of the structure itself.
    !! (Motivation: a single structure in 2D may be crossed by multiple flow links, with varying 1->2 orientation.)
    subroutine compute_up_and_downstream_parameters( &
-         waterlevel_flow_link_left_side, water_level_right_side, flow_area_left_side, flow_area_right_side, &
+         water_level_left_side, water_level_right_side, flow_area_left_side, flow_area_right_side, &
          total_discharge_through_flow_link, include_velocity_height, density_left_side, density_right_side, &
          crest_level, upstream_water_level, downstream_water_level, upstream_velocity, downstream_velocity, flow_direction &
       )
 
       ! Arguments
-      real(kind=dp), intent(in) :: waterlevel_flow_link_left_side !< [m] Water level at flow link's left side.
+      real(kind=dp), intent(in) :: water_level_left_side !< [m] Water level at flow link's left side.
       real(kind=dp), intent(in) :: water_level_right_side !< [m] Water level at flow link's right side.
       real(kind=dp), intent(in) :: flow_area_left_side !< [m2] Flow area at flow link's left side.
       real(kind=dp), intent(in) :: flow_area_right_side !< [m2] Flow area at flow link's right side.
@@ -73,7 +73,7 @@ contains
       density_left_side = 1000.0_dp
       density_right_side = 1000.0_dp
 
-      upstream_water_level = waterlevel_flow_link_left_side
+      upstream_water_level = water_level_left_side
       downstream_water_level = water_level_right_side
       
       if (include_velocity_height) then
@@ -130,40 +130,43 @@ contains
    end subroutine compute_up_and_downstream_parameters
    
    !> Calculate FU and RU
-   subroutine compute_furu_for_structures(fuL, ruL, s1k2, s1k1, u1L, auL, fr, cu, rhsc, dxdt, dx_struc, hs1w, lambda, Cz)
+   subroutine compute_furu_for_structures( &
+         fu_component, velocity_intercept, water_level_left_side, water_level_right_side, flow_velocity_on_flow_link, &
+         structure_velocity, water_level_forcing_coef, structure_right_hand_side_correction, flow_link_length_over_time_step, &
+         crest_length, upstream_water_depth, extra_resistance, chezy_coef &
+      )
       ! Arguments
-      real(kind=dp), intent(out) :: fuL !< Fu component of momentum equation.
-      real(kind=dp), intent(out) :: ruL !< Right hand side component of momentum equation.
-      real(kind=dp), intent(in) :: fr !< Structure velocity (u_s).
-      real(kind=dp), intent(in) :: cu !< Coefficient for calculating fuL = cu/bu.
-      real(kind=dp), intent(in) :: rhsc !< Right hand side term in structure equation.
-      real(kind=dp), intent(in) :: s1k2 !< water level s1(k2).
-      real(kind=dp), intent(in) :: s1k1 !< water level s1(k1).
-      real(kind=dp), intent(in) :: auL !< Flow area of structure.
-      real(kind=dp), intent(inout) :: u1L !< Flow velocity on flow link through structure.
-      real(kind=dp), intent(in) :: dxdt !< dx/dt
-      real(kind=dp), intent(in), optional :: Cz !< Chezy value, used for resistance on structure, see also ::dx_struc.
-      real(kind=dp), intent(in), optional :: lambda !< Extra resistance.
-      real(kind=dp), intent(in), optional :: hs1w !< Upstream water depth (based on water level).
-      real(kind=dp), intent(in), optional :: dx_struc !< Crest length (in flow direction), used only when lambda is 0 or absent. For resistance on structure.
+      real(kind=dp), intent(out) :: fu_component !< Fu component of momentum equation.
+      real(kind=dp), intent(out) :: velocity_intercept !< Right hand side component of momentum equation.
+      real(kind=dp), intent(in) :: structure_velocity !< [m/s] Structure velocity (u_s).
+      real(kind=dp), intent(in) :: water_level_forcing_coef !< Coefficient for calculating fu_component = water_level_forcing_coef/momentum_denominator.
+      real(kind=dp), intent(in) :: structure_right_hand_side_correction !< Right hand side term in structure equation.
+      real(kind=dp), intent(in) :: water_level_left_side !< [m] Water level at flow link's left side.
+      real(kind=dp), intent(in) :: water_level_right_side !< [m] Water level at flow link's right side.
+      real(kind=dp), intent(inout) :: flow_velocity_on_flow_link !< [m/s] Flow velocity on flow link through structure.
+      real(kind=dp), intent(in) :: flow_link_length_over_time_step !< [m/s] Flow-link length divided by the time step.
+      real(kind=dp), intent(in), optional :: chezy_coef !< Chézy coefficient used to compute resistance on structure, see also ::crest_length.
+      real(kind=dp), intent(in), optional :: extra_resistance !< Extra resistance. Nonzero value disables Chézy correction.
+      real(kind=dp), intent(in), optional :: upstream_water_depth !< [m] Upstream water depth (based on water level).
+      real(kind=dp), intent(in), optional :: crest_length !< [m] Crest length (in flow direction), used only when extra_resistance is 0 or absent. For resistance on structure.
       
       ! Local variables
-      real(kind=dp) :: bu
-      real(kind=dp) :: du
-      real(kind=dp) :: dxfrL
+      real(kind=dp) :: momentum_denominator
+      real(kind=dp) :: momentum_right_hand_side
+      real(kind=dp) :: chezy_resistance_factor
 
-      dxfrL = 0.0_dp
-      if (present(Cz) .and. present(lambda) .and. present(hs1w) .and. present(dx_struc)) then
-         if (lambda == 0.0_dp .and. Cz > 0.0_dp .and. hs1w > 0.0_dp) then
-            dxfrl = dx_struc * gravity / (Cz * Cz * hs1w)
+      chezy_resistance_factor = 0.0_dp
+      if (present(chezy_coef) .and. present(extra_resistance) .and. present(upstream_water_depth) .and. present(crest_length)) then
+         if (extra_resistance == 0.0_dp .and. chezy_coef > 0.0_dp .and. upstream_water_depth > 0.0_dp) then
+            chezy_resistance_factor = crest_length * gravity / (chezy_coef * chezy_coef * upstream_water_depth)
          end if
       end if
       
-      bu   = dxdt + (1 + dxfrL) * fr
-      du   = u1L * dxdt + rhsc
-      fuL  = cu / bu
-      ruL  = du / bu
-      u1L  = ruL - fuL * (s1k2 - s1k1)
+      momentum_denominator = flow_link_length_over_time_step + (1 + chezy_resistance_factor) * structure_velocity
+      momentum_right_hand_side = flow_velocity_on_flow_link * flow_link_length_over_time_step + structure_right_hand_side_correction
+      fu_component = water_level_forcing_coef / momentum_denominator
+      velocity_intercept = momentum_right_hand_side / momentum_denominator
+      flow_velocity_on_flow_link = velocity_intercept - fu_component * (water_level_left_side - water_level_right_side)
       
    end subroutine compute_furu_for_structures
 

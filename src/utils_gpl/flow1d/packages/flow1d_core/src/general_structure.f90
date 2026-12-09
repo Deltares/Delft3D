@@ -925,7 +925,7 @@ contains
          su = hd
       end if
 
-      call compute_furu_for_structures(fuL, ruL, su, sd, u1L, auL, ustru, cu, rhsc, dxdt, dx_struc, hs1w, lambda, Cz)
+      call compute_furu_for_structures(fuL, ruL, su, sd, u1L, ustru, cu, rhsc, dxdt, dx_struc, hs1w, lambda, Cz)
 
    end subroutine flgsfuru
 
