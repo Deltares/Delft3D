@@ -470,6 +470,7 @@ contains
 !! Important in loadModel() process.
 !! @see writeMDUFile
    subroutine readMDUFile(filename, istat)
+      use m_solver_sequence, only: read_solver_sequence, switch_sequence_solver
       use time_module, only: ymd2modified_jul, datetimestring_to_seconds
       use m_flow, notinuse_s => success
       !,                  only : kmx, layertype, mxlayz, z_layer_growth_factor, iturbulencemodel, &
@@ -2690,100 +2691,6 @@ contains
       call calculate_derived_coefficients_turbulence()
 
    end subroutine readMDUFile
-
-   !> read the sequence file when the FLOW_SOLVER_SEQUENCE is selected
-   subroutine read_solver_sequence(filename, istat)
-      use dfm_error, only: DFM_GENERICERROR, DFM_NOERR
-      use m_flowparameters, only: solver_sequence, solver_period_index, FLOW_SOLVER_FM, FLOW_SOLVER_FROZEN_1D2D
-      use m_flowtimes, only: tfac, dt_user, tstart_user, tstop_user
-      use string_module, only: str_lower
-      use tree_structures, only: tree_count_nodes_byname, tree_num_nodes, tree_get_name
-
-      character(len=*), intent(in) :: filename !< name of the sequence file
-      integer, intent(out) :: istat !< error return flag (DFM_NOERR if successful)
-
-      type(tree_data), pointer :: sequence_tree, block
-      character(len=255) :: file_type, solver_name, block_name
-      real(kind=dp) :: start_time, step_number
-      real(kind=dp) :: version
-      logical :: found
-      integer :: i, period, readerr, nperiods
-
-      istat = DFM_GENERICERROR
-      call tree_create(trim(filename), sequence_tree)
-      call prop_file('ini', filename, sequence_tree, readerr)
-      if (readerr /= 0) then
-         call mess(LEVEL_ERROR, 'Cannot read solver sequence file: '//trim(filename))
-         call tree_destroy(sequence_tree)
-         return
-      end if
-
-      file_type = ' '
-      version = -1.0_dp
-      call prop_get(sequence_tree, 'General', 'fileType', file_type, found)
-      call prop_get(sequence_tree, 'General', 'fileVersion', version, found)
-      call str_lower(file_type)
-      nperiods = tree_count_nodes_byname(sequence_tree, 'Period')
-      if (trim(file_type) /= 'solversequence' .or. version /= 1.0_dp .or. &
-          tree_count_nodes_byname(sequence_tree, 'General') /= 1 .or. nperiods < 1 .or. &
-          tree_num_nodes(sequence_tree) /= nperiods + 1 .or. dt_user <= 0.0_dp) then
-         call mess(LEVEL_ERROR, 'Invalid solver sequence General block, or no Period blocks: '//trim(filename))
-         call tree_destroy(sequence_tree)
-         return
-      end if
-
-      allocate(solver_sequence(nperiods))
-      period = 0
-      do i = 1, tree_num_nodes(sequence_tree)
-         block => sequence_tree%child_nodes(i)%node_ptr
-         block_name = tree_get_name(block)
-         call str_lower(block_name)
-         if (trim(block_name) /= 'period') cycle
-         period = period + 1
-         start_time = 0.0_dp
-         call prop_get(block, 'tStart', start_time, found)
-         if (.not. found) exit
-         solver_sequence(period)%tstart = start_time * tfac
-         step_number = (solver_sequence(period)%tstart - tstart_user) / dt_user
-         if (abs(step_number - anint(step_number)) > 1.0e-8_dp .or. &
-             solver_sequence(period)%tstart >= tstop_user) exit
-         if (period == 1) then
-            ! start of first block must be equal or before the simulation start time
-            if (solver_sequence(period)%tstart - tstart_user > 1.0e-8_dp) exit
-            solver_period_index = 1
-         else
-            if (solver_sequence(period)%tstart <= solver_sequence(period - 1)%tstart) exit
-            if (solver_sequence(period)%tstart <= tstart_user) then
-               solver_period_index = period
-            end if
-         end if
-         solver_name = 'frozen1d2d'
-         call prop_get(block, 'flowSolver', solver_name)
-         call str_lower(solver_name)
-         select case (trim(solver_name))
-         case ('generic1d2d3d')
-            solver_sequence(period)%solver = FLOW_SOLVER_FM
-         case ('frozen1d2d')
-            solver_sequence(period)%solver = FLOW_SOLVER_FROZEN_1D2D
-         case default
-            exit
-         end select
-         call prop_get(block, 'restartFile', solver_sequence(period)%restart_file)
-         call prop_get(block, 'restartDateTime', solver_sequence(period)%restart_date_time)
-         call prop_get(block, 'useRestartBedlevel', solver_sequence(period)%use_restart_bedlevel)
-         call prop_get(block, 'useRestartBedComp', solver_sequence(period)%use_restart_bedcomp)
-         if (len_trim(solver_sequence(period)%restart_date_time) > 0 .and. &
-             len_trim(solver_sequence(period)%restart_file) == 0) exit
-      end do
-
-      if (period /= nperiods .or. i <= tree_num_nodes(sequence_tree)) then
-         call mess(LEVEL_ERROR, 'Invalid, unordered or off-grid Period in solver sequence: '//trim(filename))
-         deallocate(solver_sequence)
-      else
-         istat = DFM_NOERR
-      end if
-      call tree_destroy(sequence_tree)
-   end subroutine read_solver_sequence
 
 !> helper routine to read the class boundaries
    subroutine readClasses(className, incr_classes)

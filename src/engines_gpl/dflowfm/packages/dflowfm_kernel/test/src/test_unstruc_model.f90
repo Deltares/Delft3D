@@ -1,7 +1,8 @@
 module test_unstruc_model
    use assertions_gtest
    use precision, only: dp
-   use unstruc_model, only: set_time_interval, read_solver_sequence
+   use unstruc_model, only: set_time_interval
+   use m_solver_sequence, only: read_solver_sequence
    implicit none
 
    integer, parameter :: MESSAGE_BUFFER_SIZE = 256
@@ -279,6 +280,79 @@ contains
       open(newunit=unit, file=filename, status='old')
       close(unit, status='delete')
    end subroutine test_solver_sequence_off_grid_period
+
+   !$gtest
+   subroutine test_solver_sequence_switch_at_period_boundary() bind(C)
+      use m_solver_sequence, only: check_sequence_solver_new_period
+      use m_flowparameters, only: solver_sequence, solver_period_index, flow_solver, FLOW_SOLVER_FM, FLOW_SOLVER_FROZEN_1D2D
+      use m_flowtimes, only: time0
+      use dfm_error, only: DFM_NOERR
+
+      integer :: status
+
+      allocate (solver_sequence(2))
+      solver_sequence(1)%tstart = 0.0_dp
+      solver_sequence(1)%solver = FLOW_SOLVER_FM
+      solver_sequence(2)%tstart = 10.0_dp
+      solver_sequence(2)%solver = FLOW_SOLVER_FROZEN_1D2D
+      solver_period_index = 1
+      flow_solver = FLOW_SOLVER_FM
+      time0 = 5.0_dp
+
+      call check_sequence_solver_new_period(status)
+      call f90_expect_eq(status, DFM_NOERR)
+      call f90_expect_eq(solver_period_index, 1)
+      call f90_expect_eq(flow_solver, FLOW_SOLVER_FM)
+
+      time0 = 10.0_dp
+      call check_sequence_solver_new_period(status)
+      call f90_expect_eq(status, DFM_NOERR)
+      call f90_expect_eq(solver_period_index, 2)
+      call f90_expect_eq(flow_solver, FLOW_SOLVER_FROZEN_1D2D)
+
+      call check_sequence_solver_new_period(status)
+      call f90_expect_eq(status, DFM_NOERR)
+      call f90_expect_eq(solver_period_index, 2)
+      deallocate (solver_sequence)
+   end subroutine test_solver_sequence_switch_at_period_boundary
+
+   !$gtest
+   subroutine test_solver_sequence_failed_restart_restores_settings() bind(C)
+      use m_solver_sequence, only: load_sequence_restart
+      use m_flowparameters, only: solver_sequence, solver_period_index, flow_solver, FLOW_SOLVER_FROZEN_1D2D, &
+                                  use_restart_bedlevel, use_restart_bedcomp
+      use m_flowtimes, only: restart_date_time, time0, time1, time_user
+      use m_unstruc_model_data, only: md_restartfile
+      use dfm_error, only: DFM_NOERR
+
+      integer :: status
+
+      allocate (solver_sequence(1))
+      solver_period_index = 1
+      flow_solver = FLOW_SOLVER_FROZEN_1D2D
+      solver_sequence(1)%restart_file = 'nonexistent_sequence_restart_test.nc'
+      solver_sequence(1)%restart_date_time = '20250101010000'
+      solver_sequence(1)%use_restart_bedlevel = .true.
+      solver_sequence(1)%use_restart_bedcomp = .true.
+      md_restartfile = 'original_restart.nc'
+      restart_date_time = '20240101000000'
+      use_restart_bedlevel = .false.
+      use_restart_bedcomp = .false.
+      time0 = 10.0_dp
+      time1 = 11.0_dp
+      time_user = 12.0_dp
+
+      status = load_sequence_restart()
+      call f90_expect_true(status /= DFM_NOERR)
+      call f90_expect_true(trim(md_restartfile) == 'original_restart.nc')
+      call f90_expect_true(trim(restart_date_time) == '20240101000000')
+      call f90_expect_false(use_restart_bedlevel)
+      call f90_expect_false(use_restart_bedcomp)
+      call f90_expect_double_eq(time0, 10.0_dp)
+      call f90_expect_double_eq(time1, 11.0_dp)
+      call f90_expect_double_eq(time_user, 12.0_dp)
+      deallocate (solver_sequence)
+   end subroutine test_solver_sequence_failed_restart_restores_settings
 
    !$gtest
    subroutine test_set_time_interval__dont_read_interval_input() bind(C)

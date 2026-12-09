@@ -277,7 +277,10 @@ contains
          call qnerror('Error occurs when reading the restart file.', ' ', ' ')
          return
       end if
-      if (md_flow_solver == 'sequence' .and. .not. jawelrestart?) then
+      ! For the sequence solver we need to (also) load the period-specific restart file if the period is just starting.
+      ! The regular restart file is written at the end of the time step and it does not yet include the flow field for the new period.
+      if (md_flow_solver == 'sequence' .and. &
+          time0 + 1.0e-8_dp >= solver_sequence(solver_period_index)%tstart) then
          iresult = call load_sequence_restart()
       end if
       if (jawelrestart) then

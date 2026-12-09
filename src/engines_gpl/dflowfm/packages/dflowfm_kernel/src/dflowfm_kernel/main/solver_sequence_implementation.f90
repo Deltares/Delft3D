@@ -1,0 +1,239 @@
+!----- AGPL --------------------------------------------------------------------
+!
+!  Copyright (C)  Stichting Deltares, 2017-2026.
+!
+!  This file is part of Delft3D (D-Flow Flexible Mesh component).
+!
+!  Delft3D is free software: you can redistribute it and/or modify
+!  it under the terms of the GNU Affero General Public License as
+!  published by the Free Software Foundation version 3.
+!
+!  Delft3D is distributed in the hope that it will be useful,
+!  but WITHOUT ANY WARRANTY; without even the implied warranty of
+!  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+!  GNU Affero General Public License for more details.
+!
+!  You should have received a copy of the GNU Affero General Public License
+!  along with Delft3D.  If not, see <http://www.gnu.org/licenses/>.
+!
+!  contact: delft3d.support@deltares.nl
+!  Stichting Deltares
+!  P.O. Box 177
+!  2600 MH Delft, The Netherlands
+!
+!  All indications and logos of, and references to, "Delft3D",
+!  "D-Flow Flexible Mesh" and "Deltares" are registered trademarks of Stichting
+!  Deltares, and remain the property of Stichting Deltares. All rights reserved.
+!
+!-------------------------------------------------------------------------------
+
+submodule(m_solver_sequence) solver_sequence_implementation
+   use precision, only: dp
+   implicit none(type, external)
+contains
+
+   module procedure read_solver_sequence
+      use dfm_error, only: DFM_GENERICERROR, DFM_NOERR
+      use m_flowparameters, only: solver_sequence, solver_period_index, FLOW_SOLVER_FM, FLOW_SOLVER_FROZEN_1D2D
+      use m_flowtimes, only: tfac, dt_user, tstart_user, tstop_user
+      use string_module, only: str_lower
+      use tree_structures, only: tree_data, tree_count_nodes_byname, tree_num_nodes, tree_get_name
+      use properties, only: tree_create, tree_destroy, prop_file, prop_get
+      use messagehandling, only: mess, LEVEL_ERROR
+
+      type(tree_data), pointer :: sequence_tree, block
+      character(len=255) :: file_type, solver_name, block_name
+      real(kind=dp) :: start_time, step_number
+      real(kind=dp) :: version
+      logical :: found
+      integer :: i, period, readerr, nperiods
+
+      istat = DFM_GENERICERROR
+      call tree_create(trim(filename), sequence_tree)
+      call prop_file('ini', filename, sequence_tree, readerr)
+      if (readerr /= 0) then
+         call mess(LEVEL_ERROR, 'Cannot read solver sequence file: '//trim(filename))
+         call tree_destroy(sequence_tree)
+         return
+      end if
+
+      file_type = ' '
+      version = -1.0_dp
+      call prop_get(sequence_tree, 'General', 'fileType', file_type, found)
+      call prop_get(sequence_tree, 'General', 'fileVersion', version, found)
+      call str_lower(file_type)
+      nperiods = tree_count_nodes_byname(sequence_tree, 'Period')
+      if (trim(file_type) /= 'solversequence' .or. version /= 1.0_dp .or. &
+          tree_count_nodes_byname(sequence_tree, 'General') /= 1 .or. nperiods < 1 .or. &
+          tree_num_nodes(sequence_tree) /= nperiods + 1 .or. dt_user <= 0.0_dp) then
+         call mess(LEVEL_ERROR, 'Invalid solver sequence General block, or no Period blocks: '//trim(filename))
+         call tree_destroy(sequence_tree)
+         return
+      end if
+
+      allocate (solver_sequence(nperiods))
+      period = 0
+      do i = 1, tree_num_nodes(sequence_tree)
+         block => sequence_tree%child_nodes(i)%node_ptr
+         block_name = tree_get_name(block)
+         call str_lower(block_name)
+         if (trim(block_name) /= 'period') then
+            cycle
+         end if
+         period = period + 1
+         start_time = 0.0_dp
+         call prop_get(block, 'tStart', start_time, found)
+         if (.not. found) then
+            exit
+         end if
+         solver_sequence(period)%tstart = start_time * tfac
+         step_number = (solver_sequence(period)%tstart - tstart_user) / dt_user
+         if (abs(step_number - anint(step_number)) > 1.0e-8_dp .or. &
+             solver_sequence(period)%tstart >= tstop_user) then
+            exit
+         end if
+         if (period == 1) then
+            ! start of first block must be equal or before the simulation start time
+            if (solver_sequence(period)%tstart - tstart_user > 1.0e-8_dp) then
+               exit
+            end if
+            solver_period_index = 1
+         else
+            if (solver_sequence(period)%tstart <= solver_sequence(period - 1)%tstart) then
+               exit
+            end if
+            if (solver_sequence(period)%tstart <= tstart_user) then
+               solver_period_index = period
+            end if
+         end if
+         solver_name = 'frozen1d2d'
+         call prop_get(block, 'flowSolver', solver_name)
+         call str_lower(solver_name)
+         select case (trim(solver_name))
+         case ('generic1d2d3d')
+            solver_sequence(period)%solver = FLOW_SOLVER_FM
+         case ('frozen1d2d')
+            solver_sequence(period)%solver = FLOW_SOLVER_FROZEN_1D2D
+         case default
+            exit
+         end select
+         call prop_get(block, 'restartFile', solver_sequence(period)%restart_file)
+         call prop_get(block, 'restartDateTime', solver_sequence(period)%restart_date_time)
+         call prop_get(block, 'useRestartBedlevel', solver_sequence(period)%use_restart_bedlevel)
+         call prop_get(block, 'useRestartBedComp', solver_sequence(period)%use_restart_bedcomp)
+         if (len_trim(solver_sequence(period)%restart_date_time) > 0 .and. &
+             len_trim(solver_sequence(period)%restart_file) == 0) then
+            exit
+         end if
+      end do
+
+      if (period /= nperiods .or. i <= tree_num_nodes(sequence_tree)) then
+         call mess(LEVEL_ERROR, 'Invalid, unordered or off-grid Period in solver sequence: '//trim(filename))
+         deallocate (solver_sequence)
+      else
+         istat = DFM_NOERR
+      end if
+      call tree_destroy(sequence_tree)
+   end procedure read_solver_sequence
+
+   module procedure check_sequence_solver_new_period
+      use m_flowparameters, only: solver_sequence, solver_period_index, flow_solver
+      use m_flowtimes, only: time0
+      use dfm_error, only: DFM_NOERR
+
+      iresult = DFM_NOERR
+
+      if (solver_period_index < size(solver_sequence)) then
+         if (time0 + 1.0e-8_dp >= solver_sequence(solver_period_index + 1)%tstart) then
+            solver_period_index = solver_period_index + 1
+            flow_solver = switch_sequence_solver(solver_period_index)
+            iresult = load_sequence_restart()
+         end if
+      end if
+   end procedure check_sequence_solver_new_period
+
+   module procedure switch_sequence_solver
+      use m_flowparameters, only: solver_sequence, FLOW_SOLVER_FM
+      use messagehandling, only: mess, LEVEL_INFO, LEVEL_ERROR
+
+      character(:), allocatable :: solver_name
+      character(len=128) :: message
+
+      if (solver_period > size(solver_sequence)) then
+         write(message, '(a,i0,a,a,a)') 'Solver sequence: replacing requested period ', solver_period, ' by last period.'
+         call mess(LEVEL_ERROR, trim(message))
+         solver_period = size(solver_sequence)
+      end if
+
+      flow_solver = solver_sequence(solver_period)%solver
+      if (flow_solver == FLOW_SOLVER_FM) then
+         solver_name = 'generic1d2d3d'
+      else
+         solver_name = 'frozen1d2d'
+      end if
+      write(message, '(a,i0,a,a,a)') 'Solver sequence: starting period ', solver_period, ' with ', solver_name, '.'
+      call mess(LEVEL_INFO, trim(message))
+   end procedure switch_sequence_solver
+
+   module procedure load_sequence_restart
+      use m_flow_flowinit, only: load_restart_file
+      use m_volsur, only: volsur
+      use m_a1vol1tot, only: a1vol1tot
+      use m_flow, only: s1, s00, hs, vol0, vol1, vol0tot, vol1tot, a0tot, a1tot
+      use m_flowgeom, only: bl
+      use m_flowparameters, only: solver_sequence, solver_period_index, use_restart_bedlevel, use_restart_bedcomp
+      use m_flowtimes, only: restart_date_time, time0, time1, time_user
+      use m_unstruc_model_data, only: md_restartfile
+      use messagehandling, only: mess, LEVEL_INFO, LEVEL_ERROR
+      use dfm_error, only: DFM_NOERR, DFM_GENERICERROR
+
+      character(len=len(md_restartfile)) :: original_file
+      character(len=len(restart_date_time)) :: original_date_time
+      logical :: original_use_bedlevel, original_use_bedcomp
+      real(kind=dp) :: original_time0, original_time1, original_time_user
+      logical :: file_exist
+
+      if (len_trim(solver_sequence(solver_period_index)%restart_file) == 0) then
+         iresult = DFM_NOERR
+         return
+      end if
+
+      original_file = md_restartfile
+      original_date_time = restart_date_time
+      original_use_bedlevel = use_restart_bedlevel
+      original_use_bedcomp = use_restart_bedcomp
+      original_time0 = time0
+      original_time1 = time1
+      original_time_user = time_user
+
+      md_restartfile = solver_sequence(solver_period_index)%restart_file
+      restart_date_time = solver_sequence(solver_period_index)%restart_date_time
+      use_restart_bedlevel = solver_sequence(solver_period_index)%use_restart_bedlevel
+      use_restart_bedcomp = solver_sequence(solver_period_index)%use_restart_bedcomp
+
+      call load_restart_file(file_exist, iresult)
+
+      md_restartfile = original_file
+      restart_date_time = original_date_time
+      use_restart_bedlevel = original_use_bedlevel
+      use_restart_bedcomp = original_use_bedcomp
+      time0 = original_time0
+      time1 = original_time1
+      time_user = original_time_user
+
+      if (iresult /= DFM_NOERR .or. .not. file_exist) then
+         call mess(LEVEL_ERROR, 'Solver sequence: failed to read restart file.')
+         iresult = DFM_GENERICERROR
+      else
+         s1(:) = max(bl(:), s1(:))
+         s00(:) = s1(:)
+         hs(:) = s1(:) - bl(:)
+         call volsur()
+         call a1vol1tot()
+         vol0(:) = vol1(:)
+         vol0tot = vol1tot
+         a0tot = a1tot
+         call mess(LEVEL_INFO, 'Solver sequence: read restart file '//trim(solver_sequence(solver_period_index)%restart_file))
+      end if
+   end procedure load_sequence_restart
+end submodule solver_sequence_implementation
