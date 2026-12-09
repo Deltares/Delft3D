@@ -100,18 +100,18 @@ contains
       qoutbnd = 0.0_dp
       ! u1  = 0d0 ; q1  = 0d0 ;  qa = 0d0
 
-      keep_discharge = .false.
       if (present(frozen_1d2d)) then
          keep_discharge = frozen_1d2d
+      else
+         keep_discharge = .false.
       end if
 
       if (kmx < 1) then ! original 2D coding              ! 1D2D
 
          if (keep_discharge) then
             qa(1:lnx) = q1(1:lnx)
-         end if
-
-         if (.not. keep_discharge .and. jampi == 0) then
+            
+         else if (jampi == 0) then
             !$OMP PARALLEL DO           &
             !$OMP PRIVATE(L,k1,k2)
             do L = 1, lnx
@@ -128,7 +128,8 @@ contains
                end if
             end do
             !$OMP END PARALLEL DO
-         else if (.not. keep_discharge) then
+            
+         else
 !      parallel: compute u1, update u1, compute remaining variables
 
 !      compute u1
@@ -490,18 +491,14 @@ contains
             L = abs(pstru%linknumbers(L0))
             if (L < 1) then
                pstru%u1(L0) = 0.0_dp
+            else if (keep_discharge) then
+               pstru%u1(L0) = u1(L)
+            else if (hu(L) > 0) then
+               k1 = ln(1, L)
+               k2 = ln(2, L)
+               call set_u1q1_structure(pstru, L0, s1(k1), s1(k2), teta(L))
             else
-               if (hu(L) > 0) then
-                  if (keep_discharge) then
-                     pstru%u1(L0) = u1(L)
-                  else
-                     k1 = ln(1, L)
-                     k2 = ln(2, L)
-                     call set_u1q1_structure(pstru, L0, s1(k1), s1(k2), teta(L))
-                  end if
-               else
-                  pstru%u1(L0) = 0.0_dp
-               end if
+               pstru%u1(L0) = 0.0_dp
             end if
          end do
       end do

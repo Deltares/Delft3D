@@ -148,12 +148,6 @@ contains
          return
       end if
 
-      if (md_flow_solver == 'sequence' .and. kmx /= 0) then
-         call mess(LEVEL_ERROR, 'FlowSolver=sequence is only supported for 1D/2D models.')
-         error = DFM_GENERICERROR
-         return
-      end if
-
       Lnmax = 0
       Lnmin = 0
       ndmax = 0
@@ -283,19 +277,14 @@ contains
          call qnerror('Error occurs when reading the restart file.', ' ', ' ')
          return
       end if
+      if (md_flow_solver == 'sequence' .and. .not. jawelrestart?) then
+         iresult = call load_sequence_restart()
+      end if
       if (jawelrestart) then
          jarestart = ON ! in the module
       end if
 
       call flow_setstarttime() ! the flow time0 and time1 are managed by flow
-      if (md_flow_solver == 'sequence') then
-         if (solver_sequence(solver_period_index)%solver == FLOW_SOLVER_FM) then
-            call mess(LEVEL_INFO, 'Solver sequence: starting period 1 with generic1d2d3d.')
-         else
-            call mess(LEVEL_INFO, 'Solver sequence: starting period 1 with frozen1d2d.')
-         end if
-         if (jawelrestart) call mess(LEVEL_INFO, 'Solver sequence: read restart file '//trim(md_restartfile))
-      end if
       ! this is the only function that a user can use to influence the flow times
       ! TSTART MAY BE OVERWRITTEN IN REARST
 

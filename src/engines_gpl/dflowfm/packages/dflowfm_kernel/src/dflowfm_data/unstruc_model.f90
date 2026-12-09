@@ -1272,6 +1272,11 @@ contains
        case ('frozen1d2d')
           flow_solver = FLOW_SOLVER_FROZEN_1D2D
       case ('sequence')
+         if (kmx /= 0) then
+            call mess(LEVEL_ERROR, 'FlowSolver = sequence is only supported for 1D/2D models.')
+            istat = DFM_GENERICERROR
+            return
+         end if
          call prop_get(md_ptr, 'numerics', 'solverSequence', sequence_file, success)
          if (.not. success .or. len_trim(sequence_file) == 0) then
             call mess(LEVEL_ERROR, 'FlowSolver=sequence requires numerics/solverSequence.')
@@ -1956,7 +1961,7 @@ contains
       if (flow_solver == FLOW_SOLVER_SEQUENCE) then
          call read_solver_sequence(sequence_file, istat)
          if (istat /= DFM_NOERR) return
-         flow_solver = solver_sequence(solver_period_index)%solver
+         flow_solver = switch_sequence_solver(solver_period_index)
          if (len_trim(md_restartfile) == 0 .and. &
              len_trim(solver_sequence(solver_period_index)%restart_file) > 0) then
             md_restartfile = solver_sequence(solver_period_index)%restart_file
@@ -2686,15 +2691,17 @@ contains
 
    end subroutine readMDUFile
 
+   !> read the sequence file when the FLOW_SOLVER_SEQUENCE is selected
    subroutine read_solver_sequence(filename, istat)
-      use dfm_error, only: DFM_GENERICERROR
+      use dfm_error, only: DFM_GENERICERROR, DFM_NOERR
       use m_flowparameters, only: solver_sequence, solver_period_index, FLOW_SOLVER_FM, FLOW_SOLVER_FROZEN_1D2D
       use m_flowtimes, only: tfac, dt_user, tstart_user, tstop_user
       use string_module, only: str_lower
       use tree_structures, only: tree_count_nodes_byname, tree_num_nodes, tree_get_name
 
-      character(len=*), intent(in) :: filename
-      integer, intent(out) :: istat
+      character(len=*), intent(in) :: filename !< name of the sequence file
+      integer, intent(out) :: istat !< error return flag (DFM_NOERR if successful)
+
       type(tree_data), pointer :: sequence_tree, block
       character(len=255) :: file_type, solver_name, block_name
       real(kind=dp) :: start_time, step_number
@@ -2773,7 +2780,7 @@ contains
          call mess(LEVEL_ERROR, 'Invalid, unordered or off-grid Period in solver sequence: '//trim(filename))
          deallocate(solver_sequence)
       else
-         istat = 0
+         istat = DFM_NOERR
       end if
       call tree_destroy(sequence_tree)
    end subroutine read_solver_sequence

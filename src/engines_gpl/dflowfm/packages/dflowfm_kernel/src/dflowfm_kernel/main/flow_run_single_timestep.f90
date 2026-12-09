@@ -78,21 +78,18 @@ contains
             call flow_initialize_fm1dimp_timestep(iresult, time1) !in kernel, can access everything
             call SOFLOW_wrap(time1) !in module, only accesses SRE variables
             call flow_finalize_fm1dimp_timestep() !in kernel, can access everything
-          case (FLOW_SOLVER_FROZEN_1D2D)
-             time1 = time0 + dts
-             dti = 1.0_dp / dts
+         case (FLOW_SOLVER_FROZEN_1D2D)
+            time1 = time0 + dts
+            dti = 1.0_dp / dts
+            call calculate_hu_au_and_advection_for_dams_weirs(0, .true.)
+            call setau()
+            call update_frozen_1d2d_velocity(iresult)
+            if (iresult /= DFM_NOERR) then
+               call timstop(handle_extra(51))
+               return
+            end if
          end select
          call step_reduce_transport_morpho()
-
-          if (flow_solver == FLOW_SOLVER_FROZEN_1D2D) then
-             call calculate_hu_au_and_advection_for_dams_weirs(0, .true.)
-             call setau()
-             call update_frozen_1d2d_velocity(iresult)
-             if (iresult /= DFM_NOERR) then
-                call timstop(handle_extra(51))
-                return
-             end if
-          end if
 
          call timstop(handle_extra(51)) ! step_reduce
 

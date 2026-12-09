@@ -431,7 +431,7 @@ module m_flowparameters
       logical :: use_restart_bedcomp = .false.
    end type solver_period
    type(solver_period), allocatable :: solver_sequence(:)
-   integer :: solver_period_index = 0
+   integer :: solver_period_index
 
    integer :: jatransportautotimestepdiff = 0 ! Auto Timestep in Transport module, 0 = limitation of diffusion, but no limitation of time-step due to diffusion, 1 = no limitation of diffusion, but limitation of time step due to diffusion, 2: no limitation of diffusion and no limitation of time step due to diffusion
 
@@ -983,6 +983,7 @@ contains
       JaZerozbndinflowadvection = 0
       md_flow_solver = 'generic1d2d3d'
       sequence_file = ''
+      solver_period_index = 0
 
       jaanalytic = 0 !< analytic solution available in black sideview => do not also show computed surface in black
       jaustarint = 1 !< 1=integral bed layer velocity,  0=velocity at half bed layer

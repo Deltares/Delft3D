@@ -38,6 +38,7 @@ module m_flow_single_timestep
    private
 
    public :: flow_single_timestep
+   public :: switch_sequence_solver
 
 contains
 
@@ -50,8 +51,7 @@ contains
       use m_flow
       use m_flowgeom
       use m_flowtimes
-      use m_flowparameters, only: solver_sequence, solver_period_index, FLOW_SOLVER_FM
-      use messagehandling, only: mess, LEVEL_INFO
+      use m_flowparameters, only: solver_sequence
       use unstruc_netcdf
       use m_xbeach_netcdf
       use m_timer
@@ -60,27 +60,12 @@ contains
 
       integer :: key
       integer, intent(out) :: iresult !< Error status, DFM_NOERR==0 if successful.
-      character(len=128) :: switch_message
 
       iresult = DFM_GENERICERROR
 
       if (allocated(solver_sequence)) then
-         if (solver_period_index < size(solver_sequence)) then
-            if (time0 + 1.0e-8_dp >= solver_sequence(solver_period_index + 1)%tstart) then
-               solver_period_index = solver_period_index + 1
-               flow_solver = solver_sequence(solver_period_index)%solver
-               if (flow_solver == FLOW_SOLVER_FM) then
-                  write(switch_message, '(a,i0,a)') 'Solver sequence: starting period ', solver_period_index, ' with generic1d2d3d.'
-               else
-                  write(switch_message, '(a,i0,a)') 'Solver sequence: starting period ', solver_period_index, ' with frozen1d2d.'
-               end if
-               call mess(LEVEL_INFO, trim(switch_message))
-               if (len_trim(solver_sequence(solver_period_index)%restart_file) > 0) then
-                  call load_sequence_restart(iresult)
-                  if (iresult /= DFM_NOERR) return
-               end if
-            end if
-         end if
+         call check_sequence_solver_new_period(iresult)
+         if (iresult /= DFM_NOERR) return
       end if
 
 !V: At this moment we are at time <t>. When using the regular solver (i.e., <flow_solver>=1),
@@ -128,7 +113,56 @@ contains
       ! Error
    end subroutine flow_single_timestep
 
-   subroutine load_sequence_restart(iresult)
+
+   !> check if a new solver sequence period is starting and switch if needed
+   subroutine check_sequence_solver_new_period(iresult)
+      use m_flowparameters, only: solver_sequence, solver_period_index
+      use m_flowtimes, only: time0
+
+      integer, intent(out) :: iresult !< Error status, DFM_NOERR==0 if successful.
+
+      iresult = DFM_NOERR
+
+      if (solver_period_index < size(solver_sequence)) then
+         if (time0 + 1.0e-8_dp >= solver_sequence(solver_period_index + 1)%tstart) then
+            solver_period_index = solver_period_index + 1
+            flow_solver = switch_sequence_solver(solver_period_index)
+            iresult = load_sequence_restart(iresult)
+         end if
+      end if
+   end subroutine check_sequence_solver_new_period
+
+
+   !> Update the flow solver to the selected period
+   function switch_sequence_solver(solver_period) result(flow_solver)
+      use m_flowparameters, only: solver_sequence, FLOW_SOLVER_FM
+      use messagehandling, only: mess, LEVEL_INFO, LEVEL_ERROR
+
+      integer, intent(inout) :: solver_period !< new solver period
+      integer :: flow_solver !< new flow solver
+
+      character(:), allocatable :: solver_name
+      character(len=128) :: message
+
+      if (solver_period > size(solver_sequence)) then
+         write(message, '(a,i0,a,a,a)') 'Solver sequence: replacing requested period ', solver_period, ' by last period.'
+         call mess(LEVEL_ERROR, trim(message))
+         solver_period = size(solver_sequence)
+      end if
+
+      flow_solver = solver_sequence(solver_period)%solver
+      if (flow_solver == FLOW_SOLVER_FM) then
+         solver_name = 'generic1d2d3d'
+      else
+         solver_name = 'frozen1d2d'
+      end if
+      write(message, '(a,i0,a,a,a)') 'Solver sequence: starting period ', solver_period, ' with ', solver_name, '.'
+      call mess(LEVEL_INFO, trim(message))
+   end function switch_sequence_solver
+
+
+   !> check if a new solver sequence period is starting and perform the switch
+   function load_sequence_restart() result (iresult)
       use m_flow_flowinit, only: load_restart_file
       use m_volsur, only: volsur
       use m_a1vol1tot, only: a1vol1tot
@@ -140,12 +174,18 @@ contains
       use messagehandling, only: mess, LEVEL_INFO, LEVEL_ERROR
       use dfm_error, only: DFM_NOERR, DFM_GENERICERROR
 
-      integer, intent(out) :: iresult
+      integer :: iresult !< Error status, DFM_NOERR==0 if successful.
+
       character(len=len(md_restartfile)) :: original_file
       character(len=len(restart_date_time)) :: original_date_time
       logical :: original_use_bedlevel, original_use_bedcomp
       real(kind=dp) :: original_time0, original_time1, original_time_user
       logical :: file_exist
+
+      if (len_trim(solver_sequence(solver_period_index)%restart_file) == 0) then
+         iresult = DFM_NOERR
+         return
+      end if
 
       original_file = md_restartfile
       original_date_time = restart_date_time
@@ -154,11 +194,14 @@ contains
       original_time0 = time0
       original_time1 = time1
       original_time_user = time_user
+
       md_restartfile = solver_sequence(solver_period_index)%restart_file
       restart_date_time = solver_sequence(solver_period_index)%restart_date_time
       use_restart_bedlevel = solver_sequence(solver_period_index)%use_restart_bedlevel
       use_restart_bedcomp = solver_sequence(solver_period_index)%use_restart_bedcomp
+
       call load_restart_file(file_exist, iresult)
+
       md_restartfile = original_file
       restart_date_time = original_date_time
       use_restart_bedlevel = original_use_bedlevel
@@ -166,9 +209,11 @@ contains
       time0 = original_time0
       time1 = original_time1
       time_user = original_time_user
+
       if (iresult /= DFM_NOERR .or. .not. file_exist) then
          call mess(LEVEL_ERROR, 'Solver sequence: failed to read restart file.')
          iresult = DFM_GENERICERROR
+
       else
          s1(:) = max(bl(:), s1(:))
          s00(:) = s1(:)
@@ -180,6 +225,6 @@ contains
          a0tot = a1tot
          call mess(LEVEL_INFO, 'Solver sequence: read restart file '//trim(solver_sequence(solver_period_index)%restart_file))
       end if
-   end subroutine load_sequence_restart
+   end function load_sequence_restart
 
 end module m_flow_single_timestep
