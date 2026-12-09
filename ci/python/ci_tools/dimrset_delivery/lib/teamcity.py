@@ -528,7 +528,7 @@ class TeamCity(ConnectionServiceInterface):
         ValueError
             If branch name could not be retrieved.
         """
-        branch_name = None
+        branch_name: str | None = None
         if self.__context.dry_run:
             self.__context.log(
                 f"Get build info of build_id {self.__context.build_id}, then get branch name from properties."
