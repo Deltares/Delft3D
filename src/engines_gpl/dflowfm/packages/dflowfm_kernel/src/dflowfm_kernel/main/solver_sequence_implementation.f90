@@ -28,14 +28,14 @@
 !-------------------------------------------------------------------------------
 
 submodule(m_solver_sequence) solver_sequence_implementation
-   use precision, only: dp
+   use precision, only: dp, comparereal
    implicit none(type, external)
 contains
 
    module procedure read_solver_sequence
       use dfm_error, only: DFM_GENERICERROR, DFM_NOERR
       use m_flowparameters, only: solver_sequence, solver_period_index, FLOW_SOLVER_FM, FLOW_SOLVER_FROZEN_1D2D
-      use m_flowtimes, only: tfac, dt_user, tstart_user, tstop_user
+      use m_flowtimes, only: tfac, dt_user, tstart_user
       use string_module, only: str_lower
       use tree_structures, only: tree_data, tree_count_nodes_byname, tree_num_nodes, tree_get_name
       use properties, only: tree_create, tree_destroy, prop_file, prop_get
@@ -45,8 +45,10 @@ contains
       character(len=255) :: file_type, solver_name, block_name
       real(kind=dp) :: start_time, step_number
       real(kind=dp) :: version
-      logical :: found
+      logical :: found, read_error
       integer :: i, period, readerr, nperiods
+      character(len=32) :: period_number
+      character(:), allocatable :: msg
 
       istat = DFM_GENERICERROR
       call tree_create(trim(filename), sequence_tree)
@@ -73,6 +75,8 @@ contains
 
       allocate (solver_sequence(nperiods))
       period = 0
+      read_error = .true.
+      msg = 'Unspecified error while reading solver sequence file.'
       do i = 1, tree_num_nodes(sequence_tree)
          block => sequence_tree%child_nodes(i)%node_ptr
          block_name = tree_get_name(block)
@@ -84,22 +88,25 @@ contains
          start_time = 0.0_dp
          call prop_get(block, 'tStart', start_time, found)
          if (.not. found) then
+             msg = 'Missing tStart in solver sequence file.'
             exit
          end if
          solver_sequence(period)%tstart = start_time * tfac
          step_number = (solver_sequence(period)%tstart - tstart_user) / dt_user
-         if (abs(step_number - anint(step_number)) > 1.0e-8_dp .or. &
-             solver_sequence(period)%tstart >= tstop_user) then
+         if (abs(step_number - anint(step_number)) > 1.0e-8_dp) then
+             msg = 'Each tStart in the solver sequence file should be a multiple of dt_user.'
             exit
          end if
          if (period == 1) then
             ! start of first block must be equal or before the simulation start time
-            if (solver_sequence(period)%tstart - tstart_user > 1.0e-8_dp) then
+            if (comparereal(solver_sequence(period)%tstart, tstart_user) > 0) then
+                msg = 'The tStart of first Period block should be smaller or equal to the simulation start time.'
                exit
             end if
             solver_period_index = 1
          else
             if (solver_sequence(period)%tstart <= solver_sequence(period - 1)%tstart) then
+                msg = 'The tStart times of the Period blocks should be in increasing order.'
                exit
             end if
             if (solver_sequence(period)%tstart <= tstart_user) then
@@ -115,6 +122,7 @@ contains
          case ('frozen1d2d')
             solver_sequence(period)%solver = FLOW_SOLVER_FROZEN_1D2D
          case default
+            msg = 'Invalid flowSolver in Period block in solver sequence file.'
             exit
          end select
          call prop_get(block, 'restartFile', solver_sequence(period)%restart_file)
@@ -123,12 +131,18 @@ contains
          call prop_get(block, 'useRestartBedComp', solver_sequence(period)%use_restart_bedcomp)
          if (len_trim(solver_sequence(period)%restart_date_time) > 0 .and. &
              len_trim(solver_sequence(period)%restart_file) == 0) then
+            msg = 'Missing restartFile or restartDateTime in Period block in solver sequence file.'
             exit
+         end if
+         if (period == nperiods) then
+             read_error = .false.
          end if
       end do
 
-      if (period /= nperiods .or. i <= tree_num_nodes(sequence_tree)) then
-         call mess(LEVEL_ERROR, 'Invalid, unordered or off-grid Period in solver sequence: '//trim(filename))
+      if (read_error) then
+         write (period_number, '(i0)') period
+         call mess(LEVEL_ERROR, 'Invalid Period block '//trim(period_number)//' in solver sequence file: '//trim(filename))
+         call mess(LEVEL_ERROR, trim(msg))
          deallocate (solver_sequence)
       else
          istat = DFM_NOERR
@@ -144,10 +158,10 @@ contains
       iresult = DFM_NOERR
 
       if (solver_period_index < size(solver_sequence)) then
-         if (time0 + 1.0e-8_dp >= solver_sequence(solver_period_index + 1)%tstart) then
+         if (comparereal(time0, solver_sequence(solver_period_index + 1)%tstart) >= 0) then
             solver_period_index = solver_period_index + 1
             flow_solver = switch_sequence_solver(solver_period_index)
-            iresult = load_sequence_restart()
+            call load_sequence_restart(iresult)
          end if
       end if
    end procedure check_sequence_solver_new_period
@@ -234,6 +248,8 @@ contains
          vol0tot = vol1tot
          a0tot = a1tot
          call mess(LEVEL_INFO, 'Solver sequence: read restart file '//trim(solver_sequence(solver_period_index)%restart_file))
+         
+         if (present(restart_read)) restart_read = .true.
       end if
    end procedure load_sequence_restart
 end submodule solver_sequence_implementation

@@ -261,10 +261,16 @@ contains
    subroutine test_solver_sequence_off_grid_period() bind(C)
       use m_flowparameters, only: solver_sequence
       use m_flowtimes, only: dt_user, tstart_user, tstop_user, tfac
+      use messagehandling, only: SetMessageHandling, GetMessageCount, GetMessage_MH, LEVEL_ERROR
+      use m_message_helpers, only: t_abort_threshold_guard
+      use messagehandling, only: LEVEL_FATAL
 
-      integer :: unit, status
+      integer :: unit, status, log_level
+      character(len=MESSAGE_BUFFER_SIZE) :: message
       character(len=*), parameter :: filename = 'test_solver_sequence_invalid.ini'
+      type(t_abort_threshold_guard) :: abort_threshold
 
+      call abort_threshold%set(LEVEL_FATAL)
       tfac = 3600.0_dp
       dt_user = 1800.0_dp
       tstart_user = 0.0_dp
@@ -274,9 +280,20 @@ contains
          '[Period]', 'tStart = 0', '[Period]', 'tStart = 0.75'
       close(unit)
 
+      call SetMessageHandling(write2screen=.false., useLog=.true., reset_counters=.true.)
       call read_solver_sequence(filename, status)
       call F90_EXPECT_TRUE(status /= 0)
       call F90_EXPECT_FALSE(allocated(solver_sequence))
+      call f90_expect_eq(GetMessageCount(), 2)
+      if (GetMessageCount() >= 2) then
+         log_level = GetMessage_MH(1, message)
+         call f90_expect_eq(log_level, LEVEL_ERROR)
+         call f90_expect_true(trim(message) == 'Invalid Period block 2 in solver sequence file: '//filename)
+         log_level = GetMessage_MH(2, message)
+         call f90_expect_eq(log_level, LEVEL_ERROR)
+         call f90_expect_true(trim(message) == 'Each tStart in the solver sequence file should be a multiple of dt_user.')
+      end if
+      call SetMessageHandling(reset_counters=.true.)
       open(newunit=unit, file=filename, status='old')
       close(unit, status='delete')
    end subroutine test_solver_sequence_off_grid_period
@@ -326,6 +343,7 @@ contains
       use dfm_error, only: DFM_NOERR
 
       integer :: status
+      logical :: restart_read
 
       allocate (solver_sequence(1))
       solver_period_index = 1
@@ -341,9 +359,11 @@ contains
       time0 = 10.0_dp
       time1 = 11.0_dp
       time_user = 12.0_dp
+      restart_read = .false.
 
-      status = load_sequence_restart()
+      call load_sequence_restart(status, restart_read)
       call f90_expect_true(status /= DFM_NOERR)
+      call f90_expect_false(restart_read)
       call f90_expect_true(trim(md_restartfile) == 'original_restart.nc')
       call f90_expect_true(trim(restart_date_time) == '20240101000000')
       call f90_expect_false(use_restart_bedlevel)

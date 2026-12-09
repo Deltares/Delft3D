@@ -88,7 +88,7 @@ contains
    !> Initialise flow model time dependent parameters
  !! @return Integer error status (0) if succesful.
    integer function flow_flowinit() result(error)
-      use precision, only: dp
+      use precision, only: dp, comparereal
       use m_flowgeom
       use m_flow
       use m_flowtimes
@@ -129,6 +129,7 @@ contains
                                   air_sea_interaction_model, AIR_SEA_INTERACTION_MODEL_MOST, &
                                   temperature_model, TEMPERATURE_MODEL_NONE, TEMPERATURE_MODEL_COMPOSITE, &
                                   pillar_method, PILLAR_NONE
+      use m_solver_sequence, only: load_sequence_restart
 
       implicit none
 
@@ -280,8 +281,8 @@ contains
       ! For the sequence solver we need to (also) load the period-specific restart file if the period is just starting.
       ! The regular restart file is written at the end of the time step and it does not yet include the flow field for the new period.
       if (md_flow_solver == 'sequence' .and. &
-          time0 + 1.0e-8_dp >= solver_sequence(solver_period_index)%tstart) then
-         iresult = call load_sequence_restart()
+          comparereal(time0, solver_sequence(solver_period_index)%tstart) == 0) then
+         call load_sequence_restart(ierror, jawelrestart)
       end if
       if (jawelrestart) then
          jarestart = ON ! in the module

@@ -54,8 +54,9 @@ module m_solver_sequence
       end function switch_sequence_solver
 
       !> Load the current period's restart, if one is specified.
-      module function load_sequence_restart() result(iresult)
-         integer :: iresult !< Error status, DFM_NOERR if successful.
-      end function load_sequence_restart
+      module subroutine load_sequence_restart(iresult, restart_read)
+         integer, intent(out) :: iresult !< Error status, DFM_NOERR if successful.
+         logical, intent(inout), optional :: restart_read !< Indicates if a restart has been read.
+      end subroutine load_sequence_restart
    end interface
 end module m_solver_sequence
