@@ -1,4 +1,4 @@
-module test_dflowfm_io
+module test_dflowfm_io_core
    use, intrinsic :: iso_c_binding, only: c_null_char
    use, intrinsic :: iso_fortran_env, only: int64, real64
    use assertions_gtest
@@ -322,4 +322,4 @@ contains
       call f90_expect_eq(allocated(issues), .true.)
    end subroutine test_get_issues
 
-end module test_dflowfm_io
+end module test_dflowfm_io_core

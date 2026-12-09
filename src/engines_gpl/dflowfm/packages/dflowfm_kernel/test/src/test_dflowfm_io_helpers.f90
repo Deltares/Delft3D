@@ -1,4 +1,4 @@
-module test_dflowfm_io_string_helpers
+module test_dflowfm_io_helpers
    use, intrinsic :: iso_c_binding, only: c_ptr, c_char, c_int64_t, c_null_char, c_null_ptr, c_loc
    use assertions_gtest
    use m_dflowfm_io_helpers, only: f_to_c_string_array, c_string_to_f, c_string_array_to_f
@@ -246,4 +246,4 @@ contains
       call f90_expect_streq(values(2), "b    ")
    end subroutine test_f_to_c_string_array_round_trip
 
-end module test_dflowfm_io_string_helpers
+end module test_dflowfm_io_helpers

@@ -1,7 +1,7 @@
 module test_dflowfm_io_generated
    use precision, only: dp
    use m_dflowfm_io, only: MduModel
-   use test_dflowfm_io, only: MINIMAL_MDU, terminate_on_error
+   use test_dflowfm_io_core, only: MINIMAL_MDU, terminate_on_error
    implicit none(type, external)
    private
 
