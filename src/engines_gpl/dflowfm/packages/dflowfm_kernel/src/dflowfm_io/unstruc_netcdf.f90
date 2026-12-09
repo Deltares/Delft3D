@@ -12733,17 +12733,49 @@ contains
             end do
 
             if (has_cell_turbulence) then
-               ierr = read_cell_turbulence(1, turbulent_kinetic_energy_ws)
+               ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(1), turbulent_kinetic_energy_ws, tmpvar1, UNC_LOC_W, &
+                                        kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
+               call check_error(ierr, cell_turbulence_restart_names(1))
                if (ierr /= nf90_noerr) then
                   goto 999
                end if
-               ierr = read_cell_turbulence(2, turbulent_dissipation_ws)
+               if (um%jafillghost == 1) then
+                  ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(1), turbulent_kinetic_energy_ws, tmpvar1, UNC_LOC_W, &
+                                           kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
+                  call check_error(ierr, trim(cell_turbulence_restart_names(1))//'_ghost_cells')
+                  if (ierr /= nf90_noerr) then
+                     goto 999
+                  end if
+               end if
+
+               ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(2), turbulent_dissipation_ws, tmpvar1, UNC_LOC_W, &
+                                        kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
+               call check_error(ierr, cell_turbulence_restart_names(2))
                if (ierr /= nf90_noerr) then
                   goto 999
                end if
-               ierr = read_cell_turbulence(3, vicwws)
+               if (um%jafillghost == 1) then
+                  ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(2), turbulent_dissipation_ws, tmpvar1, UNC_LOC_W, &
+                                           kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
+                  call check_error(ierr, trim(cell_turbulence_restart_names(2))//'_ghost_cells')
+                  if (ierr /= nf90_noerr) then
+                     goto 999
+                  end if
+               end if
+
+               ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(3), vicwws, tmpvar1, UNC_LOC_W, &
+                                        kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
+               call check_error(ierr, cell_turbulence_restart_names(3))
                if (ierr /= nf90_noerr) then
                   goto 999
+               end if
+               if (um%jafillghost == 1) then
+                  ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(3), vicwws, tmpvar1, UNC_LOC_W, &
+                                           kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
+                  call check_error(ierr, trim(cell_turbulence_restart_names(3))//'_ghost_cells')
+                  if (ierr /= nf90_noerr) then
+                     goto 999
+                  end if
                end if
             else
                call mess(LEVEL_WARN, 'Restart file lacks one or more model 5 turbulence fields (turkinws, turepsws, vicwws); keeping initialized turbulence.')
@@ -13467,23 +13499,6 @@ contains
       if (allocated(tmpvar2)) then
          deallocate (tmpvar2)
       end if
-
-   contains
-
-      function read_cell_turbulence(field, values) result(status)
-         integer, intent(in) :: field
-         real(kind=dp), dimension(:), intent(inout) :: values
-         integer :: status
-
-         status = get_var_and_shift(imapfile, cell_turbulence_restart_names(field), values, tmpvar1, UNC_LOC_W, kmx, &
-                                    kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
-         call check_error(status, cell_turbulence_restart_names(field))
-         if (status == nf90_noerr .and. um%jafillghost == 1) then
-            status = get_var_and_shift(imapfile, cell_turbulence_restart_names(field), values, tmpvar1, UNC_LOC_W, kmx, &
-                                       kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
-            call check_error(status, trim(cell_turbulence_restart_names(field))//'_ghost_cells')
-         end if
-      end function read_cell_turbulence
 
    end subroutine unc_read_map_or_rst
 
