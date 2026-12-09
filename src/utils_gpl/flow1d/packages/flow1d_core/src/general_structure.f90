@@ -228,7 +228,7 @@ contains
 
       velheight = genstr%velheight
       !
-      call UpAndDownstreamParameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
+      call tcompute_up_and_downstream_parameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
                                      rholeft, rhoright, crest, hu, hd, uu, ud, flowDir)
       !
       ! apply orientation of the flow link to the direction dependend parameters
@@ -925,7 +925,7 @@ contains
          su = hd
       end if
 
-      call furu_iter(fuL, ruL, su, sd, u1L, auL, ustru, cu, rhsc, dxdt, dx_struc, hs1w, lambda, Cz)
+      call compute_furu_for_structures(fuL, ruL, su, sd, u1L, auL, ustru, cu, rhsc, dxdt, dx_struc, hs1w, lambda, Cz)
 
    end subroutine flgsfuru
 

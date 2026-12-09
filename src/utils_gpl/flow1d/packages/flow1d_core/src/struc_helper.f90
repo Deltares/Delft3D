@@ -32,8 +32,8 @@ module m_struc_helper
 
    private
    
-   public UpAndDownstreamParameters
-   public furu_iter
+   public compute_up_and_downstream_parameters
+   public compute_furu_for_structures
 
 contains
 
@@ -41,7 +41,7 @@ contains
    !! All input parameters are oriented w.r.t. the flow link's orientation, i.e.,
    !! independent of left-right orientation of the structure itself.
    !! (Motivation: a single structure in 2D may be crossed by multiple flow links, with varying 1->2 orientation.)
-   subroutine UpAndDownstreamParameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
+   subroutine compute_up_and_downstream_parameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
                                         rholeft, rhoright, crest, hu, hd, uu, ud, flowdir)
 
       ! Arguments
@@ -123,10 +123,10 @@ contains
          ud = temp
       end if
        
-   end subroutine UpAndDownstreamParameters
+   end subroutine compute_up_and_downstream_parameters
    
    !> Calculate FU and RU
-   subroutine furu_iter(fuL, ruL, s1k2, s1k1, u1L, auL, fr, cu, rhsc, dxdt, dx_struc, hs1w, lambda, Cz)
+   subroutine compute_furu_for_structures(fuL, ruL, s1k2, s1k1, u1L, auL, fr, cu, rhsc, dxdt, dx_struc, hs1w, lambda, Cz)
       ! Arguments
       double precision, intent(out)             :: fuL      !< Fu component of momentum equation.
       double precision, intent(out)             :: ruL      !< Right hand side component of momentum equation.
@@ -161,6 +161,6 @@ contains
       ruL  = du / bu
       u1L  = ruL - fuL * (s1k2 - s1k1)
       
-   end subroutine furu_iter
+   end subroutine compute_furu_for_structures
 
 end module m_struc_helper
