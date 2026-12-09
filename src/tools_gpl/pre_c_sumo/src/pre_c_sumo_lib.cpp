@@ -56,7 +56,7 @@ namespace pre_c_sumo
         }
 
         double current_time_seconds = 0.0;
-        ConnectedSinkSources initial_connected_sink_sources{};
+        precice::SourceSinkConnections initial_source_sink_connections{};
 
         // Set sources/sinks mesh
         precice::SourceSinkConnectionsMesh source_sink_connections_mesh{"sources_sinks_nodes"};
