@@ -2258,7 +2258,9 @@
                     "default_value": 5.0,
                     "description": "Minimum salinity for case of lock exchange.",
                     "status": {
-                        "value": "research"
+                        "value": "deprecated",
+                        "comment": "Keyword will be removed in a future release.",
+                        "date": "2026-12-07"
                     }
                 },
                 {
@@ -2267,7 +2269,9 @@
                     "default_value": 10.0,
                     "description": "Maximum salinity for case of lock exchange.",
                     "status": {
-                        "value": "research"
+                        "value": "deprecated",
+                        "comment": "Keyword will be removed in a future release.",
+                        "date": "2026-12-07"
                     }
                 },
                 {
@@ -2276,7 +2280,9 @@
                     "default_value": 1.0,
                     "description": "Salinity level for case of lock exchange.",
                     "status": {
-                        "value": "research"
+                        "value": "deprecated",
+                        "comment": "Keyword will be removed in a future release.",
+                        "date": "2026-12-07"
                     }
                 },
                 {
@@ -6520,10 +6526,10 @@
                     "key": "stabilityFunctions",
                     "default_value": "none",
                     "value_type": "enum",
-                    "description": "Atmospheric stability function to be used in the atmospheric stability module.",
+                    "description": "Atmospheric stability functions to be used in the atmospheric stability module.",
                     "enum_values": {
-                        "none": "No atmospheric stability function.",
-                        "ecmwf": "ECMWF atmospheric stability function."
+                        "none": "No atmospheric stability functions.",
+                        "ecmwf": "ECMWF atmospheric stability functions."
                     }
                 },
                 {

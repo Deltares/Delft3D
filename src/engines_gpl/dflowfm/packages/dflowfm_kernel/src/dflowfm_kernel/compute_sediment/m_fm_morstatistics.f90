@@ -879,7 +879,7 @@ contains
                      morstatqnt(:, morstatflg(5, iq)) = -999.0_dp
                   end where
 
-                  ierr = unc_put_var_map(sedids%ncid, sedids%id_tsp, id_mean_x, UNC_LOC_S, morstatqnt(:, morstatflg(5, iq)))
+                  ierr = unc_put_var_map(sedids%ncid, sedids%id_tsp, id_std_x, UNC_LOC_S, morstatqnt(:, morstatflg(5, iq)))
                end if
             else
                if (iq == 2) then

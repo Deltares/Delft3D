@@ -43,8 +43,9 @@ contains
 
    subroutine comp_dxiAu() ! or: setdxiau
       use precision, only: dp
+      use precision_basics, only: comparereal
       use m_flowgeom, only: ln, Lnx, dxi, wu, Lnxi, bob
-      use m_flow, only: hs, zws, kmx, Au, hu, jadiffusiononbnd, chkdifd, ifixedweirscheme, s1
+      use m_flow, only: hs, zws, kmx, Au, hu, q1, jadiffusiononbnd, chkdifd, ifixedweirscheme, s1
       use m_fixedweirs, only: nfxw, lnfxw
       use m_transport, only: dxiAu, jalimitdtdiff
       use timers, only: timon, timstrt, timstop
@@ -131,14 +132,14 @@ contains
          end do
       end if
 
-      if (jadiffusiononbnd == 0) then
-         do LL = lnxi + 1, lnx
-            call getLbotLtop(LL, Lb, Lt)
-            do L = Lb, Lt
+      do LL = lnxi + 1, lnx
+         call getLbotLtop(LL, Lb, Lt)
+         do L = Lb, Lt
+            if (jadiffusiononbnd == 0 .or. comparereal(q1(L), 0.0_dp) == 0) then
                dxiAu(L) = 0.0_dp
-            end do
+            end if
          end do
-      end if
+      end do
 
       if (timon) then
          call timstop(ithndl)

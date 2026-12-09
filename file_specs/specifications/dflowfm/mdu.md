@@ -305,9 +305,9 @@ This section contains the settings of specific parts of the flow solver, such as
 | `zeroZBndInflowAdvection` | Switch for advection at open boundary. | `0` | <ul><li>**`0`**: Neumann</li><li>**`1`**: zero at inflow</li><li>**`2`**: zero at inflow and outflow</li></ul> |  |  |
 | `turbulenceTimeIntegrationFactor` | 0.0=Tur0 from links, 1.0=Tur0 maximal mix of values from links with nodes | `0.0` | `[0.0, 1.0]` | [-] |  |
 | `turbulenceTimeIntegrationMethod` | Where to apply `turbulenceTimeIntegrationFactor` | `2` | <ul><li>**`1`**: apply to all cells</li><li>**`2`**: apply only when vertical layers are horizontally connected</li></ul> |  |  |
-| `locSaltMin` 🔬 | Minimum salinity for case of lock exchange. | `5.0` |  |  |  |
-| `locSaltMax` 🔬 | Maximum salinity for case of lock exchange. | `10.0` |  |  |  |
-| `locSaltLev` 🔬 | Salinity level for case of lock exchange. | `1.0` |  |  |  |
+| `locSaltMin` ⚠️ | Minimum salinity for case of lock exchange. | `5.0` |  |  |  |
+| `locSaltMax` ⚠️ | Maximum salinity for case of lock exchange. | `10.0` |  |  |  |
+| `locSaltLev` ⚠️ | Salinity level for case of lock exchange. | `1.0` |  |  |  |
 | `linContin` 🔬 | Linear continuity. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `cfExpHorMom` 🔬 | Exponent for including (1-CFL) in HO term horizontal momentum. | `1.0` |  |  |  |
 | `coriohhtrsh` 🔬 | Only when `newCorio`=1, 0.0=no safety in hu/hus weightings. | `0.0` | `≥0.0` |  |  |
@@ -917,7 +917,7 @@ This section contains settings for the atmospheric stability module.
 | Keyword | Description | Default | Supported values | Unit | Format |
 | ------- | ----------- | ------- | ---------------- | ---- | ------ |
 | `airSeaInteractionModel` | Air-sea interaction model to be used in the atmospheric stability module. | `none` | <ul><li>**`none`**: No air-sea interaction model.</li><li>**`most`**: Monin-Obukhov similarity theory.</li></ul> |  |  |
-| `stabilityFunctions` | Atmospheric stability function to be used in the atmospheric stability module. | `none` | <ul><li>**`none`**: No atmospheric stability function.</li><li>**`ecmwf`**: ECMWF atmospheric stability function.</li></ul> |  |  |
+| `stabilityFunctions` | Atmospheric stability functions to be used in the atmospheric stability module. | `none` | <ul><li>**`none`**: No atmospheric stability functions.</li><li>**`ecmwf`**: ECMWF atmospheric stability functions.</li></ul> |  |  |
 | `freeConvection` | Free convection setting in the atmospheric stability module. | `off` | <ul><li>**`off`**: Free convection is off.</li><li>**`on`**: Free convection is on.</li></ul> |  |  |
 | `salinityDependentEvaporationMethod` | Salinity dependent evaporation method setting in the atmospheric stability module. | `none` | <ul><li>**`none`**: No salinity dependent evaporation method.</li><li>**`constant`**: Constant salinity dependent evaporation method.</li><li>**`linear`**: Salinity dependent evaporation is a linear function of local salinity.</li></ul> |  |  |
 | `QsatFactor` | Salinity reduction factor for saturation humidity in bulk formula. Only relevant if salinityDependentEvaporationMethod keyword is set to 'constant'. | `1.0` | `[0.0, 1.0]` |  |  |
@@ -1005,9 +1005,6 @@ The keyword and options listed below are available for research purposes.
 | `[numerics] limTypW` |  |
 | `[numerics] linContin` |  |
 | `[numerics] linkDriedMx` |  |
-| `[numerics] locSaltLev` |  |
-| `[numerics] locSaltMax` |  |
-| `[numerics] locSaltMin` |  |
 | `[numerics] logProfKepsBndIn` |  |
 | `[numerics] minTimeStepBreak` |  |
 | `[numerics] newCorio` |  |
@@ -1153,6 +1150,9 @@ The keywords and options listed below are deprecated and will be removed in a fu
 | `[model] mduFormatVersion` | Use `[general] fileVersion` instead. |
 | `[numerics] filter` | Keyword no longer supported, the provided value is ignored. |
 | `[numerics] keepZLayeringAtBed` | Use `[geometry] keepZLayeringAtBed` instead. |
+| `[numerics] locSaltLev` | Keyword will be removed in a future release. |
+| `[numerics] locSaltMax` | Keyword will be removed in a future release. |
+| `[numerics] locSaltMin` | Keyword will be removed in a future release. |
 | `[numerics] logProfAtUBndIn` | Once the keyword is removed/becomes obsolete, `logProfAtUBndIn = 1` will be used. |
 | `[numerics] maxItPresDens` | Keyword will be removed in a future release. |
 | `[numerics] sobekdfm_relax` | Keyword no longer supported, the provided value is ignored. Use `[numerics] lateral_fixedweir_relax` instead. |

@@ -1186,6 +1186,10 @@ contains
       if (kmx > 0) then
          call notify_default_change('numerics', 'barocPOnBnd', '2026.01', 1, jaBarocponbnd, success)
       end if
+      if (jabarocponbnd == 1 .and. jadiagnostictransport == 1) then
+         call mess(LEVEL_WARN, 'barocPOnBnd = 1 and diagnosticTransport = 1 could lead to incorrect baroclinic gradients at the open boundaries. '// &
+                   'Either set [numerics] barocPOnBnd to 0 or prescribe boundary conditions for salinity and temperature at the open boundaries.')
+      end if
       call prop_get(md_ptr, 'numerics', 'maxitpresdens', max_iterations_pressure_density)
       call prop_get(md_ptr, 'numerics', 'Rhointerfaces', rhointerfaces)
 
@@ -3401,15 +3405,17 @@ contains
          call prop_set(prop_ptr, 'numerics', 'checkerboardmonitor', jacheckmonitor, 'compute and output checkerboard monitor (1) or not (0)')
       end if
 
-      if (writeall .or. locsaltlev /= 1.0_dp) then
+      ! These LocSalt-settings are intended for use with "ModelSpecific"; see where this variable is used. Do not include it in "writeall", as it may confuse users who are not developers.
+      if (locsaltlev /= 1.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltLev', locsaltlev, 'salinity level for case of lock exchange')
       end if
-      if (writeall .or. locsaltmin /= 5.0_dp) then
+      if (locsaltmin /= 5.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltMin', locsaltmin, 'minimum salinity for case of lock exchange')
       end if
-      if (writeall .or. locsaltmax /= 10.0_dp) then
+      if (locsaltmax /= 10.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltMax', locsaltmax, 'maximum salinity for case of lock exchange')
       end if
+      
       call prop_set(prop_ptr, 'numerics', 'Numlimdt_baorg', Numlimdt_baorg, 'if previous numlimdt > Numlimdt_baorg keep original cell area ba in cutcell')
       if (writeall .or. baorgfracmin > 0) then
          call prop_set(prop_ptr, 'numerics', 'Baorgfracmin', Baorgfracmin, 'Cell area = max(orgcellarea*Baorgfracmin, cutcell area) ')
@@ -3599,7 +3605,7 @@ contains
       call prop_set(prop_ptr, 'meteo', 'airSeaInteractionModel', trim(tmpstr), 'Air-sea interaction model (options: ''none'', ''MOST'' (Monin-Obukhov Similarity Theory)).')
 
       call convert_atmospheric_stability_function_integer_to_string(atmospheric_stability_function, tmpstr)
-      call prop_set(prop_ptr, 'meteo', 'stabilityFunctions', trim(tmpstr), 'Atmospheric stability function (options: ''none'', ''ECMWF'').')
+      call prop_set(prop_ptr, 'meteo', 'stabilityFunctions', trim(tmpstr), 'Atmospheric stability functions (options: ''none'', ''ECMWF'').')
 
       call convert_free_convection_integer_to_string(free_convection, tmpstr)
       call prop_set(prop_ptr, 'meteo', 'freeConvection', trim(tmpstr), 'Free convection switch (options: ''off'', ''on'').')

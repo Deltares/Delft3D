@@ -5538,7 +5538,7 @@ contains
          end if
 
          if (stmpar%lsedsus > 0) then
-            if (kmx > 0) then
+            if (kmx > 0 .and. stmpar%morpar%moroutput%ws) then
                call realloc(toutputx, [ndx, stmpar%lsedsus], keepExisting=.false., fill=-999.0_dp)
                !
                ! convert kmxsed to kmx administration
