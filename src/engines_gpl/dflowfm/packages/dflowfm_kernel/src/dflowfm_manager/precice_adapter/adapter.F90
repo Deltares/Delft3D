@@ -251,6 +251,8 @@ contains
       class(precice_adapter_t), intent(inout) :: self
       real(kind=dp), intent(in) :: timestep
 
+      real(kind=c_double), parameter :: min_user_timestep = 1.0_dp !< Minimum allowed user timestep
+      real(kind=c_double), parameter :: eps = 1.0e-5_dp !< Tolerance for comparing summed_time_progress with max_timestep
       integer(kind=c_int) :: is_ongoing
       integer(kind=c_int) :: is_time_window_complete
       real(kind=c_double) :: max_timestep
@@ -263,10 +265,11 @@ contains
       ! Update summed time progress and check if we need to advance preCICE
       call precicef_get_max_time_step_size(max_timestep)
       self%summed_time_progress = self%summed_time_progress + timestep
-      if (self%summed_time_progress > max_timestep + 1.0) then
+      if (self%summed_time_progress > max_timestep + min_user_timestep) then
          call mess(LEVEL_ERROR, "Summed user time steps are beyond the preCICE coupling window!")
+         return
       end if
-      if (self%summed_time_progress > max_timestep - 1.0e-5) then
+      if (self%summed_time_progress > max_timestep - eps) then
          ! Remesh the 3D mesh; that only works if the time window is complete (i.e. preCICE is ready for a new mesh).
          call precicef_is_time_window_complete(is_time_window_complete)
          if (is_time_window_complete == 1) then

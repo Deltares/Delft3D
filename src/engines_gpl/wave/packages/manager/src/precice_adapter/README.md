@@ -1,6 +1,6 @@
 # D-Waves preCICE adapter
 
-Stripped-down copy of the [D-Flow FM preCICE adapter](../../../../dflowfm/packages/dflowfm_kernel/src/dflowfm_manager/precice_adapter/README.md).
+Stripped-down copy of the [D-Flow FM preCICE adapter](../../../../../dflowfm/packages/dflowfm_kernel/src/dflowfm_manager/precice_adapter/README.md).
 All FM-specific code (meshes, source/sink handling, reading and writing of model data, FM restart check)
 has been removed. What remains is the facade / builder / interface / adapter structure and the preCICE
 participant lifecycle (`initialize`, `update`, `finalize`).
