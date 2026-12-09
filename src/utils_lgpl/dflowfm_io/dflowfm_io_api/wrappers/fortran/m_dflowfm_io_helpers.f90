@@ -1,5 +1,5 @@
 !> String and list-of-strings marshalling helpers for the Fortran wrapper.
-module dflowfm_io_string_helpers
+module m_dflowfm_io_helpers
    use, intrinsic :: iso_c_binding, only: c_ptr, c_char, c_size_t, c_int64_t, &
                                           c_associated, c_loc, c_f_pointer, c_f_strpointer, f_c_string
    implicit none(type, external)
@@ -85,4 +85,4 @@ contains
       end do
    end function
 
-end module dflowfm_io_string_helpers
+end module m_dflowfm_io_helpers

@@ -2,8 +2,8 @@ module test_dflowfm_io
    use, intrinsic :: iso_c_binding, only: c_null_char
    use, intrinsic :: iso_fortran_env, only: int64, real64
    use assertions_gtest
-   use dflowfm_io
-   use dflowfm_io_core, only: mdu_get_int_core, mdu_get_bool_core, mdu_get_double_core, &
+   use m_dflowfm_io
+   use m_dflowfm_io_core, only: mdu_get_int_core, mdu_get_bool_core, mdu_get_double_core, &
                              mdu_get_string_core, mdu_get_path_core, mdu_get_datetime_core, &
                              mdu_get_int_enum_core, mdu_get_string_enum_core, &
                              mdu_get_string_list_core, mdu_get_path_list_core, mdu_get_double_list_core, &

@@ -39,6 +39,14 @@ JSON specification files define the rules of a D-Flow FM input file (allowed key
 This specification is the single source of truth and is used to auto-generate large parts of the code, including the
 data model and metadata, before compilation.
 
+## Fortran wrapper
+
+CMake runs the standard-library-only [Fortran generator](./dflowfm_io_api/wrappers/fortran/generate_dflowfm_io.py)
+to write `dflowfm_io_generated.f90` in the build directory. It generates typed `MduModel` getters and setters
+for non-obsolete entries in [mdu.json](./json/mdu.json). The accessors call the existing Fortran utilities.
+The module layout and separate templates for regular and nullable accessors are defined at the top of the generator script.
+Method names use lowercase and replace separators with underscores (for example, `get_general_filetype`).
+
 ## Python wrapper
 
 The Python binding (`dflowfm_io_api/wrappers/python`) is a ctypes package, `dflowfm_io`, over the C ABI. It is

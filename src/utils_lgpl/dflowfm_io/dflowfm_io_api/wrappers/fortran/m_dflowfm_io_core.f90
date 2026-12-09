@@ -1,8 +1,8 @@
-module dflowfm_io_core
+module m_dflowfm_io_core
    use, intrinsic :: iso_c_binding
    use, intrinsic :: iso_fortran_env, only: int64, real64
-   use dflowfm_io_c
-   use dflowfm_io_string_helpers, only: f_to_c_string_array, c_string_to_f, c_string_array_to_f
+   use m_dflowfm_io_c
+   use m_dflowfm_io_helpers, only: f_to_c_string_array, c_string_to_f, c_string_array_to_f
    implicit none(type, external)
    private
 
@@ -558,4 +558,4 @@ contains
       success = (result_code == DFLOWFM_IO_RESULT_SUCCESS)
    end subroutine
 
-end module dflowfm_io_core
+end module m_dflowfm_io_core

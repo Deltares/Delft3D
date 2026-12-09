@@ -1,5 +1,5 @@
 !> C interoperability declarations for the dflowfm_io API.
-module dflowfm_io_c
+module m_dflowfm_io_c
    use, intrinsic :: iso_c_binding
    implicit none(type, external)
    private
@@ -294,4 +294,4 @@ module dflowfm_io_c
       end function
    end interface
 
-end module dflowfm_io_c
+end module m_dflowfm_io_c
