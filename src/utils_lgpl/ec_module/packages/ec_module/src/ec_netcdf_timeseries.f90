@@ -399,6 +399,7 @@ contains
       integer :: ierr, vmax
       character(len=30), dimension(:), allocatable :: elmnames
       integer, dimension(:), allocatable :: dimids_check
+      logical :: direct_found
       character(len=NF90_MAX_NAME), dimension(:), allocatable :: ncstdnames !< list with standard names to be filled
       character(len=NF90_MAX_NAME), dimension(:), allocatable :: ncvarnames !< list with variable names to be filled
       character(len=NF90_MAX_NAME), dimension(:), allocatable :: ncstdnames_fallback !< list with fallback standard names to be filled
@@ -406,13 +407,19 @@ contains
 
       success = .false.
       vmax = 1
+      direct_found = .false.
 
       !first check with the quantity name directly
       do ivar = 1, ncptr%nVars
          if (strcmpi(ncptr%variable_names(ivar), quantity)) then
+            direct_found = .true.
             exit
          end if
-      end do 
+      end do
+
+      if (.not. direct_found) then
+         ivar = -1
+      end if
 
       if (ivar < 0) then
          ! get candidate names for the quantity
@@ -434,7 +441,7 @@ contains
          ivar = find_candidates_in_targets(ncptr%variable_names, ncvarnames)
       end if
 
-     if (ivar <= ncptr%nVars) then
+     if (ivar <= ncptr%nVars .and. ivar > 0) then
          q_id(1) = ivar
          if (allocated(ncptr%vector_definitions(ivar)%s)) then
             call strsplit(ncptr%vector_definitions(ivar)%s, 1, elmnames, 1, sep=",")

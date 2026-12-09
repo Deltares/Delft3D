@@ -520,11 +520,32 @@ contains
          allocate (ncstdnames(1))
          ncvarnames(1) = 'so'
          ncstdnames(1) = 'sea_water_salinity'
+      case ('salinitybnd')
+         allocate (ncvarnames(1:2))
+         allocate (ncstdnames(1:2))
+         ncvarnames(1) = 'so'
+         ncstdnames(1) = 'sea_water_salinity'
+         ncvarnames(2) = 'salinity'
+         ncstdnames(2) = 'sea_water_salinity'
       case ('initialtemperature')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
          ncvarnames(1) = 'thetao'
          ncstdnames(1) = 'sea_water_potential_temperature'
+      case ('temperaturebnd')
+         allocate (ncvarnames(1:2))
+         allocate (ncstdnames(1:2))
+         ncvarnames(1) = 'thetao'
+         ncstdnames(1) = 'sea_water_potential_temperature'
+         ncvarnames(2) = 'temperature'
+         ncstdnames(2) = 'sea_water_potential_temperature'
+      case ('uxuyadvectionvelocitybnd')
+         allocate (ncvarnames(1:2))
+         allocate (ncstdnames(1:2))
+         ncvarnames(1) = 'x_velocity'
+         ncstdnames(1) = 'sea_water_x_velocity'
+         ncvarnames(2) = 'ux'
+         ncstdnames(2) = 'sea_water_x_velocity'
       case ('initialvelocityx')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
