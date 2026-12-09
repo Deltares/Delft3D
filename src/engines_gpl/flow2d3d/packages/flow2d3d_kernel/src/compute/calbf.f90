@@ -129,6 +129,7 @@ subroutine calbf(stage     ,nmmax     ,nmaxddb   ,dps       ,s1        , &
     real(fp)                                  :: utot2
     real(fp)                                  :: umean_at_v
     real(fp)                                  :: vmean_at_u
+    real(fp)                                  :: morfac_correction
     integer                         , pointer :: bdfrlxtype
     integer                         , pointer :: itmor
     logical                         , pointer :: lfbdfmor
@@ -193,14 +194,16 @@ subroutine calbf(stage     ,nmmax     ,nmaxddb   ,dps       ,s1        , &
     ! environment the morphological time scale should be used.
     !
     if (lfbdfmor) then 
-        hdtb = hdt*morfac
+        morfac_correction = morfac
         if ( (comparereal(morfac,0.0_fp) == 0) .or. (nst <= itmor)) then
             ! no update of bedforms necessary
             return
         endif
     else
-       hdtb = hdt
+      morfac_correction = 1.0_fp
     endif  
+    ! 
+    hdtb = hdt*morfac_correction
     !
     ! Calculate EQUILIBRIUM bedform heights/lengths
     !

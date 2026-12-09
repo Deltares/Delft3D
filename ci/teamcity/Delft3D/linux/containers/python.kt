@@ -39,6 +39,19 @@ object LinuxPython : BuildType({
         param("env.JIRA_ISSUE_ID", "")
     }
 
+    triggers {
+        schedule {
+            schedulingPolicy = weekly {
+                dayOfWeek = ScheduleTrigger.DAY.Sunday
+                hour = 10
+                minute = 0
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+
     steps {
         exportJiraIssueId {
             paramName = "env.JIRA_ISSUE_ID"
