@@ -968,8 +968,7 @@ contains
 
       if (network%loaded) then
          if (network%numl > 0) then
-            allocate (hysteresis_tmp(2, network%numl))
-            hysteresis_tmp(:, :) = network%adm%hysteresis_for_summerdike
+            hysteresis_tmp = network%adm%hysteresis_for_summerdike
          end if
       end if
 

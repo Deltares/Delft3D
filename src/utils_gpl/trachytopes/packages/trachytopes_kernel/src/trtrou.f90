@@ -1385,7 +1385,7 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
     use precision
     use trachytopes_data_module
     use grid_dimens_module, only: griddimtype
-    use message_module
+    use MessageHandling, only: mess, LEVEL_ERROR, LEVEL_INFO
     !
     implicit none
     !
@@ -1469,7 +1469,7 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
           !call noextspaces(cnum      ,numlen    )
           !call prterr(lundia    ,'J008'    ,trim(cnum))
           errmsg = 'Trachytopes: Trachytope number <= 0:' // trim(cnum)
-          call write_error(errmsg, unit=lundia)
+          call mess(LEVEL_ERROR, errmsg)
           error = .true.
        endif
        if (ittdef(i, 2) <= 0) then
@@ -1478,7 +1478,7 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
           !call noextspaces(cnum      ,numlen    )
           !call prterr(lundia    ,'J009'    ,trim(cnum)       )
           errmsg = 'Trachytopes: Trachytope roughness description <= 0: ' // trim(cnum)
-          call write_error(errmsg, unit=lundia)
+          call mess(LEVEL_ERROR, errmsg)
           error = .true.
        endif
        !
@@ -1491,7 +1491,7 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
              !call noextspaces(cnum      ,numlen    )
              !call prterr(lundia    ,'J012'    ,trim(cnum)       )
              errmsg = 'Trachytopes: Trachytope number '// trim(cnum) // ' defined more than once.'
-             call write_error(errmsg, unit=lundia)
+             call mess(LEVEL_ERROR, errmsg)
              error = .true.
           endif
        enddo
@@ -1518,20 +1518,14 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
           !
           ! Use D50, D90, rhosol of simulated sediment
           !
-          !call prterr(lundia    ,'G051'    , &
-          !  & 'Alluvial roughness predictor uses properties of simulated sediment fractions')
-             errmsg = '*** MESSAGE ' // 'Alluvial roughness predictor uses properties of simulated sediment fractions'
-             call write_error(errmsg, unit=lundia)
+          call mess(LEVEL_INFO, 'Alluvial roughness predictor uses properties of simulated sediment fractions')
        else
           !
           ! Use BedformD50 and BedformD90
           !
-          !call prterr(lundia    ,'G051'    , &
-          !  & 'Alluvial roughness predictor uses the following sediment properties')
-          errmsg = '*** MESSAGE ' // 'Alluvial roughness predictor uses the following sediment properties'
-          call write_error(errmsg, unit=lundia)
-          write(lundia,'(12x,2a)') 'D50 (keyword BdfD50) :', trim(flnmD50)
-          write(lundia,'(12x,2a)') 'D90 (keyword BdfD90) :', trim(flnmD90)
+          call mess(LEVEL_INFO, 'Alluvial roughness predictor uses the following sediment properties')
+          call mess(LEVEL_INFO,  'D50 (keyword BdfD50) :', trim(flnmD50))
+          call mess(LEVEL_INFO,  'D90 (keyword BdfD90) :', trim(flnmD90))
        endif
        !
     endif
@@ -1550,8 +1544,7 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
        end if
        do nm = 1, nmmax
           if (gdtrachy%dir(jdir)%kcu_trt(nm) > 0 .and. gdtrachy%dir(jdir)%rgcalu(nm)<=0.0) then
-             !call prterr(lundia    ,'J013'    ,'U'       )
-             call write_error(errmsg, unit=lundia)
+             call mess(LEVEL_ERROR, errmsg)
              error = .true.
              goto 220
           endif

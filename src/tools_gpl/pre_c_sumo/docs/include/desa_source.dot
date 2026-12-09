@@ -31,8 +31,8 @@ graph DiffuserGeometry {
   // (6,3) . (-1,2) = -6 + 6 = 0
   //
   // Choose half-width vector = (-1,2)
-  // Start = Source - (-1,2) = (7,1)
-  // End   = Source + (-1,2) = (5,5)
+  // Start = Source + (-1,2) = (5,5)
+  // End   = Source - (-1,2) = (7,1)
   //
   // Therefore:
   // 1. Start, Source, End are collinear
@@ -42,17 +42,17 @@ graph DiffuserGeometry {
   Sink   [pos="0,0!", label="", style=filled, fillcolor="white"];
   XRef   [pos="2.2,0!", label="", style=filled, fillcolor="#999999"];
 
-  Start  [pos="7,1!", label="", style=filled, fillcolor="#2ca02c"];
+  Start  [pos="5,5!", label="", style=filled, fillcolor="#2ca02c"];
   Source [pos="6,3!", label="", style=filled, fillcolor="#d62728"];
-  End    [pos="5,5!", label="", style=filled, fillcolor="#2ca02c"];
+  End    [pos="7,1!", label="", style=filled, fillcolor="#2ca02c"];
 
   // Sample points exactly on the Start-End line:
   // P(t) = Start + t * (End - Start)
-  P0     [pos="7.0,1.0!", label="", width=0.08, height=0.08, style=filled, fillcolor="#1f77b4"];
-  P25    [pos="6.5,2.0!", label="", width=0.08, height=0.08, style=filled, fillcolor="#1f77b4"];
+  P0     [pos="5.0,5.0!", label="", width=0.08, height=0.08, style=filled, fillcolor="#1f77b4"];
+  P25    [pos="5.5,4.0!", label="", width=0.08, height=0.08, style=filled, fillcolor="#1f77b4"];
   P50    [pos="6.0,3.0!", label="", width=0.08, height=0.08, style=filled, fillcolor="#1f77b4"];
-  P75    [pos="5.5,4.0!", label="", width=0.08, height=0.08, style=filled, fillcolor="#1f77b4"];
-  P100   [pos="5.0,5.0!", label="", width=0.08, height=0.08, style=filled, fillcolor="#1f77b4"];
+  P75    [pos="6.5,2.0!", label="", width=0.08, height=0.08, style=filled, fillcolor="#1f77b4"];
+  P100   [pos="7.0,1.0!", label="", width=0.08, height=0.08, style=filled, fillcolor="#1f77b4"];
 
 
   // Angle arc near Sink
@@ -74,8 +74,8 @@ graph DiffuserGeometry {
   // Labels
   SinkText   [shape=plaintext, fixedsize=false, width=0, height=0, margin=0, pos="0.0,-0.38!", label="last sink"];
   SourceText [shape=plaintext, fixedsize=false, width=0, height=0, margin=0, pos="6.45,3.20!", label="source"];
-  StartText  [shape=plaintext, fixedsize=false, width=0, height=0, margin=0, pos="7.55,0.55!", label="start"];
-  EndText    [shape=plaintext, fixedsize=false, width=0, height=0, margin=0, pos="5.25,5.45!", label="end"];
+  StartText  [shape=plaintext, fixedsize=false, width=0, height=0, margin=0, pos="5.25,5.45!", label="start"];
+  EndText    [shape=plaintext, fixedsize=false, width=0, height=0, margin=0, pos="7.55,0.55!", label="end"];
 
   SampleText [shape=plaintext, fixedsize=false, width=0, height=0, margin=0, pos="4.1,4.15!", label="sample points P_i lie on Start-End"];
   AngleText  [shape=plaintext, fixedsize=false, width=0, height=0, margin=0, pos="1.55,0.95!", label="ang_end"];
@@ -93,9 +93,9 @@ graph DiffuserGeometry {
   Formula2 [shape=plaintext, fixedsize=false, width=0, height=0, margin=0, pos="9.25,1.8!",
     label=<
       <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="6">
-        <TR><TD>dx = 2 * x_range / (num_steps - 1)</TD></TR>
+        <TR><TD>dx = -2 * x_range / (num_steps - 1)</TD></TR>
         <TR><TD>dy = 2 * y_range / (num_steps - 1)</TD></TR>
-        <TR><TD>point_i = start + i * (dx, dy)</TD></TR>
+        <TR><TD>point_i = start - i * (dx, dy)</TD></TR>
       </TABLE>
     >
   ];

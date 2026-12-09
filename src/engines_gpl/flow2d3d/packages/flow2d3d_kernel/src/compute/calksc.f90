@@ -286,7 +286,7 @@ subroutine calksc(nmmax     ,dps       ,s1        ,lsedtot   , &
                 uw    = 0.0_fp
                 uwbih = 0.0_fp
              endif
-             if (lsedtot > 0) then
+             if (lsedtot > 0 .and. dxx(nm, i50) > 0.0_fp) then
                 d50 = dxx(nm, i50)
                 d90 = dxx(nm, i90)
              else if (spatial_bedform) then
