@@ -1,8 +1,8 @@
 #pragma once
 
 #include <chrono>
+#include <concepts>
 #include <filesystem>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,9 +20,9 @@ namespace ini
     /// @brief Describes the string format for floating point values.
     enum class FloatFormat
     {
-        General,
-        Fixed,
-        Scientific
+        General,   // 3.14
+        Fixed,     // 3.140000
+        Scientific // 3.140000e+00
     };
 
     /// @brief Describes the string format for date/time values.
@@ -36,150 +36,198 @@ namespace ini
         SlashDateTime,   // 2020/01/30 12:00:00
     };
 
-    /// @brief Converts values to and from their string representations in INI files.
-    /// @details Parsing trims surrounding whitespace and throws std::invalid_argument for invalid values.
-    ///          Multi-value strings ignore empty items and use line breaks as separators. Quoted items are supported
-    ///          only when parsing paths.
+    /// @brief Converts values to and from their INI string representations.
+    /// @details Converting from a string trims surrounding whitespace and throws std::invalid_argument for invalid
+    ///          values. List strings use separator characters or line breaks between values and ignore empty items.
+    ///          Quoted items are supported only for paths.
     namespace conversion
     {
-        using path = std::filesystem::path;
-        using time_point = std::chrono::system_clock::time_point;
+        /// @brief Contains implementation details for the conversion API.
+        namespace detail
+        {
+            template <typename T, typename... Ts>
+            concept OneOf = (std::same_as<T, Ts> || ...);
+        } // namespace detail
 
-        /// @brief Formats a boolean using the specified representation.
-        std::string ToString(bool value, BoolFormat format = BoolFormat::TrueFalse);
+        /// @brief A value type that can be converted to and from its INI string representation.
+        template <typename T>
+        concept IniValue = detail::OneOf<T, bool, int, double, std::string, std::filesystem::path, std::chrono::system_clock::time_point>;
 
-        /// @brief Formats an int without changing its stream representation.
-        std::string ToString(int value);
+        /// @brief A format type that controls the string representation of an @ref IniValue.
+        template <typename T>
+        concept IniFormat = detail::OneOf<T, BoolFormat, FloatFormat, TimePointFormat>;
 
-        /// @brief Formats a float using the specified representation.
-        std::string ToString(float value, FloatFormat format = FloatFormat::General);
+        // --------------------------------------------------------------------------------------------------------
 
-        /// @brief Formats a double using the specified representation.
-        std::string ToString(double value, FloatFormat format = FloatFormat::General);
+        /// @brief Converts a value to a string.
+        template <IniValue T>
+        std::string ToString(const T& value) = delete;
 
-        /// @brief Formats a time point using the required date/time format, truncated to seconds.
-        std::string ToString(time_point value, TimePointFormat format);
+        /// @brief Converts a value to a string using the specified format.
+        template <IniValue T, IniFormat Format>
+        std::string ToString(const T& value, Format format) = delete;
+
+        /// @brief Converts a boolean to a string using the True/False format.
+        template <>
+        std::string ToString<bool>(const bool& value);
+
+        /// @brief Converts a boolean to a string using the specified format.
+        template <>
+        std::string ToString<bool>(const bool& value, BoolFormat format);
+
+        /// @brief Converts an int to a string.
+        template <>
+        std::string ToString<int>(const int& value);
+
+        /// @brief Converts a double to a string using the general format.
+        template <>
+        std::string ToString<double>(const double& value);
+
+        /// @brief Converts a double to a string using the specified format.
+        template <>
+        std::string ToString<double>(const double& value, FloatFormat format);
+
+        /// @brief Converts a time point to a string using the compact date/time format.
+        template <>
+        std::string ToString<std::chrono::system_clock::time_point>(const std::chrono::system_clock::time_point& value);
+
+        /// @brief Converts a time point to a string using the specified format.
+        template <>
+        std::string ToString<std::chrono::system_clock::time_point>(const std::chrono::system_clock::time_point& value, TimePointFormat format);
 
         /// @brief Converts a path to its native string representation.
-        std::string ToString(const path& value);
+        template <>
+        std::string ToString<std::filesystem::path>(const std::filesystem::path& value);
 
-        /// @brief Returns a string unchanged for writing to an INI file.
-        std::string ToString(const std::string& value);
-
-        /// @brief Creates a string from a null-terminated character sequence.
-        std::string ToString(const char* value);
-
-        // --------------------------------------------------------------------------------------------------------
-
-        /// @brief Formats values as a multi-value string using their default string representations.
-        template <typename T>
-            requires requires(const T& value) { ToString(value); }
-        std::string ToMultiValueString(const std::vector<T>& values, char separator = ' ')
-        {
-            std::ostringstream oss;
-            for (std::size_t i = 0; i < values.size(); ++i)
-            {
-                if (i > 0)
-                {
-                    oss << separator;
-                }
-                oss << ToString(values[i]);
-            }
-
-            return oss.str();
-        }
-
-        /// @brief Formats booleans as a multi-value string.
-        std::string ToMultiValueString(const std::vector<bool>& values, BoolFormat format = BoolFormat::TrueFalse,
-                                       char separator = ' ');
-
-        /// @brief Formats int values as a multi-value string.
-        std::string ToMultiValueString(const std::vector<int>& values, char separator = ' ');
-
-        /// @brief Formats double values as a multi-value string.
-        std::string ToMultiValueString(const std::vector<double>& values, FloatFormat format = FloatFormat::General,
-                                       char separator = ' ');
-
-        /// @brief Formats float values as a multi-value string.
-        std::string ToMultiValueString(const std::vector<float>& values, FloatFormat format = FloatFormat::General,
-                                       char separator = ' ');
-
-        /// @brief Formats time points as a multi-value string using the required date/time format.
-        std::string ToMultiValueString(const std::vector<time_point>& values, TimePointFormat format,
-                                       char separator = ' ');
-
-        /// @brief Formats paths as a multi-value string, quoting paths containing the separator.
-        std::string ToMultiValueString(const std::vector<path>& values, char separator = ' ');
-
-        /// @brief Joins strings without changing their contents.
-        std::string ToMultiValueString(const std::vector<std::string>& values, char separator = ' ');
+        /// @brief Returns the string unchanged.
+        template <>
+        std::string ToString<std::string>(const std::string& value);
 
         // --------------------------------------------------------------------------------------------------------
 
-        /// @brief Parses a string as the requested supported type.
-        template <typename T>
-        T FromString(std::string_view value);
+        /// @brief Converts a string to a value.
+        template <IniValue T>
+        T FromString(std::string_view value) = delete;
 
-        /// @brief Parses true/false, yes/no or 1/0, case-insensitively.
+        /// @brief Converts a string to a value using the specified format.
+        template <IniValue T, IniFormat Format>
+        T FromString(std::string_view value, Format format) = delete;
+
+        /// @brief Converts a string to a boolean.
         template <>
         bool FromString<bool>(std::string_view value);
 
-        /// @brief Parses an int, requiring the entire trimmed string to be consumed.
+        /// @brief Converts a string to an int.
         template <>
         int FromString<int>(std::string_view value);
 
-        /// @brief Parses a double, including Fortran D/d exponents.
+        /// @brief Converts a string to a double.
         template <>
         double FromString<double>(std::string_view value);
 
-        /// @brief Parses a float, including Fortran D/d exponents.
+        /// @brief Converts a string to a time point using the compact date/time format.
         template <>
-        float FromString<float>(std::string_view value);
+        std::chrono::system_clock::time_point FromString<std::chrono::system_clock::time_point>(std::string_view value);
 
-        /// @brief Parses a time point using the required date/time format.
-        time_point FromString(std::string_view value, TimePointFormat format);
-
-        /// @brief Creates a path from the trimmed string.
+        /// @brief Converts a string to a time point using the specified format.
         template <>
-        path FromString<path>(std::string_view value);
+        std::chrono::system_clock::time_point FromString<std::chrono::system_clock::time_point>(std::string_view value, TimePointFormat format);
 
-        /// @brief Returns the trimmed string.
+        /// @brief Converts a string to a path.
+        template <>
+        std::filesystem::path FromString<std::filesystem::path>(std::string_view value);
+
+        /// @brief Converts a string to a trimmed string.
         template <>
         std::string FromString<std::string>(std::string_view value);
 
         // --------------------------------------------------------------------------------------------------------
 
-        /// @brief Parses a multi-value string into a list of values of the requested type.
-        template <typename T>
-        std::vector<T> FromMultiValueString(std::string_view value, std::string_view separators = " ");
+        /// @brief Converts values to a list string.
+        template <IniValue T>
+        std::string ToListString(const std::vector<T>& values, char separator = ' ') = delete;
 
-        /// @brief Parses a multi-value string into a list of booleans.
+        /// @brief Converts values to a list string using the specified format.
+        template <IniValue T, IniFormat Format>
+        std::string ToListString(const std::vector<T>& values, char separator, Format format) = delete;
+
+        /// @brief Converts booleans to a list string using the True/False format.
         template <>
-        std::vector<bool> FromMultiValueString<bool>(std::string_view value, std::string_view separators);
+        std::string ToListString<bool>(const std::vector<bool>& values, char separator);
 
-        /// @brief Parses a multi-value string into a list of int values.
+        /// @brief Converts booleans to a list string using the specified format.
         template <>
-        std::vector<int> FromMultiValueString<int>(std::string_view value, std::string_view separators);
+        std::string ToListString<bool>(const std::vector<bool>& values, char separator, BoolFormat format);
 
-        /// @brief Parses a multi-value string into a list of double values.
+        /// @brief Converts ints to a list string.
         template <>
-        std::vector<double> FromMultiValueString<double>(std::string_view value, std::string_view separators);
+        std::string ToListString<int>(const std::vector<int>& values, char separator);
 
-        /// @brief Parses a multi-value string into a list of float values.
+        /// @brief Converts doubles to a list string using the general format.
         template <>
-        std::vector<float> FromMultiValueString<float>(std::string_view value, std::string_view separators);
+        std::string ToListString<double>(const std::vector<double>& values, char separator);
 
-        /// @brief Parses a multi-value string into a list of time points using the required date/time format.
-        std::vector<time_point> FromMultiValueString(std::string_view value, TimePointFormat format,
-                                                    std::string_view separators = " ");
-
-        /// @brief Parses a multi-value string into a list of paths.
+        /// @brief Converts doubles to a list string using the specified format.
         template <>
-        std::vector<path> FromMultiValueString<path>(std::string_view value, std::string_view separators);
+        std::string ToListString<double>(const std::vector<double>& values, char separator, FloatFormat format);
 
-        /// @brief Splits a multi-value string into trimmed, non-empty strings.
+        /// @brief Converts time points to a list string using the compact date/time format.
         template <>
-        std::vector<std::string> FromMultiValueString<std::string>(std::string_view value, std::string_view separators);
+        std::string ToListString<std::chrono::system_clock::time_point>(
+            const std::vector<std::chrono::system_clock::time_point>& values, char separator);
+
+        /// @brief Converts time points to a list string using the specified format.
+        template <>
+        std::string ToListString<std::chrono::system_clock::time_point>(
+            const std::vector<std::chrono::system_clock::time_point>& values, char separator, TimePointFormat format);
+
+        /// @brief Converts paths to a list string, quoting paths that contain the separator.
+        template <>
+        std::string ToListString<std::filesystem::path>(const std::vector<std::filesystem::path>& values, char separator);
+
+        /// @brief Converts strings to a list string without changing their contents.
+        template <>
+        std::string ToListString<std::string>(const std::vector<std::string>& values, char separator);
+
+        // --------------------------------------------------------------------------------------------------------
+
+        /// @brief Converts a list string to values.
+        template <IniValue T>
+        std::vector<T> FromListString(std::string_view value, std::string_view separators = " ") = delete;
+
+        /// @brief Converts a list string to values using the specified format.
+        template <IniValue T, IniFormat Format>
+        std::vector<T> FromListString(std::string_view value, std::string_view separators, Format format) = delete;
+
+        /// @brief Converts a list string to booleans.
+        template <>
+        std::vector<bool> FromListString<bool>(std::string_view value, std::string_view separators);
+
+        /// @brief Converts a list string to ints.
+        template <>
+        std::vector<int> FromListString<int>(std::string_view value, std::string_view separators);
+
+        /// @brief Converts a list string to doubles.
+        template <>
+        std::vector<double> FromListString<double>(std::string_view value, std::string_view separators);
+
+        /// @brief Converts a list string to time points using the compact date/time format.
+        template <>
+        std::vector<std::chrono::system_clock::time_point> FromListString<std::chrono::system_clock::time_point>(
+            std::string_view value, std::string_view separators);
+
+        /// @brief Converts a list string to time points using the specified format.
+        template <>
+        std::vector<std::chrono::system_clock::time_point> FromListString<std::chrono::system_clock::time_point>(
+            std::string_view value, std::string_view separators, TimePointFormat format);
+
+        /// @brief Converts a list string to paths.
+        template <>
+        std::vector<std::filesystem::path> FromListString<std::filesystem::path>(std::string_view value, std::string_view separators);
+
+        /// @brief Converts a list string to trimmed strings.
+        template <>
+        std::vector<std::string> FromListString<std::string>(std::string_view value, std::string_view separators);
     } // namespace conversion
 
 } // namespace ini

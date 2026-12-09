@@ -13,7 +13,7 @@ namespace ini
     /// @brief Represents a property with a key-value pair in an INI file.
     ///
     /// @details This class encapsulates a key-value pair in an INI section. The value can either
-    ///          be a single value or a multi-value string, with separators between individual values.
+    ///          be a single value string or a list string, with separators between individual values.
     class IniProperty
     {
     public:
@@ -35,7 +35,7 @@ namespace ini
         const std::string& GetKey() const { return key; }
 
         /// @brief Gets the value of the property.
-        /// @details The value can be a single value or a multi-value string, with 
+        /// @details The value can be a single value string or a list string, with
         ///          separators between individual values.
         const std::string& GetValue() const { return value; }
 
@@ -72,23 +72,23 @@ namespace ini
         /// @param key The key of the property.
         /// @param value The value to convert and store.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         static IniProperty Create(std::string key, const T& value)
         {
             return IniProperty(std::move(key), conversion::ToString(value));
         }
 
-        /// @brief Creates a new @ref IniProperty with the specified key and a multi-value string
+        /// @brief Creates a new @ref IniProperty with the specified key and a list string
         ///        representation of the specified collection.
         /// @tparam T The type of the values in the collection.
         /// @param key The key of the property.
-        /// @param values The collection of values to format as a multi-value string.
+        /// @param values The collection of values to convert to a list string.
         /// @param separator The character used to separate the values. The default is a space.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         static IniProperty Create(std::string key, const std::vector<T>& values, char separator = ' ')
         {
-            return IniProperty(std::move(key), conversion::ToMultiValueString(values, separator));
+            return IniProperty(std::move(key), conversion::ToListString(values, separator));
         }
 
         /// @brief Returns whether the property has a non-empty value.
@@ -102,7 +102,7 @@ namespace ini
         /// @brief Tries to convert the property value to the specified type.
         /// @tparam T The type to convert to.
         /// @return The converted value if successful; otherwise std::nullopt.
-        template <typename T>
+        template <conversion::IniValue T>
         std::optional<T> TryGetValue() const
         {
             if (!HasValue())
@@ -120,12 +120,12 @@ namespace ini
             }
         }
 
-        /// @brief Tries to convert the property value, which can be a multi-value string, to a
+        /// @brief Tries to convert the property value, which can be a list string, to a
         ///        collection of the specified type.
         /// @tparam T The type to convert the values to.
         /// @param separators The characters used to separate the values. The default is a space.
         /// @return The converted values if successful; otherwise std::nullopt.
-        template <typename T>
+        template <conversion::IniValue T>
         std::optional<std::vector<T>> TryGetValues(std::string_view separators = " ") const
         {
             if (!HasValue())
@@ -135,7 +135,7 @@ namespace ini
 
             try
             {
-                return conversion::FromMultiValueString<T>(value, separators);
+                return conversion::FromListString<T>(value, separators);
             }
             catch (const std::exception&)
             {
@@ -146,20 +146,20 @@ namespace ini
         /// @brief Sets the property value by converting @p value to a string representation.
         /// @tparam T The type of the value.
         /// @param value The new value to convert and store.
-        template <typename T>
+        template <conversion::IniValue T>
         void SetValue(const T& value)
         {
             this->value = conversion::ToString(value);
         }
 
-        /// @brief Sets the property value by converting the specified collection to a multi-value string.
+        /// @brief Sets the property value by converting the specified collection to a list string.
         /// @tparam T The type of the values in the collection.
         /// @param values The collection of values to convert and store.
         /// @param separator The character used to separate the values. The default is a space.
-        template <typename T>
+        template <conversion::IniValue T>
         void SetValues(const std::vector<T>& values, char separator = ' ')
         {
-            value = conversion::ToMultiValueString(values, separator);
+            value = conversion::ToListString(values, separator);
         }
 
         /// @brief Returns whether the key of this property equals @p other (case-insensitive).
