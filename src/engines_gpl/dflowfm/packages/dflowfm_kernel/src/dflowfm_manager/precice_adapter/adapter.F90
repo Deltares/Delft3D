@@ -38,7 +38,6 @@ module precice_adapter
       ! Writing
       type(quantity_t) :: bl = quantity_t(standard_name="sea_floor_depth_below_geoid", is_active=.true.)
       type(quantity_t) :: s1 = quantity_t(standard_name="sea_surface_height", is_active=.true.)
-      type(quantity_t) :: hs = quantity_t(standard_name="sea_floor_depth_below_sea_surface", is_active=.false.)
       type(quantity_t) :: rho = quantity_t(standard_name="sea_water_potential_density", is_active=.true.)
       type(quantity_t) :: flow_velocity_3d = quantity_t(standard_name="flow_velocity_3d", is_active=.true.)
       ! Constituents (reading and writing)
@@ -353,7 +352,6 @@ contains
    !===========================================================================
    !> Write the currently active model quantities to the registered preCICE meshes.
    !! Quantities published:
-   !! - `hs` (sea_floor_depth_below_sea_surface) written to 2D mesh when active.
    !! - `s1` (sea_surface_height) written to 2D mesh when active.
    !! - `bl` (sea_floor_depth_below_geoid) written to 2D mesh when active (note the sign inversion).
    !! - `rho` (sea_water_potential_density) written to 3D mesh when active.
@@ -362,7 +360,7 @@ contains
       use precice, only: precicef_write_data
       use precision, only: dp
       use MessageHandling, only: mess, LEVEL_ERROR
-      use m_flow, only: hs, s1, ucx, ucy, ucz, kmx
+      use m_flow, only: s1, ucx, ucy, ucz, kmx
       use m_flowgeom, only: bl, ndx2d
       use m_turbulence, only: potential_density
       use m_transport, only: numconst, constituents
@@ -375,11 +373,6 @@ contains
       real(kind=c_double), dimension(:), allocatable :: flow_velocity_3d_buffer
       real(kind=c_double), dimension(:), allocatable :: scalar_3d_buffer
 
-      if (self%quantities%hs%is_active) then
-         call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%hs%standard_name, &
-                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
-                                  hs, len(self%cell_center_mesh_2d_name), len_trim(self%quantities%hs%standard_name))
-      end if
       if (self%quantities%s1%is_active) then
          call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%s1%standard_name, &
                                   size(self%vertex_ids_2d), self%vertex_ids_2d, &
