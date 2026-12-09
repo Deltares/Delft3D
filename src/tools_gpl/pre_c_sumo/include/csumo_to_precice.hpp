@@ -14,8 +14,8 @@ namespace pre_c_sumo
      * @anchor pre_c_sumo_convert_nf_to_source_sink_connections
      * @brief Convert C-SUMO results into preCICE source/sink buffers without communicating.
      *
-     * Uses cumulative entrainment differences, normalized source/intake weights, and
-     * squared source weights for effective velocity. Excess constituents are offset
+     * Uses cumulative entrainment differences and normalized source/intake weights for
+     * discharge, preserving the reported source velocity. Excess constituents are offset
      * by depth-averaged intake values. C-SUMO positive-down z values become positive-up.
      * Single-source diffusers with sinks are expanded into DESA tracks.
      * Returns an error if an NF2FF result has more constituents than the preCICE data supports.
