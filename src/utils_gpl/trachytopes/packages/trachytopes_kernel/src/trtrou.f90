@@ -38,6 +38,8 @@ private
 public trtrou
 public chktra
 public chktrt
+public :: accumulates_lambda
+public :: uses_velocity
 
 type :: trachy_vegetation_parameters
    integer :: code !< Vegetation formulation code.
@@ -82,6 +84,30 @@ integer, parameter :: VEGETATION_ITERATE_VELOCITY = 1 !< Iteratively evaluate ve
 
 contains
     
+!> Return whether a trachytope code adds its vegetation resistance to lambda.
+pure logical function accumulates_lambda(code)
+   integer, intent(in) :: code !< Trachytope formulation code.
+
+   select case (code)
+   case (154, 155, 156, 158, 159, 160, 161, 162)
+      accumulates_lambda = .true.
+   case default
+      accumulates_lambda = .false.
+   end select
+end function accumulates_lambda
+
+!> Return whether trtrou reads the flow velocity for a trachytope code.
+pure logical function uses_velocity(code)
+   integer, intent(in) :: code !< Trachytope formulation code.
+
+   select case (code)
+   case (103, 104, 153, 154, 155, 156, 158, 159, 160, 161, 162)
+      uses_velocity = .true.
+   case default
+      uses_velocity = .false.
+   end select
+end function uses_velocity
+
 subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
                 & cfrou     ,rouflo     ,linit     ,gdis_zet  , &
                 & huv       ,kcuv       ,sig       , &
@@ -1067,7 +1093,7 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
    formulation%blockage_power = 1.0_fp
    formulation%apply_blockage = .false.
    formulation%use_foliage = .false.
-   formulation%accumulate_lambda = .false.
+   formulation%accumulate_lambda = accumulates_lambda(code)
    error = .false.
 
    select case (code)
@@ -1080,7 +1106,6 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
       formulation%densit = parameters(2)
       formulation%drag = parameters(3)
       formulation%cbed = parameters(4)
-      formulation%accumulate_lambda = code == 154
    case (155, 158, 160, 162)
       if (size(parameters) < 10) then
          error = .true.
@@ -1097,7 +1122,6 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
       formulation%expchifoliage = parameters(9)
       formulation%cbed = parameters(10)
       formulation%use_foliage = .true.
-      formulation%accumulate_lambda = .true.
       if (code /= 155) formulation%evaluation_mode = VEGETATION_ITERATE_VELOCITY
       if (code == 160 .or. code == 162) then
          if (size(parameters) < 11) then
@@ -1126,7 +1150,6 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
       formulation%uchistem = parameters(4)
       formulation%expchistem = parameters(5)
       formulation%cbed = parameters(6)
-      formulation%accumulate_lambda = .true.
       if (code /= 156) formulation%evaluation_mode = VEGETATION_ITERATE_VELOCITY
       if (code == 161) then
          if (size(parameters) < 7) then
@@ -1168,14 +1191,16 @@ end subroutine decode_vegetation_parameters
 ! $$
 ! Non-iterative formulations do not simply perform
 ! one iteration of that same equation: code 155 uses umag for stem drag and
-! u2dh for foliage drag, while code 156 uses umag for stem drag. 
+! u2dh for foliage drag, while code 156 uses umag for stem drag. Codes 153 and
+! 154 use umag only as a gate: when umag <= 0 the result is the decoded cbed
+! with phi = 0 and no logarithmic term in the Chezy relation.
 !
 ! | Formulation                                 | Current velocity used for drag                  |
 ! |---------------------------------------------|-------------------------------------------------|
 ! | Iterative `158`, `159`, `160`, `161`, `162` | Iterated `uc` for all relevant vegetation terms |
 ! | Non-iterative `155`                         | `umag` for stems, `u2dh` for foliage            |
 ! | Non-iterative `156`                         | `umag` for stems                                |
-! | `153`, `154`                                | no velocity used for drag                       |
+! | `153`, `154`                                | `umag` only gates the result (see above)        |
 !
 !> Evaluate the vegetation resistance and Chezy coefficient for a vegetation formulation.
 !> Iterative formulations update the vegetation velocity until convergence; approximate
