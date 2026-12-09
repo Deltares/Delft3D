@@ -97,7 +97,7 @@ module m_ec_typedefs
 
    !===========================================================================
 
-   !> Positions in a NetCDF boundary variable's dimension list; zero means absent.
+   !> Positions of particular dimensions in a NetCDF boundary variable's dimension list; zero means absent.
    type :: tEcBoundaryDimensionIndices
       integer :: station_index = 0
       integer :: time_index = 0
@@ -389,8 +389,8 @@ module m_ec_typedefs
 !     integer, dimension(:), allocatable            :: dim_length                    !<For each dimension in NetCDF: length
       integer, dimension(:), pointer :: dim_length => null() !<For each dimension in NetCDF: length
       integer :: time_dimid = -1 !< Dimension of the file's time coordinate.
-      integer :: lonx_dimid
-      integer :: laty_dimid
+      integer :: lonx_dimid = -1 !< Dimension of the file's first horizontal variable, i.e., for x or longitude.
+      integer :: laty_dimid = -1 !< Dimension of the file's second horizontal variable, i.e., for y or latitude.
       logical :: one_time_field = .false. !< TRUE: input file contains single time field
    end type tEcFileReader
 
@@ -400,7 +400,7 @@ module m_ec_typedefs
 
    !===========================================================================
 
-   !> Positions in a gridded NetCDF variable's dimension list; zero means absent.
+   !> Positions of particular dimensions in a gridded NetCDF variable's dimension list; zero means absent.
    type :: tEcDimensionIndices
       integer :: x_index = 0 !< X or station dimension.
       integer :: y_index = 0

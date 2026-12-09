@@ -153,6 +153,7 @@ module m_ec_quantity
       end function ecQuantitySet
       
       !> Set the quantity's units and missing value, and return the source's scale and offset.
+      !! The scale and offset should typically stored in the underlying EC item for this specific variable.
       function ecQuantityReadNetcdfAttributes(instancePtr, quantityId, ncid, varid, factor, offset) result(success)
          use netcdf
          use netcdf_utils, only: ncu_get_att
