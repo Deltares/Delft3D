@@ -1,4 +1,5 @@
 module test_init_spatial_fields_integration
+   use m_message_helpers, only: t_abort_threshold_guard
    use assertions_gtest
    use iso_c_utils, only: cstr
    use fm_external_forcings, only: init_spatial_fields
@@ -8,7 +9,6 @@ module test_init_spatial_fields_integration
    use m_flowgeom, only: kcs, ndxi
    use m_file_helpers, only: create_file
    use precision_basics, only: dp
-   use unstruc_messages, only: threshold_abort
    use messagehandling, only: LEVEL_FATAL
    use tree_data_types, only: tree_data
    use tree_structures, only: tree_create, tree_destroy
@@ -205,51 +205,60 @@ contains
       end if
    end subroutine write_initial_grid_coordinates
 
-   logical function create_layered_salinity_netcdf(file_name, snapshot_count, field_dimensions, field_values) result(success)
-      use m_file_helpers, only: create_netcdf_from_cdl
+   subroutine create_layered_salinity_netcdf(file_name, with_time, snapshot_count, axis_order)
+      use netcdf
 
       character(len=*), intent(in) :: file_name
+      logical, intent(in) :: with_time
       integer, intent(in) :: snapshot_count
-      character(len=*), intent(in) :: field_dimensions, field_values
-      character(len=256), dimension(:), allocatable :: cdl
-      character(len=512) :: cmdmsg
-      character(len=16) :: time_dimension
-      integer :: cmdstat, exitstat
+      integer, dimension(:), intent(in), optional :: axis_order !< File order of X, Y, depth, time, member (slots 1 to 5).
+      integer :: ncid, x_varid, y_varid, time_varid, depth_varid, field_varid
+      integer :: i, j, k, t, member, member_count
+      integer, dimension(5) :: dimids, indices
+      integer, dimension(:), allocatable :: order
+      real(dp) :: value
 
-      cdl = [character(len=256) :: 'netcdf layered_salinity {', 'dimensions:', 'x = 2;', 'y = 2;', 'depth = 2;']
-      if (snapshot_count > 0) then
-         write (time_dimension, '(a,i0,a)') 'time = ', snapshot_count, ';'
-         cdl = [character(len=256) :: cdl, time_dimension]
+      call define_initial_grid(file_name, with_time, snapshot_count, ncid, &
+                               dimids(1), dimids(2), dimids(4), x_varid, y_varid, time_varid)
+      call check_netcdf(nf90_def_dim(ncid, 'depth', 2, dimids(3)))
+      call check_netcdf(nf90_def_var(ncid, 'depth', NF90_DOUBLE, [dimids(3)], depth_varid))
+      call check_netcdf(nf90_put_att(ncid, depth_varid, 'standard_name', 'depth'))
+      call check_netcdf(nf90_put_att(ncid, depth_varid, 'axis', 'Z'))
+      call check_netcdf(nf90_put_att(ncid, depth_varid, 'positive', 'down'))
+      call check_netcdf(nf90_put_att(ncid, depth_varid, 'units', 'm'))
+      if (present(axis_order)) then
+         order = axis_order
+      else if (with_time) then
+         order = [1, 2, 3, 4]
+      else
+         order = [1, 2, 3]
       end if
-      if (index(field_dimensions, 'member') > 0) then
-         cdl = [character(len=256) :: cdl, 'member = 2;']
+      member_count = 1
+      if (any(order == 5)) then
+         member_count = 2
+         call check_netcdf(nf90_def_dim(ncid, 'member', member_count, dimids(5)))
       end if
-      cdl = [character(len=256) :: cdl, 'variables:', &
-             'double x(x);', 'x:standard_name = "projection_x_coordinate";', 'x:units = "m";', &
-             'double y(y);', 'y:standard_name = "projection_y_coordinate";', 'y:units = "m";', &
-             'double depth(depth);', 'depth:standard_name = "depth";', 'depth:axis = "Z";', &
-             'depth:positive = "down";', 'depth:units = "m";']
-      if (snapshot_count > 0) then
-         cdl = [character(len=256) :: cdl, 'double time(time);', 'time:standard_name = "time";', &
-                'time:units = "seconds since 2000-01-01 00:00:00";']
-      end if
-      cdl = [character(len=256) :: cdl, 'double Field('//field_dimensions//');', &
-             'Field:units = "m";', 'Field:coordinates = "x y";', &
-             'data:', 'x = -1, 1;', 'y = -1, 1;', 'depth = 3, 1;']
-      select case (snapshot_count)
-      case (1)
-         cdl = [character(len=256) :: cdl, 'time = 0;']
-      case (2)
-         cdl = [character(len=256) :: cdl, 'time = 0, 100;']
-      end select
-      cdl = [character(len=256) :: cdl, 'Field = '//field_values//';', '}']
-
-      call create_netcdf_from_cdl(file_name, cdl, cmdstat, exitstat, cmdmsg)
-      success = f90_assert_eq(cmdstat, 0, 'Could not execute ncgen for '//file_name//': '//trim(cmdmsg))
-      if (success) then
-         success = f90_assert_eq(exitstat, 0, 'ncgen conversion failed for '//file_name)
-      end if
-   end function create_layered_salinity_netcdf
+      call check_netcdf(nf90_def_var(ncid, 'Field', NF90_DOUBLE, dimids(order), field_varid))
+      call check_netcdf(nf90_put_att(ncid, field_varid, 'units', 'm'))
+      call check_netcdf(nf90_put_att(ncid, field_varid, 'coordinates', 'x y'))
+      call check_netcdf(nf90_enddef(ncid))
+      call write_initial_grid_coordinates(ncid, x_varid, y_varid, time_varid, snapshot_count)
+      call check_netcdf(nf90_put_var(ncid, depth_varid, [3.0_dp, 1.0_dp]))
+      do member = 1, member_count
+         do t = 1, merge(snapshot_count, 1, with_time)
+            do k = 1, 2
+               do j = 1, 2
+                  do i = 1, 2
+                     indices = [i, j, k, t, member]
+                     value = 1.0_dp + 2 * (i - 1) + 4 * (j - 1) + 20 * (2 - k) + 10 * (t - 1) + 100 * (member - 1)
+                     call check_netcdf(nf90_put_var(ncid, field_varid, value, start=indices(order)))
+                  end do
+               end do
+            end do
+         end do
+      end do
+      call check_netcdf(nf90_close(ncid))
+   end subroutine create_layered_salinity_netcdf
 
    subroutine create_netcdf_timeseries_with_coordinates(file_name)
       use netcdf
@@ -611,6 +620,7 @@ contains
    subroutine test_rainfall_bcascii_registers_ec_connection() bind(C)
       use m_meteo, only: initialize_ec_module, jarain, ecInstancePtr
       use m_wind, only: rain, jaqin
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       ! ARRANGE: Create a bcascii forcing file for rainfall and an ext file that references it.
@@ -638,7 +648,7 @@ contains
 
       jarain = 0
       jaqin = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       ! ACT: Parse the block and initialize the spatial fields, which should set up the EC connection and activate jarain.
@@ -660,6 +670,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_meteo, only: ec_gettimespacevalue_by_itemID, ecInstancePtr, item_airpressure
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       real(dp) :: value_at_t0, value_at_t50
@@ -691,7 +702,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -719,6 +730,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_meteo, only: ec_gettimespacevalue_by_itemID, ecInstancePtr, item_airpressure
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       real(dp) :: value_at_t0, value_at_t50
@@ -750,7 +762,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -777,6 +789,7 @@ contains
    !! init_spatial_fields to return .false.. The 'default' branch in
    !! init_spatial_fields emits an error and returns .false..
    subroutine test_unknown_quantity_returns_error() bind(C)
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       ! ARRANGE: Create an ext file with a spatial block that references a quantity that init_spatial_fields does not recognize.
@@ -785,7 +798,7 @@ contains
                        "    quantity    = this_quantity_does_not_exist", &
                        "    forcingFile = dummy.nc"])
 
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -806,6 +819,7 @@ contains
    !! after a successful EC connection, so integration tests never exercise it.
    subroutine test_solarradiation_conflicts_with_netsolarradiation() bind(C)
       use m_wind, only: net_solar_radiation_available, solar_radiation_available
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       character(len=*), parameter :: SOLAR_BC = "test_solar.bc"
@@ -834,7 +848,7 @@ contains
                        "    forcingFile     = "//SOLAR_BC, &
                        "    forcingFileType = bcascii"])
 
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       net_solar_radiation_available = .true.
@@ -860,6 +874,7 @@ contains
       use m_wind, only: qext, jaQext
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_polygon, only: m_polygon_destructor
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       character(len=*), parameter :: SAMPLE_FILE = "test_qext.xyz"
@@ -882,7 +897,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -927,6 +942,7 @@ contains
       use m_meteo, only: ecInstancePtr, ec_gettimespacevalue_by_itemID
       use m_ec_typedefs, only: tEcItemPtr
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tEcItemPtr), dimension(:), pointer :: ecItemsPtr => null()
       integer :: ec_item
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -961,7 +977,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -1017,6 +1033,7 @@ contains
       use m_wind, only: solar_radiation, solar_radiation_available
       use m_flowtimes, only: irefdate, tunit, tzone, tstart_user
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_solarradiation_uniform.nc'
       character(len=*), parameter :: EXT_FILE = 'test_solarradiation_uniform.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -1036,7 +1053,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -1070,6 +1087,7 @@ contains
       use m_wind, only: solar_radiation, solar_radiation_available
       use m_flowtimes, only: irefdate, tzone, tstart_user
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_located_timeseries.nc'
       character(len=*), parameter :: EXT_FILE = 'test_located_timeseries.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -1089,7 +1107,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -1115,6 +1133,7 @@ contains
       use m_flowtimes, only: irefdate, tunit, tzone, tstart_user
       use m_unstruc_model_data, only: extfile_new_list
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_windxy_uniform.nc'
       character(len=*), parameter :: EXT_FILE = 'test_windxy_uniform.ext'
       character(len=*), parameter :: FACTOR_EXT_FILE = 'test_windxy_factor.ext'
@@ -1151,7 +1170,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       extfile_new_list = [character(len=64) :: EXT_FILE, FACTOR_EXT_FILE]
 
@@ -1259,6 +1278,7 @@ contains
       use time_module, only: ymd2modified_jul
       use unstruc_inifields, only: register_waq_target
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       character(len=*), parameter :: WAQ_TIM = "test_waqfunction.tim"
@@ -1283,7 +1303,7 @@ contains
       end if
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       num_time_functions = 0
       if (allocated(funame)) deallocate (funame)
       if (associated(funinp)) deallocate (funinp)
@@ -1458,6 +1478,7 @@ contains
       use m_polygon, only: m_polygon_destructor
       use fm_external_forcings, only: init_spatial_fields
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -1484,7 +1505,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -1537,6 +1558,7 @@ contains
       use m_polygon, only: m_polygon_destructor
       use fm_external_forcings, only: init_spatial_fields
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -1568,7 +1590,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -1627,6 +1649,7 @@ contains
       use m_fm_icecover, only: ja_icecover
       use m_flowparameters, only: jatidep
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: SAMPLE_FILE = 'test_static_datavalue_friction.xyz'
       character(len=*), parameter :: EXT_FILE = 'test_static_datavalue_friction.ext'
       integer :: ierr, iresult
@@ -1647,7 +1670,7 @@ contains
                                   '    interpolationMethod = triangulation', &
                                   '    operand             = override'])
 
-      allocate(ja_icecover)
+      allocate (ja_icecover)
       ja_icecover = 0
       jatidep = 0
       call setup_minimal_grid()
@@ -1661,7 +1684,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       ja_friction_coefficient_time_dependent = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call timini()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -1679,7 +1702,7 @@ contains
       call set_external_forcings(0.0_dp, .false., iresult)
       call f90_expect_eq(iresult, DFM_NOERR, 'first external forcing update should succeed')
       call f90_expect_near(frcu(1), 0.02_dp, 1.0e-6_dp, &
-                  'the first update should not reapply the static datavalue')
+                           'the first update should not reapply the static datavalue')
 
       ndx2D = 0
       lnx = 0
@@ -1687,7 +1710,7 @@ contains
       if (allocated(xu)) deallocate (xu)
       if (allocated(yu)) deallocate (yu)
       if (allocated(frcu)) deallocate (frcu)
-      deallocate(ja_icecover)
+      deallocate (ja_icecover)
       call teardown_minimal_grid()
    end subroutine test_datavalue_with_static_input_is_applied_once
 
@@ -1708,6 +1731,7 @@ contains
       use m_fm_icecover, only: ja_icecover
       use m_flowparameters, only: jatidep
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: SAMPLE_FILE = 'test_static_datavalue_airdensity.xyz'
       character(len=*), parameter :: EXT_FILE = 'test_static_datavalue_airdensity.ext'
       integer :: ierr, iresult
@@ -1728,7 +1752,7 @@ contains
                                   '    interpolationMethod = triangulation', &
                                   '    operand             = override'])
 
-      allocate(ja_icecover)
+      allocate (ja_icecover)
       ja_icecover = 0
       jatidep = 0
       call setup_minimal_grid()
@@ -1738,7 +1762,7 @@ contains
       tstart_user = 0.0_dp
       ja_airdensity = 0
       ja_computed_airdensity = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call timini()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -1761,7 +1785,7 @@ contains
       ja_airdensity = 0
       ndx2D = 0
       if (allocated(air_density)) deallocate (air_density)
-      deallocate(ja_icecover)
+      deallocate (ja_icecover)
       call teardown_minimal_grid()
    end subroutine test_airdensity_datavalue_with_static_input_is_applied_once
 
@@ -1771,6 +1795,7 @@ contains
       use m_wind, only: wx, wy
       use m_flow, only: wdsu, wdsu_x, wdsu_y
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: SAMPLE_FILE = 'test_unsupported_static_windxy.xyz'
       character(len=*), parameter :: EXT_FILE = 'test_unsupported_static_windxy.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -1786,10 +1811,9 @@ contains
 
       call setup_minimal_grid()
       lnx = 1
-      allocate (xu(lnx), yu(lnx))
-      xu = 0.0_dp
-      yu = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call realloc(xu, lnx, fill=0.0_dp, keepExisting=.false.)
+      call realloc(yu, lnx, fill=0.0_dp, keepExisting=.false.)
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -1824,6 +1848,7 @@ contains
       use m_fm_icecover, only: ja_icecover
       use m_flowparameters, only: jatidep
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: BC_FILE = 'test_dynamic_friction_multiplier.bc'
       character(len=*), parameter :: EXT_FILE = 'test_static_friction_base.ext'
       integer :: ierr, iresult
@@ -1844,18 +1869,18 @@ contains
                        '    0     2.0', &
                        '    60    3.0'])
       call create_file(EXT_FILE, [character(len=80) :: &
-                       '[Spatial]', &
-                       '    quantity        = frictioncoefficient', &
-                       '    dataValue       = 1.0', &
-                       '    operand         = override', &
-                       '', &
-                       '[Spatial]', &
-                       '    quantity        = frictioncoefficient', &
-                       '    forcingFile     = '//BC_FILE, &
-                       '    forcingFileType = bcascii', &
-                       '    operand         = multiply'])
+                                  '[Spatial]', &
+                                  '    quantity        = frictioncoefficient', &
+                                  '    dataValue       = 1.0', &
+                                  '    operand         = override', &
+                                  '', &
+                                  '[Spatial]', &
+                                  '    quantity        = frictioncoefficient', &
+                                  '    forcingFile     = '//BC_FILE, &
+                                  '    forcingFileType = bcascii', &
+                                  '    operand         = multiply'])
 
-      allocate(ja_icecover)
+      allocate (ja_icecover)
       ja_icecover = 0
       jatidep = 0
       call setup_minimal_grid()
@@ -1869,7 +1894,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       ja_friction_coefficient_time_dependent = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call timini()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -1899,9 +1924,93 @@ contains
       if (allocated(xu)) deallocate (xu)
       if (allocated(yu)) deallocate (yu)
       if (allocated(frcu)) deallocate (frcu)
-      deallocate(ja_icecover)
+      deallocate (ja_icecover)
       call teardown_minimal_grid()
    end subroutine test_static_datavalue_dynamic_multiply_resets_base
+
+   !$gtest
+   subroutine test_standalone_pseudo_air_pressure() bind(C)
+      call check_standalone_water_level_forcing('pseudoAirPressure', 'Pa')
+   end subroutine test_standalone_pseudo_air_pressure
+
+   !$gtest
+   subroutine test_standalone_water_level_correction() bind(C)
+      call check_standalone_water_level_forcing('waterLevelCorrection', 'm')
+   end subroutine test_standalone_water_level_correction
+
+   subroutine check_standalone_water_level_forcing(quantity, unit)
+      use dfm_error, only: DFM_NOERR
+      use fm_external_forcings, only: set_external_forcings
+      use m_flowparameters, only: jatidep
+      use m_flowtimes, only: irefdate, tzone, tstart_user
+      use m_fm_icecover, only: ja_icecover
+      use m_wind, only: jawind, air_pressure_available, pseudo_air_pressure, water_level_correction
+      use timers, only: timini
+
+      character(len=*), intent(in) :: quantity, unit
+      character(len=len(quantity) + 4) :: ext_file
+      character(len=len(quantity) + 3) :: bc_file
+      type(t_abort_threshold_guard) :: abort_threshold
+      type(tree_data), pointer :: ext_ptr, block_ptr
+      real(dp), dimension(:), pointer :: values
+      integer :: iresult
+      logical :: initialized
+
+      ext_file = quantity//'.ext'
+      bc_file = quantity//'.bc'
+      call create_file(bc_file, [character(len=80) :: &
+                       '[General]', &
+                       'fileVersion = 1.01', &
+                       'fileType = boundConds', &
+                       '[Forcing]', &
+                       'name = global', &
+                       'function = timeseries', &
+                       'timeInterpolation = linear', &
+                       'quantity = time', &
+                       'unit = seconds since 2000-01-01 00:00:00', &
+                       'quantity = '//quantity, &
+                       'unit = '//unit, &
+                       '0  0.125', &
+                       '60 0.375'])
+      call create_file(ext_file, [character(len=80) :: &
+                       '[Spatial]', &
+                       'quantity = '//quantity, &
+                       'forcingFile = '//bc_file, &
+                       'forcingFileType = bcascii'])
+
+      call abort_threshold%set(LEVEL_FATAL)
+      call setup_minimal_grid()
+      allocate (ja_icecover, source=0)
+      jatidep = 0
+      jawind = 0
+      air_pressure_available = .false.
+      irefdate = 20000101
+      tzone = 0.0_dp
+      tstart_user = 0.0_dp
+      call timini()
+      call initialize_ec_module()
+
+      call parse_spatial_block(ext_file, ext_ptr, block_ptr)
+      initialized = init_spatial_fields(block_ptr, BASE_DIR, ext_file, 'Spatial')
+      call tree_destroy(ext_ptr)
+      call f90_expect_true(initialized, quantity//' should initialize')
+      if (initialized) then
+         if (quantity == 'pseudoAirPressure') then
+            values => pseudo_air_pressure
+         else
+            values => water_level_correction
+         end if
+         call set_external_forcings(0.0_dp, .false., iresult)
+         call f90_expect_eq(iresult, DFM_NOERR, 'first external forcing update should succeed')
+         call f90_expect_near(values(1), 0.125_dp, 1.0e-6_dp, quantity//' at the first time')
+         call set_external_forcings(60.0_dp, .false., iresult)
+         call f90_expect_eq(iresult, DFM_NOERR, 'second external forcing update should succeed')
+         call f90_expect_near(values(1), 0.375_dp, 1.0e-6_dp, quantity//' at the second time')
+      end if
+
+      deallocate (ja_icecover)
+      call teardown_minimal_grid()
+   end subroutine check_standalone_water_level_forcing
 
    !$gtest
    !> Verifies that an initialwaterdepth [Spatial] block fills hs AND derives s1 = bl + hs.
@@ -1914,6 +2023,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -1940,7 +2050,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -1973,6 +2083,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_secchi_explicit.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_secchi_explicit.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -1996,7 +2107,7 @@ contains
       jsferic = 0
       secchi_depth_is_spatially_varying = .false.
       secchi_depth_is_time_varying = .false.
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2025,6 +2136,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_waterlevel_timeless.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_waterlevel_timeless.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2046,7 +2158,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 1000.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2071,6 +2183,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_waterlevel_single_snapshot.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_waterlevel_snapshot_times.ext'
       real(dp), dimension(5), parameter :: START_TIMES = [-100.0_dp, 0.0_dp, 50.0_dp, 100.0_dp, 1000.0_dp]
@@ -2096,7 +2209,7 @@ contains
          tzone = 0.0_dp
          tstart_user = START_TIMES(start_index)
          jsferic = 0
-         threshold_abort = LEVEL_FATAL
+         call abort_threshold%set(LEVEL_FATAL)
          call initialize_ec_module()
 
          call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2125,6 +2238,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_secchi_timeless.nc'
       character(len=*), parameter :: EXT_FILE = 'test_secchi_timeless.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2147,7 +2261,7 @@ contains
       jsferic = 0
       secchi_depth_is_spatially_varying = .false.
       secchi_depth_is_time_varying = .false.
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2156,7 +2270,7 @@ contains
       call f90_expect_true(success, 'timeless source should support a dynamic target')
       if (success) then
          success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_secchi_depth, irefdate, tzone, tunit, &
-                                                -100.0_dp, spatial_secchi_depth)
+                                                  -100.0_dp, spatial_secchi_depth)
          call f90_expect_true(success, 'timeless source should evaluate before the reference date')
          if (success) then
             call f90_expect_near(spatial_secchi_depth(1), 4.0_dp, 1.0e-6_dp, 'first evaluation should interpolate spatially')
@@ -2164,7 +2278,7 @@ contains
          end if
          spatial_secchi_depth = 42.0_dp
          success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_secchi_depth, irefdate, tzone, tunit, &
-                                                1000.0_dp, spatial_secchi_depth)
+                                                  1000.0_dp, spatial_secchi_depth)
          call f90_expect_true(success, 'timeless source should evaluate at a later time without advancing records')
          if (success) then
             call f90_expect_near(spatial_secchi_depth(1), 4.0_dp, 1.0e-6_dp, 'later evaluation should restore the same source value')
@@ -2187,6 +2301,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_sferic, only: jsferic
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_missing_time_coordinate.nc'
       character(len=*), parameter :: EXT_FILE = 'test_missing_time_coordinate.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2210,7 +2325,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2237,6 +2352,7 @@ contains
       use m_sferic, only: jsferic
       use timers, only: timini
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_secchi_once.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_secchi_once.ext'
       integer :: iresult
@@ -2266,7 +2382,7 @@ contains
       jsferic = 0
       secchi_depth_is_spatially_varying = .false.
       secchi_depth_is_time_varying = .false.
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call timini()
       call initialize_ec_module()
       extfile_new_list = [EXT_FILE]
@@ -2300,6 +2416,7 @@ contains
       use m_sferic, only: jsferic
       use m_missing, only: dmiss
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_temperature.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_temperature.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2329,7 +2446,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 50.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2360,6 +2477,7 @@ contains
       use m_missing, only: dmiss
       use m_ec_message, only: clear_ec_message
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_temperature_missing_variable.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_temperature_missing_variable.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2389,7 +2507,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 50.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call clear_ec_message()
@@ -2417,6 +2535,7 @@ contains
       use m_sferic, only: jsferic
       use m_missing, only: dmiss
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), parameter :: NC_FILE = 'test_initial_salinity.nc'
       character(len=*), parameter :: EXT_FILE = 'test_initial_salinity.ext'
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2443,7 +2562,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 50.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
@@ -2463,40 +2582,33 @@ contains
       call teardown_minimal_grid()
    end subroutine test_initial_salinity_netcdf_interpolates_at_start
 
-   ! CDL lists dimensions slowest to fastest, the reverse of the NetCDF Fortran API order.
    !$gtest
    subroutine test_initial_3d_salinity_two_timestamps() bind(C)
-      call run_initial_3d_salinity_case('two_timestamps', 2, 'time, depth, y, x', &
-                                        '21, 23, 25, 27, 1, 3, 5, 7, 31, 33, 35, 37, 11, 13, 15, 17', 9.0_dp)
+      call run_initial_3d_salinity_case('two_timestamps', .true., 2, 9.0_dp)
    end subroutine test_initial_3d_salinity_two_timestamps
 
    !$gtest
    subroutine test_initial_3d_salinity_one_timestamp() bind(C)
-      call run_initial_3d_salinity_case('one_timestamp', 1, 'time, depth, y, x', '21, 23, 25, 27, 1, 3, 5, 7', 4.0_dp)
+      call run_initial_3d_salinity_case('one_timestamp', .true., 1, 4.0_dp)
    end subroutine test_initial_3d_salinity_one_timestamp
 
    !$gtest
    subroutine test_initial_3d_salinity_timeless() bind(C)
-      call run_initial_3d_salinity_case('timeless', 0, 'depth, y, x', '21, 23, 25, 27, 1, 3, 5, 7', 4.0_dp)
+      call run_initial_3d_salinity_case('timeless', .false., 1, 4.0_dp)
    end subroutine test_initial_3d_salinity_timeless
 
    !$gtest
    subroutine test_initial_3d_salinity_permuted_axes() bind(C)
-      call run_initial_3d_salinity_case('permuted_time', 2, 'x, depth, y, time', &
-                                        '21, 31, 25, 35, 1, 11, 5, 15, 23, 33, 27, 37, 3, 13, 7, 17', 9.5_dp, sample_x=0.5_dp)
-      call run_initial_3d_salinity_case('permuted_timeless', 0, 'x, y, depth', &
-                                        '21, 1, 25, 5, 23, 3, 27, 7', 4.5_dp, sample_x=0.5_dp)
+      call run_initial_3d_salinity_case('permuted_time', .true., 2, 9.5_dp, axis_order=[4, 2, 3, 1])
+      call run_initial_3d_salinity_case('permuted_timeless', .false., 1, 4.5_dp, axis_order=[3, 2, 1])
    end subroutine test_initial_3d_salinity_permuted_axes
 
    !$gtest
    subroutine test_initial_3d_salinity_uses_first_extra_slice() bind(C)
-      call run_initial_3d_salinity_case('extra_axis', 2, 'x, depth, member, y, time', &
-                                        '21, 31, 25, 35, 121, 131, 125, 135, 1, 11, 5, 15, 101, 111, 105, 115, '// &
-                                        '23, 33, 27, 37, 123, 133, 127, 137, 3, 13, 7, 17, 103, 113, 107, 117', &
-                                        9.5_dp, sample_x=0.5_dp)
+      call run_initial_3d_salinity_case('extra_axis', .true., 2, 9.5_dp, axis_order=[4, 2, 5, 3, 1])
    end subroutine test_initial_3d_salinity_uses_first_extra_slice
 
-   subroutine run_initial_3d_salinity_case(case_name, snapshot_count, field_dimensions, field_values, expected_surface, sample_x)
+   subroutine run_initial_3d_salinity_case(case_name, with_time, snapshot_count, expected_surface, axis_order)
       use m_flow, only: sa1, kmx, ndkx, kbot, ktop, zws, zcs, layertype, LAYTP_SIGMA
       use m_flowparameters, only: jasal
       use m_flowtimes, only: irefdate, tzone, tstart_user
@@ -2504,11 +2616,12 @@ contains
       use m_ec_message, only: clear_ec_message, dump_ec_message_stack
       use messagehandling, only: mess, LEVEL_WARN
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), intent(in) :: case_name
+      logical, intent(in) :: with_time
       integer, intent(in) :: snapshot_count
-      character(len=*), intent(in) :: field_dimensions, field_values
       real(dp), intent(in) :: expected_surface
-      real(dp), intent(in), optional :: sample_x
+      integer, dimension(:), intent(in), optional :: axis_order
 
       character(len=64) :: nc_file, ext_file
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2517,20 +2630,14 @@ contains
       integer :: saved_jasal
       character(len=1024) :: ec_message
 
-      nc_file = 'test_initial_3d_salinity_'//case_name//'.nc'
-      ext_file = 'test_initial_3d_salinity_'//case_name//'.ext'
-      if (.not. create_layered_salinity_netcdf(trim(nc_file), snapshot_count, field_dimensions, field_values)) then
-         return
-      end if
-
       saved_kmx = kmx
       saved_ndkx = ndkx
       saved_layertype = layertype
       saved_jasal = jasal
       call setup_minimal_grid()
-      if (present(sample_x)) then
+      if (present(axis_order)) then
          ! An off-centre point distinguishes X and Y in the interpolated result.
-         xz(1) = sample_x
+         xz(1) = 0.5_dp
       end if
       kmx = 2
       ndkx = 3
@@ -2547,9 +2654,11 @@ contains
       tzone = 0.0_dp
       tstart_user = 50.0_dp
       jsferic = 0
-      threshold_abort = LEVEL_FATAL
-
+      call abort_threshold%set(LEVEL_FATAL)
+      write (nc_file, '(a,a,a)') 'test_initial_3d_salinity_', trim(case_name), '.nc'
+      write (ext_file, '(a,a,a)') 'test_initial_3d_salinity_', trim(case_name), '.ext'
       call initialize_ec_module()
+      call create_layered_salinity_netcdf(trim(nc_file), with_time, snapshot_count, axis_order)
       call create_file(trim(ext_file), [ &
                        '[Spatial]', &
                        '    quantity            = initialSalinity', &
@@ -2588,6 +2697,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -2608,7 +2718,7 @@ contains
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       secchi_depth_is_spatially_varying = .false.
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
       ierr = m_polygon_destructor()
@@ -2623,7 +2733,7 @@ contains
       call f90_expect_true(secchi_depth_is_spatially_varying, &
                            "secchi_depth_is_spatially_varying must be .true. after init")
       if (.not. f90_assert_true(allocated(spatial_secchi_depth), &
-                               "spatial_secchi_depth must be allocated")) then
+                                "spatial_secchi_depth must be allocated")) then
          call cleanup()
          return
       end if
@@ -2661,6 +2771,7 @@ contains
       use m_polygon, only: m_polygon_destructor
       use m_alloc, only: aerr
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr, expected_friction_type
@@ -2698,7 +2809,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -2756,6 +2867,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -2795,7 +2907,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
 
       ! ACT
@@ -2892,7 +3004,7 @@ contains
    !> Verifies that the legacy-compatible waqmassbalancearea prefix registers a
    !! named mass-balance area and assigns its integer ID to enclosed cells.
    subroutine test_waqmassbalancearea_polygon_populated() bind(C)
-      use m_flow, only: ndkx, kmxn
+      use m_flow, only: ndkx, kmx, kmxn
       use m_flowgeom, only: ndx2D, ndxi
       use m_flowtimes, only: irefdate, ti_mba, tzone, tstart_user
       use m_mass_balance_area, only: read_and_initialize_mass_balance_area
@@ -2901,6 +3013,7 @@ contains
       use m_polygon, only: m_polygon_destructor
       use m_unstruc_model_data, only: md_mbafile
 
+      type(t_abort_threshold_guard) :: abort_threshold
       integer :: ierr
       character(len=*), parameter :: POL_FILE = "test_mba.pol"
       character(len=*), parameter :: MBA_FILE = "test_mba.ini"
@@ -2928,13 +3041,13 @@ contains
       ndxi = ndx
       ndkx = ndx
       ndx2D = 0
-      allocate (kmxn(1))
-      kmxn = 1
+      kmx = 0
+      call realloc(kmxn, ndx, fill=1, keepExisting=.false.)
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
       ti_mba = 60.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       nomba = 0
       if (allocated(mbaname)) deallocate (mbaname)
       if (allocated(mbadef)) deallocate (mbadef)
@@ -2988,6 +3101,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -3014,14 +3128,14 @@ contains
       ISALT = 1
       jasal = 1
 
-      constituents = 0.0_dp
+      call realloc(constituents, [NUMCONST, ndkx], fill=0.0_dp, keepExisting=.false.)
       call realloc(kbot, ndx, fill=1, keepExisting=.false.)
       call realloc(ktop, ndx, fill=1, keepExisting=.false.)
       call realloc(sa1, ndx, fill=0.0_dp, keepExisting=.false.)
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -3061,6 +3175,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -3109,7 +3224,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -3149,6 +3264,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -3161,10 +3277,10 @@ contains
                        "-10.0  2.0", &
                        "  0.0  4.0"])
       call create_file(EXT_FILE, [character(len=128) :: &
-                       "[Spatial]", &
-                       "    quantity        = initialverticalsedfracprofileSediment_sand", &
-                       "    forcingFile     = "//PROFILE_FILE, &
-                       "    forcingFileType = Polygon"])
+                                  "[Spatial]", &
+                                  "    quantity        = initialverticalsedfracprofileSediment_sand", &
+                                  "    forcingFile     = "//PROFILE_FILE, &
+                                  "    forcingFileType = Polygon"])
 
       call setup_minimal_grid()
       ndxi = ndx
@@ -3188,7 +3304,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -3225,6 +3341,7 @@ contains
       use m_flowtimes, only: irefdate, tzone, tstart_user
       use m_polygon, only: m_polygon_destructor
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       integer :: ierr
@@ -3237,10 +3354,10 @@ contains
                        "0.0  10.0", &
                        "1.0  20.0"])
       call create_file(EXT_FILE, [character(len=128) :: &
-                       "[Spatial]", &
-                       "    quantity        = initialverticalsigmasedfracprofileSediment_sand", &
-                       "    forcingFile     = "//PROFILE_FILE, &
-                       "    forcingFileType = Polygon"])
+                                  "[Spatial]", &
+                                  "    quantity        = initialverticalsigmasedfracprofileSediment_sand", &
+                                  "    forcingFile     = "//PROFILE_FILE, &
+                                  "    forcingFileType = Polygon"])
 
       call setup_minimal_grid()
       ndxi = ndx
@@ -3266,7 +3383,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call initialize_ec_module()
       ierr = m_polygon_destructor()
 
@@ -3304,6 +3421,7 @@ contains
       use m_flowgeom, only: lnx, lnx1d
       use unstruc_inifields, only: finalize_1dfield_global_values
 
+      type(t_abort_threshold_guard) :: abort_threshold
       type(tree_data), pointer :: bnd_ptr, block_ptr
       logical :: success
       character(len=*), parameter :: FIELD1D_FILE = "test_fr1d.ini"
@@ -3329,7 +3447,7 @@ contains
       lnx = 1
       lnx1d = 1
       call realloc(frcu, lnx, fill=0.0_dp, keepExisting=.false.)
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call setup_minimal_grid()
       call initialize_ec_module()
 
@@ -3395,11 +3513,192 @@ contains
       call cleanup_scalar_meteo_state()
    end subroutine test_gridded_meteo_netcdf_matrix
 
+   !$gtest
+   subroutine test_construct_mask_boundary_domain() bind(C)
+      use m_flowgeom_mask, only: construct_mask
+      use m_flowgeom, only: ln, lnx, lnx1d, ndx2d, prof1d
+      use fm_location_types, only: UNC_LOC_S, UNC_LOC_S3D, UNC_LOC_U, SPATIAL_LOCATION_1D, SPATIAL_LOCATION_2D, SPATIAL_LOCATION_ALL
+
+      integer, dimension(3), parameter :: SPATIAL_TYPES = [SPATIAL_LOCATION_1D, SPATIAL_LOCATION_2D, SPATIAL_LOCATION_ALL]
+      integer, dimension(2), parameter :: LOCATION_TYPES = [UNC_LOC_S, UNC_LOC_S3D]
+      integer, dimension(4, 3), parameter :: EXPECTED = reshape([0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1], [4, 3])
+      integer, dimension(:), allocatable :: mask
+      integer :: i, j, ierr
+
+      call setup_minimal_grid_with_points(4)
+      ndxi = 3
+      ndx2d = 1
+      lnx1d = 1
+      lnx = 2
+      call realloc(ln, [2, lnx], keepExisting=.false., fill=0)
+      ln(:, 1) = [2, 3] ! Internal 1D link between 1D internal nodes 2 and 3
+      ln(:, 2) = [4, 1] ! 2D boundary link from 2D boundary node 4 to 2D internal node 1
+      call realloc(prof1d, [3, lnx1d], keepExisting=.false., fill=0.0_dp)
+      prof1d(1, 1) = -1.0_dp
+
+      do i = 1, size(LOCATION_TYPES)
+         do j = 1, size(SPATIAL_TYPES)
+            call construct_mask(mask, LOCATION_TYPES(i), SPATIAL_TYPES(j))
+            if (.not. f90_assert_eq(size(mask), ndx, 'the default mask must include boundary cells')) then
+               return
+            end if
+            call f90_expect_true(all(mask == EXPECTED(:, j)), 'full-domain spatial selection must be preserved')
+            call construct_mask(mask, LOCATION_TYPES(i), SPATIAL_TYPES(j), exclude_boundary_nodes=.true.)
+            if (.not. f90_assert_eq(size(mask), ndxi, 'an internal mask must exclude boundary cells')) then
+               return
+            end if
+            call f90_expect_true(all(mask == EXPECTED(1:ndxi, j)), 'link connectivity must not select excluded boundary cells')
+         end do
+      end do
+
+      call construct_mask(mask, UNC_LOC_S, SPATIAL_LOCATION_1D, exclude_boundary_nodes=.false.)
+      call f90_expect_eq(size(mask), ndx, 'explicit false must retain the full cell domain')
+      call construct_mask(mask, UNC_LOC_U, SPATIAL_LOCATION_ALL, exclude_boundary_nodes=.true.)
+      call f90_expect_eq(size(mask), lnx, 'boundary-cell exclusion must not change link masks')
+      call f90_expect_true(all(mask == 1), 'link selection must be unchanged')
+
+      kcs = [0, 1, 1, 1]
+      lnx = 0
+      lnx1d = 0
+      call construct_mask(mask, UNC_LOC_S, SPATIAL_LOCATION_ALL, target_mask_file='', ierr=ierr, exclude_boundary_nodes=.true.)
+      call f90_expect_eq(ierr, 0, 'empty polygon selection should succeed')
+      call f90_expect_true(all(mask == [0, 1, 1]), 'default cell activation must respect the internal domain')
+      call teardown_minimal_grid()
+   end subroutine test_construct_mask_boundary_domain
+
+   !$gtest
+   subroutine test_static_vegetation_masks_exclude_boundary_cells() bind(C)
+      use m_flowtimes, only: irefdate, tzone, tstart_user
+      use m_vegetation, only: stemdiam, stemdens, stemheight
+      use m_polygon, only: m_polygon_destructor
+      type(t_abort_threshold_guard) :: abort_threshold
+
+      character(len=*), parameter :: EXT_FILE = 'test_static_vegetation_masks.ext'
+      character(len=*), parameter :: POL_FILE = 'test_static_vegetation_masks.pol'
+      type(tree_data), pointer :: bnd_ptr, block_ptr
+      logical :: success
+      integer :: i, ierr
+
+      call setup_minimal_grid_with_points(4)
+      ndxi = 2
+      xz = [0.0_dp, 2.0_dp, 0.0_dp, 2.0_dp]
+      call realloc(stemdiam, ndx, keepExisting=.false., fill=7.0_dp)
+      call realloc(stemdens, ndx, keepExisting=.false., fill=7.0_dp)
+      call realloc(stemheight, ndx, keepExisting=.false., fill=7.0_dp)
+      irefdate = 20000101
+      tzone = 0.0_dp
+      tstart_user = 0.0_dp
+      call abort_threshold%set(LEVEL_FATAL)
+      call initialize_ec_module()
+      ierr = m_polygon_destructor()
+      call create_file(POL_FILE, ['vegetation', '5 2', '-1.0 -1.0', '1.0 -1.0', '1.0 1.0', '-1.0 1.0', '-1.0 -1.0'])
+      call create_file(EXT_FILE, [ &
+                       '[Spatial]', &
+                       'quantity = stemdiameter', &
+                       'targetMaskFile = '//POL_FILE, &
+                       'interpolationMethod = constant', &
+                       'operand = override', &
+                       'dataValue = 0.0035', &
+                       '[Spatial]', &
+                       'quantity = stemdensity', &
+                       'targetMaskFile = '//POL_FILE, &
+                       'interpolationMethod = constant', &
+                       'operand = override', &
+                       'dataValue = 11.11', &
+                       '[Spatial]', &
+                       'quantity = stemheight', &
+                       'targetMaskFile = '//POL_FILE, &
+                       'interpolationMethod = constant', &
+                       'operand = override', &
+                       'dataValue = 0.36'])
+      call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
+      do i = 1, 3
+         block_ptr => bnd_ptr%child_nodes(i)%node_ptr
+         success = init_spatial_fields(block_ptr, BASE_DIR, EXT_FILE, 'Spatial')
+         call f90_expect_true(success, 'static vegetation masks must match the internal target coordinates')
+      end do
+      call tree_destroy(bnd_ptr)
+
+      call f90_expect_near(stemdiam(1), 0.0035_dp, 1.0e-12_dp, 'selected internal cell should receive its stem diameter')
+      call f90_expect_near(stemdens(1), 11.11_dp, 1.0e-12_dp, 'selected internal cell should receive its stem density')
+      call f90_expect_near(stemheight(1), 0.36_dp, 1.0e-12_dp, 'selected internal cell should receive its stem height')
+      call f90_expect_true(all(stemdiam(2:ndx) == 7.0_dp), 'unselected and boundary stem diameters must remain untouched')
+      call f90_expect_true(all(stemdens(2:ndx) == 7.0_dp), 'unselected and boundary stem densities must remain untouched')
+      call f90_expect_true(all(stemheight(2:ndx) == 7.0_dp), 'unselected and boundary stem heights must remain untouched')
+      ierr = m_polygon_destructor()
+      call teardown_minimal_grid()
+   end subroutine test_static_vegetation_masks_exclude_boundary_cells
+
+   !$gtest
+   subroutine test_single_quantity_multiple_target_masks() bind(C)
+      use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
+      use m_meteo, only: ec_gettimespacevalue_by_itemID, ecInstancePtr, item_airpressure
+
+      character(len=*), parameter :: EXT_FILE = 'test_connection_masks.ext'
+      character(len=*), parameter :: BC_A = 'test_connection_mask_a.bc', BC_B = 'test_connection_mask_b.bc'
+      character(len=*), parameter :: POL_A = 'test_connection_mask_a.pol', POL_B = 'test_connection_mask_b.pol'
+      type(tree_data), pointer :: bnd_ptr, block_ptr
+      logical :: success
+      integer :: i
+      real(dp), dimension(4) :: expected
+      type(t_abort_threshold_guard) :: abort_threshold
+
+      call setup_minimal_grid_with_points(4)
+      ndxi = 2
+      xz = [0.0_dp, 1.0_dp, 2.0_dp, 3.0_dp]
+      irefdate = 20000101
+      tzone = 0.0_dp
+      tstart_user = 0.0_dp
+      call abort_threshold%set(LEVEL_FATAL)
+      call initialize_ec_module()
+      call create_scalar_meteo_bc(BC_A, 'airpressure', 10.0_dp)
+      call create_scalar_meteo_bc(BC_B, 'airpressure', 20.0_dp)
+      call create_file(POL_A, ['mask_a', '5 2', '-0.5 -1.0', '1.5 -1.0', '1.5 1.0', '-0.5 1.0', '-0.5 -1.0'])
+      call create_file(POL_B, ['mask_b', '5 2', '0.5 -1.0', '2.5 -1.0', '2.5 1.0', '0.5 1.0', '0.5 -1.0'])
+      call create_file(EXT_FILE, [ &
+                       '[Spatial]', &
+                       'quantity = airpressure', &
+                       'forcingFile = '//BC_A, &
+                       'forcingFileType = bcascii', &
+                       'targetMaskFile = '//POL_A, &
+                       'operand = override', &
+                       '[Spatial]', &
+                       'quantity = airpressure', &
+                       'forcingFile = '//BC_B, &
+                       'forcingFileType = bcascii', &
+                       'targetMaskFile = '//POL_B, &
+                       'operand = override'])
+      call parse_spatial_block(EXT_FILE, bnd_ptr, block_ptr)
+      do i = 1, 2
+         block_ptr => bnd_ptr%child_nodes(i)%node_ptr
+         success = init_spatial_fields(block_ptr, BASE_DIR, EXT_FILE, 'Spatial')
+         call f90_expect_true(success, 'masked spatial block should initialize')
+      end do
+      call tree_destroy(bnd_ptr)
+
+      air_pressure = 0.0_dp
+      success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_airpressure, irefdate, tzone, tunit, 0.0_dp)
+      call f90_expect_true(success, 'masked contributions should update at t=0')
+      expected = [10.0_dp, 20.0_dp, 20.0_dp, 0.0_dp]
+      do i = 1, 4
+         call f90_expect_near(air_pressure(i), expected(i), 1.0e-6_dp, 'each block must retain its own target mask')
+      end do
+      success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_airpressure, irefdate, tzone, tunit, 50.0_dp)
+      call f90_expect_true(success, 'masked contributions should update at t=50')
+      expected = [11.0_dp, 21.0_dp, 21.0_dp, 0.0_dp]
+      do i = 1, 4
+         call f90_expect_near(air_pressure(i), expected(i), 1.0e-6_dp, 'connection masks must survive subsequent updates')
+      end do
+
+      call teardown_minimal_grid()
+   end subroutine test_single_quantity_multiple_target_masks
+
    subroutine run_scalar_meteo_case(quantity, forcing_file, forcing_file_type, ext_file, expected_value)
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_meteo, only: ec_gettimespacevalue_by_itemID, ecInstancePtr, initialize_ec_module
       use m_ec_parameters, only: ec_undef_int
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), intent(in) :: quantity
       character(len=*), intent(in) :: forcing_file
       character(len=*), intent(in) :: forcing_file_type
@@ -3420,7 +3719,7 @@ contains
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call parse_spatial_block(ext_file, bnd_ptr, block_ptr)
       success = init_spatial_fields(block_ptr, BASE_DIR, ext_file, 'Spatial')
       call tree_destroy(bnd_ptr)

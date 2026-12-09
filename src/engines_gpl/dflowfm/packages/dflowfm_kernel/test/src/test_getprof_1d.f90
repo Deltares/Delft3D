@@ -166,8 +166,8 @@ contains
       profiles1D(1)%frccf = friction_value_
       profiles1D(1)%zmin = 0.0_dp
 
-      call realloc(frcu, lnx, fill=DMISS)
-      call realloc(ifrcutp, lnx, fill=0)
+      call realloc(frcu, lnx, fill=DMISS, keepExisting=.false.)
+      call realloc(ifrcutp, lnx, fill=0, keepExisting=.false.)
    end subroutine setup_prof1d_rectangular_cross_section_with_profile
 
    subroutine setup_prof1d_rectangular_cross_section_without_profile(width, height, friction_type, friction_value)
@@ -209,8 +209,8 @@ contains
       prof1D(3, 1) = -2.0_dp ! Profile type: -2 = closed rectangular
       ! Negative means "closed" profile
 
-      call realloc(frcu, lnx, fill=friction_value_)
-      call realloc(ifrcutp, lnx, fill=friction_type_)
+      call realloc(frcu, lnx, fill=friction_value_, keepExisting=.false.)
+      call realloc(ifrcutp, lnx, fill=friction_type_, keepExisting=.false.)
    end subroutine setup_prof1d_rectangular_cross_section_without_profile
 
    subroutine place_2d2d_link(p, q, new_link, error_code)
@@ -493,10 +493,10 @@ contains
          width=2.0_dp, height=1.5_dp, friction_type=R_MANNING, friction_value=0.013_dp)
       network%loaded = .false. ! Skip the channel_flow branch
 
-      call realloc(u1, lnx, fill=1.0_dp)
-      call realloc(v, lnx, fill=1.0_dp)
-      call realloc(frcu, lnx, fill=0.013_dp)
-      call realloc(ifrcutp, lnx, fill=R_MANNING)
+      call realloc(u1, lnx, fill=1.0_dp, keepExisting=.false.)
+      call realloc(v, lnx, fill=1.0_dp, keepExisting=.false.)
+      call realloc(frcu, lnx, fill=0.013_dp, keepExisting=.false.)
+      call realloc(ifrcutp, lnx, fill=R_MANNING, keepExisting=.false.)
       call realloc(cfuhi, lnx)
 
       ! Act
@@ -549,7 +549,7 @@ contains
       ! Initialize `prof1d` without `profiles1D`
       call setup_prof1d_rectangular_cross_section_without_profile(width=2.0_dp, height=1.5_dp)
       if (associated(network%adm%line2cross)) then
-         deallocate(network%adm%line2cross)
+         deallocate (network%adm%line2cross)
       end if
       newculverts = .true. ! The perimiter calculation in `rectan` is different if this global is set to true
 
@@ -686,7 +686,7 @@ contains
       call flow_geominit(0)
       call setup_prof1d_rectangular_cross_section_with_profile(width=2.0_dp, height=1.5_dp)
       if (associated(network%adm%line2cross)) then
-         deallocate(network%adm%line2cross)
+         deallocate (network%adm%line2cross)
       end if
       newculverts = .true. ! The perimiter calculation in `rectan` is different if this global is set to true
 
@@ -700,5 +700,52 @@ contains
       call f90_expect_near(area, 3.0_dp, 1e-7_dp, "Unexpected area result")
       call f90_expect_near(perim, 7.0_dp, 1e-7_dp, "Unexpected perim result")
    end subroutine test_getprof_1d__prof1d_with_profile__full
+
+   !> Street inlet links are numbered after the 1D network links. `getprof_1D` indexes the summer dike hysteresis
+   !! with the same link index as `line2cross`, so both must cover the street inlet links (UNST-10590).
+   !$gtest
+   subroutine test_default_1d2d_cross_sections__grows_hysteresis() bind(C)
+      use network_data, only: kn, numl1d, LINK_1D, LINK_1D2D_STREETINLET
+      use m_network, only: deallocnetwork
+      use unstruc_channel_flow, only: network, default_channel_flow
+      use m_default1d2d, only: add_default_cross_sections_for_1d2d_links
+
+      integer, parameter :: num_network_links = 2
+      integer, parameter :: num_1d_links = 3
+      integer, dimension(:, :), allocatable :: kn_saved
+      integer :: numl1d_saved
+
+      numl1d_saved = numl1d
+      call move_alloc(kn, kn_saved)
+      allocate (kn(3, num_1d_links))
+      kn = 0
+      kn(3, 1:num_network_links) = LINK_1D
+      kn(3, num_1d_links) = LINK_1D2D_STREETINLET
+      numl1d = num_1d_links
+
+      call deallocNetwork(network)
+      call default_channel_flow()
+      allocate (network%adm%line2cross(num_network_links, 3))
+      allocate (network%adm%hysteresis_for_summerdike(2, num_network_links))
+      network%adm%hysteresis_for_summerdike = .false.
+
+      call add_default_cross_sections_for_1d2d_links(network)
+
+      call f90_expect_eq(size(network%adm%line2cross, 1), num_1d_links, "Unexpected number of links in line2cross")
+      call f90_expect_eq(size(network%adm%hysteresis_for_summerdike, 1), 2, "Unexpected first dimension of hysteresis")
+      call f90_expect_eq(size(network%adm%hysteresis_for_summerdike, 2), num_1d_links, &
+                         "Hysteresis must cover the street inlet links")
+      call f90_expect_true(.not. any(network%adm%hysteresis_for_summerdike(:, 1:num_network_links)), &
+                           "Existing hysteresis values must be preserved")
+      call f90_expect_true(all(network%adm%hysteresis_for_summerdike(:, num_1d_links)), &
+                           "New hysteresis values must be initialized to true")
+      call f90_expect_eq(network%adm%line2cross(num_1d_links, 2)%c1, network%crs%count, &
+                         "Street inlet should use the default cross section")
+
+      call deallocNetwork(network)
+      deallocate (kn)
+      call move_alloc(kn_saved, kn)
+      numl1d = numl1d_saved
+   end subroutine test_default_1d2d_cross_sections__grows_hysteresis
 
 end module m_test_getprof_1d

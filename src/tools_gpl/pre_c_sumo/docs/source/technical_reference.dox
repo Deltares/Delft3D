@@ -1,0 +1,113 @@
+/*!
+\page pre_c_sumo_technical_reference Technical Reference
+
+\section source_velocity_splitting Source velocity splitting
+
+In \c addSourceConnections, each source receives a fraction of the total discharge,
+determined by \c weight_fraction. The source velocity magnitude and direction are
+passed unchanged to the FM adapter; only the discharge is weighted.
+
+For a nonzero source velocity magnitude, the FM adapter calculates the source area
+as the absolute discharge divided by \c sources_velocity_magnitude. If the velocity
+magnitude is zero, the source area and directional factors are set to zero.
+
+For source points sharing a common nonzero velocity magnitude, let Q<sub>tot</sub>
+be the total discharge, A<sub>tot</sub> the corresponding total source area,
+w<sub>i</sub> the discharge fraction assigned to cell i, and a<sub>i</sub> its source
+area. For a complete distribution of the discharge, the fractions sum to one.
+Preserving the source velocity conserves the total momentum flux when distributing
+the discharge over multiple cells:
+
+\htmlonly
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow>
+    <mfrac>
+      <msup><msub><mi>Q</mi><mtext>tot</mtext></msub><mn>2</mn></msup>
+      <msub><mi>A</mi><mtext>tot</mtext></msub>
+    </mfrac>
+    <mo>=</mo>
+    <mfrac>
+      <msup><mrow><mo>(</mo><msub><mi>Q</mi><mtext>tot</mtext></msub><msub><mi>w</mi><mn>1</mn></msub><mo>)</mo></mrow><mn>2</mn></msup>
+      <msub><mi>a</mi><mn>1</mn></msub>
+    </mfrac>
+    <mo>+</mo>
+    <mfrac>
+      <msup><mrow><mo>(</mo><msub><mi>Q</mi><mtext>tot</mtext></msub><msub><mi>w</mi><mn>2</mn></msub><mo>)</mo></mrow><mn>2</mn></msup>
+      <msub><mi>a</mi><mn>2</mn></msub>
+    </mfrac>
+    <mo>+</mo><mo>&#x22EF;</mo>
+  </mrow>
+</math>
+<p>Since
+  <math xmlns="http://www.w3.org/1998/Math/MathML">
+    <mrow>
+      <msub><mi>w</mi><mn>1</mn></msub><mo>+</mo>
+      <msub><mi>w</mi><mn>2</mn></msub><mo>+</mo><mo>&#x22EF;</mo><mo>=</mo><mn>1</mn>
+    </mrow>
+  </math>,
+  this can be written as:
+</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow>
+    <msub><mi>w</mi><mn>1</mn></msub>
+    <mfrac>
+      <msup><msub><mi>Q</mi><mtext>tot</mtext></msub><mn>2</mn></msup>
+      <msub><mi>A</mi><mtext>tot</mtext></msub>
+    </mfrac>
+    <mo>+</mo>
+    <msub><mi>w</mi><mn>2</mn></msub>
+    <mfrac>
+      <msup><msub><mi>Q</mi><mtext>tot</mtext></msub><mn>2</mn></msup>
+      <msub><mi>A</mi><mtext>tot</mtext></msub>
+    </mfrac>
+    <mo>+</mo><mo>&#x22EF;</mo><mo>=</mo>
+    <mfrac>
+      <msup><mrow><mo>(</mo><msub><mi>Q</mi><mtext>tot</mtext></msub><msub><mi>w</mi><mn>1</mn></msub><mo>)</mo></mrow><mn>2</mn></msup>
+      <msub><mi>a</mi><mn>1</mn></msub>
+    </mfrac>
+    <mo>+</mo>
+    <mfrac>
+      <msup><mrow><mo>(</mo><msub><mi>Q</mi><mtext>tot</mtext></msub><msub><mi>w</mi><mn>2</mn></msub><mo>)</mo></mrow><mn>2</mn></msup>
+      <msub><mi>a</mi><mn>2</mn></msub>
+    </mfrac>
+    <mo>+</mo><mo>&#x22EF;</mo>
+  </mrow>
+</math>
+\endhtmlonly
+
+Assigning each cell its corresponding fraction of the total momentum flux gives:
+
+\htmlonly
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow>
+    <msub><mi>w</mi><mi>i</mi></msub>
+    <mfrac>
+      <msup><msub><mi>Q</mi><mtext>tot</mtext></msub><mn>2</mn></msup>
+      <msub><mi>A</mi><mtext>tot</mtext></msub>
+    </mfrac>
+    <mo>=</mo>
+    <mfrac>
+      <msup><mrow><mo>(</mo><msub><mi>Q</mi><mtext>tot</mtext></msub><msub><mi>w</mi><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup>
+      <msub><mi>a</mi><mi>i</mi></msub>
+    </mfrac>
+  </mrow>
+</math>
+\endhtmlonly
+
+For a positive weight, the area of each fraction is therefore the total area
+multiplied by its weight:
+
+\htmlonly
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow>
+    <msub><mi>a</mi><mi>i</mi></msub><mo>=</mo>
+    <msub><mi>w</mi><mi>i</mi></msub><msub><mi>A</mi><mtext>tot</mtext></msub>
+  </mrow>
+</math>
+\endhtmlonly
+
+\note The area weighting was implemented incorrectly in the DIMR coupling in
+\c nearfield.f90::dischargeToSrc and was corrected in commit
+\c a25ecd04a524c6d8d70405b6b5f17c726e0a2c92. The former squared weighting of the
+source momentum is no longer applied.
+*/
