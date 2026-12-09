@@ -181,7 +181,7 @@ contains
 
       integer :: n, nx
 
-      real(kind=dp) :: q_net_in !< [m3/s] sum of inflowing Q minus sum of outflowing Q over links of node n
+      real(kind=dp) :: q_net_1d !< [m3/s] sum of inflowing Q minus sum of outflowing Q over links of node n
       real(kind=dp) :: inflow_momentum_flux !< [m4/s2] sum of Q*u over inflowing links of node n
       real(kind=dp) :: outflow_momentum_flux !< [m4/s2] sum of Q*u over outflowing links of node n (u = Q/A)
       real(kind=dp) :: inflow_energy_flux !< [m5/s3] sum of Q*u**2 over inflowing links of node n
@@ -201,9 +201,9 @@ contains
       do n = ndx2D + 1, ndxi
          nx = nd(n)%lnx
 
-         call prepare_node_link_geometry(n, q_net_in, surface_area)
+         call prepare_node_link_geometry(n, q_net_1d, surface_area)
 
-         call prepare_node_fluxes(n, q_net_in, surface_area, inflow_momentum_flux, outflow_momentum_flux, &
+         call prepare_node_fluxes(n, q_net_1d, surface_area, inflow_momentum_flux, outflow_momentum_flux, &
                                   inflow_energy_flux, outflow_energy_flux)
 
          ! Sections 3.5.1-3.5.2 propose a small floor on the incoming flux
@@ -222,9 +222,9 @@ contains
    !! * au1D, \n
    !! * sar1D, \n
    !! * volu1D, \n
-   !! * The netto discharge, q_net_in, into the cell is computed as the sum of the discharges of the connected 1D links into the cell.
+   !! * The net discharge, q_net_1d, into the cell is computed as the sum of the discharges of the connected 1D links into the cell.
    !!   In other words, 1D2D links are omitted in the netto discharge calculation, since they contribute to lateral flow rather than the net inflow.
-   subroutine prepare_node_link_geometry(n, q_net_in, surface_area)
+   subroutine prepare_node_link_geometry(n, q_net_1d, surface_area)
       use m_flow, only: qa, s1, wu1D, au1D, sar1D, volu1D
       use m_flowgeom, only: nd, dx, bob, kcu
       use m_get_prof_1D, only: getprof_1D
@@ -232,7 +232,7 @@ contains
       implicit none
 
       integer, intent(in) :: n !< Node index.
-      real(kind=dp), intent(out) :: q_net_in !< [m3/s] Net discharge into the node.
+      real(kind=dp), intent(out) :: q_net_1d !< [m3/s] Net discharge into the node.
       real(kind=dp), intent(out) :: surface_area !< [m2] Total surface area of the node, i.e. the sum of the half-link 
                                                  !! surface areas of all connected 1d links. The storage area of storage nodes 
                                                  !! and of 1D2D links is not included.
@@ -241,7 +241,7 @@ contains
       real(kind=dp) :: h, half_link_length, perim
       real(kind=dp) :: total_cs_area, total_width, flow_cs_area, flow_width, link_surface_area
 
-      q_net_in = 0.0_dp
+      q_net_1d = 0.0_dp
       surface_area = 0.0_dp
       do LL = 1, nd(n)%lnx
          L = nd(n)%ln(LL) ! positive if link points to node, negative if link points from node
@@ -267,16 +267,16 @@ contains
 
          surface_area = surface_area + link_surface_area
          volu1D(La) = volu1D(La) + flow_cs_area * half_link_length
-         q_net_in = q_net_in + real(sign(1, L), kind=dp) * qa(La)
+         q_net_1d = q_net_1d + real(sign(1, L), kind=dp) * qa(La)
       end do
    end subroutine prepare_node_link_geometry
 
    !> Reconstruct the discharges at the node ends of the links connected to node n (q1D), and sum
    !! the incoming and outgoing momentum and energy fluxes at the node.
-   !! The net inflow (= q_net_in, calculated in prepare_node_link_geometry) is distributed over 
+   !! The net inflow (= q_net_1d, calculated in prepare_node_link_geometry) is distributed over 
    !! the links in proportion to their half-link surface area,
    !! so that the reconstructed discharges satisfy mass conservation at the node (sum of inflows equals sum of outflows).
-   subroutine prepare_node_fluxes(n, q_net_in, surface_area, inflow_momentum_flux, outflow_momentum_flux, &
+   subroutine prepare_node_fluxes(n, q_net_1d, surface_area, inflow_momentum_flux, outflow_momentum_flux, &
                                   inflow_energy_flux, outflow_energy_flux)
       use m_flow, only: u1, qa, q1D, au1D, sar1D
       use m_flowgeom, only: nd, kcu
@@ -284,7 +284,7 @@ contains
       implicit none
 
       integer, intent(in) :: n !< Node index.
-      real(kind=dp), intent(in) :: q_net_in !< [m3/s] Net discharge into the node.
+      real(kind=dp), intent(in) :: q_net_1d !< [m3/s] Net discharge into the node.
       real(kind=dp), intent(in) :: surface_area !< [m2] Total surface area of the node.
       real(kind=dp), intent(out) :: inflow_momentum_flux !< [m4/s2] Incoming momentum flux.
       real(kind=dp), intent(out) :: outflow_momentum_flux !< [m4/s2] Outgoing momentum flux.
@@ -299,7 +299,7 @@ contains
       outflow_momentum_flux = 0.0_dp
       inflow_energy_flux = 0.0_dp
       outflow_energy_flux = 0.0_dp
-      dzw_dt = q_net_in / surface_area
+      dzw_dt = q_net_1d / surface_area
       do LL = 1, nd(n)%lnx ! loop over all links connected to the node
          L = nd(n)%ln(LL) ! positive if link points to node, negative if links points from node
          La = abs(L)
@@ -336,7 +336,8 @@ contains
    end subroutine prepare_node_fluxes
 
    !> Compute the lateral and storage correction per link without modifying global state.
-   !! Per 1D node, the variable lateral_flow is calculated as the sum of:
+   !! Per 1D node, the variable lateral_flow contains the total discharge that does noet bear
+   !! momentum upon inflow and is calculated as the sum of:
    !! 1. the lateral flow (=qin(n))
    !! 2. minus the storage gain 
    !! 3. plus the lateral flows over connected 1D2D links. 
