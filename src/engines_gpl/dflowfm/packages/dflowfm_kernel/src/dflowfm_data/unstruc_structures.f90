@@ -46,7 +46,7 @@ module m_structures
 
    real(kind=dp), dimension(:, :), allocatable, target :: valgenstru !< Array for general structure, (1:NUMVALS_GENSTRU,:), the first index include 1:NUMVALS_COMMON (see definitation at top),
    !< and extra varaibles have indices: IVAL_S1ONCREST, IVAL_CRESTL, IVAL_CRESTW, IVAL_STATE,
-   !<                                   IVAL_FORCEDIF, IVAL_OPENW, IVAL_EDGEL, IVAL_OPENH,
+   !<                                   IVAL_FORCEDIF, IVAL_OPENW, IVAL_EDGEL, IVAL_GATEH, IVAL_OPENH,
    !<                                   IVAL_UPPL, IVAL_DIS_OPEN, IVAL_DIS_OVER, IVAL_DIS_UNDER,
    !<                                   IVAL_AREA_OPEN, IVAL_AREA_OVER, IVAL_AREA_UNDER, IVAL_VEL_OPEN, IVAL_VEL_OVER,
    !<                                   IVAL_VEL_UNDER, IVAL_COUNT.
@@ -460,11 +460,12 @@ contains
             valstruct(IVAL_AREA_UNDER) = valstruct(IVAL_AREA_UNDER) + genstr%au(1, L0) ! flow area under gate
          end if
 
-         ! 2c. More specific value that applies to long culvert
-         if (istrtypein == ST_LONGCULVERT) then
-            valstruct(IVAL_LC_VALVE) = longculverts(istru)%valve_relative_opening
-         end if
       end if ! hu(L) > epshu
+
+      ! 2c. More specific value that applies to long culvert
+      if (istrtypein == ST_LONGCULVERT) then
+         valstruct(IVAL_LC_VALVE) = longculverts(istru)%valve_relative_opening
+      end if
 
       ! 2d. More specific values that apply to bridge
       if (istrtypein == ST_BRIDGE) then
@@ -750,6 +751,7 @@ contains
          pstru => network%sts%struct(istru)
          valgenstru(9, n) = get_crest_level(pstru)
          valgenstru(10, n) = get_width(pstru)
+         valgenstru(15, n) = get_gate_height(pstru)
          valgenstru(14, n) = get_gle(pstru)
          valgenstru(13, n) = network%sts%struct(istru)%generalst%gateopeningwidth_actual
          ! fu, ru, au have been computed in each computational time step, so skip computing them again
@@ -1069,36 +1071,38 @@ contains
       end if
    end subroutine get_geom_coordinates_of_structure
 
-!> Fills in the geometry arrays of source/sinks taking into account the parallel domain decomposition.
+   !> Fills in the geometry arrays of source/sinks taking into account the parallel domain decomposition.
    subroutine fill_geometry_source_sinks()
-
-      use fm_external_forcings_data, only: num_source_sink, is_source_sink_normal, source_sink_indices, num_normal_source_sink
+      use m_source_sink, only: source_sinks, FLOWCELL_SINK, FLOWCELL_SOURCE
       use m_flowgeom, only: xz, yz
       use m_alloc
       use m_partitioninfo, only: jampi, my_rank, reduce_int_max, reduce_double_array_max
       use m_GlobalParameters
-      implicit none
 
-      real(kind=dp), dimension(:, :), allocatable :: localGeomXSourceSink !< [m] x coordinates of source/sinks.
-      real(kind=dp), dimension(:, :), allocatable :: localGeomYSourceSink !< [m] y coordinates of source/sinks.
-
-
-      real(kind=dp), allocatable :: geom_x(:), geom_y(:)
-      integer :: i, j, k1, k2, nNodes
+      ! Local Variables
+      real(kind=dp), dimension(:,:), allocatable :: localGeomXSourceSink !< [m] x coordinates of source/sinks.
+      real(kind=dp), dimension(:,:), allocatable :: localGeomYSourceSink !< [m] y coordinates of source/sinks.
+      real(kind=dp), dimension(:), allocatable :: geom_x
+      real(kind=dp), dimension(:), allocatable :: geom_y
+      integer :: i
+      integer :: j
+      integer :: k1
+      integer :: k2
+      integer :: nNodes
 
       j = 1
 
       call realloc(geom_x, 2)
       call realloc(geom_y, 2)
-      call realloc(nodeCountSourceSink, num_normal_source_sink)
-      call realloc(localGeomXSourceSink, num_normal_source_sink, 2)
-      call realloc(localGeomYSourceSink, num_normal_source_sink, 2)
+      call realloc(nodeCountSourceSink, source_sinks%num_normal)
+      call realloc(localGeomXSourceSink, source_sinks%num_normal, 2)
+      call realloc(localGeomYSourceSink, source_sinks%num_normal, 2)
       localGeomXSourceSink = -huge(1.0_dp)
       localGeomYSourceSink = -huge(1.0_dp)
-      do i = 1, num_source_sink
-         if (is_source_sink_normal(i)) then
-            k1 = source_sink_indices(1, i)
-            k2 = source_sink_indices(4, i)
+      do i = 1, source_sinks%num_total
+         if (source_sinks%is_normal(i)) then
+            k1 = source_sinks%indices(i, FLOWCELL_SINK)
+            k2 = source_sinks%indices(i, FLOWCELL_SOURCE)
             nNodes = 0
             if (k1 > 0) then
                nNodes = nNodes + 1
@@ -1119,13 +1123,13 @@ contains
          end if
       end do
       if (jampi > 0) then
-         call reduce_int_max(num_normal_source_sink, nodeCountSourceSink)
+         call reduce_int_max(source_sinks%num_normal, nodeCountSourceSink)
       end if
       nNodesSourceSink = sum(nodeCountSourceSink)
       call realloc(geomXSourceSink, nNodesSourceSink, fill=-huge(1.0_dp))
       call realloc(geomYSourceSink, nNodesSourceSink, fill=-huge(1.0_dp))
       j = 1
-      do i = 1, num_normal_source_sink
+      do i = 1, source_sinks%num_normal
          nNodes = nodeCountSourceSink(i)
          geomXSourceSink(j:j + nNodes - 1) = localGeomXSourceSink(i, 1:nNodes)
          geomYSourceSink(j:j + nNodes - 1) = localGeomYSourceSink(i, 1:nNodes)
@@ -1135,7 +1139,6 @@ contains
          call reduce_double_array_max(nNodesSourceSink, geomXSourceSink)
          call reduce_double_array_max(nNodesSourceSink, geomYSourceSink)
       end if
-
 
    end subroutine fill_geometry_source_sinks
 
@@ -1471,6 +1474,7 @@ contains
       !< (IVAL_FORCEDIF) force difference per unit width
       !< (IVAL_OPENW) gate opening width
       !< (IVAL_EDGEL) gate lower edge level
+      !< (IVAL_GATEH) gate door height
       !< (IVAL_OPENH) gate opening height
       !< (IVAL_UPPL) gate upper edge level
       !< (IVAL_DIS_OPEN) discharge through gate opening
@@ -1517,8 +1521,9 @@ contains
             genstr => network%sts%struct(istru)%generalst
             valstruct(IVAL_OPENW) = genstr%gateopeningwidth_actual ! gate opening width
             valstruct(IVAL_EDGEL) = get_gle(pstru) ! gate lower edge level
+            valstruct(IVAL_GATEH) = get_gate_height(pstru) ! gate door height
             valstruct(IVAL_OPENH) = get_opening_height(pstru) ! gate opening height
-            valstruct(IVAL_UPPL) = valstruct(IVAL_EDGEL) + genstr%gatedoorheight ! gate upper edge level
+            valstruct(IVAL_UPPL) = valstruct(IVAL_EDGEL) + valstruct(IVAL_GATEH) ! gate upper edge level
          end if
       end if
 
@@ -1805,6 +1810,7 @@ contains
       use m_flowgeom, only: kcu, wu, lncn, xu, yu
       use network_data, only: xk, yk
       use precision_basics, only: comparereal, dp
+      use network_data, only: LINK_2D
 
       integer, dimension(:), intent(in) :: links !< The set of flowlinks
       real(dp), intent(out) :: xmid !< x-coordinate of the midpoint
@@ -1834,7 +1840,7 @@ contains
          Lf = abs(links(i))
          if (distance_along_flowlink_set + wu(Lf) >= total_length_of_flowlink_set/2.0_dp) then
             ! The midpoint must lie on this flowlink; calculate exactly where
-            if (kcu(Lf) == 2) then
+            if (kcu(Lf) == LINK_2D) then
                ! 2D flowlink
                if (links(i) > 0) then
                   k3 = lncn(1, Lf)

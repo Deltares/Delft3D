@@ -1,0 +1,6 @@
+outs:
+- md5: 736adf348ef755441c6f30d3b2fd31ea.dir
+  size: 2435845
+  nfiles: 22
+  hash: md5
+  path: input

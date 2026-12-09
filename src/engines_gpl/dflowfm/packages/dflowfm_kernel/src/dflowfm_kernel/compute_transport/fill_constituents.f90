@@ -48,12 +48,13 @@ contains
       use m_flowgeom, only: ndx, ndxi, ba
       use m_flow, only: kmx, ndkx, zws, hs, sq, vol1, spirint, spirucm, spircrv, fcoris, czssf
       use m_wind, only: heatsrc
-      use m_physcoef, only: dicouv, constant_dicoww, difmolsal, difmoltem, difmoltracer, use_salinity_freezing_point, ag, vonkar
+      use m_physcoef, only: uniform_horizontal_eddy_diffusivity, background_vertical_eddy_diffusivity, DIFMOLSAL, DIFMOLTEM, DIFMOLTRACER, use_salinity_freezing_point, ag, VON_KARMAN
       use m_nudge, only: nudge_rate, nudge_temperature, nudge_salinity
       use m_turbulence, only: Schmidt_number_salinity, Prandtl_number_temperature, Schmidt_number_tracer, sigdifi, sigsed, wsf
-      use fm_external_forcings_data, only: wstracers, num_source_sink, source_sink_indices, source_sink_water_discharge, source_sink_constituents
+      use fm_external_forcings_data, only: wstracers
+      use m_source_sink, only: source_sinks, FLOWCELL_SINK, FLOWCELL_SOURCE, BOTTOM_LAYER_SINK, TOP_LAYER_SINK, BOTTOM_LAYER_SOURCE, TOP_LAYER_SOURCE
       use m_sediment, only: sed, sedtra, stm_included, stmpar, jased, mxgr, ws
-      use m_mass_balance_areas, only: jamba, mbadefdomain, mbafluxheat, mbafluxsorsin
+      use m_mass_balance_area_data, only: jamba, mbadefdomain, mbafluxheat, mbafluxsorsin
       use m_partitioninfo, only: jampi, idomain, my_rank
       use m_sferic, only: jsferic, fcorio
       use m_flowtimes, only: dts
@@ -74,6 +75,7 @@ contains
       integer :: iconst, kk, kkk, k, kb, kt, n, kk2, imba, jamba_src
       integer :: jsed ! counter for suspended sediment fractions
       integer :: jtra ! counter for tracers
+      logical :: use_vertical_molecular_diffusion
       real(kind=dp), parameter :: dtol = 1e-8_dp
       real(kind=dp) :: spir_ce, spir_be, spir_e, alength_a, time_a, alpha, fcoriocof, qsrck, qsrckk, dzss
 
@@ -105,24 +107,27 @@ contains
       molecular_diffusion_coeff = 0.0_dp
       sigdifi = 0.0_dp
 
+      ! if the user supplied a positive value for background_vertical_eddy_diffusivity, then use vertical molecular diffusion for salinity and temperature
+      use_vertical_molecular_diffusion = background_vertical_eddy_diffusivity%scalar >= 0.0_dp
+
 !  diffusion coefficients
 
       if (ISALT /= 0) then
-         if (dicouv >= 0.0_dp) then
-            difsedu(ISALT) = difmolsal
+         if (uniform_horizontal_eddy_diffusivity >= 0.0_dp) then
+            difsedu(ISALT) = DIFMOLSAL
          end if
-         if (constant_dicoww >= 0) then
-            molecular_diffusion_coeff(ISALT) = difmolsal
+         if (use_vertical_molecular_diffusion) then
+            molecular_diffusion_coeff(ISALT) = DIFMOLSAL
             sigdifi(ISALT) = 1.0_dp / Schmidt_number_salinity
          end if
       end if
 
       if (ITEMP /= 0) then
-         if (dicouv >= 0.0_dp) then
-            difsedu(ITEMP) = difmoltem
+         if (uniform_horizontal_eddy_diffusivity >= 0.0_dp) then
+            difsedu(ITEMP) = DIFMOLTEM
          end if
-         if (constant_dicoww >= 0) then
-            molecular_diffusion_coeff(ITEMP) = difmoltem
+         if (use_vertical_molecular_diffusion) then
+            molecular_diffusion_coeff(ITEMP) = DIFMOLTEM
             sigdifi(ITEMP) = 1.0_dp / Prandtl_number_temperature
          end if
       end if
@@ -136,10 +141,10 @@ contains
       if (ISED1 /= 0) then
          do jsed = 1, mxgr
             iconst = ISED1 + jsed - 1
-            if (dicouv >= 0.0_dp) then
+            if (uniform_horizontal_eddy_diffusivity >= 0.0_dp) then
                difsedu(iconst) = 0.0_dp
             end if
-            if (constant_dicoww >= 0) then
+            if (use_vertical_molecular_diffusion) then
                molecular_diffusion_coeff(iconst) = 0.0_dp
                sigdifi(iconst) = 1.0_dp / sigsed(jsed)
             end if
@@ -151,9 +156,9 @@ contains
 
       if (ITRA1 > 0) then
          do jtra = ITRA1, ITRAN
-            difsedu(jtra) = difmoltracer
-            if (constant_dicoww >= 0) then
-               molecular_diffusion_coeff(jtra) = difmoltracer
+            difsedu(jtra) = DIFMOLTRACER
+            if (use_vertical_molecular_diffusion) then
+               molecular_diffusion_coeff(jtra) = DIFMOLTRACER
                sigdifi(jtra) = 1.0_dp / Schmidt_number_tracer
             end if
             wsf(jtra) = wstracers(jtra - ITRA1 + 1)
@@ -228,11 +233,11 @@ contains
                if (icorio > 0 .and. jsferic == 1) then
                   fcoriocof = fcoris(kk)
                end if
-               alpha = sqrt(ag) / vonkar / max(czssf(kk), 20.0_dp)
+               alpha = sqrt(ag) / VON_KARMAN / max(czssf(kk), 20.0_dp)
                spir_ce = fcorio * hs(kk) * 0.5_dp
                spir_be = hs(kk) * spircrv(kk) * spirucm(kk)
                spir_e = spir_be - spir_ce
-               alength_a = (1.0_dp - 2.0_dp * alpha) * hs(kk) / (2.0_dp * vonkar * vonkar * alpha) !TO DO: this term should be expanded to prevent negative alength_a for alpha > 0.5
+               alength_a = (1.0_dp - 2.0_dp * alpha) * hs(kk) / (2.0_dp * VON_KARMAN * VON_KARMAN * alpha) !TO DO: this term should be expanded to prevent negative alength_a for alpha > 0.5
                time_a = alength_a / spirucm(kk)
                !const_sour(ISPIR,kk) =  ( spir_e - spirint(kk) ) / time_a !* dvoli    ! S=(I_eq - I)/Ta
                const_sour(ISPIR, kk) = const_sour(ISPIR, kk) + spir_e / time_a
@@ -290,10 +295,10 @@ contains
          goto 1234 ! no sources from initialise
       end if
 
-      do n = 1, num_source_sink
-         kk = source_sink_indices(1, n) ! 2D pressure cell nr FROM
-         kk2 = source_sink_indices(4, n) ! 2D pressure cell nr TO
-         qsrckk = source_sink_water_discharge(n)
+      do n = 1, source_sinks%num_total
+         kk = source_sinks%indices(n, FLOWCELL_SINK) ! 2D pressure cell nr FROM
+         kk2 = source_sinks%indices(n, FLOWCELL_SOURCE) ! 2D pressure cell nr TO
+         qsrckk = source_sinks%discharge(n)
          qsrck = qsrckk
 
          jamba_src = jamba
@@ -314,17 +319,17 @@ contains
          end if
 
          if (kk > 0) then ! FROM Point
-            do k = source_sink_indices(2, n), source_sink_indices(3, n)
+            do k = source_sinks%indices(n, BOTTOM_LAYER_SINK), source_sinks%indices(n, TOP_LAYER_SINK)
                if (k == 0) then
                   cycle
                end if
                dvoli = 1.0_dp / max(vol1(k), dtol)
                if (kmx > 0) then
-                  dzss = zws(source_sink_indices(3, n)) - zws(source_sink_indices(2, n) - 1)
+                  dzss = zws(source_sinks%indices(n, TOP_LAYER_SINK)) - zws(source_sinks%indices(n, BOTTOM_LAYER_SINK) - 1)
                   if (dzss > epshs) then
                      qsrck = qsrckk * (zws(k) - zws(k - 1)) / dzss
                   else
-                     qsrck = qsrckk / (source_sink_indices(3, n) - source_sink_indices(2, n) + 1)
+                     qsrck = qsrckk / (source_sinks%indices(n, TOP_LAYER_SINK) - source_sinks%indices(n, BOTTOM_LAYER_SINK) + 1)
                   end if
                end if
                if (qsrck > 0) then ! FROM k to k2
@@ -336,17 +341,17 @@ contains
          end if
 
          if (kk2 > 0) then ! TO Point
-            do k = source_sink_indices(5, n), source_sink_indices(6, n)
+            do k = source_sinks%indices(n, BOTTOM_LAYER_SOURCE), source_sinks%indices(n, TOP_LAYER_SOURCE)
                if (k == 0) then
                   cycle
                end if
                dvoli = 1.0_dp / max(vol1(k), dtol)
                if (kmx > 0) then
-                  dzss = zws(source_sink_indices(6, n)) - zws(source_sink_indices(5, n) - 1)
+                  dzss = zws(source_sinks%indices(n, TOP_LAYER_SOURCE)) - zws(source_sinks%indices(n, BOTTOM_LAYER_SOURCE) - 1)
                   if (dzss > epshs) then
                      qsrck = qsrckk * (zws(k) - zws(k - 1)) / dzss
                   else
-                     qsrck = qsrckk / (source_sink_indices(6, n) - source_sink_indices(5, n) + 1)
+                     qsrck = qsrckk / (source_sinks%indices(n, TOP_LAYER_SOURCE) - source_sinks%indices(n, BOTTOM_LAYER_SOURCE) + 1)
                   end if
                end if
                if (qsrck > 0) then
@@ -368,7 +373,7 @@ contains
    contains
 
       subroutine set_sorsin(i1, i2, n, k, qsrck, dvoli)
-         use m_mass_balance_areas, only: imbs2sed
+         use m_mass_balance_area_data, only: imbs2sed
          use m_fm_erosed, only: morfac
 
          integer, intent(in) :: i1 !< flow direction 1=from TO to FROM, 2=from FROM to TO
@@ -384,8 +389,8 @@ contains
 
          do iconst = 1, numconst
             if (i1 == i2) then ! on outflow side
-               const_sour(iconst, k) = const_sour(iconst, k) + qsrck * source_sink_constituents(iconst, n) * dvoli
-               flux = qsrck * source_sink_constituents(iconst, n)
+               const_sour(iconst, k) = const_sour(iconst, k) + qsrck * source_sinks%constituents(n, iconst) * dvoli
+               flux = qsrck * source_sinks%constituents(n, iconst)
             else ! on inflow side
                const_sour(iconst, k) = const_sour(iconst, k) + qsrck * constituents(iconst, k) * dvoli
                flux = qsrck * constituents(iconst, k)

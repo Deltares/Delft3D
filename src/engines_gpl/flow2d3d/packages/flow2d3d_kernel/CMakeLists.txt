@@ -65,7 +65,8 @@ set(oss_dependencies    deltares_common
                         flow2d3d_data
                         flow2d3d_kernel_dd_f
                         morphology_data
-                        morphology_kernel) 
+                        morphology_kernel
+                        trachytopes_kernel)
 
 target_link_libraries(${library_name} ${oss_dependencies})
 

@@ -29,26 +29,27 @@
 
 module m_itdate
    use precision, only: dp
-   implicit none
+
+   implicit none(type, external)
+
    private
 
-   character(len=8), public :: refdat
-   integer, public :: itdate !< should be user specified for (asc routines)
-   integer, public :: jul0, imonth0, iday0, iyear0
-   real(kind=dp), public :: Tzone ! doubling with "use m_flowtimes, only : tzone"
+   public :: refdat, itdate, jul0, imonth0, iday0, iyear0, Tzone
+
+   character(len=8) :: refdat
+   integer :: itdate !< should be user specified for (asc routines)
+   integer :: jul0
+   integer :: imonth0
+   integer :: iday0
+   integer :: iyear0
+   real(kind=dp) :: Tzone ! doubling with "use m_flowtimes, only : tzone"
+
 end module m_itdate
 
-! ==========================================================================
-
-!>
 module timespace_read
-!!--description-----------------------------------------------------------------
-!
-!!--pseudo code and references--------------------------------------------------
-!
-!!--declarations----------------------------------------------------------------
    use precision, only: dp
-   implicit none
+
+   implicit none(type, external)
 
    integer, parameter :: maxnamelen = 256
    real(kind=dp), parameter :: dmiss_default = -999.0_dp ! Default missing value in meteo arrays
@@ -62,10 +63,6 @@ module timespace_read
    real(kind=dp), private, parameter :: earthrad = 6378137.0_dp ! Mathworld, IUGG
 
 contains
-   !
-   !
-   ! ==========================================================================
-   !>
    !> Parses an UDUnit-conventions datetime unit string.
    !! TODO: replace this by calling C-API from UDUnits(-2).
    function parse_ud_timeunit(timeunitstr, iunit, iyear, imonth, iday, ihour, imin, isec) result(ierr)
@@ -3150,6 +3147,8 @@ contains
          call oldfil(minp, loc_file)
          call reapol(minp, 0)
       case (LOCTP_POLYGON_XY)
+         call savepol() ! save state
+         call delpol() ! clear state
          ! Fill npl, xpl, ypl from input arrays
          call increasepol(numcoord, 0)
          xpl(1:numcoord) = xpin(1:numcoord)
@@ -3200,7 +3199,7 @@ contains
             end if
          end do
       end if
-      if (loc_spec_type == LOCTP_POLYGON_FILE) then
+      if (loc_spec_type == LOCTP_POLYGON_FILE .or. loc_spec_type == LOCTP_POLYGON_XY) then
          call restorepol() ! restore state
       end if
    end subroutine selectelset_internal_nodes
@@ -3234,12 +3233,8 @@ contains
          end if
       end if
    end subroutine operate
-   !
-   !
-   ! ==========================================================================
-   !>
-   function timespaceinitialfield(xu, yu, zu, nx, filename, filetype, method, operand, transformcoef, iprimpos, kcc) result(success) !
 
+   function timespaceinitialfield(xu, yu, zu, nx, filename, filetype, method, operand, transformcoef, iprimpos, kcc) result(success) !
       use kdtree2Factory
       use m_samples
       use m_netw
@@ -3264,16 +3259,16 @@ contains
       use m_reasam
       use m_read_samples_from_arcinfo, only: read_samples_from_arcinfo
       use m_read_samples_from_geotiff, only: read_samples_from_geotiff
+      use m_bilinear_interpolation, only: raster_data
       use m_filez, only: oldfil, doclose, newfil
 
-      implicit none
-
-      logical :: success
+      ! Arguments
 
       integer, intent(in) :: nx
+
       real(kind=dp), intent(in) :: xu(nx)
       real(kind=dp), intent(in) :: yu(nx)
-      real(kind=dp), intent(out) :: zu(nx)
+      real(kind=dp), intent(inout) :: zu(nx)
 
       character(*), intent(in) :: filename ! file name for meteo data file
       integer, intent(in) :: filetype ! spw, arcinfo, uniuvp etc
@@ -3285,36 +3280,38 @@ contains
       ! 8 : smoothing
       ! 9 : internal diffusion
       integer, intent(in) :: operand
-      real(kind=dp), intent(in) :: transformcoef(:) !< Transformation coefficients
-      integer, intent(in) :: iprimpos ! only needed for averaging, position of primitive variables in network
-      ! 1 = u point, cellfacemid, 2 = zeta point, cell centre, 3 = netnode
-      integer, intent(in), optional :: kcc(nx)
+      real(kind=dp), dimension(:), intent(in) :: transformcoef !< Transformation coefficients
+      integer, intent(in) :: iprimpos !< only needed for averaging, position of primitive variables in network
+                                      !! 1 = u point, cellfacemid, 2 = zeta point, cell centre, 3 = netnode
+      integer, dimension(nx), intent(in), optional :: kcc
+      logical :: success
 
-      real(kind=dp), allocatable :: zh(:)
+      ! Local variables
       integer :: ierr
       integer :: minp0, inside, k, jdla, mout
-      real(kind=dp), allocatable :: xx(:, :), yy(:, :)
-      integer, allocatable :: nnn(:)
-
-      real(kind=dp), allocatable :: xxx(:), yyy(:)
-      integer, allocatable :: LnnL(:), Lorg(:)
-
-      real(kind=dp) :: zz
-
       integer :: n6, L, Lk, n, n1, n2, i
       integer :: ierror, jakc
-      integer :: jakdtree = 1
-
-      real(kind=dp) :: rcel_store, percentileminmax_store
       integer :: iav_store, nummin_store
-
+      integer :: jakdtree
+      integer :: local_method
+      integer, dimension(:), allocatable :: nnn
+      integer, dimension(:), allocatable :: LnnL, Lorg
+      real(kind=dp) :: zz
+      real(kind=dp) :: rcel_store
+      real(kind=dp) :: percentileminmax_store
+      real(kind=dp), dimension(:), allocatable :: zh
+      real(kind=dp), dimension(:), allocatable :: xxx, yyy
+      real(kind=dp), dimension(:, :), allocatable :: xx, yy
+      type(raster_data) :: raster
       character(len=5) :: sd
-
       type(TerrorInfo) :: errorInfo
 
       success = .false.
       minp0 = 0
       jakc = 0
+      jakdtree = 1
+      local_method = method
+
       if (present(kcc)) then
          jakc = 1
       end if
@@ -3338,7 +3335,27 @@ contains
       !   ! return?
       !end if
 
-      if (method == 4) then ! polyfil
+      if (filetype == arcinfo) then
+
+         ! Remap method triangulation to bilinear for ArcInfo files.
+         if (local_method == METHOD_TRIANGULATION) then
+            local_method = METHOD_BILINEAR
+            msgbuf = 'timespace::timespaceinitialfield: in file '''//trim(filename)//''': interpolation method triangulation is not supported for filetype ArcInfo. &
+&                     Method has been set to bilinear interpolation instead.'
+            call warn_flush()
+         end if
+
+      else if (local_method == METHOD_BILINEAR .and. filetype /= GEOTIFF) then
+
+         msgbuf = 'timespace::timespaceinitialfield: in file '''//trim(filename)//''': invalid combination, interpolation method bilinear is only supported for ArcInfo and GeoTIFF.'
+         call err_flush()
+         return
+
+      end if
+
+      select case (local_method)
+
+      case (METHOD_CONSTANT)
 
          call savepol()
          call reapol(minp0, 0)
@@ -3358,39 +3375,64 @@ contains
          end do
          call restorepol()
 
-      else if (method == 5 .or. method == 6) then ! triangulation & averaging
+      case (METHOD_TRIANGULATION, METHOD_AVERAGING, METHOD_BILINEAR)
 
-         if (filetype == ncflow) then
+         select case (filetype)
+
+         case (NCFLOW)
+
             call read_flowsamples_from_netcdf(filename, qid, ierr)
-         elseif (filetype == ncgrid) then
+
+         case (NCGRID)
+
             ! TODO: support reading initial fields from NetCDF too
             msgbuf = 'timespace::timespaceinitialfield: Error while reading '''//trim(qid)// &
                      ''' from file '''//trim(filename)//'''. File type not supported for initial fields.'
             call warn_flush()
             return
-         else if (filetype == arcinfo) then
-            call read_samples_from_arcinfo(filename, 0, 0)
-         else if (filetype == geotiff) then
-            success = read_samples_from_geotiff(filename)
-            if (.not. success) then
-               return
-            end if
-         else
-            call reasam(minp0, 0)
-         end if
 
-         if (method == 5) then
-            if (filetype == arcinfo) then
-               call bilinarc(xu, yu, zh, nx)
+         case (ARCINFO, GEOTIFF)
+
+            if (local_method == METHOD_BILINEAR) then
+               raster = raster_data(filename, filetype, ierr)
+               if (ierr /= 0) then
+                  msgbuf = 'timespace::timespaceinitialfield: could not read bilinear interpolation data from '''//trim(filename)//'''.'
+                  call err_flush()
+                  return
+               end if
+            else if (filetype == ARCINFO) then
+               call read_samples_from_arcinfo(filename, 0, 0)
             else
-               jdla = 1
-               call triinterp2(xu, yu, zh, nx, jdla, XS, YS, ZS, NS, dmiss, jsferic, jins, jasfer3D, &
-                               NPL, MXSAM, MYSAM, XPL, YPL, ZPL, transformcoef, kcc)
+               success = read_samples_from_geotiff(filename)
+               if (.not. success) then
+                  return
+               end if
             end if
 
-         else if (method == 6) then ! and this only applies to flow-link data
+         case default
 
-!         store settings
+            call reasam(minp0, 0)
+
+         end select
+
+         select case (local_method)
+
+         case (METHOD_TRIANGULATION)
+
+            jdla = 1
+            call triinterp2(xu, yu, zh, nx, jdla, XS, YS, ZS, NS, dmiss, jsferic, jins, jasfer3D, NPL, MXSAM, MYSAM, XPL, YPL, &
+                            ZPL, transformcoef, kcc)
+
+         case (METHOD_BILINEAR)
+
+            where (zh == raster%missing_value)
+               zh = raster%interpolate(xu, yu)
+            end where
+            deallocate (raster%values)
+
+         case (METHOD_AVERAGING)
+
+            ! store settings
             iav_store = iav
             rcel_store = rcel
             percentileminmax_store = percentileminmax
@@ -3399,12 +3441,15 @@ contains
             if (transformcoef(4) /= DMISS) then
                iav = int(transformcoef(4))
             end if
+
             if (transformcoef(5) /= DMISS) then
                rcel = transformcoef(5)
             end if
+
             if (transformcoef(7) /= DMISS) then
                percentileminmax = transformcoef(7)
             end if
+
             if (transformcoef(8) /= DMISS) then
                nummin = int(transformcoef(8))
             end if
@@ -3423,6 +3468,7 @@ contains
                   xx(4, L) = xk(kn(2, Lk))
                   yy(4, L) = yk(kn(2, Lk))
                end do
+
                nnn = 4 ! array nnn
             else if (iprimpos == UNC_LOC_S) then ! primitime position = waterlevelpoint, cell centre
                n6 = maxval(netcell%n)
@@ -3431,17 +3477,17 @@ contains
                end if
 
                allocate (xx(n6, nx), yy(n6, nx), nnn(nx))
-
                allocate (LnnL(n6), Lorg(n6))
 
                do n = 1, nx
                   call get_cellpolygon(n, n6, nnn(n), rcel, xx(1, n), yy(1, n), LnnL, Lorg, zz)
                end do
+
                deallocate (LnnL, Lorg)
             else if (iprimpos == UNC_LOC_CN) then ! primitime position = netnode, cell corner
-
                n6 = 3 * maxval(nmk) ! 2: safe upper bound , 3 : even safer!
                allocate (xx(n6, numk), yy(n6, numk), nnn(numk), xxx(n6), yyy(n6))
+
                do k = 1, numk
                   if (jakc == 1) then
                      if (kcc(k) /= 1) then
@@ -3449,8 +3495,9 @@ contains
                      end if
                   end if
 
-!                 get the cell list
+                  ! get the cell list
                   call make_dual_cell(k, n6, rcel, xxx, yyy, nnn(k), Wu1Duni)
+
                   do i = 1, nnn(k)
                      xx(i, k) = xxx(i)
                      yy(i, k) = yyy(i)
@@ -3461,10 +3508,10 @@ contains
             end if
 
             if (jakdtree == 1) then
-!              initialize kdtree
+               ! initialize kdtree
                call build_kdtree(treeglob, Ns, xs, ys, ierror, jsferic, dmiss)
                if (ierror /= 0) then
-!                 disable kdtree
+                  ! disable kdtree
                   call delete_kdtree2(treeglob)
                   jakdtree = 0
                end if
@@ -3478,15 +3525,13 @@ contains
                write (msgbuf, '(5a,i0,a)') 'For quantity ', trim(qid), ' in file ', trim(filename), ' no values found for ', errorInfo%cntNoSamples, ' cells/links.'
                call warn_flush()
             end if
+
             if (allocated(errorInfo%message)) then
                msgbuf = errorInfo%message
                call warn_flush()
             end if
-            if (.not. errorInfo%success) then
-               return
-            end if
 
-!         restore settings
+            ! restore settings
             iav = iav_store
             rcel = rcel_store
             percentileminmax = percentileminmax_store
@@ -3496,7 +3541,15 @@ contains
                call delete_kdtree2(treeglob)
             end if
 
-         end if
+            if (.not. errorInfo%success) then
+               call delsam(-1)
+               return
+            end if
+
+         end select
+
+         ! Interpolation is complete; release samples without making a backup.
+         call delsam(-1)
 
          do k = 1, nx
             if (zh(k) /= dmiss_default) then
@@ -3505,22 +3558,23 @@ contains
             end if
          end do
 
-!     SPvdP: sample set can be large, delete it and do not make a copy
-         call delsam(-1)
          if (allocated(d)) then
+
             deallocate (d)
             mca = 0
             nca = 0
+
          end if
 
-      end if
+      end select
+
       success = .true.
       call doclose(minp0)
 
       if (jawriteDFMinterpretedvalues > 0) then
          n1 = index(trim(filename), FILESEP, .true.)
 
-         !  fix for Linux-prepared input on Windows
+         ! fix for Linux-prepared input on Windows
          if (n1 == 0) then
             n1 = index(trim(filename), char(47), .true.)
          end if
@@ -3553,53 +3607,6 @@ contains
 
    end function timespaceinitialfield
 
-   !> Bilinear interpolation for uniform rectangular.
-   !! TODO: move to ec_basic_interpolation or bilin5
-   subroutine bilinarc(xk, yk, zk, n)
-      use m_missing
-      integer, intent(in) :: n
-      real(kind=dp), intent(in) :: xk(:), yk(:)
-      real(kind=dp), intent(out) :: zk(:)
-
-      integer :: k
-
-      do k = 1, n
-         if (zk(k) == dmiss) then
-            call bilinarcinfo(xk(k), yk(k), zk(k))
-         end if
-      end do
-   end subroutine bilinarc
-
-   !> Bilinear interpolation for uniform rectangular for 1 point
-   !! TODO: move to ec_basic_interpolation or bilin5
-   subroutine bilinarcinfo(x, y, z)
-      use m_arcinfo
-      use m_missing
-      real(kind=dp), intent(in) :: x, y
-      real(kind=dp), intent(out) :: z
-
-      real(kind=dp) :: dm, dn, am, an
-      integer :: m, n
-
-      dm = (x - x0) / dxa
-      m = int(dm)
-      am = dm - m
-      m = m + 1
-      dn = (y - y0) / dya
-      n = int(dn)
-      an = dn - n
-      n = n + 1
-      z = dmiss
-      if (m < mca .and. n < nca .and. m >= 1 .and. n >= 1) then
-         if (d(m, n) /= dmiss .and. d(m + 1, n) /= dmiss .and. d(m, n + 1) /= dmiss .and. d(m + 1, n + 1) /= dmiss) then
-            z = am * an * d(m + 1, n + 1) + &
-                (1.0_dp - am) * an * d(m, n + 1) + &
-                (1.0_dp - am) * (1.0_dp - an) * d(m, n) + &
-                am * (1.0_dp - an) * d(m + 1, n)
-         end if
-      end if
-
-   end subroutine bilinarcinfo
    !
    !
    ! ==========================================================================
@@ -3611,7 +3618,6 @@ contains
       use m_reapol
       use m_filez, only: oldfil
       use timespace_parameters, only: OPERAND_ADD
-      implicit none
 
       logical :: success
 
@@ -3667,6 +3673,9 @@ module m_meteo
    use m_flow
    use m_transportdata, only: numconst, const_names, ISALT
    use m_waves
+   use m_waveconst, only: WAVE_INPUT_SIGNIFICANT_HEIGHT, WAVE_INPUT_PERIOD, WAVE_INPUT_DIRECTION, &
+                          WAVE_INPUT_FORCE_X, WAVE_INPUT_FORCE_Y, WAVE_INPUT_DISSIPATION_TOTAL, &
+                          WAVE_INPUT_DISSIPATION_SURFACE, WAVE_INPUT_DISSIPATION_WHITE_CAPPING
    use m_ship
    use fm_external_forcings_data
    use processes_input, only: num_time_functions, funame, funinp, nosfunext, sfunname, sfuninp
@@ -3680,7 +3689,7 @@ module m_meteo
 
    type(tEcInstance), pointer, save :: ecInstancePtr !< FM's instance of the EC-module.
    character(MAXIMUM_EC_MESSAGE_LENGTH) :: message !< EC's message, to be passed to FM's log.
-   !
+   
    integer, dimension(:), allocatable, target :: item_tracerbnd !< dim(numtracers)
    integer, dimension(:), allocatable, target :: item_sedfracbnd !< dim(numfracs)
    integer, dimension(:), allocatable, target :: item_waqfun !< dim(num_time_functions)
@@ -3705,7 +3714,7 @@ module m_meteo
    integer, target :: item_apwxwy_c !< Unique Item id of the ext-file's 'airpressure_windx_windy_charnock' quantity 'c' (space var Charnock).
    integer, target :: item_charnock !< Unique Item id of the ext-file's 'space var Charnock' quantity 'C'.
    integer, target :: item_waterlevelbnd !< Unique Item id of the ext-file's 'waterlevelbnd' quantity's ...-component.
-   integer, target :: item_atmosphericpressure !< Unique Item id of the ext-file's 'atmosphericpressure' quantity
+   integer, target :: item_airpressure !< Unique Item id of the ext-file's 'atmosphericpressure' quantity
    integer, target :: item_pseudo_air_pressure !< Unique Item id of the ext-file's 'pseudo_air_pressure' quantity
    integer, target :: item_water_level_correction !< Unique Item id of the ext-file's 'water_level_correction' quantity
    integer, target :: item_sea_ice_area_fraction !< Unique Item id of the ext-file's 'sea_ice_area_fraction' quantity
@@ -3732,12 +3741,16 @@ module m_meteo
    integer, target :: item_orifice_gateLowerEdgeLevel !< Unique Item id of the structure file's 'orifice gateLowerEdgeLevel' quantity
    integer, target :: item_gate_crestLevel !< Unique Item id of the structure file's 'gate crestLevel' quantity
    integer, target :: item_gate_gateLowerEdgeLevel !< Unique Item id of the structure file's 'gate gateLowerEdgeLevel' quantity
+   integer, target :: item_gate_gateHeight !< Unique Item id of the structure file's 'gate gateHeight' quantity
    integer, target :: item_gate_gateOpeningWidth !< Unique Item id of the structure file's 'gate gateOpeningWidth' quantity
    integer, target :: item_general_structure_crestLevel !< Unique Item id of the structure file's 'general structure crestLevel' quantity
    integer, target :: item_general_structure_gateLowerEdgeLevel !< Unique Item id of the structure file's 'general structure gateLowerEdgeLevel' quantity
+   integer, target :: item_general_structure_gateHeight !< Unique Item id of the structure file's 'general structure gateHeight' quantity
    integer, target :: item_general_structure_crestWidth !< Unique Item id of the structure file's 'general structure crestWidth' quantity
    integer, target :: item_general_structure_gateOpeningWidth !< Unique Item id of the structure file's 'general structure gateOpeningWidth' quantity
    integer, target :: item_longculvert_valve_relative_opening !< Unique Item id of the structure file's 'longculvert valveRelativeOpening' quantity
+   integer, target :: item_dambreak_crestlevel !< Unique Item id of the structure file's 'dambreak crestLevel' quantity
+   integer, target :: item_dambreak_breachwidth !< Unique Item id of the structure file's 'dambreak breachWidth' quantity
 
    integer, target :: item_frcutim !< Unique Item id of the friction file's 'friction_coefficient_*' quantity
    integer, target :: item_valve1D !< Unique Item id of the ext-file's 'valve1D' quantxy' quantity
@@ -3770,6 +3783,9 @@ module m_meteo
    integer, target :: item_cloudiness !< 'cloudiness' quantity
    integer, target :: item_solar_radiation !< 'solarradiation' quantity
    integer, target :: item_long_wave_radiation !< 'longwaveradiation' quantity
+   integer, target :: item_sensible_heat_flux !< 'sensibleheatflux' quantity
+   integer, target :: item_latent_heat_flux !< 'latentheathflux' quantity
+   integer, target :: item_sea_surface_temperature !< 'seasurfacetemperature' quantity
 
    integer, target :: item_discharge_salinity_temperature_sorsin !< Unique Item id of the ext-file's 'discharge_salinity_temperature_sorsin' quantity
    integer, target :: item_sourcesink_discharge !< Unique Item id of the new ext-file's '[SourceSink] discharge' quantity
@@ -3797,7 +3813,7 @@ module m_meteo
    integer, target :: item_ice_cover !< Unique Item id of the ext-file's 'airpressure_windx_windy' quantity 'p'.
 
    integer, allocatable, dimension(:) :: countbndpoints(:)
-   !
+   
    integer :: n_qhbnd !< Number of already connected qh-boundaries.
 
    interface ec_gettimespacevalue
@@ -3814,7 +3830,7 @@ module m_meteo
    interface
       module logical function ec_addtimespacerelation(name, x, y, mask, vectormax, filename, filetype, method, operand, &
                                                       xyen, z, pzmin, pzmax, pkbot, pktop, targetIndex, forcingfile, srcmaskfile, &
-                                                      dtnodal, quiet, varname, varname2, targetMaskSelect, &
+                                                      dtnodal, quiet, varname, varname2, data_value, targetMaskSelect, &
                                                       tgt_data1, tgt_data2, tgt_data3, tgt_data4, &
                                                       tgt_item1, tgt_item2, tgt_item3, tgt_item4, &
                                                       multuni1, multuni2, multuni3, multuni4)
@@ -3840,6 +3856,7 @@ module m_meteo
          logical, optional, intent(in) :: quiet !< When .true., in case of errors, do not write the errors to screen/dia at the end of the routine.
          character(len=*), optional, intent(in) :: varname !< variable name within filename
          character(len=*), optional, intent(in) :: varname2 !< variable name within filename
+         real(hp), optional, intent(in) :: data_value !< Data value used for multiplying quantities with a constant factor.
          character(len=1), optional, intent(in) :: targetMaskSelect !< 'i'nside (default) or 'o'utside mask polygons
          real(hp), dimension(:), optional, pointer :: tgt_data1 !< optional pointer to the storage location for target data 1 field
          real(hp), dimension(:), optional, pointer :: tgt_data2 !< optional pointer to the storage location for target data 2 field
@@ -3882,7 +3899,7 @@ contains
       item_apwxwy_c = ec_undef_int
       item_charnock = ec_undef_int
       item_waterlevelbnd = ec_undef_int
-      item_atmosphericpressure = ec_undef_int
+      item_airpressure = ec_undef_int
       item_pseudo_air_pressure = ec_undef_int
       item_water_level_correction = ec_undef_int
       item_sea_ice_area_fraction = ec_undef_int
@@ -3909,11 +3926,15 @@ contains
       item_orifice_gateLowerEdgeLevel = ec_undef_int
       item_gate_crestLevel = ec_undef_int
       item_gate_gateLowerEdgeLevel = ec_undef_int
+      item_gate_gateHeight = ec_undef_int
       item_gate_gateOpeningWidth = ec_undef_int
       item_general_structure_crestLevel = ec_undef_int
       item_general_structure_gateLowerEdgeLevel = ec_undef_int
+      item_general_structure_gateHeight = ec_undef_int
       item_general_structure_crestWidth = ec_undef_int
       item_general_structure_gateOpeningWidth = ec_undef_int
+      item_dambreak_crestLevel = ec_undef_int
+      item_dambreak_breachwidth = ec_undef_int
       item_longculvert_valve_relative_opening = ec_undef_int
       item_frcutim = ec_undef_int
       item_valve1D = ec_undef_int
@@ -3938,6 +3959,9 @@ contains
       item_cloudiness = ec_undef_int
       item_solar_radiation = ec_undef_int
       item_long_wave_radiation = ec_undef_int
+      item_sensible_heat_flux = ec_undef_int
+      item_latent_heat_flux = ec_undef_int
+      item_sea_surface_temperature = ec_undef_int
       item_hac_humidity = ec_undef_int
       item_hac_air_temperature = ec_undef_int
       item_hac_cloudiness = ec_undef_int
@@ -3960,16 +3984,16 @@ contains
       item_distot = ec_undef_int
       item_ubot = ec_undef_int
       item_subsiduplift = ec_undef_int
-      !
+      
       n_qhbnd = 0
-      !
+      
       ! tracers
       if (allocated(item_tracerbnd)) then
          deallocate (item_tracerbnd)
       end if
       allocate (item_tracerbnd(numtracers))
       item_tracerbnd = ec_undef_int
-      !
+      
       if (allocated(item_sedfracbnd)) then
          deallocate (item_sedfracbnd)
       end if
@@ -4032,6 +4056,8 @@ contains
          ec_filetype = provFile_bc
       case (NODE_ID) ! 20
          ec_filetype = provFile_bc
+      case (DATAVALUE) ! 21
+         ec_filetype = provFile_datavalue
       case (FOURIER) ! 101
          ec_filetype = provFile_fourier
       case default
@@ -4098,17 +4124,25 @@ contains
 
    !> Translate FM's meteo1 'operand' enum to EC's 'operand' enum.
    subroutine operand_fm_to_ec(operand, ec_operand)
-      use timespace_parameters, only: FM_OVERRIDE => OPERAND_OVERRIDE, FM_ADD => OPERAND_ADD
+      use timespace_parameters, only: OPERAND_OVERRIDE, OPERAND_OVERRIDE_IF_MISSING, OPERAND_ADD, OPERAND_MULTIPLY, OPERAND_MINIMUM, OPERAND_MAXIMUM
       integer, intent(in) :: operand
       integer, intent(out) :: ec_operand
-      
+
       select case (operand)
-      case (FM_OVERRIDE)
-         ec_operand = operand_replace
-      case (FM_ADD)
-         ec_operand = operand_add
+      case (OPERAND_OVERRIDE)
+         ec_operand = EC_OPERAND_REPLACE
+      case (OPERAND_OVERRIDE_IF_MISSING)
+         ec_operand = EC_OPERAND_REPLACE_IF_MISSING
+      case (OPERAND_ADD)
+         ec_operand = EC_OPERAND_ADD
+      case (OPERAND_MULTIPLY)
+         ec_operand = EC_OPERAND_MULTIPLY
+      case (OPERAND_MINIMUM)
+         ec_operand = EC_OPERAND_MINIMUM
+      case (OPERAND_MAXIMUM)
+         ec_operand = EC_OPERAND_MAXIMUM
       case default
-         ec_operand = operand_undefined
+         ec_operand = EC_OPERAND_UNDEFINED
       end select
    end subroutine operand_fm_to_ec
 
@@ -4127,6 +4161,8 @@ contains
          quantity_internal_name = 'sea_ice_thickness'
       case ('bedrocksurfaceelevation')
          quantity_internal_name = 'bedrock_surface_elevation'
+      case ('atmosphericpressure')
+         quantity_internal_name = 'airpressure'
       case default
          ! keep other names unchanged
       end select
@@ -4272,8 +4308,8 @@ contains
       case ('normalvelocitybnd')
          itemPtr1 => item_normalvelocitybnd
          dataPtr1 => zbndn
-      case ('airpressure', 'atmosphericpressure')
-         itemPtr1 => item_atmosphericpressure
+      case ('airpressure')
+         itemPtr1 => item_airpressure
          dataPtr1 => air_pressure
       case ('pseudoairpressure')
          itemPtr1 => item_pseudo_air_pressure
@@ -4304,57 +4340,59 @@ contains
          !dataPtr1      => qpump
 
          ! Hydraulic structure parameters from flow1d: need explicit items here:
+         ! Note: all flow1d-based structures don't need a dataPtr here,
+         ! EC-results will be stored in their own derived type member fields.
       case ('pump_capacity') ! flow1d pump
          itemPtr1 => item_pump_capacity
          dataPtr1 => qpump ! TODO: UNST-2724: needs more thinking, see issue comments.
       case ('culvert_valveopeningheight') ! flow1d culvert
          itemPtr1 => item_culvert_valveOpeningHeight
-         !dataPtr1  => null() ! flow1d structure has its own data structure
       case ('weir_crestlevel') ! flow1d weir
          itemPtr1 => item_weir_crestLevel
-         !dataPtr1  => null() ! flow1d structure has its own data structure
       case ('orifice_crestlevel') ! flow1d orifice
          itemPtr1 => item_orifice_crestLevel
-         !dataPtr1  => null() ! flow1d structure has its own data structure
       case ('orifice_gateloweredgelevel') ! flow1d orifice
          itemPtr1 => item_orifice_gateLowerEdgeLevel
-         !dataPtr1  => null() ! flow1d structure has its own data structure
       case ('gate_crestlevel') ! flow1d gate
          itemPtr1 => item_gate_crestLevel
-         !dataPtr1  => null() ! flow1d structure has its own data structure
       case ('gate_gateloweredgelevel') ! flow1d gate
          itemPtr1 => item_gate_gateLowerEdgeLevel
-         !dataPtr1  => null() ! flow1d structure has its own data structure
+      case ('gate_gateheight') ! flow1d gate
+         itemPtr1 => item_gate_gateHeight
       case ('gate_gateopeningwidth') ! flow1d gate
          itemPtr1 => item_gate_gateOpeningWidth
-         !dataPtr1  => null() ! flow1d structure has its own data structure
       case ('general_structure_crestlevel') ! flow1d general structure
          itemPtr1 => item_general_structure_crestLevel
-         !dataPtr1  => null() ! flow1d structure has its own data structure
       case ('general_structure_gateloweredgelevel') ! flow1d general structure
          itemPtr1 => item_general_structure_gateLowerEdgeLevel
-         !dataPtr1  => null() ! flow1d structure has its own data structure
+      case ('general_structure_gateheight') ! flow1d general structure
+         itemPtr1 => item_general_structure_gateHeight
       case ('general_structure_crestwidth') ! flow1d general structure
          itemPtr1 => item_general_structure_crestWidth
-         !dataPtr1  => null() ! flow1d structure has its own data structure
       case ('general_structure_gateopeningwidth') ! flow1d general structure
          itemPtr1 => item_general_structure_gateOpeningWidth
-         !dataPtr1  => null() ! flow1d structure has its own data structure
+      case ('dambreak_crestlevel') ! flow1d dambreak
+         itemPtr1 => item_dambreak_crestlevel
+      case ('dambreak_breachwidth') ! flow1d dambreak
+         itemPtr1 => item_dambreak_breachwidth
       case ('longculvert_valverelativeopening')
          itemPtr1 => item_longculvert_valve_relative_opening
+
+         ! Legacy FM-structures, deprecated as of 2027.01 release.
       case ('valve1d')
          itemPtr1 => item_valve1D
       case ('damlevel')
          itemPtr1 => item_damlevel
-      case ('lateral_discharge')
-         itemPtr1 => item_lateraldischarge
-         !dataPtr1 => qplat ! Don't set this here, done in adduniformtimerelation_objects().
       case ('gateloweredgelevel')
          itemPtr1 => item_gateloweredgelevel
          dataPtr1 => zgate
       case ('generalstructure')
          itemPtr1 => item_generalstructure
          dataPtr1 => zcgen
+
+      case ('lateral_discharge')
+         itemPtr1 => item_lateraldischarge
+         !dataPtr1 => qplat ! Don't set this here, done in adduniformtimerelation_objects().
       case ('humidity_airtemperature_cloudiness')
          itemPtr1 => item_hac_humidity
          dataPtr1 => relative_humidity
@@ -4405,6 +4443,15 @@ contains
       case ('longwaveradiation')
          itemPtr1 => item_long_wave_radiation
          dataPtr1 => long_wave_radiation
+      case ('sensibleheatflux')
+         itemPtr1 => item_sensible_heat_flux
+         dataPtr1 => sensible_heat_flux
+      case ('latentheatflux')
+         itemPtr1 => item_latent_heat_flux
+         dataPtr1 => latent_heat_flux
+      case ('seasurfacetemperature')
+         itemPtr1 => item_sea_surface_temperature
+         dataPtr1 => sea_surface_temperature
       case ('nudge_salinity_temperature', 'nudgesalinitytemperature')
          itemPtr2 => item_nudge_salinity
          dataPtr2 => nudge_salinity
@@ -4441,23 +4488,28 @@ contains
          itemPtr1 => item_hrms
          dataPtr1 => hwavcom
          map_write_settings%wav_hwav = 1
+         call register_offline_wave_input_provider(WAVE_INPUT_SIGNIFICANT_HEIGHT)
       case ('tp', 'tps', 'rtp', 'waveperiod')
          itemPtr1 => item_tp
          dataPtr1 => twavcom
          map_write_settings%wav_twav = 1
+         call register_offline_wave_input_provider(WAVE_INPUT_PERIOD)
       case ('dir', 'wavedirection')
          itemPtr1 => item_dir
          dataPtr1 => phiwav
          map_write_settings%wav_phiwav = 1
+         call register_offline_wave_input_provider(WAVE_INPUT_DIRECTION)
          ! wave height needed as the weighting factor for direction interpolation
          itemPtr2 => item_hrms
          dataPtr2 => hwavcom
       case ('fx', 'xwaveforce')
          itemPtr1 => item_fx
          dataPtr1 => sxwav
+         call register_offline_wave_input_provider(WAVE_INPUT_FORCE_X)
       case ('fy', 'ywaveforce')
          itemPtr1 => item_fy
          dataPtr1 => sywav
+         call register_offline_wave_input_provider(WAVE_INPUT_FORCE_Y)
       case ('wsbu')
          itemPtr1 => item_wsbu
          dataPtr1 => sbxwav
@@ -4473,12 +4525,15 @@ contains
       case ('dissurf', 'wavebreakerdissipation')
          itemPtr1 => item_dissurf
          dataPtr1 => dsurf
+         call register_offline_wave_input_provider(WAVE_INPUT_DISSIPATION_SURFACE)
       case ('diswcap', 'whitecappingdissipation')
          itemPtr1 => item_diswcap
          dataPtr1 => dwcap
+         call register_offline_wave_input_provider(WAVE_INPUT_DISSIPATION_WHITE_CAPPING)
       case ('totalwaveenergydissipation')
          itemPtr1 => item_distot
          dataPtr1 => distot
+         call register_offline_wave_input_provider(WAVE_INPUT_DISSIPATION_TOTAL)
       case ('ubot')
          itemPtr1 => item_ubot
          dataPtr1 => uorbwav
@@ -4502,8 +4557,6 @@ contains
          isfun = find_name(sfunname, waqinput)
          itemPtr1 => item_waqsfun(isfun)
          dataPtr1 => sfuninp(isfun, :)
-      case ('initialtracer')
-         continue
       case ('friction_coefficient_chezy', 'friction_coefficient_manning', 'friction_coefficient_walllawnikuradse', &
             'friction_coefficient_whitecolebrook', 'friction_coefficient_stricklernikuradse', &
             'friction_coefficient_strickler', 'friction_coefficient_debosbijkerk')

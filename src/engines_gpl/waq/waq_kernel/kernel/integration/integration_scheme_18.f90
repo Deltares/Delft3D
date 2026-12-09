@@ -161,7 +161,7 @@ contains
             if (j(inrh2 + 1) >= 0 .and. ivflag == 0 .and. &
                     idt       > 0 .and. lstrec) then
                 call update_volumes_and_time_step(file_unit_list, itstrt + idt, itstrt, a(iharm:), a(ifarr:), &
-                        j(inrha:), j(inrh2:), j(inrft:), num_cells, a(ivol2:), &
+                        j(inrha:), j(inrh2:), j(inrft:), a(ivol2:), &
                         j(ibulk:), file_name_list, ftype, isflag, ivflag, &
                         update, j(inisp:), a(inrsp:), j(intyp:), j(iwork:), &
                         lstrec, lrewin, a(ivoll:), dlwqd)
@@ -172,7 +172,7 @@ contains
 
             ! Determine the volumes and areas that ran dry,
             ! They cannot have explicit processes during this time step
-            call set_horizontal_surface_area(num_cells, num_spatial_parameters, c(ipnam:), a(iparm:), num_spatial_time_fuctions, &
+            call set_horizontal_surface_area(num_cells, num_spatial_parameters, c(ipnam:), a(iparm:), num_spatial_time_functions, &
                     c(isfna:), a(isfun:), surface, file_unit_list(19))
             call set_dry_cells_to_zero_and_update_volumes(num_cells, nosss, num_layers, a(ivol:), num_exchanges_u_dir + num_exchanges_v_dir, &
                     a(iarea:), num_constants, c(icnam:), a(icons:), surface, &
@@ -186,7 +186,7 @@ contains
                     c(ipnam:), ilflag)
 
             ! Temporary ? set the variables grid-setting for the DELWAQ variables
-            call initialize_variables(file_unit_list(19), num_constants, num_spatial_parameters, num_time_functions, num_spatial_time_fuctions, &
+            call initialize_variables(file_unit_list(19), num_constants, num_spatial_parameters, num_time_functions, num_spatial_time_functions, &
                     num_substances_transported, num_substances_total, num_dispersion_arrays, num_velocity_arrays, num_defaults, &
                     num_local_vars, num_dispersion_arrays_extra, num_velocity_arrays_extra, num_local_vars_exchange, num_fluxes, &
                     nopred, num_vars, num_grids, j(ivset:))
@@ -228,12 +228,12 @@ contains
                         iaflag, c(isnam:), a(iconc:), a(ivol:), a(ivol2:), &
                         a(iflow:), j(ixpnt:), c(iwsid:), c(iwnam:), c(iwtyp:), &
                         j(inwtyp:), j(iwast:), iwstkind, a(iwste:), a(iderv:), &
-                        iknmkv, num_spatial_parameters, c(ipnam:), a(iparm:), num_spatial_time_fuctions, &
+                        iknmkv, num_spatial_parameters, c(ipnam:), a(iparm:), num_spatial_time_functions, &
                         c(isfna:), a(isfun:), j(isdmp:), a(idmps:), a(imas2:), &
                         a(iwdmp:), substance_i, 1)
 
                 ! fill the diagonal of the matrix, with conc-array and closure error
-                call fill_matrix_set_diagonal_steady_state(num_cells, num_substances_total, num_boundary_conditions, substance_i, gm_diag(1, ith), &
+                call fill_matrix_set_diagonal_steady_state(num_cells, num_substances_total, num_boundary_conditions, substance_i, gm_diag(1:, ith), &
                         a(ivol2:), a(iconc:))
 
                 ! build rest of matrix like in option 16
@@ -242,25 +242,25 @@ contains
                         j(ixpnt:), nddim, nvdim, j(idpnw:), j(ivpnw:), &
                         a(iarea:), a(iflow:), a(ileng:), a(idisp:), a(idnew:), &
                         a(ivnew:), substance_i, intopt, ilflag, fast_solver_arr_size, &
-                        gm_amat(1, ith), j(imat:), rowpnt, gm_diag(1, ith), gm_diac(1:, ith), &
+                        gm_amat(1:, ith), j(imat:), rowpnt, gm_diag(1:, ith), gm_diac(1:, ith), &
                         iscale, fmat, tmat, iknmkv)
 
                 ! initial guess : take rhs / diagonal
                 call copy_derivatives_boundaries_to_rhs_gmres (num_cells, num_substances_transported, num_substances_total, num_boundary_conditions, substance_i, &
-                        a(iderv:), a(iboun:), gm_rhs(1, ith), gm_diac(1:, ith), gm_sol (1, ith))
+                        a(iderv:), a(iboun:), gm_rhs(1:, ith), gm_diac(1:, ith), gm_sol (1:, ith))
 
                 ! solve linear system of equations
                 ! note that RHS is in A(IDERV:) for steady state otpions
-                call sgmres(num_cells + num_boundary_conditions, gm_rhs (1, ith), gm_sol (1, ith), num_fast_solver_vectors, gm_work(1, ith), &
-                        num_cells + num_boundary_conditions, gm_hess(1, ith), num_fast_solver_vectors + 1, iter, tol, &
-                        fast_solver_arr_size, gm_amat(1, ith), j(imat:), gm_diag(1, ith), rowpnt, &
-                        num_layers, ioptpc, num_boundary_conditions, gm_trid(1, ith), iexseg (:, ith), &
+                call sgmres(num_cells + num_boundary_conditions, gm_rhs (1:, ith), gm_sol (1:, ith), num_fast_solver_vectors, gm_work(1:, ith), &
+                        num_cells + num_boundary_conditions, gm_hess(1:, ith), num_fast_solver_vectors + 1, iter, tol, &
+                        fast_solver_arr_size, gm_amat(1:, ith), j(imat:), gm_diag(1:, ith), rowpnt, &
+                        num_layers, ioptpc, num_boundary_conditions, gm_trid(1:, ith), iexseg (:, ith), &
                         file_unit_list(19), litrep)
 
                 ! copy solution for this substance into concentration array, note that the array for
                 ! segment dumps is not filled yet
                 call copy_steady_state_solution_to_concentration_array(num_cells, num_substances_total, substance_i, 1, a(iconc:), &
-                        gm_sol(1, ith), a(imas2:), a(idmps:), intopt, j(isdmp:))
+                        gm_sol(1:, ith), a(imas2:), a(idmps:), intopt, j(isdmp:))
             end do
 
             ! mass balance
@@ -272,7 +272,7 @@ contains
                     ilflag, a(idmpq:), ndmpq, j(iqdmp:))
             call calculate_mass_from_concentration(a(iderv:), a(ivol:), a(iconc:), num_substances_total, num_cells)
 
-            call write_output(num_substances_total, num_cells, num_spatial_parameters, num_spatial_time_fuctions, itstrt, &
+            call write_output(num_substances_total, num_cells, num_spatial_parameters, num_spatial_time_functions, itstrt, &
                     c(imnam:), c(isnam:), c(idnam:), j(idump:), num_monitoring_points, &
                     a(iconc:), a(icons:), a(iparm:), a(ifunc:), a(isfun:), &
                     a(ivol:), num_constants, num_time_functions, 1, num_output_files, &

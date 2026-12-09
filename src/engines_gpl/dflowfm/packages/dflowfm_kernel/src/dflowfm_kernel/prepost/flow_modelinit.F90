@@ -76,6 +76,7 @@ contains
       use m_flow, only: kmx, kmxn, jasecflow, Perot_type, taubxu, ucxq, ucyq, fvcoro, vol1, s1, rho, ag, zws
       use m_flowtimes
       use m_laterals, only: numlatsg
+      use m_mass_balance_area, only: read_and_initialize_mass_balance_area
       use network_data, only: NETSTAT_CELLS_DIRTY
       use gridoperations, only: make1D2Dinternalnetlinks
       use m_partitioninfo
@@ -85,9 +86,9 @@ contains
       use unstruc_files, only: mdia
       use unstruc_netcdf
       use MessageHandling
-      use m_flowparameters, only: jawave, jatrt, jacali, jasedtrails, jajre, modind, jaextrapbl, Corioadamsbashfordfac, flow_solver, FLOW_SOLVER_SRE, NOT_DEFINED
+      use m_flowparameters, only: jawave, jatrt, jacali, jasedtrails, modind, jaextrapbl, Corioadamsbashfordfac, flow_solver, FLOW_SOLVER_SRE, NOT_DEFINED
       use dfm_error
-      use m_fm_wq_processes, only: jawaqproc
+      use m_fm_wq_processes, only: jawaqproc, wq_processes_active
       use m_vegetation
       use m_hydrology, only: jadhyd, init_hydrology
       use m_integralstats, is_is_numndvals => is_numndvals
@@ -126,10 +127,14 @@ contains
       use m_set_frcu_mor
       use m_flow_obsinit
       use m_set_model_boundingbox, only: set_model_boundingbox
-      use m_fm_wq_processes_sub, only: fm_wq_processes_ini_proc, fm_wq_processes_ini_sub, fm_wq_processes_step
+      use m_fm_wq_processes_sub, only: fm_wq_processes_ini_proc, fm_wq_processes_ini_sub, fm_wq_processes_step, WQ_RUNALL
       use m_tauwavefetch, only: tauwavefetch
       use m_fill_constituents, only: fill_constituents
       use precice_adapter_facade, only: precice_adapter_is_enabled, precice_adapter_get_builder, precice_adapter_builder_t
+      use m_flowparameters, only: map_write_settings
+      use m_unc_flowgeom, only: build_flowgeom
+      use m_unstruc_netcdf_data, only: flowgeom_map, flowgeom_full
+      use m_unstruc_model_data, only: md_map_output_polyfile, md_mbafile
 
       !
       ! To raise floating-point invalid, divide-by-zero, and overflow exceptions:
@@ -396,6 +401,10 @@ contains
       end if
       call timstop(handle_extra(21)) ! end observations init
 
+      call timstrt('Mass balance area init', handle_extra(22)) ! mass balance area init
+      call read_and_initialize_mass_balance_area(md_mbafile)
+      call timstop(handle_extra(22)) ! end mass balance area init
+
       call timstrt('Ice init', handle_extra(84)) ! ice
       call fm_ice_alloc(ndx) ! needs to happen after flow_geominit to know ndx, but before flow_flowinit where we need the arrays for the external forcings
       call timstop(handle_extra(84)) ! End ice
@@ -423,15 +432,11 @@ contains
 
       ! initialize waq and add to tracer administration
       call timstrt('WAQ processes init  ', handle_extra(18)) ! waq processes init
-      if (ti_waqproc /= 0.0_dp) then
+      if (wq_processes_active) then
          if (jawaqproc == 1) then
             call fm_wq_processes_ini_proc()
             jawaqproc = 2
-            if (ti_waqproc > 0.0_dp) then
-               call fm_wq_processes_step(ti_waqproc, tstart_user)
-            else
-               call fm_wq_processes_step(dt_init, tstart_user)
-            end if
+            call fm_wq_processes_step(ti_waqproc, tstart_user, vol1, WQ_RUNALL)
          end if
       end if
       call timstop(handle_extra(18)) ! end waq processes init
@@ -459,7 +464,7 @@ contains
       end if
       call timstop(handle_extra(26)) ! end dredging init
 
-      if (jawave == WAVE_SURFBEAT .and. jajre == 1) then
+      if (jawave == WAVE_SURFBEAT) then
          call timstrt('Surfbeat init         ', handle_extra(27)) ! Surfbeat init
          if (jampi == 0) then
             if (nwbnd == 0) then
@@ -590,6 +595,13 @@ contains
 
       call mess(LEVEL_INFO, '**')
       call timstop(handle_extra(34)) ! end writeMDUFilepointer
+      flowgeom_full = build_flowgeom(map_write_settings%bnd)
+      if (len_trim(md_map_output_polyfile) > 0) then
+         allocate (flowgeom_map)
+         flowgeom_map = build_flowgeom(map_write_settings%bnd, md_map_output_polyfile)
+      else
+         flowgeom_map => flowgeom_full
+      end if
 
       call timstrt('Flowgeom            ', handle_extra(35)) ! write flowgeom ugrid
       if (len_trim(md_flowgeomfile) > 0) then ! Save initial flow geometry to file.
@@ -625,6 +637,11 @@ contains
          call fm_precice_adapter_builder%set_config_file("../precice_config.xml")
          call fm_precice_adapter_builder%set_cell_center_mesh_2d("fm_flow_cells", ndx, xz, yz)
          call fm_precice_adapter_builder%set_cell_center_mesh_3d("fm_flow_cells_3d", ndx, kmx, xz, yz, zws)
+         call fm_precice_adapter_builder%set_sources_sinks_mesh_name("sources_sinks_nodes")
+         if (jampi == 1) then
+            call fm_precice_adapter_builder%set_mpi_rank(my_rank, numranks)
+            call fm_precice_adapter_builder%set_mpi_communicator(DFM_COMM_DFMWORLD)
+         end if
       end if
 
       iresult = DFM_NOERR

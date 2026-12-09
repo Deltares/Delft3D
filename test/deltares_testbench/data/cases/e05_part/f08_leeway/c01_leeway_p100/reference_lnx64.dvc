@@ -1,0 +1,6 @@
+outs:
+- md5: 54e931c3be9f19a3fe1dc04d98bed1bc.dir
+  size: 6047591
+  nfiles: 9
+  hash: md5
+  path: reference_lnx64

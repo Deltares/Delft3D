@@ -1,6 +1,7 @@
 module m_fm_particles_in_grid
 
     implicit none
+    private :: grow_particle_matrix
 
 contains
 
@@ -285,7 +286,9 @@ contains
 
     !> (re)allocate
     subroutine realloc_particles(Nsize, LkeepExisting, ierror)
-        use partmem, only: mpart
+        use partmem, only: mpart, nosubs, wpart, iptime, track, spart, rhopart, &
+                abuoy, t0buoy, wsettl, oil, nfract, wpartini
+        use m_part_regular, only: npart
         use m_particles, laypart => kpart, laypart_prevt => kpart_prevt
         use m_alloc
         use m_missing
@@ -300,7 +303,7 @@ contains
         integer :: npmargin
 
         ierror = 1
-        npmargin = Nsize / 100 + 1 + Nsize
+        npmargin = max(Nsize / 100 + 1 + Nsize, NopartTot)
         !  reallocate
         call realloc(xpart, npmargin, keepExisting = LkeepExisting, fill = DMISS)
         call realloc(ypart, npmargin, keepExisting = LkeepExisting, fill = DMISS)
@@ -318,8 +321,57 @@ contains
 
         call realloc(numzero, npmargin, keepExisting = LkeepExisting, fill = 0)
         numzero = 0
+
+        ! rdpart sizes these arrays from the releases in the inp file only.
+        ! Initial locations and releases from external files need storage too.
+        if (size(wpart, 2) < npmargin) then
+            call grow_particle_matrix(wpart, nosubs, npmargin)
+            call grow_particle_matrix(spart, nosubs, npmargin)
+            call grow_particle_matrix(rhopart, nosubs, npmargin)
+            call grow_particle_matrix(track, 10, npmargin)
+            call reallocp(iptime, npmargin, keepExisting = .true., fill = 0)
+            call reallocp(npart, npmargin, keepExisting = .true., fill = 0)
+            call reallocp(abuoy, npmargin, keepExisting = .true., fill = 0.0)
+            call reallocp(t0buoy, npmargin, keepExisting = .true., fill = 0.0)
+            call reallocp(wsettl, npmargin, keepExisting = .true., fill = 0.0)
+            if (oil) then
+                call grow_particle_matrix(wpartini, nfract, npmargin)
+            endif
+        endif
         ierror = 0
     end subroutine realloc_particles
+
+
+    !> Grow legacy particle matrices without large stack temporaries.
+    subroutine grow_particle_matrix(values, nrows, ncols)
+        use m_waq_precision, only: sp
+        implicit none
+
+        real(sp), pointer, intent(inout) :: values(:, :)
+        integer, intent(in) :: nrows, ncols
+
+        real(sp), pointer, contiguous :: grown(:, :)
+        integer :: i, j
+
+        if (associated(values)) then
+            if (size(values, 1) == nrows .and. size(values, 2) >= ncols) return
+        endif
+
+        ! ALLOCATE uses heap storage. Copy individual elements: the generic
+        ! pointer-array section assignment can create a stack temporary as
+        ! large as track(10, npmax), exceeding the executable's stack limit.
+        allocate(grown(nrows, ncols))
+        grown = 0.0_sp
+        if (associated(values)) then
+            do j = 1, min(ncols, size(values, 2))
+                do i = 1, min(nrows, size(values, 1))
+                    grown(i, j) = values(i, j)
+                enddo
+            enddo
+            deallocate(values)
+        endif
+        values => grown
+    end subroutine grow_particle_matrix
 
 
     !> deallocate particle data
@@ -355,7 +407,9 @@ contains
         use m_fm_aux_routines
         use m_hydmod
         use partmem, only: xwaste, ywaste, zwaste, &
-                radius, wparm, iwtime, ictime, amassd, amassc, nodye, nocont, ndprt, nopart, npmax, nosubs, noslay
+                radius, wparm, iwtime, ictime, amassd, amassc, nodye, nocont, ndprt, nopart, npmax, nosubs, noslay, wpart, modtyp
+        use m_part_modeltypes, only: model_tracers
+        use m_waq_precision, only: sp
 
         use m_particles
         use m_samples
@@ -424,9 +478,20 @@ contains
             end if
         end if
 
+        ! Keep the capacity used by subsequent allocations consistent with all
+        ! initial particles and future releases, before inserting any samples.
+        npmax = max(npmax, NopartTot)
         call realloc_particles(npmax, .true., ierror)
         if (Ns>0) then
             call add_particles(Ns, xs, ys)
+            if (modtyp == model_tracers .and. nosubs == 1) then
+                wpart(1,nopart-Ns+1:nopart) = 1.0_sp / real(Ns,sp)
+            endif
+            ! A depth-averaged location belongs to the single water layer.
+            if (kmx == 1) then
+                kpart(1:nopart) = 1
+                hpart(1:nopart) = 0.5d0
+            endif
             call delsam(0)
         end if
         timepart = tstart_user
@@ -676,7 +741,7 @@ contains
         !>            Determines the new position of a particle using spherical coordinates
 
         use m_waq_precision, only: dp
-        use mathconsts, only:      raddeg_hp, degrad_hp
+        use m_mathconstants, only:      raddeg_hp, degrad_hp
         use physicalconsts, only:  earth_radius
         use m_sferic_part, only:   ptref
         use geometry_module, only: Cart3Dtospher, sphertocart3D

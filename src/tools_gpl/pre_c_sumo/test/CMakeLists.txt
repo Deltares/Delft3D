@@ -10,11 +10,18 @@ configure_file(
 
 set(source_files
     test_pre_c_sumo_lib.cpp
-    test_coupling_steps.cpp
-    test_csumo_settings_reader.cpp
-    test_endpoints.cpp
-    test_FF2NF_writer.cpp
-    test_NF2FF_reader.cpp
+    test_precice_to_csumo.cpp
+    test_csumo_to_precice.cpp
+    csumo/test_diffuser.cpp
+    csumo/test_file_paths.cpp
+    csumo/test_xml.cpp
+    csumo/test_settings_reader.cpp
+    csumo/test_ff2nf_writer.cpp
+    csumo/test_nf2ff_reader.cpp
+    precice/test_data.cpp
+    precice/test_source_sink_connections.cpp
+    utils/test_file_io.cpp
+    utils/test_xml_parsing.cpp
 )
 
 add_executable(test_pre_c_sumo_lib ${source_files})
@@ -22,8 +29,8 @@ add_executable(test_pre_c_sumo_lib ${source_files})
 target_link_libraries(test_pre_c_sumo_lib PRIVATE
     compiler_warnings_settings
     pre_c_sumo_lib
-    gtest
-    gtest_main
+    GTest::gtest
+    GTest::gtest_main
     precice::precice
     pugixml::pugixml
     Boost::headers

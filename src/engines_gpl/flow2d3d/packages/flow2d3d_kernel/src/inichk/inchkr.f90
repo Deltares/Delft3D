@@ -1113,7 +1113,7 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
     call dens(jstart    ,nmmaxj    ,nmmax     ,kmax       ,lstsci    , &
             & lsal      ,ltem      ,lsed      ,i(kcs)     ,saleqs    ,temeqs    , &
             & densin    ,zmodel    ,r(thick)  ,r(r0)      ,r(rho)    , &
-            & r(sumrho) ,r(rhowat) ,rhosol    ,ifirst_dens,gdp       )
+            & r(sumrho) ,r(rhowat) ,ifirst_dens,gdp       )
     !
     ! Z_DENGRA: compute DRHODX/DRHODY terms (only in Z-MODEL)
     !
@@ -1143,7 +1143,7 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
                     & r(cfurou) ,rouflo    ,.true.   ,r(gvu)    , &
                     & r(hu)     ,i(kcu)    ,r(sig)    , &
                     & r(z0urou) ,1         ,TRACHY_WAQ,gdtrachy  , & 
-                    & umod      ,nmlb      ,nmub      ,nmlb      , nmub    , & 
+                    & umod      ,.true.    ,nmlb      ,nmub      ,nmlb      , nmub    , & ! update_umag
                     & rhow      ,ag        ,vonkar    ,vicmol    , & 
                     & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
                     & rksr      ,rksmr     ,rksd      ,error, & 
@@ -1155,10 +1155,10 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
        !          & r(z0urou) ,r(deltau) ,1         ,gdp       )
        if (error) goto 9999
           call trtrou(lundia    ,kmax      ,nmmax   , &
-                    & r(cfurou) ,rouflo    ,.true.   ,r(gvu)    , &
-                    & r(hu)     ,i(kcu)    ,r(sig)    , &
-                    & r(z0urou) ,2         ,TRACHY_WAQ,gdtrachy  , & 
-                    & umod      ,nmlb      ,nmub      ,nmlb      ,nmub    , & 
+                    & r(cfvrou) ,rouflo    ,.true.   ,r(guv)    , &
+                    & r(hv)     ,i(kcv)    ,r(sig)    , &
+                    & r(z0vrou) ,2         ,TRACHY_WAQ,gdtrachy  , & 
+                    & umod      ,.true.    ,nmlb      ,nmub      ,nmlb      ,nmub    , & ! update_umag
                     & rhow      ,ag        ,vonkar    ,vicmol    , & 
                     & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
                     & rksr      ,rksmr     ,rksd      ,error, & 

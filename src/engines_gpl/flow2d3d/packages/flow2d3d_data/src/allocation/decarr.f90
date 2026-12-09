@@ -239,7 +239,7 @@ subroutine decarr(lunmd     ,lundia    ,error     ,runid     , &
     !
     ! re-read trachytopes dimensions (`dimtrt` from the common trachytope module uses `griddim`).
     !
-    call dimtrt(lunmd    ,error     , gdtrachy   ,gdp%mdfile_ptr , &
+    call dimtrt(lundia   ,error     , gdtrachy   ,gdp%mdfile_ptr , &
                 & griddim)
     !
     ! calculate indices of real arrays

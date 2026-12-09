@@ -62,14 +62,15 @@ module m_unc_write_his
               id_cmpstrudim, id_cmpstru_id, &
               id_longculvertdim, id_longculvert_id, &
               id_latdim, id_lat_id, &
-              id_rugdim, id_rugname
+              id_rugdim, id_rugname, &
+              id_morfac, id_morft
 
    ! ids for geometry variables, only use them once at the first time of history output
    integer :: &
       id_statgeom_node_count, id_statgeom_node_coordx, id_statgeom_node_coordy, id_statgeom_node_lon, id_statgeom_node_lat, &
       id_latgeom_node_count, id_latgeom_node_coordx, id_latgeom_node_coordy, &
       id_weirgengeom_node_count, id_weirgengeom_node_coordx, id_weirgengeom_node_coordy, id_weirgen_xmid, id_weirgen_ymid, &
-      id_crsgeom_node_count, id_crsgeom_node_coordx, id_crsgeom_node_coordy, id_crs_xmid, id_crs_ymid, &
+      id_crsgeom_node_count, id_crsgeom_node_coordx, id_crsgeom_node_coordy, id_crsgeom_node_lat, id_crsgeom_node_lon, id_crs_xmid, id_crs_ymid, &
       id_orifgengeom_node_count, id_orifgengeom_node_coordx, id_orifgengeom_node_coordy, &
       id_genstrugeom_node_count, id_genstrugeom_node_coordx, id_genstrugeom_node_coordy, id_genstru_xmid, id_genstru_ymid, &
       id_uniweirgeom_node_count, id_uniweirgeom_node_coordx, id_uniweirgeom_node_coordy, id_uniweir_xmid, id_uniweir_ymid, &
@@ -107,6 +108,7 @@ contains
       use m_timer
       use m_sediment
       use fm_external_forcings_data, only: numtracers, trnames
+      use m_source_sink, only: source_sinks, source_sink_all_discharges, FLOWCELL_SINK, FLOWCELL_SOURCE
       use m_transport, only: ITRA1, ITRAN, ISED1
       use m_structures
       use m_fm_wq_processes, only: wq_user_outputs => outputs, noout_statt, noout_state, noout_user, jawaqproc
@@ -134,6 +136,7 @@ contains
       implicit none
 
       real(kind=dp), intent(in) :: tim !< Current time, should in fact be time1, since the data written is always s1, ucx, etc.
+      real(kind=dp) :: moravg, dmorft, mortime
 
       integer, allocatable, save :: id_tra(:)
       integer, allocatable, save :: id_hwq(:)
@@ -207,7 +210,7 @@ contains
 
       ! Only add auto-tranformed lat/lon coordinates if model is Cartesian and user has requested extra latlon output.
 #ifdef HAVE_PROJ
-      add_latlon = jsferic == 0 .and. iand(unc_writeopts, UG_WRITE_LATLON) == UG_WRITE_LATLON
+      add_latlon = jsferic == 0 .and. iand(unc_writeopts, UG_WRITE_LATLON) /= 0
 #else
       add_latlon = .false.
 #endif
@@ -273,6 +276,11 @@ contains
             if (jased > 0 .and. stmpar%morlyr%settings%iunderlyr == 2) then
                call check_netcdf_error(nf90_def_dim(ihisfile, 'nBedLayers', stmpar%morlyr%settings%nlyr, id_nlyrdim))
             end if
+            if (stmpar%morpar%moroutput%morfac) then
+               call check_netcdf_error(unc_def_var_nonspatial(ihisfile, id_morfac, nf90_double, [id_timedim], 'morfac', '', 'Average morphological factor over elapsed morphological time', '-'))
+            end if
+         
+            call check_netcdf_error(unc_def_var_nonspatial(ihisfile, id_morft, nf90_double, [id_timedim], 'morft', '', 'Current morphological time', 's'))
          end if
 
          ! Time
@@ -306,24 +314,23 @@ contains
                                                   id_zcs, id_zws, id_zwu)
 
          end if
-
          ierr = unc_def_his_structure_static_vars(ihisfile, ST_CROSS_SECTION, 1, ncrs, 'line', nNodesCrs, id_strlendim, &
                                                   id_crsdim, id_crs_id, id_crsgeom_node_count, id_crsgeom_node_coordx, id_crsgeom_node_coordy, &
-                                                  id_poly_xmid=id_crs_xmid, id_poly_ymid=id_crs_ymid)
+                                                  add_latlon, id_crsgeom_node_lon, id_crsgeom_node_lat, id_poly_xmid=id_crs_xmid, id_poly_ymid=id_crs_ymid)
 
          ! Runup gauges
          ierr = unc_def_his_structure_static_vars(ihisfile, ST_RUNUP_GAUGE, 1, num_rugs, 'none', 0, id_strlendim, &
                                                   id_rugdim, id_rugname) ! No geometry
 
          ! Source-sinks
-         if (his_write_settings%sourcesink > 0 .and. num_normal_source_sink > 0) then
+         if (his_write_settings%sourcesink > 0 .and. source_sinks%num_normal > 0) then
             ! Define geometry related variables
             nNodeTot = 0
-            do i = 1, num_source_sink
-               if (is_source_sink_normal(i)) then
+            do i = 1, source_sinks%num_normal
+               if (source_sinks%is_normal(i)) then
                   nNodes = 0
-                  k1 = source_sink_indices(1, i)
-                  k2 = source_sink_indices(4, i)
+                  k1 = source_sinks%indices(i, FLOWCELL_SINK)
+                  k2 = source_sinks%indices(i, FLOWCELL_SOURCE)
                   if (k1 /= 0) then
                      nNodes = nNodes + 1
                   end if
@@ -335,11 +342,11 @@ contains
             end do
          end if
 
-         ierr = unc_def_his_structure_static_vars(ihisfile, ST_SOURCE_SINK, his_write_settings%sourcesink, num_normal_source_sink, 'line', nNodeTot, id_strlendim, &
+         ierr = unc_def_his_structure_static_vars(ihisfile, ST_SOURCE_SINK, his_write_settings%sourcesink, source_sinks%num_normal, 'line', nNodeTot, id_strlendim, &
                                                   id_srcdim, id_srcname, id_srcgeom_node_count, id_srcgeom_node_coordx, id_srcgeom_node_coordy, &
                                                   id_poly_xmid=id_src_xmid, id_poly_ymid=id_src_ymid)
-         if (his_write_settings%sourcesink > 0 .and. num_normal_source_sink > 0) then
-            call check_netcdf_error(nf90_def_dim(ihisfile, 'source_sink_points', max_source_sink_polyline_points, id_srcptsdim))
+         if (his_write_settings%sourcesink > 0 .and. source_sinks%num_normal > 0) then
+            call check_netcdf_error(nf90_def_dim(ihisfile, 'source_sink_points', source_sinks%max_polyline_points, id_srcptsdim))
             call definencvar(ihisfile, id_srcx, nf90_double, [id_srcdim, id_srcptsdim], 'source_sink_x_coordinate')
             call definencvar(ihisfile, id_srcy, nf90_double, [id_srcdim, id_srcptsdim], 'source_sink_y_coordinate')
             ierr = unc_addcoordatts(ihisfile, id_srcx, id_srcy, jsferic)
@@ -676,6 +683,12 @@ contains
                call check_netcdf_error(nf90_put_var(ihisfile, id_crsgeom_node_coordx, geomXCrs, start=[1], count=[nNodesCrs]))
                call check_netcdf_error(nf90_put_var(ihisfile, id_crsgeom_node_coordy, geomYCrs, start=[1], count=[nNodesCrs]))
                call check_netcdf_error(nf90_put_var(ihisfile, id_crsgeom_node_count, nodeCountCrs))
+#ifdef HAVE_PROJ
+               if (add_latlon) then
+                  call transform_and_put_latlon_coordinates(ihisfile, id_crsgeom_node_lon, id_crsgeom_node_lat, &
+                                                   nccrs%proj_string, geomXCrs, geomYCrs, start=[1], count=[nNodesCrs])
+               end if
+#endif
                if (allocated(geomXCrs)) then
                   deallocate (geomXCrs)
                end if
@@ -688,18 +701,18 @@ contains
             end if
 
             ! Source-sinks
-            if (his_write_settings%sourcesink > 0 .and. num_normal_source_sink > 0) then
+            if (his_write_settings%sourcesink > 0 .and. source_sinks%num_normal > 0) then
                block
                   real(kind=dp), dimension(:,:), allocatable :: tm_source_sink_x, tm_source_sink_y
                   integer :: num_points
-                  num_points = source_sink_max_xy_points(num_source_sink)
-                  call realloc(tm_source_sink_x, [num_normal_source_sink, max_source_sink_polyline_points])
-                  call realloc(tm_source_sink_y, [num_normal_source_sink, max_source_sink_polyline_points])
+                  num_points = source_sinks%max_xy_points(source_sinks%num_normal)
+                  call realloc(tm_source_sink_x, [source_sinks%num_normal, source_sinks%max_polyline_points])
+                  call realloc(tm_source_sink_y, [source_sinks%num_normal, source_sinks%max_polyline_points])
                   j = 1
-                  do i = 1, num_source_sink
-                     if (is_source_sink_normal(i)) then
-                        tm_source_sink_x(j, 1:num_points) = source_sink_x(i, 1:num_points)
-                        tm_source_sink_y(j, 1:num_points) = source_sink_y(i, 1:num_points)
+                  do i = 1, source_sinks%num_total
+                     if (source_sinks%is_normal(i)) then
+                        tm_source_sink_x(j, 1:num_points) = source_sinks%x(i, 1:num_points)
+                        tm_source_sink_y(j, 1:num_points) = source_sinks%y(i, 1:num_points)
                         j = j + 1
                      end if
                   end do
@@ -763,6 +776,23 @@ contains
       call check_netcdf_error(nf90_put_var(ihisfile, id_timestep, dts, [it_his]))
       if (timon) then
          call timstop(handle_extra(64))
+      end if
+      
+      !morfac and morft
+      if (his_write_settings%sed > 0 .and. stm_included) then
+         dmorft = stmpar%morpar%morft - stmpar%morpar%morft0 ! days since morstart
+         mortime = stmpar%morpar%morft * 86400.0_dp ! seconds*morfac since tstart_user
+         if (stmpar%morpar%hydrt > stmpar%morpar%hydrt0) then
+            moravg = dmorft / (stmpar%morpar%hydrt - stmpar%morpar%hydrt0)
+         else
+            moravg = 0.0_dp
+         end if
+      
+         if (stmpar%morpar%moroutput%morfac) then
+            call check_netcdf_error(nf90_put_var(ihisfile, id_morfac, moravg, [it_his]))
+         end if
+      
+         call check_netcdf_error(nf90_put_var(ihisfile, id_morft, mortime, [it_his]))
       end if
 
 !   Observation points (fixed+moving)
@@ -1198,22 +1228,24 @@ contains
          integer, intent(in) :: it_his !< Timeframe to write to in the his file
 
          integer :: ierr !< Result status (NF90_NOERR if successful)
+         integer :: numobs_total
 
          integer, dimension(:), allocatable :: start, count
 
          ierr = DFM_NOERR
 
+         numobs_total = numobs + nummovobs
          ! If there are moving observation stations, include a time dimension for the lat/lon-coordinates
          if (model_has_moving_obs_stations()) then
             start = [1, it_his]
-            count = [numobs + nummovobs, 1]
+            count = [numobs_total, 1]
          else
             start = [1]
-            count = [numobs + nummovobs]
+            count = [numobs_total]
          end if
 
          call transform_and_put_latlon_coordinates(ihisfile, id_statlon, id_statlat, &
-                                                   nccrs%proj_string, xobs, yobs, start=start, count=count)
+                                                   nccrs%proj_string, xobs(1:numobs_total), yobs(1:numobs_total), start=start, count=count)
       end function unc_put_his_station_coord_vars_latlon
 
       !> Write (put) the z-coordinate variables for the station type.
@@ -1379,7 +1411,7 @@ contains
 #ifdef HAVE_PROJ
          if (add_latlon) then
             call transform_and_put_latlon_coordinates(ihisfile, id_geom_node_coordlon, id_geom_node_coordlat, &
-                                                      nccrs%proj_string, xobs, yobs)
+                                                      nccrs%proj_string, xobs(1:numobs), yobs(1:numobs))
          end if
 #endif
 
@@ -1494,8 +1526,8 @@ contains
    !> Write static data such as names, coordintates, and geometry of structures to the history file
    subroutine unc_put_his_structure_static_vars(ncid)
       use fm_external_forcings_data, only: weir2cgen, nweirgen, cgen_ids, pump_ids, npumpsg, gate_ids, &
-                  ngatesg, ncgensg, genstru2cgen, ngenstru, cdam_ids, ncdamsg, source_sink_name, num_source_sink, &
-                  gate2cgen, ngategen, is_source_sink_normal, bubblescreens
+         ngatesg, ncgensg, genstru2cgen, ngenstru, cdam_ids, ncdamsg, gate2cgen, ngategen, bubblescreens
+      use m_source_sink, only: source_sinks
       use m_dambreak_breach, only: get_dambreak_names
       use unstruc_channel_flow, only: network
       use m_flowparameters, only: his_write_settings
@@ -1578,10 +1610,10 @@ contains
       structure_names = [(rug(i)%name, integer :: i=1, num_rugs)]
       call unc_put_his_structure_names(ncid, 1, id_rugname, structure_names)
 
-      if (allocated(source_sink_name)) then
-         structure_names = pack(source_sink_name, is_source_sink_normal)
+      if (allocated(source_sinks%name)) then
+         structure_names = pack(source_sinks%name, source_sinks%is_normal)
       else
-         structure_names = [(source_sink_name(i), integer :: i=1, num_source_sink)]
+         structure_names = [(source_sinks%name(i), integer :: i=1, source_sinks%num_total)]
       end if
       ! structure_names = pack(source_sink_name, is_source_sink_real)
       call unc_put_his_structure_names(ncid, his_write_settings%sourcesink, id_srcname, structure_names)

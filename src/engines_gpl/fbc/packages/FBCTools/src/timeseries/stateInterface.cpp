@@ -30,6 +30,7 @@
 #include "dataBinding/treeVector.hxx"
 #include "timeSeriesSparseTensor.h"
 #include <stdexcept>
+#include <memory>
 
 #define isnan(a) ((a) != (a))
 
@@ -60,7 +61,7 @@ void stateInterface::read()
     ::xml_schema::Properties properties;
     properties.schema_location("http://www.openda.org",
                                utils::xsd_filename(utils::getAbsoluteFilename(schemaDir, "treeVector.xsd")));
-    auto_ptr<TreeVectorFileXML> root;
+    unique_ptr<TreeVectorFileXML> root;
     try
     {
         root = parseTreeVectorFile(utils::getAbsoluteFilename(workDir, "state_import.xml"), 0, properties);
@@ -205,7 +206,7 @@ void stateInterface::writeData(string pathAndFilename, int tIndex)
     // state export of first ensemble member only
     wofstream xmlFile;
 #ifdef _WIN32
-    xmlFile.imbue(std::locale(std::locale::empty(), new std::codecvt_utf8<wchar_t, 0x10ffff, std::generate_header>));
+    xmlFile.imbue(std::locale(std::locale{}, new std::codecvt_utf8<wchar_t, 0x10ffff, std::generate_header>));
 #endif
     xmlFile.open(pathAndFilename.c_str(), ios::out);
 

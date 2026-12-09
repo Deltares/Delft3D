@@ -1,0 +1,6 @@
+outs:
+- md5: baa51b4697dd3eb66fcb5fc7ca47c591.dir
+  size: 1033040
+  nfiles: 1
+  hash: md5
+  path: reference_win64

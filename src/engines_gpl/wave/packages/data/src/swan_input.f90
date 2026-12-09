@@ -98,6 +98,8 @@ module swan_input
    use handles
    use table_handles
    !
+   implicit none
+   !
    integer, parameter :: SWAN_MODE_EXE = 0
    integer, parameter :: SWAN_MODE_LIB = 1
    integer, parameter :: NUM_ACCUR = 0
@@ -129,8 +131,8 @@ module swan_input
       integer :: mxc
       integer :: myc
       integer :: vegetation !> corresponds with idrag in SWAN: 1: Suzuki, 2: Jacobsen. "true" is allowed for backwards compatibility, corresponding to idrag=1
-                            !> Behaviour is changed with introducing the separate parameter veg_from_flow for keyword VegSVNPlants:
-                            !> It used to be: vegetation=1: Suzuki, vegetation=2:VegSVNPlants
+      !> Behaviour is changed with introducing the separate parameter veg_from_flow for keyword VegSVNPlants:
+      !> It used to be: vegetation=1: Suzuki, vegetation=2:VegSVNPlants
       integer :: ice = 0
       integer, dimension(5) :: qextnd ! 0: not used, 1: used and not extended, 2: used and extended
       integer :: flowVelocityType = FVT_DEPTH_AVERAGED
@@ -353,11 +355,11 @@ module swan_input
       character(72) :: title3
       character(256) :: casl
       character(256) :: filnam
-      character(256) :: flowgridfile ! netcdf file containing flow grid
       character(256) :: scriptname
       character(256) :: specfile
       character(256) :: inputtemplatefile
       character(1024) :: comfile
+      character(1024) :: mudfile_deprecated
       character(15) :: usehottime = '00000000.000000' ! Time in the name of the hotfile that has to be used by SWAN
       character(15) :: writehottime = '00000000.000000' ! Time in the name of the hotfile that has to be written by SWAN
       character(15) :: keephottime = '00000000.000000' ! Time in the name of the hotfile that should not be deleted
@@ -379,13 +381,200 @@ module swan_input
    integer, parameter :: q_veg = 5 ! used as index in array qextnd
 
    private :: get_pointname
+   private :: has_overall_sp2_boundary
 
 contains
 !
 !
 !==============================================================================
+   !> Check whether configuration contains an overall SP2 boundary file.
+   !!
+   !! @param[in] sr SWAN runtime/configuration data.
+   !! @return       True when any boundary has bndtyp=4 (overall spectral file).
+   logical function has_overall_sp2_boundary(sr)
+      type(swan_type), intent(in) :: sr
+
+      integer :: ibound
+
+      has_overall_sp2_boundary = .false.
+      if (.not. associated(sr%bnd)) return
+
+      do ibound = 1, sr%nbound
+         if (sr%bnd(ibound)%bndtyp == 4) then
+            has_overall_sp2_boundary = .true.
+            exit
+         end if
+      end do
+   end function has_overall_sp2_boundary
+
+!
+!==============================================================================
+   !> Register all spectral boundary files in the boundary cache.
+   !!
+   !! Algorithm:
+   !! - reset cache state from any previous setup
+   !! - register overall SP2 file when present
+   !! - register per-boundary spectrum files for PARREAD boundaries
+   !!
+   !! @param[in] sr       SWAN runtime/configuration data.
+   !! @param[in] refdate  Reference date (YYYYMMDD) used for time conversion.
+   subroutine register_boundary_spectrum_files(sr, refdate)
+      use boundary_spectral_cache, only: register_boundary_spectral_file, reset_boundary_spectral_cache
+
+      type(swan_type), intent(in) :: sr
+      integer, intent(in) :: refdate
+
+      integer :: ibound
+      integer :: isect
+
+      call reset_boundary_spectral_cache()
+
+      if (has_overall_sp2_boundary(sr) .and. len_trim(sr%specfile) > 0) then
+         call register_boundary_spectral_file(trim(sr%specfile), refdate)
+      end if
+
+      if (.not. associated(sr%bnd)) return
+
+      do ibound = 1, sr%nbound
+         if (sr%bnd(ibound)%parread /= 1) cycle
+         if (.not. associated(sr%bnd(ibound)%spectrum)) cycle
+         do isect = 1, size(sr%bnd(ibound)%spectrum)
+            if (len_trim(sr%bnd(ibound)%spectrum(isect)) == 0) cycle
+            call register_boundary_spectral_file(trim(sr%bnd(ibound)%spectrum(isect)), refdate)
+         end do
+      end do
+   end subroutine register_boundary_spectrum_files
+
+!
+!==============================================================================
+   !> Cleanup cached spectral subset files and cache administration.
+   subroutine cleanup_boundary_spectrum_files()
+      use boundary_spectral_cache, only: cleanup_boundary_spectral_cache
+
+      call cleanup_boundary_spectral_cache()
+   end subroutine cleanup_boundary_spectrum_files
+
+!
+!==============================================================================
+   !> Replace all registered boundary spectrum paths in a SWAN INPUT line.
+   !!
+   !! For each known source spectrum path, this routine resolves a run-window
+   !! specific cached subset path and rewrites the line when replacement is
+   !! available.
+   !!
+   !! @param[inout] line       INPUT line that may contain spectrum filenames.
+   !! @param[in]    sr         SWAN runtime/configuration data.
+   !! @param[in]    run_start  Start of requested run window (seconds).
+   !! @param[in]    run_end    End of requested run window (seconds).
+   subroutine replace_cached_boundary_spectrum_paths(line, sr, run_start, run_end)
+      use precision_basics, only: hp
+
+      character(*), intent(inout) :: line
+      type(swan_type), intent(in) :: sr
+      real(hp), intent(in) :: run_start
+      real(hp), intent(in) :: run_end
+
+      integer :: ibound
+      integer :: isect
+
+      if (has_overall_sp2_boundary(sr) .and. len_trim(sr%specfile) > 0) then
+         call replace_cached_path(line, trim(sr%specfile), run_start, run_end)
+      end if
+
+      if (.not. associated(sr%bnd)) return
+
+      do ibound = 1, sr%nbound
+         if (sr%bnd(ibound)%parread /= 1) cycle
+         if (.not. associated(sr%bnd(ibound)%spectrum)) cycle
+         do isect = 1, size(sr%bnd(ibound)%spectrum)
+            if (len_trim(sr%bnd(ibound)%spectrum(isect)) == 0) cycle
+            call replace_cached_path(line, trim(sr%bnd(ibound)%spectrum(isect)), run_start, run_end)
+         end do
+      end do
+   end subroutine replace_cached_boundary_spectrum_paths
+
+!
+!==============================================================================
+   !> Replace one source spectrum path in a line by its cached active path.
+   !!
+   !! @param[inout] line       INPUT line to update.
+   !! @param[in]    sourcefile Original source spectrum filename.
+   !! @param[in]    run_start  Start of requested run window (seconds).
+   !! @param[in]    run_end    End of requested run window (seconds).
+   subroutine replace_cached_path(line, sourcefile, run_start, run_end)
+      use precision_basics, only: hp
+
+      character(*), intent(inout) :: line
+      character(*), intent(in) :: sourcefile
+      real(hp), intent(in) :: run_start
+      real(hp), intent(in) :: run_end
+
+      integer :: new_length
+      character(256) :: activefile
+      character(256) :: newline
+      integer :: old_length
+      integer :: pos
+
+      call resolve_cached_boundary_spectrum_path(sourcefile, run_start, run_end, activefile)
+      if (trim(activefile) == trim(sourcefile)) then
+         return
+      end if
+
+      pos = index(line, trim(sourcefile))
+      if (pos <= 0) then
+         return
+      end if
+
+      old_length = len_trim(sourcefile)
+      new_length = len_trim(activefile)
+      if (new_length <= 0) then
+         return
+      end if
+      if (len_trim(line) + max(0, new_length - old_length) > len(line)) then
+         return
+      end if
+
+      newline = ' '
+
+      if (pos > 1) then
+         newline(1:pos - 1) = line(1:pos - 1)
+      end if
+
+      newline(pos:pos + new_length - 1) = activefile(1:new_length)
+
+      if (pos + old_length <= len_trim(line)) then
+         newline(pos + new_length:) = line(pos + old_length:)
+      end if
+
+      line = newline
+   end subroutine replace_cached_path
+
+!
+!==============================================================================
+   !> Resolve active boundary spectrum file for the given run window.
+   !!
+   !! Delegates to boundary_spectral_cache and returns either the original
+   !! sourcefile or a generated cached subset file.
+   !!
+   !! @param[in]  sourcefile Original source spectrum filename.
+   !! @param[in]  run_start  Start of requested run window (seconds).
+   !! @param[in]  run_end    End of requested run window (seconds).
+   !! @param[out] activefile File that should be written into INPUT.
+   subroutine resolve_cached_boundary_spectrum_path(sourcefile, run_start, run_end, activefile)
+      use boundary_spectral_cache, only: resolve_boundary_spectral_file
+      use precision_basics, only: hp
+
+      character(*), intent(in) :: sourcefile
+      real(hp), intent(in) :: run_start
+      real(hp), intent(in) :: run_end
+      character(*), intent(out) :: activefile
+
+      call resolve_boundary_spectral_file(sourcefile, run_start, run_end, activefile)
+   end subroutine resolve_cached_boundary_spectrum_path
+
+!
+!==============================================================================
    subroutine dealloc_swan(sr)
-      implicit none
       !
       type(swan_type) :: sr
       integer :: i
@@ -439,8 +628,6 @@ contains
 !
 !==============================================================================
    subroutine read_dwaves_mdw(filnam, sr, wavedata)
-      implicit none
-      !
       character(*) :: filnam
       type(swan_type) :: sr
       type(wave_data_type) :: wavedata
@@ -456,13 +643,13 @@ contains
       character(256) :: line
       !
       sr%filnam = filnam
-      sr%prname = ''
-      sr%prnumb = ''
-      sr%title1 = ''
-      sr%title2 = ''
-      sr%title3 = ''
-      sr%comfile = ''
-      sr%flowgridfile = ' '
+      sr%prname = ' '
+      sr%prnumb = ' '
+      sr%title1 = ' '
+      sr%title2 = ' '
+      sr%title3 = ' '
+      sr%comfile = ' '
+      sr%mudfile_deprecated = ' '
       sr%useflowdata = .false.
       sr%exemode = SWAN_MODE_EXE
       sr%swmor = .false.
@@ -484,8 +671,8 @@ contains
       sr%casl = filnam(indstart + 1:indend - 1)
       return
 999   continue
-      write (*, '(a)') '*** ERROR: While reading file ''waves_alone''.'
-      call wavestop(1, '*** ERROR: While reading file ''waves_alone''.')
+      write (*, '(a)') '*** ERROR: While reading file "waves_alone".'
+      call wavestop(1, '*** ERROR: While reading file "waves_alone".')
    end subroutine read_dwaves_mdw
 !
 !
@@ -498,7 +685,6 @@ contains
       use netcdf_utils, only: ncu_format_to_cmode
       use system_utils, only: SCRIPT_EXTENSION
       use wave_mpi, only: engine_comm_world, MPI_COMM_NULL
-      implicit none
       !
       type(swan_type) :: sr
       type(wave_data_type) :: wavedata
@@ -592,7 +778,7 @@ contains
       !
       ! Check version number of wave input file
       !
-      versionstring = ''
+      versionstring = ' '
       call prop_get(mdw_ptr, 'WaveFileInformation', 'FileVersion', versionstring)
       if (trim(versionstring) < '02.00') return
       keywbased = .true.
@@ -600,9 +786,9 @@ contains
       !
       call tree_get_node_by_name(mdw_ptr, 'General', gen_ptr)
       ! Read the Template INPUT keyword before everything else
-      sr%inputtemplatefile = ''
+      sr%inputtemplatefile = ' '
       call prop_get(mdw_ptr, 'General', 'INPUTTemplateFile', sr%inputtemplatefile)
-      if (sr%inputtemplatefile /= '') then
+      if (sr%inputtemplatefile /= ' ') then
          inquire (file=trim(sr%inputtemplatefile), exist=ex)
          if (.not. ex) then
             write (*, *) 'SWAN_INPUT: specified INPUTTemplateFile "', trim(sr%inputtemplatefile), '" does not exist.'
@@ -653,9 +839,9 @@ contains
       !
       sr%deltc = -999.0
       sr%nonstat_interval = -999.0
-      parname = ''
+      parname = ' '
 
-      if (swan_run%inputtemplatefile /= '') then
+      if (swan_run%inputtemplatefile /= ' ') then
          ! Read ModSim from SWAN INPUT file when using a template
          open (newunit=old_input, file=swan_run%inputtemplatefile, form='formatted', status='old', iostat=ierr)
          if (ierr /= 0) then
@@ -713,28 +899,18 @@ contains
          call handle_errors_mdw(sr)
       end select
       !
-      parname = ''
-      call prop_get(mdw_ptr, 'General', 'FlowFile', parname)
-      if (parname /= ' ') then
-         call setmode(wavedata, flow_online)
-         parname = ''
-         call prop_get(mdw_ptr, 'General', 'FlowMudFile', parname)
-         if (parname /= ' ') then
-            call setmode(wavedata, flow_mud_online)
+      call prop_get(mdw_ptr, 'General', 'FlowMudFile', sr%mudfile_deprecated)
+      if (sr%mudfile_deprecated /= ' ') then
+         write (*, *) 'SWAN_INPUT: Keyword "FlowMudFile" is deprecated'
+         if (wavedata%wave_flow_mode%online /= ONLINE_DELFTIO) then
+             write (*, *) 'SWAN_INPUT: Keyword "FlowMudFile" is only supported for Delft3D-FLOW'
+             call handle_errors_mdw(sr)
          end if
-      else
-         call prop_get(mdw_ptr, 'General', 'ComFile', sr%comfile)
+         call setcom(wavedata, COM_NEFIS)
       end if
-      select case (wavedata%mode)
-      case (stand_alone)
-         write (*, '(a)') '*** MESSAGE: Delft3D-WAVE runs stand alone'
-      case (flow_online)
-         write (*, '(a)') '*** MESSAGE: Delft3D-WAVE runs online with Delft3D-FLOW'
-      case (flow_mud_online)
-         write (*, '(a)') '*** MESSAGE: Delft3D-WAVE runs online with Delft3D-FLOW, including MUD'
-      end select
+      call prop_get(mdw_ptr, 'General', 'ComFile', sr%comfile)
       !
-      parname = ''
+      parname = ' '
       call prop_get(mdw_ptr, 'General', 'DirConvention', parname)
       call str_lower(parname, len(parname))
       select case (parname)
@@ -746,13 +922,13 @@ contains
          write (*, *) 'SWAN_INPUT: missing or invalid direction convention'
          call handle_errors_mdw(sr)
       end select
-      obstfil = ''
+      obstfil = ' '
       call prop_get(mdw_ptr, 'General', 'ObstacleFile', obstfil)
       !
       ! Determine reference date. Date string converted from YYYY-MM-DD
       ! to YYYYMMDD.
       !
-      parname = ''
+      parname = ' '
       call prop_get(mdw_ptr, 'General', 'ReferenceDate', parname)
       parname(5:6) = parname(6:7)
       parname(7:8) = parname(9:10)
@@ -772,7 +948,7 @@ contains
       call prop_get(mdw_ptr, 'General', 'TScale', tscale)
       call settscale(wavedata%time, tscale)
       !
-      tseriesfilename = ''
+      tseriesfilename = ' '
       call prop_get(mdw_ptr, 'General', 'TSeriesFile', tseriesfilename)
       if (tseriesfilename /= ' ') then
          sr%timedependent = .true.
@@ -940,7 +1116,7 @@ contains
       !
       ! Default settings for domains
       !
-      parname = ''
+      parname = ' '
       call prop_get(mdw_ptr, 'General', 'DirSpace', parname)
       call str_lower(parname, len(parname))
       def_dirspace = -999
@@ -950,7 +1126,7 @@ contains
       case ('sector')
          def_dirspace = 2
       case default
-         if (parname /= '') then
+         if (parname /= ' ') then
             write (*, *) 'SWAN_INPUT: unknown General/DirSpace: ', parname
             call handle_errors_mdw(sr)
          end if
@@ -982,7 +1158,7 @@ contains
          ! Allocate temporary array for names of external forcing files
          !
          allocate (tmp_extforce_names(sr%n_extforces_gen), stat=istat)
-         tmp_extforce_names = ''
+         tmp_extforce_names = ' '
          !
          ! The input can be read
          !
@@ -1010,7 +1186,7 @@ contains
                   end if
                end do
                !
-               if (tmp_extforce_names(par) == '') then
+               if (tmp_extforce_names(par) == ' ') then
                   !
                   ! Index par points to empty names, so store the file name in the array
                   !
@@ -1098,7 +1274,7 @@ contains
          call prop_get(mdw_ptr, 'Processes', 'TriadsBeta', sr%cftriad2)
       end if
       !
-      parname = ''
+      parname = ' '
       call prop_get(mdw_ptr, 'Processes', 'BedFriction', parname)
       call str_lower(parname, len(parname))
       select case (parname)
@@ -1142,7 +1318,7 @@ contains
          write (*, '(a)') 'SWAN_INPUT: AlfaWind is not allowed to be equal to 0.0.'
          call handle_errors_mdw(sr)
       end if
-      parname = ''
+      parname = ' '
       call prop_get(mdw_ptr, 'Processes', 'WhiteCapping', parname)
       call str_lower(parname, len(parname))
       select case (parname)
@@ -1165,7 +1341,7 @@ contains
       call prop_get(mdw_ptr, 'Processes', 'Refraction', sr%refraction)
       call prop_get(mdw_ptr, 'Processes', 'FreqShift', sr%fshift)
       !
-      parname = ''
+      parname = ' '
       call prop_get(mdw_ptr, 'Processes', 'WaveForces', parname)
       call str_lower(parname, len(parname))
       select case (parname)
@@ -1184,7 +1360,7 @@ contains
          call handle_errors_mdw(sr)
       end select
       !
-      parname = ''
+      parname = ' '
       call prop_get(mdw_ptr, 'Processes', 'IceDamp', parname)
       call str_lower(parname, len(parname))
       select case (parname)
@@ -1215,7 +1391,7 @@ contains
 
       enable_num_accur = .false.
       enable_num_stopc = .false.
-      
+
       sr%tolerance_relative = -1.0 ! Default value will be set after checking whether "num accur" or "num stopc" is used
       sr%tolerance_absolute = DEFAULT_TOLERANCE_ABSOLUTE_STOPC
       sr%tolerance_absolute_wave_height = DEFAULT_TOLERANCE_ACCUR
@@ -1225,7 +1401,7 @@ contains
       sr%gamma0 = 3.3
       sr%alfa = 0.0
       !
-      parname = ''
+      parname = ' '
       call prop_get(mdw_ptr, 'Numerics', 'Scheme', parname)
       call str_lower(parname, len(parname))
       select case (parname)
@@ -1235,7 +1411,7 @@ contains
          sr%num_scheme = 2
          write (*, *) 'SWAN_INPUT: Numerics/Scheme = BSBT'
       case default
-         if (parname /= '') then
+         if (parname /= ' ') then
             write (*, *) 'SWAN_INPUT: unknown Numerics/Scheme: ', parname
             goto 999
          end if
@@ -1244,21 +1420,21 @@ contains
       call prop_get(mdw_ptr, 'Numerics', 'FreqSpaceCSS', sr%css)
       !
       ! "num stopc" parameters
-      if ( prop_get_checked(sr, mdw_ptr, 'Numerics', 'DRelHinc', sr%tolerance_relative, 0.0, 1.0) ) then
+      if (prop_get_checked(sr, mdw_ptr, 'Numerics', 'DRelHinc', sr%tolerance_relative, 0.0, 1.0)) then
          enable_num_stopc = .true.
       end if
-      if ( prop_get_checked(sr, mdw_ptr, 'Numerics', 'DAbsHinc', sr%tolerance_absolute, 0.0, 100.0) ) then
+      if (prop_get_checked(sr, mdw_ptr, 'Numerics', 'DAbsHinc', sr%tolerance_absolute, 0.0, 100.0)) then
          enable_num_stopc = .true.
       end if
       !
       ! "num accur" parameters
-      if ( prop_get_checked(sr, mdw_ptr, 'Numerics', 'RChHsTm01', sr%tolerance_relative, 0.0, 1.0) ) then
+      if (prop_get_checked(sr, mdw_ptr, 'Numerics', 'RChHsTm01', sr%tolerance_relative, 0.0, 1.0)) then
          enable_num_accur = .true.
       end if
-      if ( prop_get_checked(sr, mdw_ptr, 'Numerics', 'RChMeanHs', sr%tolerance_absolute_wave_height, 0.0, 100.0) ) then
+      if (prop_get_checked(sr, mdw_ptr, 'Numerics', 'RChMeanHs', sr%tolerance_absolute_wave_height, 0.0, 100.0)) then
          enable_num_accur = .true.
       end if
-      if ( prop_get_checked(sr, mdw_ptr, 'Numerics', 'RChMeanTm01', sr%tolerance_absolute_wave_period, 0.0, 100.0) ) then
+      if (prop_get_checked(sr, mdw_ptr, 'Numerics', 'RChMeanTm01', sr%tolerance_absolute_wave_period, 0.0, 100.0)) then
          enable_num_accur = .true.
       end if
       !
@@ -1294,7 +1470,6 @@ contains
       sr%wavm_write_interval = 0.0
       sr%swwav = .false.
       sr%deltcom = 0.0
-      sr%flowgridfile = ' '
       sr%append_com = .false.
       sr%output_points = .false.
       sr%output_pnt_file = .false.
@@ -1316,12 +1491,15 @@ contains
       call prop_get(mdw_ptr, 'Output', 'WriteCOM', sr%swwav)
       call prop_get(mdw_ptr, 'Output', 'MassFluxToCOM', sr%swflux)
       call prop_get(mdw_ptr, 'Output', 'COMWriteInterval', sr%deltcom)
-      call prop_get(mdw_ptr, 'Output', 'FlowGridForCom', sr%flowgridfile)
-      if (sr%flowgridfile /= ' ') then
-         write (*, '(a)') "ERROR: No longer supported: stand alone WAVE computation using FLOW data in a com-file via keyword 'FlowGridForCom'"
-         call handle_errors_mdw(sr)
+      parname = ' '
+      call prop_get(mdw_ptr, 'Output', 'COMFile', parname)
+      if (parname /= ' ') then
+         if (sr%comfile /= ' ') then
+             write (*, '(a)') "ERROR: COMFile in block '[General]' and in '[Output]' cannot be used together"
+             call handle_errors_mdw(sr)
+         end if
+         sr%comfile = parname
       end if
-      call prop_get(mdw_ptr, 'Output', 'COMFile', sr%flowgridfile)
       call prop_get(mdw_ptr, 'Output', 'AppendCOM', sr%append_com)
       call prop_get(mdw_ptr, 'Output', 'MapWriteNetCDF', sr%swmapwritenetcdf)
       call prop_get(mdw_ptr, 'Output', 'NetCDFSinglePrecision', sr%netcdf_sp)
@@ -1338,12 +1516,21 @@ contains
       !
       ! Check that the comfile is not a map file (not allowed. Was allowed in preliminary versions)
       !
-      if (sr%flowgridfile /= ' ') then
-         i = len_trim(sr%flowgridfile)
-         if (sr%flowgridfile(i - 5:i) /= "com.nc") then
-            write (*, '(3a)') "ERROR: The name of the COMFile (", trim(sr%flowgridfile), ") must end on 'com.nc'"
+      if (sr%comfile /= ' ') then
+         i = index(sr%comfile, ".", back=.true.)
+         if (sr%comfile(i - 3:i-1) /= "com") then
+            write (*, '(3a)') "ERROR: The base of the name of the COMFile (", trim(sr%comfile), ") must end on 'com'"
             call handle_errors_mdw(sr)
          end if
+         select case (sr%comfile(i:))
+         case (".nc")
+             call setcom(wavedata, COM_NETCDF)
+         case (".dat", ".def")
+             call setcom(wavedata, COM_NEFIS)
+         case default
+             write (*, '(3a)') "ERROR: The COMFile (", trim(sr%comfile), ") has an unknown file extension"
+             call handle_errors_mdw(sr)
+         end select
       end if
       !
       ! determine the number of location files
@@ -1459,6 +1646,8 @@ contains
          !
          deallocate (tmp_add_out_names)
          !
+      else
+         allocate (sr%add_out_names(n_outpars), stat=istat)
       end if
       !
       !  Interval to keep the hotfile
@@ -1493,7 +1682,7 @@ contains
       !
       ! Put general FLOW mapping flags in dom(1)
       !
-      if (wavedata%mode /= stand_alone) then
+      if (wavedata%wave_flow_mode%online /= ONLINE_NONE) then
          call prop_get(mdw_ptr, 'General', 'FlowBedLevel', sr%dom(1)%qextnd(q_bath))
          call prop_get(mdw_ptr, 'General', 'FlowVegetation', sr%dom(1)%qextnd(q_veg))
          if (sr%dom(1)%qextnd(q_veg) == 2) then
@@ -1503,7 +1692,7 @@ contains
          call prop_get(mdw_ptr, 'General', 'FlowWaterLevel', sr%dom(1)%qextnd(q_wl))
          call prop_get(mdw_ptr, 'General', 'FlowVelocity', sr%dom(1)%qextnd(q_cur))
          call prop_get(mdw_ptr, 'General', 'FlowWind', sr%dom(1)%qextnd(q_wind))
-         parname = ''
+         parname = ' '
          call prop_get(mdw_ptr, 'General', 'FlowVelocityType', parname)
          call str_lower(parname, len(parname))
          select case (parname)
@@ -1530,11 +1719,11 @@ contains
          dom%nfreq = def_nfreq
          dom%nestnr = -999
          dom%cgnum = .true.
-         dom%botfil = ''
-         dom%curlif = ''
-         dom%depfil = ''
-         dom%nesfil = ''
-         dom%vegfil = ''
+         dom%botfil = ' '
+         dom%curlif = ' '
+         dom%depfil = ' '
+         dom%nesfil = ' '
+         dom%vegfil = ' '
          dom%nesnam = '--DUMMY--' !!dummy
          dom%mxb = -999
          dom%myb = -999
@@ -1568,14 +1757,14 @@ contains
          !
          call prop_get(tmp_ptr, '*', 'Grid', dom%curlif)
          if (count_words(dom%curlif) > 1) then
-            write (*, '(a,i0,3a)') 'SWAN_INPUT: Grid ', domainnr, ' with name "', trim(dom%curlif) ,'" contains spaces which is not permitted.'
-            call replace_char(dom%curlif,32,95)  ! replace ' ' by '_'
-            call replace_char(dom%curlif,9,95)   ! replace tab by '_'
-            write (*, '(3a)') 'SWAN_INPUT: To resolve this, rename grid to e.g. "', trim(dom%curlif) ,'" and adjust input accordingly.'
+            write (*, '(a,i0,3a)') 'SWAN_INPUT: Grid ', domainnr, ' with name "', trim(dom%curlif), '" contains spaces which is not permitted.'
+            call replace_char(dom%curlif, 32, 95) ! replace ' ' by '_'
+            call replace_char(dom%curlif, 9, 95) ! replace tab by '_'
+            write (*, '(3a)') 'SWAN_INPUT: To resolve this, rename grid to e.g. "', trim(dom%curlif), '" and adjust input accordingly.'
             call handle_errors_mdw(sr)
          end if
          call readgriddims(dom%curlif, dom%mxc, dom%myc)
-         if (dom%curlif == '') then
+         if (dom%curlif == ' ') then
             write (*, *) 'SWAN_INPUT: grid not found for domain', domainnr
             call handle_errors_mdw(sr)
          end if
@@ -1587,9 +1776,9 @@ contains
          !
          ! Read bathymetry
          !
-         dom%depfil = ''
+         dom%depfil = ' '
          call prop_get(tmp_ptr, '*', 'BedLevelGrid', dom%depfil)
-         if (dom%depfil /= '') then
+         if (dom%depfil /= ' ') then
             call readgriddims(dom%depfil, dom%mxb, dom%myb)
             !
             ! poles? No, fences!
@@ -1604,7 +1793,7 @@ contains
             dom%curvibot = 1
          end if
          call prop_get(tmp_ptr, '*', 'BedLevel', dom%botfil)
-         if (dom%botfil == '') then
+         if (dom%botfil == ' ') then
             write (*, *) 'SWAN_INPUT: bathymetry not found for domain', domainnr
             call handle_errors_mdw(sr)
          end if
@@ -1623,7 +1812,7 @@ contains
             end if
          end if
          call prop_get(tmp_ptr, '*', 'VegSVNPlants', dom%veg_from_flow)
-         if (dom%veg_from_flow .and. dom%vegetation<=0) then
+         if (dom%veg_from_flow .and. dom%vegetation <= 0) then
             ! Backwards compatibility:
             ! If VegSVNPlants is true and Vegetation is not specified by the user, set Vegetation=1
             dom%vegetation = 1
@@ -1633,7 +1822,7 @@ contains
             call prop_get(tmp_ptr, '*', 'VegDiamtr', dom%veg_diamtr)
             call prop_get(tmp_ptr, '*', 'VegDrag', dom%veg_drag)
          end if
-         if (.not.dom%veg_from_flow) then
+         if (.not. dom%veg_from_flow) then
             ! When veg_from_flow is true, VegNstems will be set by flow
             ! When veg_from_flow is false, the user has to define VegNstems or provide a related map file
             call prop_get(tmp_ptr, '*', 'VegNstems', dom%veg_nstems)
@@ -1641,7 +1830,7 @@ contains
             ! Read vegetation map
             !
             call prop_get(tmp_ptr, '*', 'VegetationMap', dom%vegfil)
-            if (dom%vegetation> 0 .and. dom%vegfil == '') then
+            if (dom%vegetation > 0 .and. dom%vegfil == ' ') then
                write (*, *) 'SWAN_INPUT: no vegetation map used for domain ', domainnr
             end if
          end if
@@ -1652,9 +1841,9 @@ contains
          end if
          select case (dom%vegetation)
          case (1)
-            write (*,'(a)') '*** MESSAGE: Vegetation: idrag = Suzuki'
+            write (*, '(a)') '*** MESSAGE: Vegetation: idrag = Suzuki'
          case (2)
-            write (*,'(a)') '*** MESSAGE: Vegetation: idrag = Jacobsen'
+            write (*, '(a)') '*** MESSAGE: Vegetation: idrag = Jacobsen'
          case default
          end select
          !
@@ -1665,7 +1854,7 @@ contains
             write (*, *) 'SWAN_INPUT: invalid number of directions: ', dom%ndir
             call handle_errors_mdw(sr)
          end if
-         parname = ''
+         parname = ' '
          call prop_get(tmp_ptr, '*', 'DirSpace', parname)
          call str_lower(parname, len(parname))
          select case (parname)
@@ -1674,7 +1863,7 @@ contains
          case ('sector')
             dom%dirspace = 2
          case default
-            if (parname /= '' .or. dom%dirspace < 0) then
+            if (parname /= ' ' .or. dom%dirspace < 0) then
                write (*, *) 'SWAN_INPUT: unknown DirSpace: ', parname
                call handle_errors_mdw(sr)
             end if
@@ -1718,7 +1907,7 @@ contains
          if (dom%qextnd(q_wind) > 0) sr%swwindt = .true.
          !
          if (sr%swuvt) then
-            parname = ''
+            parname = ' '
             call prop_get(tmp_ptr, '*', 'FlowVelocityType', parname)
             call str_lower(parname, len(parname))
             select case (parname)
@@ -1775,7 +1964,7 @@ contains
             ! Allocate temporary array for names of external forcing files
             !
             allocate (tmp_extforce_names(dom%n_extforces), stat=istat)
-            tmp_extforce_names = ''
+            tmp_extforce_names = ' '
             !
             ! The input can be read
             !
@@ -1802,7 +1991,7 @@ contains
                      end if
                   end do
                   !
-                  if (tmp_extforce_names(par) == '') then
+                  if (tmp_extforce_names(par) == ' ') then
                      !
                      ! Index par points to empty string, so store the read file name in the array
                      !
@@ -1959,14 +2148,14 @@ contains
          !
          call prop_get(bnd_ptr, '*', 'Name', bnd%name)
          !
-         parname = ''
+         parname = ' '
          call prop_get(bnd_ptr, '*', 'Definition', parname)
          call str_lower(parname, len(parname))
          select case (parname)
          case ('orientation')
             bnd%bndtyp = 1
             !
-            parname = ''
+            parname = ' '
             call prop_get(bnd_ptr, '*', 'Orientation', parname)
             call str_lower(parname, len(parname))
             select case (parname)
@@ -1992,7 +2181,7 @@ contains
             end select
             bnd%turn = 1
             !
-            parname = ''
+            parname = ' '
             call prop_get(bnd_ptr, '*', 'DistanceDir', parname)
             call str_lower(parname, len(parname))
             select case (parname)
@@ -2040,7 +2229,7 @@ contains
             call handle_errors_mdw(sr)
          end select
          !
-         parname = ''
+         parname = ' '
          call prop_get(bnd_ptr, '*', 'SpectrumSpec', parname)
          call str_lower(parname, len(parname))
          select case (parname)
@@ -2053,7 +2242,7 @@ contains
          case ('parametric')
             bnd%parread = 2
             !
-            parname = ''
+            parname = ' '
             call prop_get(bnd_ptr, '*', 'SpShapeType', parname)
             call str_lower(parname, len(parname))
             select case (parname)
@@ -2070,7 +2259,7 @@ contains
                call handle_errors_mdw(sr)
             end select
             !
-            parname = ''
+            parname = ' '
             call prop_get(bnd_ptr, '*', 'PeriodType', parname)
             call str_lower(parname, len(parname))
             select case (parname)
@@ -2083,7 +2272,7 @@ contains
                call handle_errors_mdw(sr)
             end select
             !
-            parname = ''
+            parname = ' '
             call prop_get(bnd_ptr, '*', 'DirSpreadType', parname)
             call str_lower(parname, len(parname))
             select case (parname)
@@ -2241,7 +2430,7 @@ contains
          call tree_put_data(obst_ptr, transfer(trim(obstfil), node_value), 'STRING')
          call prop_file('ini', trim(obstfil), obst_ptr, istat)
          if (istat /= 0) then
-            write (*, *) 'SWAN_INPUT: error reading obstacle file ''', trim(obstfil), ''''
+            write (*, *) 'SWAN_INPUT: error reading obstacle file "', trim(obstfil), '"'
             call handle_errors_mdw(sr)
          end if
          !
@@ -2254,7 +2443,7 @@ contains
          call tree_get_data_string(pol_ptr, polylinefile, flag)
          call prop_file('tekal', polylinefile, pol_ptr, istat)
          if (istat /= 0) then
-            write (*, *) 'SWAN_INPUT: error reading obstacle polygon file ''', trim(polylinefile), ''''
+            write (*, *) 'SWAN_INPUT: error reading obstacle polygon file "', trim(polylinefile), '"'
             call handle_errors_mdw(sr)
          end if
          !
@@ -2266,11 +2455,11 @@ contains
             if (parname /= 'obstacle') cycle
             !
             nobst = nobst + 1
-            parname = ''
+            parname = ' '
             call prop_get(tmp_ptr, '*', 'Name', parname)
             call tree_get_node_by_name(pol_ptr, parname, tmp_ptr)
             if (.not. associated(tmp_ptr)) then
-               write (*, *) 'SWAN_INPUT: obstacle polygon ''', trim(parname), ''' not found'
+               write (*, *) 'SWAN_INPUT: obstacle polygon "', trim(parname), '" not found'
                call handle_errors_mdw(sr)
             end if
             !
@@ -2297,6 +2486,11 @@ contains
       if (istat == 0) allocate (sr%xpob(nobstpnt), stat=istat)
       if (istat == 0) allocate (sr%ypob(nobstpnt), stat=istat)
       !
+      sr%ncrv = 0
+      if (istat == 0) allocate (sr%nclin(sr%ncrv), stat=istat)
+      if (istat == 0) allocate (sr%xpcu(sr%ncrv), stat=istat)
+      if (istat == 0) allocate (sr%ypcu(sr%ncrv), stat=istat)
+      !
       if (istat /= 0) then
          write (*, *) 'SWAN_INPUT: memory alloc error (nobst)'
          call handle_errors_mdw(sr)
@@ -2311,7 +2505,7 @@ contains
             if (parname /= 'obstacle') cycle
             obstnr = obstnr + 1
             !
-            parname = ''
+            parname = ' '
             call prop_get(tmp_ptr, '*', 'Type', parname)
             call str_lower(parname, len(parname))
             select case (parname)
@@ -2324,7 +2518,7 @@ contains
                call prop_get(tmp_ptr, '*', 'Beta', sr%obet(obstnr))
             end select
             !
-            parname = ''
+            parname = ' '
             call prop_get(tmp_ptr, '*', 'Reflections', parname)
             call str_lower(parname, len(parname))
             select case (parname)
@@ -2343,7 +2537,7 @@ contains
                call prop_get(tmp_ptr, '*', 'ReflecCoef', sr%refl_coeff(obstnr))
             end if
             !
-            parname = ''
+            parname = ' '
             call prop_get(tmp_ptr, '*', 'Name', parname)
             call tree_get_node_by_name(pol_ptr, parname, tmp_ptr)
             if (.not. associated(tmp_ptr)) then
@@ -2374,7 +2568,7 @@ contains
       ! Backward slash does not work on Linux
       slash_ok = 47 ! /
       slash_er = 92 ! \
-      call replace_char(sr%flowgridfile, slash_er, slash_ok)
+      call replace_char(sr%comfile, slash_er, slash_ok)
       do i = 1, sr%nloc
          call replace_char(sr%pntfilnam(i), slash_er, slash_ok)
       end do
@@ -2388,11 +2582,10 @@ contains
 !
 !==============================================================================
    subroutine handle_errors_mdw(sr)
-      implicit none
       type(swan_type) :: sr
 
       !
-      if (sr%inputtemplatefile /= '') then
+      if (sr%inputtemplatefile /= ' ') then
          ! use existing INPUT, mdw keywords not needed
          continue
       else
@@ -2405,8 +2598,8 @@ contains
 !==============================================================================
    subroutine write_swan_input(sr, itide, calccount, inest, xymiss, wavedata)
       use precision_basics
-      !
-      implicit none
+      use iso_c_binding, only: c_char, c_int, c_null_char
+      use inja_templates
       !
       integer :: itide
       integer :: inest
@@ -2418,12 +2611,15 @@ contains
       type(swan_type) :: sr
       type(wave_data_type) :: wavedata
       !
+      integer(kind=c_int) :: nchars
+      character(kind=c_char), dimension(256) :: inja_result
+      !
       curlif = sr%dom(inest)%curlif(1:37)
       wvel = sr%wvel(itide)
       wdir = sr%wdir(itide)
       !
-      if (sr%inputtemplatefile /= '') then
-         call update_swan_inp(sr%inputtemplatefile, itide, sr%nttide, calccount, inest, sr, wavedata)
+      if (sr%inputtemplatefile /= ' ') then
+         call update_swan_inp_injs(sr%inputtemplatefile, itide, sr%nttide, calccount, inest, sr, wavedata)
       else
          call write_swan_inp(wavedata, calccount, &
                       & itide, sr%nttide, inest, sr%nnest, sr%swuvt, &
@@ -2442,19 +2638,15 @@ contains
       !
 
    end subroutine write_swan_input
-!
-!
-!==============================================================================
-! open existing INPUT file
-! open new INPUT file
-! read line by line the existing INPUT file
-! write that line to the new input file
-   subroutine update_swan_inp(filnam, itide, nttide, calccount, inest, sr, wavedata)
-      use precision_basics
-      use wave_data
-      implicit none
 
-! Global variables
+   !
+   !
+   !==============================================================================
+   ! Generates SWAN input using Inja templates
+   subroutine update_swan_inp_injs(filnam, itide, nttide, calccount, inest, sr, wavedata)
+      use inja_templates
+      use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char, c_ptr
+
       integer, intent(in) :: calccount
       integer, intent(in) :: itide
       integer, intent(in) :: nttide
@@ -2462,79 +2654,81 @@ contains
       type(swan_type) :: sr
       type(wave_data_type) :: wavedata
       integer, intent(in) :: inest
-!
-! Local variables
-!
-      integer :: old_input
-      integer :: new_input
-      integer :: loc_tag
-      integer :: ierr
-      character(256) :: rec
-      character(256) :: line
       character(15) :: tbegc
       character(15) :: tendc
       character(15), external :: datetime_to_string
-      character(256) :: fname
-!
-!! executable statements -------------------------------------------------------
-!
-      write (*, '(2a)') 'Updating pre-existing INPUT file: ', trim(filnam)
-      !
-      open (newunit=old_input, file=filnam, form='formatted', status='old', iostat=ierr)
-      if (ierr /= 0) then
-         write (*, '(2a)') '*** ERROR: Unable to find file ', trim(filnam)
-         close (old_input)
-         call wavestop(1, 'Unable to find file '//trim(filnam))
-      end if
-      !
-      open (newunit=new_input, file='INPUT', form='formatted', status='replace')
+      character(256) :: tmp_name
 
-      read (old_input, '(a)', iostat=ierr) rec
-      if (ierr /= 0) then
-         write (*, '(2a)') '*** ERROR: Unable to read file ', trim(filnam)
-         close (old_input)
-         close (new_input)
-         call wavestop(1, 'Unable to read file '//trim(filnam))
+      type(c_ptr) :: context
+      integer(c_int) :: status
+      integer(c_int) :: error_length
+      integer :: ibound
+      integer :: isect
+      character(256) :: tm_text
+      character(kind=c_char), dimension(512) :: error_text
+      real(hp) :: run_end
+      real(hp) :: run_start
+
+      context = inja_create_context()
+
+      tbegc = datetime_to_string(wavedata%time%refdate, wavedata%time%timsec)
+      status = inja_add_string(context, "TSTART"//c_null_char, tbegc//c_null_char)
+      tendc = datetime_to_string(wavedata%time%refdate, wavedata%time%calctimtscale * real(wavedata%time%tscale, hp))
+      status = inja_add_string(context, "TSTOP"//c_null_char, tendc//c_null_char)
+
+      write(tm_text, '(i0)') calccount
+      status = inja_add_string(context, "COUNT"//c_null_char, trim(tm_text)//c_null_char)
+
+      write(tm_text, '(i0)') inest
+      status = inja_add_string(context, "INEST"//c_null_char, trim(tm_text)//c_null_char)
+
+      call create_hotstart_line(inest, tmp_name, tm_text, sr)
+      status = inja_add_string(context, "HOTSTART_FILE"//c_null_char, trim(tmp_name)//c_null_char)
+      status = inja_add_string(context, "HOTSTART_LINE"//c_null_char, trim(tm_text)//c_null_char)
+
+      call create_hotfile_line(tmp_name, inest, tm_text, sr, wavedata)
+      status = inja_add_string(context, "HOTSAVE_FILE"//c_null_char, trim(tmp_name)//c_null_char)
+      status = inja_add_string(context, "HOTSAVE_LINE"//c_null_char, trim(tm_text)//c_null_char)
+      !boundary spectrum cache
+      ! Boundary spectrum cache window:
+      ! - stationary/quasi-stationary: current time only
+      ! - non-stationary: full COMPUTE NONSTAT interval until tendc
+      run_start = wavedata%time%timsec
+      if (sr%modsim == 3) then
+         run_end = wavedata%time%calctimtscale * real(wavedata%time%tscale, hp)
+      else
+         run_end = run_start
       end if
-      do while (ierr == 0)
-         !=============================================================================
-         !           look for tags: $TSTART$, $TSTOP$, $HOTSTART$, $HOTSAVE$
-         !=============================================================================
-         !
-         !
-         line = rec
-         loc_tag = index(rec, '$TSTART$')
-         if (loc_tag /= 0) then
-            tbegc = datetime_to_string(wavedata%time%refdate, wavedata%time%timsec)
-            line(loc_tag + 16:) = rec(loc_tag + 8:)
-            write (line(loc_tag:loc_tag + 15), '(a)') tbegc
-            rec = line
-         end if
-         loc_tag = index(rec, '$TSTOP$')
-         if (loc_tag /= 0) then
-            tendc = datetime_to_string(wavedata%time%refdate, wavedata%time%calctimtscale * real(wavedata%time%tscale, hp))
-            write (line(loc_tag:loc_tag + 15), '(a)') tendc
-         end if
-         loc_tag = index(rec, '$HOTSTART$')
-         if (loc_tag /= 0) then
-            ! check for existence of hotfile
-            call create_hotstart_line(inest, fname, line, sr)
-         end if
-         loc_tag = index(rec, '$HOTSAVE$')
-         if (loc_tag /= 0) then
-            ! SPEC for netcdf hotfiles, with format hot_inest_date_time.nc
-            call create_hotfile_line(fname, inest, line, sr, wavedata)
-         end if
-         write (new_input, '(a)') line
-         line = ' '
-         line(1:2) = ' $ '
-         !
-         read (old_input, '(a)', iostat=ierr) rec
+      call resolve_cached_boundary_spectrum_path(trim(sr%specfile), run_start, run_end, tm_text)
+      status = inja_add_string(context, "CACHED_SPEC_FILE"//c_null_char, trim(tm_text)//c_null_char)
+
+      do ibound = 1, sr%nbound
+         if (sr%bnd(ibound)%parread /= 1) cycle
+         if (.not. associated(sr%bnd(ibound)%spectrum)) cycle
+         do isect = 1, size(sr%bnd(ibound)%spectrum)
+            if (len_trim(sr%bnd(ibound)%spectrum(isect)) == 0) cycle
+            call resolve_cached_boundary_spectrum_path(trim(sr%bnd(ibound)%spectrum(isect)), run_start, run_end, tm_text)
+            status = inja_add_string_to_array(context, "CACHED_BND_SPEC_ARR"//c_null_char, trim(tm_text)//c_null_char)
+            status = inja_add_string_to_object(context, "CACHED_BND_SPEC_OBJ"//c_null_char, &
+                              trim(sr%bnd(ibound)%spectrum(isect))//c_null_char, trim(tm_text)//c_null_char)
+         end do
       end do
-      close (old_input)
-      close (new_input)
 
-   end subroutine update_swan_inp
+      status = inja_render_file(context, trim(filnam)//c_null_char, "INPUT"//c_null_char)
+      if (status /= 0) then
+         error_length = inja_get_last_error(context, error_text, int(size(error_text), c_int))
+         if (error_length > 0) then
+            write (*, '(a)') '*** ERROR: template error: '//transfer(error_text(1:error_length), repeat(' ', error_length))
+         else
+            write (*, '(a)') '*** ERROR: template rendering failed'
+         end if
+         call wavestop(1, "While preparing SWAN input file")
+      end if
+
+      call inja_destroy_context(context)
+
+
+   end subroutine update_swan_inp_injs
 !
 !
 !==============================================================================
@@ -2555,8 +2749,6 @@ contains
       use properties
       use read_grids
       use wave_data
-      !
-      implicit none
 !
 ! Global variables
 !
@@ -2639,6 +2831,8 @@ contains
       integer :: myfr
       integer :: n
       integer :: nb
+      integer :: nactive
+      integer :: maxcopy
       integer :: npoints
       integer :: nsect
       integer :: orient
@@ -2676,6 +2870,7 @@ contains
       character(37) :: mudfil
       character(37) :: vegfil
       character(37) :: aicefil
+      character(256) :: active_specfile
       character(60) :: lijn
       character(60) :: outfirst
       character(256) :: line
@@ -2684,6 +2879,8 @@ contains
       character(4) :: copy
       type(swan_bnd), pointer :: bnd
       type(swan_dom), pointer :: dom
+      real(hp) :: run_end
+      real(hp) :: run_start
       !
       ! Do not add more variables to varnam1
       !
@@ -2701,6 +2898,15 @@ contains
       !
       tbegc = datetime_to_string(wavedata%time%refdate, wavedata%time%timsec)
       write (outfirst, '(3a,f8.2,a)') "OUT ", tbegc, " ", sr%nonstat_interval, " MIN"
+      ! Boundary spectrum cache window:
+      ! - stationary/quasi-stationary: current time only
+      ! - non-stationary: full COMPUTE NONSTAT interval until tendc
+      run_start = wavedata%time%timsec
+      if (sr%modsim == 3) then
+         run_end = wavedata%time%calctimtscale * real(wavedata%time%tscale, hp)
+      else
+         run_end = run_start
+      end if
 
       dom => sr%dom(inest)
       !
@@ -2752,7 +2958,7 @@ contains
       lc = len_trim(casl)
       casl_short = casl(1:8)
       if (lc > 8) then
-         write (*, '(5a)') '*** MESSAGE: ''', trim(casl), ''' is truncated to ''', trim(casl_short), ''' in SWAN input file'
+         write (*, '(5a)') '*** MESSAGE: "', trim(casl), '" is truncated to "', trim(casl_short), '" in SWAN input file'
          lc = len_trim(casl_short)
       end if
       open (newunit=luninp, file='INPUT', status='replace')
@@ -3012,7 +3218,7 @@ contains
       !
       !     Fluid Mud
       !
-      if (wavedata%mode == flow_mud_online) then
+      if (sr%mudfile_deprecated /= ' ') then
          write (luninp, '(1X,A)') '$'
          lijn = 'INPGRID _'
          line(1:18) = 'MUDL CURV 0. 0. '
@@ -3032,7 +3238,7 @@ contains
       !     Vegetation map
       !
       if (dom%vegetation >= 1) then
-         if (.not.dom%veg_from_flow) then
+         if (.not. dom%veg_from_flow) then
             if (dom%vegfil /= '') then
                write (luninp, '(1X,A)') '$'
                lijn = 'INPGRID _'
@@ -3218,23 +3424,20 @@ contains
          do bound = 1, nb
             bnd => sr%bnd(bound)
             if (bnd%bndtyp == 4) then
+               call resolve_cached_boundary_spectrum_path(trim(sr%specfile), run_start, run_end, active_specfile)
+               if (len(trim(active_specfile)) == 0) then
+                  write (*, *) 'SWAN_INPUT: could not create temporary spectrum input file'
+                  call handle_errors_mdw(sr)
+               end if
                line = ' '
                line(1:10) = 'BOUN NEST '
-               line(11:11) = ''''''
-               ind = index(sr%specfile, ' ') - 1
-               line(12:12 + ind) = sr%specfile
-               line(12 + ind:12 + ind) = ''''''
-               line(12 + ind + 1:12 + ind + 7) = ' CLOSED'
+               line = trim(line)//' '''//trim(active_specfile)//''''//' CLOSED'
                write (luninp, '(1X,A)') line
                cycle
             elseif (bnd%bndtyp == 5) then
                line = ' '
-               line(1:11) = 'BOUN WWIII '
-               line(12:12) = ''''''
-               ind = index(sr%specfile, ' ') - 1
-               line(13:13 + ind) = sr%specfile
-               line(13 + ind:13 + ind) = ''''''
-               line(13 + ind + 1:13 + ind + 10) = ' FREE OPEN'
+               line(1:9) = 'BOUN WW3 '       ! manual p54
+               line = trim(line)//' '''//trim(sr%specfile)//''''//' FREE OPEN'
                write (luninp, '(1X,A)') line
                cycle
             end if
@@ -3319,7 +3522,7 @@ contains
                        & bnd%bndcrd_mn(1), bnd%bndcrd_mn(2), &
                        & bnd%bndcrd_mn(3), bnd%bndcrd_mn(4)
                end if
-               line(83:) = '&'
+               line(83:) = ' &'
                write (luninp, '(1X,A)') line
                rindx = rindx + 4
             end if
@@ -3334,14 +3537,13 @@ contains
                                   & bnd%direction(1), bnd%dirspread(1)
                else
                   !                    Read conditions from file
-                  ind = index(bnd%spectrum(1), ' ') - 1
+                  call resolve_cached_boundary_spectrum_path(trim(bnd%spectrum(1)), run_start, run_end, active_specfile)
+                  if (len(trim(active_specfile)) == 0) then
+                     write (*, *) 'SWAN_INPUT: could not create temporary spectrum input file'
+                     call handle_errors_mdw(sr)
+                  end if
                   line(26:30) = 'FILE '
-                  i = 31
-                  line(i:i) = ''''''
-                  line(i + 1:i + ind) = bnd%spectrum(1)
-                  i = i + ind
-                  line(i + 1:i + 1) = ''''''
-                  line(i + 3:i + 4) = ' 1'
+                  line = trim(line)//' '''//trim(active_specfile)//''''//' 1'
                end if
                write (luninp, '(1X,A)') line
                rindx = rindx + 5
@@ -3357,7 +3559,7 @@ contains
                           & bnd%waveheight(sect), bnd%period(sect), &
                           & bnd%direction(sect), bnd%dirspread(sect)
                      if (sect < nsect) then
-                        line(75:) = '&'
+                        line(75:) = ' &'
                      end if
                      rindx = rindx + 5
                      write (luninp, '(1X,A)') line
@@ -3370,20 +3572,19 @@ contains
                   do sect = 1, nsect
                      write (line(30:38), '(F9.2)') bnd%distance(sect)
                      line(39:39) = ' '
-                     i = 40
-                     line(i:i) = ''''''
-                     ind = index(bnd%spectrum(sect), ' ') - 1
-                     line(i + 1:i + ind) = bnd%spectrum(sect)
-                     i = i + ind
-                     line(i + 1:i + 1) = ''''''
-                     line(i + 3:i + 4) = ' 1'
+                     call resolve_cached_boundary_spectrum_path(trim(bnd%spectrum(sect)), run_start, run_end, active_specfile)
+                     if (len(trim(active_specfile)) == 0) then
+                        write (*, *) 'SWAN_INPUT: could not create temporary spectrum input file'
+                        call handle_errors_mdw(sr)
+                     end if
+                     line = trim(line)//' '''//trim(active_specfile)//''''//' 1'
                      if (sect < nsect) then
-                        line(79:) = '&'
+                        line = trim(line)//' &'
                      end if
                      rindx = rindx + 5
                      cindx = cindx + 1
                      write (luninp, '(1X,A)') line
-                     line(1:79) = ' '
+                     line(1:len(trim(line))) = ' '
                   end do
                end if
             end if
@@ -3455,7 +3656,7 @@ contains
          write (luninp, '(1X,A)') line
          line = ' '
       end if
-      if (wavedata%mode == flow_mud_online) then
+      if (sr%mudfile_deprecated /= ' ') then
          !
          ! In the future, (some of) the following parameters must be read from the mud-comfile
          !
@@ -3897,12 +4098,12 @@ contains
                indstart = i + 1
                i = i + 1 + len_trim(pointname)
                call add_inest(nnest, line, i, inest)
-               if (nttide > 1 .or. wavedata%mode /= stand_alone) then
+               if (nttide > 1 .or. wavedata%wave_flow_mode%online /= ONLINE_NONE) then
                   line(i:) = 't'
                   i = i + 1
                   if (nttide > 1) then
                      write (line(i:), '(I8.8)') 1000000 * inest + itide
-                  else ! wavedata%mode /= stand_alone
+                  else ! wavedata%wave_flow_mode%online /= ONLINE_NONE
                      write (line(i:), '(I8.8)') calccount
                   end if
                   i = i + 8
@@ -3939,11 +4140,11 @@ contains
                !
                ! Running online with Delft3D-FLOW: itide contains the output counter
                !
-               if (nttide > 1 .or. wavedata%mode /= stand_alone) then
+               if (nttide > 1 .or. wavedata%wave_flow_mode%online /= ONLINE_NONE) then
                   line(i:) = 't'
                   if (nttide > 1) then
                      write (line(i + 1:), '(I6.6)') itide
-                  else ! wavedata%mode /= stand_alone
+                  else ! wavedata%wave_flow_mode%online /= ONLINE_NONE
                      write (line(i + 1:), '(I6.6)') calccount
                   end if
                   i = i + 7
@@ -3971,11 +4172,11 @@ contains
                !
                ! Running online with Delft3D-FLOW: itide contains the output counter
                !
-               if (nttide > 1 .or. wavedata%mode /= stand_alone) then
+               if (nttide > 1 .or. wavedata%wave_flow_mode%online /= ONLINE_NONE) then
                   line(i:) = 't'
                   if (nttide > 1) then
                      write (line(i + 1:), '(I6.6)') itide
-                  else ! wavedata%mode /= stand_alone
+                  else ! wavedata%wave_flow_mode%online /= ONLINE_NONE
                      write (line(i + 1:), '(I6.6)') calccount
                   end if
                   i = i + 7
@@ -4211,8 +4412,6 @@ contains
       use precision_basics
       use wave_data
       !
-      implicit none
-      !
       ! Global variables
       integer, intent(in) :: inest
       character(*) :: fname
@@ -4253,8 +4452,6 @@ contains
 !
 !==============================================================================
    subroutine create_hotstart_line(inest, fname, line, sr)
-      implicit none
-
       ! Global variables
       integer, intent(in) :: inest
       character(256) :: line
@@ -4299,8 +4496,6 @@ contains
 !==============================================================================
    subroutine adjustinput(sr)
       use properties
-      implicit none
-      !
       type(swan_type) :: sr
       !
       character(256) :: filnam
@@ -4338,7 +4533,7 @@ contains
          domain_ptr => input_tree%child_nodes(i)%node_ptr
          parname = tree_get_name(domain_ptr)
          if (parname /= 'domain') cycle
-         parname = ''
+         parname = ' '
          call prop_get(domain_ptr, '*', 'Grid', parname)
          !
          do in = 1, sr%nnest
@@ -4394,8 +4589,6 @@ contains
 !> add nest index as to the string
    subroutine add_inest(nnest, line, i, inest)
 
-      implicit none
-
       integer, intent(in) :: nnest
       integer, intent(in) :: inest
       integer, intent(inout) :: i
@@ -4423,14 +4616,14 @@ contains
       real, intent(in) :: lower_bound
       real, intent(in) :: upper_bound
       logical :: success
-      
+
       call prop_get(mdw_ptr, group, key, value_out, success)
       if (success) then
          if (value_out < lower_bound .or. value_out > upper_bound) then
             write (*, *) 'SWAN_INPUT: parameter ', key, ' (', value_out, ') is out of bounds [', lower_bound, ',', upper_bound, ']'
             call handle_errors_mdw(sr)
          end if
-      end if  
+      end if
    end function prop_get_checked
 
 end module swan_input

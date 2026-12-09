@@ -80,11 +80,11 @@ module m_VolumeTables
    contains
       procedure, pass :: alloc => allocVoltable !< Allocates the allocatable arrays in this structure
       procedure, pass :: dealloc => deallocVoltable !< Deallocates the allocatable arrays in this structure
-      procedure, pass :: getVolume => getVolumeVoltable !< Returns the volume for a given water level
-      procedure, pass :: getSurface => getSurfaceVoltable !< Returns the surface area for a given water level
-      procedure, pass :: getVolumeDecreasing => getVolumeDecreasingVoltable !< Returns the volume which is the result of a decreasing width for a given water level
-      procedure, pass :: getSurfaceDecreasing => getSurfaceDecreasingVoltable !< Returns the decreasing surface area for a given water level
-      procedure, pass :: computeSurface => computeSurfaceVoltable !< Computes the surface areas for the different levels
+      procedure, pass :: get_volume => getVolumeVoltable !< Returns the volume for a given water level
+      procedure, pass :: get_surface => getSurfaceVoltable !< Returns the surface area for a given water level
+      procedure, pass :: get_volume_decreasing => getVolumeDecreasingVoltable !< Returns the volume which is the result of a decreasing width for a given water level
+      procedure, pass :: get_surface_decreasing => getSurfaceDecreasingVoltable !< Returns the decreasing surface area for a given water level !< Returns the decreasing surface area for a given water level
+      procedure, pass :: compute_surface => computeSurfaceVoltable !< Computes the surface areas for the different levels
    end type
 
    type(t_voltable), target, public, allocatable, dimension(:) :: vltb !< [-] 1D Volume tables {"shape": ["ndx1d"]}
@@ -295,6 +295,7 @@ contains
       use m_storage, only: t_storage
       use unstruc_channel_flow, only: usevolumetablefile, volumetablefile, network
       use m_flowgeom, only: ndx, ndx2d, lnx1d, kcs, nd, lnxi, lbnd1d, kcu
+      use network_data, only: LINK_1D
 
       character(len=*), intent(in) :: filename !< Name of the volumetablefile
       logical, optional, intent(in) :: branchOutput !< Flag indicates whether the volumes on flow links are required.
@@ -375,7 +376,7 @@ contains
                if (L > lnxi) then
                   L = lbnd1d(L)
                end if
-               if (kcu(L) /= 1) then
+               if (kcu(L) /= LINK_1D) then
                   ! This is a 1d2d link and is not added to the volume tables
                   cycle
                end if
@@ -402,13 +403,13 @@ contains
       end do
 
       do n = 1, ndx1d
-         call vltb(n)%computeSurface()
+         call vltb(n)%compute_surface()
       end do
 
       if (generateVLTBOnLinks) then
          do L = 1, lnx1d
-            call vltbOnLinks(1, L)%computeSurface()
-            call vltbOnLinks(2, L)%computeSurface()
+            call vltbOnLinks(1, L)%compute_surface()
+            call vltbOnLinks(2, L)%compute_surface()
          end do
       end if
 
@@ -626,6 +627,7 @@ contains
       use m_flowparameters
       use fm_external_forcings_data
       use m_Crosssections
+      use network_data, only: LINK_1D_BOUNDARY
 
       integer, intent(in) :: Lorg !< FLow link.
       integer, intent(in) :: n !< 1d node number.
@@ -675,7 +677,7 @@ contains
          end if
 
          jacustombnd1d = 0
-         if (kcu(L) == -1 .and. allocated(bndWidth1D)) then
+         if (kcu(L) == LINK_1D_BOUNDARY .and. allocated(bndWidth1D)) then
             ibndsect = lnxbnd(L - lnxi)
             if (ibndsect > 0) then
                if (bndWidth1D(ibndsect) /= dmiss) then

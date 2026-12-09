@@ -89,7 +89,6 @@ module process_registration
     use m_dradio
     use m_dmvol
     use m_ebuch4
-    use m_dlalg
     use m_extina
     use m_dsptra
     use m_dredge_process
@@ -97,11 +96,9 @@ module process_registration
     use m_npps12
     use m_staqtl
     use m_somsed
-    use m_nralgs
     use m_mac3du
     use m_ptewor
     use m_veg3dx
-    use m_rdbalg
     use m_sedox
     use m_oxymin
     use m_harves
@@ -111,13 +108,11 @@ module process_registration
     use m_nh3fre
     use m_satoxy
     use m_refl
-    use m_radalg
     use m_veg3du
     use m_phcomp
     use m_wkcomp
     use m_sedhm
     use m_hdisp
-    use m_pprlim
     use m_ulfix
     use m_vbgro
     use m_sednu2
@@ -133,7 +128,6 @@ module process_registration
     use m_stageo
     use m_partmp
     use m_maxmac
-    use m_nutupt
     use m_mpbnut
     use m_macnut
     use m_vervlu
@@ -152,13 +146,13 @@ module process_registration
     use m_heatfl
     use m_sulpho
     use m_s12tra
-    use m_nutrel
     use m_radmac
     use m_satch4
     use m_vbupt
     use m_ironox
     use m_sulfid
-    use m_pripro
+        use m_dynamo
+        use m_dynpro
     use m_trase2
     use m_macrop
     use m_trcoef
@@ -167,7 +161,6 @@ module process_registration
     use m_vbxs12
     use m_macdis
     use m_phcomb
-    use m_tfalg
     use m_makpoc
     use m_tempermode
     use m_simph
@@ -178,7 +171,6 @@ module process_registration
     use m_hdispa
     use m_vtrans
     use m_watage
-    use m_sdppro
     use m_satco2
     use m_rfpart
     use m_swoxy
@@ -202,7 +194,6 @@ module process_registration
     use m_methox
     use m_veloc
     use m_vbxsum
-    use m_nlalg
     use m_ssedph
     use m_phcarb
     use m_protist_mortality_salinity, only : protist_mortality_salinity
@@ -311,17 +302,8 @@ contains
                             process_routine_info('VIVIAN', VIVIAN), &
                             process_routine_info('DISSI', DISSI), &
                             process_routine_info('SEDOX', SEDOX), &
-                            process_routine_info('TFALG', TFALG), &
-                            process_routine_info('DLALG', DLALG), &
-                            process_routine_info('NLALG', NLALG), &
-                            process_routine_info('RADALG', RADALG), &
-                            process_routine_info('RDBALG', RDBALG), &
-                            process_routine_info('PRIPRO', PRIPRO), &
-                            process_routine_info('SDPPRO', SDPPRO), &
-                            process_routine_info('PPRLIM', PPRLIM), &
-                            process_routine_info('NUTUPT', NUTUPT), &
-                            process_routine_info('NUTREL', NUTREL), &
-                            process_routine_info('NRALGS', NRALGS), &
+                            process_routine_info('DYNAMO', DYNAMO), &
+                            process_routine_info('DYNPRO', DYNPRO), &
                             process_routine_info('OXYMIN', OXYMIN), &
                             process_routine_info('CSELAC', CSELAC), &
                             process_routine_info('EBUCH4', EBUCH4), &

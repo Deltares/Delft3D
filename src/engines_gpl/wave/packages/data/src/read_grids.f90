@@ -34,6 +34,8 @@ module read_grids
 !!--declarations----------------------------------------------------------------
     !
     use precision_basics
+    !
+    implicit none
 
 
 contains
@@ -43,7 +45,6 @@ contains
 subroutine get_gri(filnam    ,xz        ,yz        ,guu       ,gvv       , &
                 &  alfas     ,kcs       ,covered   ,mmax      ,nmax      , &
                 &  kmax      ,xymiss    ,layer_model)
-    implicit none
 !
 ! Local parameters
 !
@@ -290,7 +291,6 @@ end subroutine get_gri
 !
 !==============================================================================
 subroutine readgriddims(filnam, mmax, nmax)
-    implicit none
 !
 ! Global variables
 !
@@ -326,7 +326,6 @@ end subroutine readgriddims
 !
 !==============================================================================
 subroutine replacecoordinates(filnam, mmax, nmax, xb, yb)
-    implicit none
 !
 ! Global variables
 !
@@ -357,7 +356,6 @@ end subroutine replacecoordinates
 !==============================================================================
 subroutine read_grd(filnam    ,xb     ,yb   ,codb ,covered, mmax  ,nmax ,sferic ,xymiss)
     use geometry_module, only: clockwise
-    implicit none
 !
 ! Global variables
 !
@@ -377,6 +375,7 @@ subroutine read_grd(filnam    ,xb     ,yb   ,codb ,covered, mmax  ,nmax ,sferic 
     real(hp), dimension(:,:,:),allocatable :: xy
     real(hp), dimension(4)                 :: xcell
     real(hp), dimension(4)                 :: ycell
+    real(hp), parameter                    :: TOL = 1.0e-6_hp
     integer                                :: etamax
     integer                                :: i
     integer                                :: ierr
@@ -392,7 +391,7 @@ subroutine read_grd(filnam    ,xb     ,yb   ,codb ,covered, mmax  ,nmax ,sferic 
 !
 !! executable statements -------------------------------------------------------
 !
-    ! Default value for missing value: zero
+    ! Default value for missing value: zero in case no value is later assigned to xymiss
     !
     xymiss = 0.0_hp
     sferic = .false.
@@ -511,7 +510,7 @@ subroutine read_grd(filnam    ,xb     ,yb   ,codb ,covered, mmax  ,nmax ,sferic 
     !
     do i = 1, ksimax
        do j = 1, etamax
-          if (abs(xy(1, i, j))<1.0e-6_hp .and. abs(xy(2, i, j))<1.0e-6_hp) then
+          if (abs(xy(1, i, j)-xymiss)<TOL .and. abs(xy(2, i, j)-xymiss)<TOL) then
              codb(i,j) = 0
           endif
        enddo
@@ -579,7 +578,6 @@ subroutine read_netcdf_grd(i_grid, filename, xcc, ycc, codb, covered, mmax, nmax
     use dwaves_version_module
     use m_ec_basic_interpolation, only: tricall
 
-    implicit none
 !
 ! Parameters
 !
@@ -1182,7 +1180,6 @@ end subroutine read_netcdf_grd
 subroutine readregulargrid(filnam, sferic_exp, xorigin, yorigin, alpha, &
                           & mmax, nmax, dx, dy)
     use geometry_module, only: clockwise
-    implicit none
 !
 ! Global variables
 !
@@ -1355,7 +1352,6 @@ end subroutine readregulargrid
 !
 !==============================================================================
 subroutine write_swan_grid (x,y,mmax,nmax,inest,fname)
-   implicit none
    !
    integer                       , intent(in)  :: mmax
    integer                       , intent(in)  :: nmax

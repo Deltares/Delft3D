@@ -41,17 +41,17 @@ contains
    subroutine getustbcfuhi(LL, Lb, ustbLL, cfuhiLL, hdzb, z00, cfuhi3D) ! see Uittenbogaard's subroutine USTAR
       use precision, only: dp
       use m_getsoulsbywci, only: getsoulsbywci
-      use m_flow, only: frcu, ifrcutp, hu, trsh_u1lb, ag, s1, u1, c9of1, jaustarint, vonkar, z0ucur, v, jawave, flow_without_waves, jawavestokes, rhomean, modind, epsz0, taubu, taubxu, z0urou, jawavestreaming, ltop, adve, viskin, vicwwu, vicoww, jafrculin, frculin
+      use m_flow, only: frcu, ifrcutp, hu, trsh_u1lb, ag, s1, u1, C9OF1, jaustarint, VON_KARMAN, z0ucur, v, jawave, flow_without_waves, jawavestokes, rhomean, modind, epsz0, taubu, taubxu, z0urou, jawavestreaming, ltop, adve, VISKIN, vicwwu, background_vertical_eddy_viscosity, jafrculin, frculin
       use m_get_ustwav, only: getustwav
       use m_get_czz0, only: getczz0
       use m_flowgeom, only: ln, dxi, csu, snu
       use m_flowtimes, only: dti
-      use m_waves, only: ustokes, vstokes, wblt
+      use m_waves, only: ustokes, vstokes, wblt, jawavevellogprof, strlyrfac
       use m_waveconst, only: NO_WAVES, NO_STOKES_DRIFT, WAVE_STREAMING_OFF
       use m_sediment, only: stm_included
       use m_flowtimes, only: dts
       use m_filez, only: error
-      use mathconsts, only: ee
+      use m_mathconstants, only: ee
 
       implicit none
       integer, intent(in) :: LL, Lb
@@ -64,17 +64,20 @@ contains
       real(kind=dp) :: taubxuLL ! taubxu = ymxpar*(taucur+tauwav)
 
       real(kind=dp) :: csw, snw ! wave direction cosines
-      real(kind=dp) :: Dfu, Dfu0, Dfu1, htop, dzu ! wave dissipation by bed friction, / (rhomean*c*deltau)
+      real(kind=dp) :: Dfu, Dfu0, Dfu1, htop ! wave dissipation by bed friction, / (rhomean*c*deltau)
       real(kind=dp) :: deltau ! wave dissipation layer thickness
       real(kind=dp) :: u2dh
       real(kind=dp) :: z0urouL, rhoL, uorbu
       real(kind=dp) :: umodeps
+      real(kind=dp) :: z0log, depth, eta, logfac
+      real(kind=dp) :: zbot, dzu
 
       integer :: nit, nitm = 100
       real(kind=dp) :: r, rv = 123.8_dp, e = 8.84_dp, eps = 1.0e-2_dp
-      real(kind=dp) :: s, sd, er, ers, dzb, uu, vv, alin
+      real(kind=dp) :: s, sd, er, ers, dzb, uu, vv
       real(kind=dp) :: cphi, sphi
       real(kind=dp) :: fsqrtt = sqrt(2.0_dp)
+      real(kind=dp) :: slfacdeltau
 
       cfuhi3D = 0.0_dp
       ustbLL = 0.0_dp
@@ -104,29 +107,29 @@ contains
          if (frcn > 0.0_dp) then
             call getczz0(hu(LL), frcn, friction_type, cz, z00)
 
-            hdzb = 0.5_dp * hu(Lb) + c9of1 * z00 ! half bottom layer plus 9z0
+            hdzb = 0.5_dp * hu(Lb) + C9OF1 * z00 ! half bottom layer plus 9z0
 
             if (z00 > 0.0_dp) then
 
                if (jaustarint == 0) then
-                  ! sqcf = vonkar/log(c9of1 + hdzb/z00)            ! till 012015
-                  sqcf = vonkar / log(hdzb / z00)
+                  ! sqcf = VON_KARMAN/log(C9OF1 + hdzb/z00)            ! till 012015
+                  sqcf = VON_KARMAN / log(hdzb / z00)
                else if (jaustarint == 1) then ! Yoeri 2014 long time default for jaustarint == 1
-                  dzb = hu(Lb) + c9of1 * z00
-                  sqcf = vonkar / (log(dzb / z00) - 1.0_dp)
+                  dzb = hu(Lb) + C9OF1 * z00
+                  sqcf = VON_KARMAN / (log(dzb / z00) - 1.0_dp)
                else if (jaustarint == 2) then ! remobilised through jaustarint == 2, good convergence
-                  dzb = hu(Lb) / ee + c9of1 * z00
-                  sqcf = vonkar / (log(dzb / z00))
+                  dzb = hu(Lb) / ee + C9OF1 * z00
+                  sqcf = VON_KARMAN / (log(dzb / z00))
                else if (jaustarint == 3) then ! Delft3D
                   hdzb = 0.5_dp * hu(Lb) + z00
-                  sqcf = vonkar / (log(1.0_dp + 0.5_dp * hu(Lb) / z00))
+                  sqcf = VON_KARMAN / (log(1.0_dp + 0.5_dp * hu(Lb) / z00))
                else if (jaustarint == 4) then
-                  !hdzb  = 0.5d0*hu(Lb)     + c9of1*z00/0.65d0
-                  dzb = hu(Lb) / ee + c9of1 * z00 * 0.66_dp
-                  sqcf = vonkar / (log(dzb / z00))
+                  !hdzb  = 0.5_dp*hu(Lb)     + C9OF1*z00/0.65_dp
+                  dzb = hu(Lb) / ee + C9OF1 * z00 * 0.66_dp
+                  sqcf = VON_KARMAN / (log(dzb / z00))
                else if (jaustarint == 5) then
                   dzb = hu(Lb)
-                  sqcf = vonkar / ((1.0_dp + c9of1 * z00 / dzb) * log(dzb / z00 + c9of1) - c9of1 * z00 / dzb * log(c9of1) - 1.0_dp)
+                  sqcf = VON_KARMAN / ((1.0_dp + C9OF1 * z00 / dzb) * log(dzb / z00 + C9OF1) - C9OF1 * z00 / dzb * log(C9OF1) - 1.0_dp)
                end if
                z0ucur(LL) = z00
             else
@@ -163,19 +166,27 @@ contains
                if (LL == Lb) then ! take into account layer integral approach on bnd
                   u2dh = umod
                else
-                  ! here we assume that z0/dzb is small and c9of1==1, ie we use jaustarint==1 approach, cf 3D validation doc Mohamed
-                  !u2dh = umod*(log((1d0+hu(LL))/z0urou(LL))-1d0)/(log(dzb/z0urou(LL))-1d0)
+                  ! here we assume that z0/dzb is small and C9OF1==1, ie we use jaustarint==1 approach, cf 3D validation doc Mohamed
+                  if (jawavevellogprof == 0) then
+                     depth = hu(LL)
+                     z0log = max(z00, epsz0)
 
-                  ! UNST-6297 formulation above gives u2dh of order too big in very shallow water
+                     if (ustbLL > 0.0_dp .and. depth > 0.0_dp) then
+                        eta = C9OF1 * z0log / depth
 
-                  ! Delft3D:
-                  !u2dh = (umod/hu(LL)                                             &
-                  !     & *((hu(LL) + z0urou(LL))*log(1d0 + hu(LL)/z0urou(LL))     &
-                  !     & - hu(LL)))/log(1d0 + 0.5d0*(max(dzb,0.01d0))/z0urou(LL))
+                        logfac = (1.0_dp + eta) * &
+                                 log(depth / z0log + C9OF1) - &
+                                 eta * log(C9OF1) - 1.0_dp
 
-                  ! use available depth-averaged u1, v
-                  u2dh = sqrt((u1(LL) - ustokes(LL))**2 + &
-                              (v(LL) - vstokes(LL))**2)
+                        u2dh = max(0.0_dp, ustbLL * logfac / VON_KARMAN)
+                     else
+                        u2dh = 0.0_dp
+                     end if
+                  else
+                     ! use available depth-averaged u1, v
+                     u2dh = sqrt((u1(LL) - ustokes(LL))**2 + &
+                                 (v(LL) - vstokes(LL))**2)
+                  end if
                end if
                !
                if (cz > 0.0_dp) then
@@ -194,7 +205,6 @@ contains
                   sphi = -csw * snu(LL) + snw * csu(LL)
                   abscos = abs(cphi * uu + sphi * vv) / umod
                   call getsoulsbywci(modind, ustc2, ustw2, fw, cdrag, umod, abscos, taubpuLL, taubxuLL)
-                  ! ustbLL = sqrt(umod*taubpuLL)
                else if (modind == 9) then ! wave-current interaction van Rijn (2004)
                   call getvanrijnwci(LL, umod, u2dh, taubpuLL, z0urouL)
                   taubxuLL = rhoL * (ustc2 + ustw2) ! depth-averaged, see taubot
@@ -208,7 +218,7 @@ contains
                   end if
                else if (modind == 0) then ! exception where you don't want wave influence on bed shear stress with jawave>0
                   if (sqcf > 0.0_dp) then
-                     z0urouL = dzb * exp(-vonkar / sqcf - 1.0_dp) ! inverse of jaustarint == 1 above
+                     z0urouL = z00 ! no wave enhancement
                      taubpuLL = ustbLL * ustbLL / umod ! use flow ustar
                      taubxuLL = rhoL * taubpuLL * umod
                   else
@@ -225,7 +235,16 @@ contains
                !
                ! set wave enhanced z0 for turbulence and morphology
                if (sqcf > 0.0_dp) then
-                  z0urou(LL) = dzb * exp(-vonkar / sqcf - 1.0_dp) ! inverse of jaustarint == 1 above, updated ustar
+                  select case (jaustarint)
+                  case (0)
+                     z0urou(LL) = 0.5_dp * hu(Lb) / &
+                                  (exp(VON_KARMAN / sqcf) - C9OF1)
+                  case (3)
+                     z0urou(LL) = 0.5_dp * hu(Lb) / &
+                                  (exp(VON_KARMAN / sqcf) - 1.0_dp)
+                  case default
+                     z0urou(LL) = dzb * exp(-VON_KARMAN / sqcf - 1.0_dp) ! inverse of jaustarint == 1 above, updated ustar
+                  end select
                   z0urou(LL) = min(z0urou(LL), 10.0_dp)
                else
                   z0urou(LL) = epsz0
@@ -234,42 +253,53 @@ contains
                   z0urou(LL) = z0urouL
                end if
                z00 = z0urou(LL) ! wave enhanced z0 for turbulence
-               !
-               if (stm_included) then
-                  wblt(LL) = deltau
-               end if
-               !
-               ! Streaming below deltau with linear distribution
-               if (jawavestreaming > WAVE_STREAMING_OFF .and. deltau > 1.0e-7_dp) then ! Streaming below deltau with linear distribution
-                  Dfu0 = Dfuc ! (m/s2)
-                  do L = Lb, Ltop(LL)
-                     if (hu(L) <= deltau) then
-                        htop = min(hu(L), deltau) ! max height within waveboundarylayer
-                        alin = 1.0_dp - htop / deltau ! linear from 1 at bed to 0 at deltau
-                        Dfu1 = Dfuc * alin
-                        dzu = htop - hu(L - 1)
-                        adve(L) = adve(L) - 0.5_dp * (Dfu0 + Dfu1) * dzu / deltau
-                        Dfu0 = Dfu1
-                     end if
-                     if (hu(L) > deltau) then
-                        if (L == Lb) then
-                           adve(L) = adve(L) - Dfuc * deltau / (2.0 * hu(L)) ! everything in bottom layer
-                        end if
-                        exit
-                     end if
-                  end do
-               end if
             else
                if (sqcf > 0.0_dp) then
                   ! taubu for too small wave case needs to be filled
                   z0urou(LL) = z00 ! just use current only z0
                   taubpuLL = ustbLL * ustbLL / umod ! use flow ustar
                   taubxuLL = rhoL * taubpuLL * umod
+                  taubu(LL) = taubpuLL * rhoL * (u1Lb + ustokes(Lb))
+                  taubxu(LL) = taubxuLL
                else
                   taubu(LL) = 0.0_dp
                   taubxu(LL) = 0.0_dp
                   z0urou(LL) = epsz0
                end if
+            end if
+            !
+            if (stm_included) then
+               wblt(LL) = deltau
+            end if
+            !
+            ! Streaming below strlyrfac*deltau with linear distribution, see van Rijn 2011 p9.177
+            ! Streaming acceleration decreases linearly from Dfuc at the bed
+            ! to zero at slfacdeltau.
+            if (jawavestreaming /= WAVE_STREAMING_OFF .and. deltau > 1.0e-4_dp) then
+               slfacdeltau = min(hu(LL), strlyrfac * deltau)
+               if (slfacdeltau > 0.0_dp) then
+                  do L = Lb, Ltop(LL)
+                     zbot = hu(L - 1)
+                     dzu = hu(L) - zbot
+                     if (dzu <= 0.0_dp) cycle
+                     if (zbot >= slfacdeltau) exit
+                     !
+                     ! Upper boundary of the active part of this layer.
+                     htop = min(hu(L), slfacdeltau)
+                     !
+                     ! Streaming acceleration at the lower and upper boundaries
+                     ! of the active part.
+                     Dfu0 = Dfuc * (1.0_dp - zbot / slfacdeltau)
+                     Dfu1 = Dfuc * (1.0_dp - htop / slfacdeltau)
+                     !
+                     ! Average over the active interval, then account for the
+                     ! fraction of the complete computational layer that is active.
+                     adve(L) = adve(L) - 0.5_dp * (Dfu0 + Dfu1) * (htop - zbot) / dzu
+                     !
+                     if (hu(L) >= slfacdeltau) exit
+                  end do
+               end if
+
             end if
          end if ! end jawave
 
@@ -277,7 +307,7 @@ contains
          cfuhi3D = cfuhiLL * umod ! cfuhi3D = frc. contr. to diagonal
 
          if (jawave == NO_WAVES .or. flow_without_waves) then
-            z0urou(LL) = z0ucur(LL) ! morfo, bedforms, trachytopes
+            z0urou(LL) = z00 ! morfo, bedforms, trachytopes
          end if
 
       else if (friction_type == 10) then ! Hydraulically smooth, glass etc
@@ -292,7 +322,7 @@ contains
             end if
          end if
 
-         r = umod * hu(Lb) / viskin ! Local re-number:
+         r = umod * hu(Lb) / VISKIN ! Local re-number:
          r = max(r, 0.001_dp)
          er = e * r
          if (r < rv) then ! Viscous sublayer:
@@ -304,7 +334,7 @@ contains
             nit = nit + 1
             sd = s
             ers = max(er / sd, 1.0001_dp)
-            s = log(ers) / vonkar
+            s = log(ers) / VON_KARMAN
 
             if (nit >= nitm) then
                call error('***ERROR in USTAR: no convergence.', ' ', ' ')
@@ -336,8 +366,8 @@ contains
 
       else if (friction_type == 11) then ! Noslip
 
-         !    advi(Lb) = advi(Lb) +  2d0*(vicwwu(Lb)+vicouv)/hu(Lb)**2
-         cfuhi3D = 2.0_dp * (vicwwu(Lb) + vicoww) / hu(Lb)**2
+         !    advi(Lb) = advi(Lb) +  2.0_dp*(vicwwu(Lb)+uniform_horizontal_eddy_viscosity)/hu(Lb)**2
+         cfuhi3D = 2.0_dp * (vicwwu(Lb) + background_vertical_eddy_viscosity%get(LL)) / hu(Lb)**2
 
       end if
 

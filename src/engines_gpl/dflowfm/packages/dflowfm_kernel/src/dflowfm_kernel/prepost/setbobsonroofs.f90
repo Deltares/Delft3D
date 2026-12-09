@@ -58,6 +58,7 @@ contains
       use m_find_crossed_links_kdtree2
       use m_filez, only: oldfil
       use m_tpoly, only: inwhichpolygon, deallocpoladm
+      use network_data, only: LINK_2D, LINK_1D2D_ROOF
 
       integer :: i, k, L, n1, n2, k1, k2, nt, nt2, minp, lastfoundk, kL, kint, kf, jacros
       integer :: iL, numLL, intersection_count, ierror, jakdtree = 1, inp, n, ip, ip1, ip2, ierr
@@ -141,7 +142,7 @@ contains
                k = polygon_nodes(iL)
             end if
 
-            if (kcu(L) /= 2) then
+            if (kcu(L) /= LINK_2D) then
                cycle
             end if
 
@@ -210,7 +211,7 @@ contains
          end do
 
          do L = 1, lnxi ! make flat roof
-            if (kcu(L) == 2) then
+            if (kcu(L) == LINK_2D) then
                n1 = ln(1, L)
                n2 = ln(2, L)
                ip1 = kc(n1)
@@ -222,7 +223,7 @@ contains
                   bob0(:, L) = bob(:, L)
                   bl(n1) = zc
                   bl(n2) = zc
-                  frcuroofs(L) = frcuniroof
+                  frcuroofs(L) = UNIFORM_FRICTION_COEFFICIENT_ROOF
                   if (infiltrationmodel == DFM_HYD_INFILT_CONST) then
                      infiltcaproofs(n1) = 0.0_dp
                      infiltcaproofs(n2) = 0.0_dp
@@ -232,7 +233,7 @@ contains
          end do
 
          do L = 1, lnxi
-            if (kcu(L) == 2) then
+            if (kcu(L) == LINK_2D) then
                n1 = ln(1, L)
                n2 = ln(2, L)
                bob(1, L) = max(bob(1, L), bl(n1), bl(n2))
@@ -257,7 +258,7 @@ contains
             k = polygon_nodes(iL)
          end if
 
-         if (kcu(L) /= 2) then
+         if (kcu(L) /= LINK_2D) then
             cycle
          end if
 
@@ -332,7 +333,7 @@ contains
       end do
 
       do L = 1, lnxi ! roofgutter connection
-         if (kcu(L) == 7) then
+         if (kcu(L) == LINK_1D2D_ROOF) then
             n1 = ln(1, L)
             n2 = ln(2, L)
             k1 = lncn(1, L)
@@ -350,7 +351,7 @@ contains
             bob0(:, L) = bob(:, L)
             if (ip1 > 0 .or. ip2 > 0) then
                dx(L) = max(dx(L), dxminroofgutterpipe)
-               frcuroofs(L) = frcuniroofgutterpipe
+               frcuroofs(L) = UNIFORM_FRICTION_COEFFICIENT_ROOF_GUTTER_PIPE
             end if
          end if
       end do

@@ -9,13 +9,14 @@ import Delft3D.step.*
 
 object WindowsCollect : BuildType({
 
-    description = "Prepping the binaries for testing/release and verify the signing and directory structure."
+    description = "Prepare binaries for testing and release; verify signing and layout."
 
     templates(
         TemplateMergeRequest,
         TemplatePublishStatus,
         TemplateMonitorPerformance,
-        TemplateDockerRegistry
+        TemplateDockerRegistry,
+        TemplateBuildConcurrency
     )
 
     name = "Collect"
@@ -58,7 +59,7 @@ object WindowsCollect : BuildType({
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Windows
             dockerPull = true
             scriptContent = """
-                copy /Y C:\Windows\System32\vcomp140.dll x64\lib\
+                copy /Y C:\Windows\System32\vcomp140.dll x64\bin\
             """.trimIndent()
         }
         python {
@@ -90,7 +91,7 @@ object WindowsCollect : BuildType({
         }
         script {
             name = "Prepare artifact to upload"
-            dockerImage = "containers.deltares.nl/base_windows_containers/server:ltsc2022"
+            dockerImage = "containers.deltares.nl/mcr-proxy/windows/server:ltsc2025"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Windows
             dockerPull = true
             scriptContent = """
@@ -111,6 +112,7 @@ object WindowsCollect : BuildType({
             param("nexus_repo", "/delft3d-dev")
             param("retention_period", "07_day_retention")
             param("target_path", "/dimrset/%file_path%")
+            enabled = false
         }
     }
 
@@ -141,7 +143,6 @@ object WindowsCollect : BuildType({
             artifacts {
                 artifactRules = """
                     oss_artifacts_x64_*.zip!/x64/bin/** => x64/bin
-                    oss_artifacts_x64_*.zip!/x64/lib/** => x64/lib
                     ?:oss_artifacts_x64_*.zip!/x64/share/** => x64/share
                 """.trimIndent()
             }

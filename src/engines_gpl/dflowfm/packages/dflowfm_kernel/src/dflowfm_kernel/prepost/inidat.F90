@@ -39,7 +39,9 @@ module m_inidat
 
    private
 
-   public :: inidat, loadfile, savefile
+   public :: inidat, loadfile, savefile, jaSkipCmdLineArgs
+
+   integer :: jaSkipCmdLineArgs = 0 !< Later set to 1, to read cmdline args just once.
 
 contains
 
@@ -55,7 +57,8 @@ contains
       use M_SEASTATE
       use unstruc_model
       use unstruc_display
-      use M_splines, only: increasespl, maxspl, maxsplen, readsplines
+      use M_splines, only: resize_spline_capacity, spline_capacity, points_per_spline_capacity, readsplines
+      use m_landboundary, only: xlan
       use M_SAMPLES
       use m_commandline_option
       use dfm_signals
@@ -73,15 +76,11 @@ contains
       use m_increase_grid
       use m_ini_sferic
       use m_start_parameters, only: md_jaautostart
-      use properties, only: deprecate_pound_wrapped_values
 
       real(kind=dp) :: dx
       integer :: k
       real(kind=dp) :: rk
       real(kind=dp) :: rmiss
-      integer, save :: jaSkipCmdLineArgs = 0 !< Later set to 1, to read cmdline args just once.
-
-      deprecate_pound_wrapped_values = .true.
 
       !  1=CLS
       !  2=GRID/NET    1=RECHT   2=SPLINE
@@ -192,7 +191,7 @@ contains
       call INCREASEGRID(2, 2)
 !write (*,*) 'increased grid'
 
-      call increasespl(maxspl, maxsplen)
+      call resize_spline_capacity(spline_capacity, points_per_spline_capacity)
 !write (*,*) 'increased spl'
 
       !call increaseCrossSections(maxcrs)
@@ -201,7 +200,9 @@ contains
       call INCREASESAM(2)
 !write (*,*) 'increased sam'
 
-      call INCREASELAN(MAXLAN)
+      if (.not. allocated(xlan)) then
+         call INCREASELAN(MAXLAN)
+      end if
 !write (*,*) 'increased lan'
 
       call ZERONET()
@@ -225,6 +226,9 @@ contains
 
       KN = 0
       KN0 = 0
+      if (allocated(dxe0)) then
+         dxe0 = dmiss
+      end if
 
       NMK = 0
       NMK0 = 0
@@ -292,7 +296,7 @@ contains
       use M_SEASTATE
       use unstruc_model
       use unstruc_display
-      use M_splines, only: increasespl, readsplines
+      use M_splines, only: readsplines
       use M_SAMPLES
       use m_commandline_option
       use dfm_signals
@@ -369,7 +373,7 @@ contains
       use M_SEASTATE
       use unstruc_model
       use unstruc_display
-      use M_splines, only: increasespl, readsplines, writesplines
+      use M_splines, only: readsplines, writesplines
       use M_SAMPLES
       use m_commandline_option
       use dfm_signals

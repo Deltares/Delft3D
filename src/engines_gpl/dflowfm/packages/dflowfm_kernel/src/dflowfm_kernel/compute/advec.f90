@@ -51,14 +51,17 @@ contains
 
    subroutine advec() ! advection, based on u0, q0 24
       use precision, only: dp
+      use m_pure1d_advection, only: advect_pure1d_sobek
       use m_flowgeom, only: lnxi, iadv, iadv_subgrid_weir, ln, lnx, ndxi, csu, snu, kcu, acl, iadv_pure1d_fm, iadv_pure1d_sobek, &
                             iadv_original_lateral_overflow, dx, dxi, bai, ba, lnx1d
       use m_flow, only: kmxx, japiaczek33, ifixedweirscheme, u0, ucx, ucy, jabarrieradvection, ngatesg, l1gatesg, l2gatesg, kgate, &
                         ngategen, gate2cgen, l1cgensg, l2cgensg, kcgen, uqcx, uqcy, sqa, kmx, qa, ucxu, ucyu, lbot, ltop, javau, &
-                        jarhoxu, qw, zws, kbot, ktop, rho, num_source_sink, source_sink_area, source_sink_water_discharge, source_sink_indices, epshs, rhomean, source_sink_discharge_cosine, source_sink_discharge_sine, hu, u1, vol1_f, &
+                        jarhoxu, qw, zws, kbot, ktop, rho, epshs, rhomean, hu, u1, vol1_f, &
                         vol1, japure1d, au1d, q1d, volu1d, alpha_mom_1d, alpha_ene_1d, volau, voldhu, sq, advi, iadveccorr1d2d, au, &
-                        hs, huvli, q1, adve, layertype, LAYTP_SIGMA, LAYTP_Z, jahazlayer, kmxn
+                        hs, huvli, q1, adve, layertype, LAYTP_SIGMA, LAYTP_Z, jahazlayer, kmxn, lateral_correction
       use m_sferic, only: jasfer3d
+      use m_source_sink, only: source_sinks, FLOWCELL_SINK, FLOWCELL_SOURCE, BOTTOM_LAYER_SINK, TOP_LAYER_SINK, &
+                               BOTTOM_LAYER_SOURCE, TOP_LAYER_SOURCE, SINK_SIDE, SOURCE_SIDE
       use m_dslim, only: dslim
       use m_get_kbot_ktop, only: getkbotktop
       use m_qucper, only: qucper
@@ -73,6 +76,7 @@ contains
       use m_lin2nody, only: lin2nody
       use m_nod2linx, only: nod2linx
       use m_nod2liny, only: nod2liny
+      use network_data, only: LINK_1D, LINK_1D2D_INTERNAL
 
       ! locals
       integer :: L, k1, k2 ! link, nd1, nd2
@@ -103,11 +107,6 @@ contains
       real(kind=dp) :: quuk1(0:kmxx), quuk2(0:kmxx), volk1(0:kmxx), volk2(0:kmxx), sqak1(0:kmxx), sqak2(0:kmxx)
       real(kind=dp) :: quuL1(0:kmxx), quuL2(0:kmxx), volL1(0:kmxx), volL2(0:kmxx), sqaL1(0:kmxx), sqaL2(0:kmxx)
       real(kind=dp) :: sigk1(0:kmxx), sigk2(0:kmxx), siguL(0:kmxx)
-
-      real(kind=dp) :: am
-      real(kind=dp) :: qv
-      real(kind=dp) :: u_ene
-      real(kind=dp) :: u_mom
 
       japiaczek33 = 0
 
@@ -315,21 +314,21 @@ contains
          sqa = sqa * rho
       end if
 
-      do n = 1, num_source_sink ! momentum
-         if (source_sink_area(n) > 0) then ! if momentum desired
-            if (source_sink_water_discharge(n) > 0) then
-               kk = source_sink_indices(4, n) ! 2D pressure cell nr TO
-               ksb = source_sink_indices(5, n) ! cell nr
-               kst = source_sink_indices(6, n) ! cell nr
+      do n = 1, source_sinks%num_total ! momentum
+         if (source_sinks%area(n) > 0) then ! if momentum desired
+            if (source_sinks%discharge(n) > 0) then
+               kk = source_sinks%indices(n, FLOWCELL_SOURCE) ! 2D pressure cell nr TO
+               ksb = source_sinks%indices(n, BOTTOM_LAYER_SOURCE) ! cell nr
+               kst = source_sinks%indices(n, TOP_LAYER_SOURCE) ! cell nr
             else
-               kk = source_sink_indices(1, n) ! 2D pressure cell nr FROM
-               ksb = source_sink_indices(2, n) ! cell nr
-               kst = source_sink_indices(3, n) ! cell nr
+               kk = source_sinks%indices(n, FLOWCELL_SINK) ! 2D pressure cell nr FROM
+               ksb = source_sinks%indices(n, BOTTOM_LAYER_SINK) ! cell nr
+               kst = source_sinks%indices(n, TOP_LAYER_SINK) ! cell nr
             end if
 
             if (kk > 0 .and. ksb > 0) then
 
-               qnn = source_sink_water_discharge(n)
+               qnn = source_sinks%discharge(n)
                do k = ksb, kst
                   qn = qnn
                   if (kmx > 0) then
@@ -340,7 +339,7 @@ contains
                         qn = qnn / (kst - ksb + 1)
                      end if
                   end if
-                  uqn = qn * qnn / source_sink_area(n)
+                  uqn = qn * qnn / source_sinks%area(n)
 
                   if (jarhoxu > 0) then
                      rhoinsrc = rhomean ! just for now
@@ -348,13 +347,13 @@ contains
                      uqn = uqn * rhoinsrc
                   end if
 
-                  if (source_sink_water_discharge(n) > 0) then ! from 1 to 2
-                     uqcx(k) = uqcx(k) - uqn * source_sink_discharge_cosine(2, n)
-                     uqcy(k) = uqcy(k) - uqn * source_sink_discharge_sine(2, n)
+                  if (source_sinks%discharge(n) > 0) then ! from 1 to 2
+                     uqcx(k) = uqcx(k) - uqn * source_sinks%discharge_cosine(n, SOURCE_SIDE)
+                     uqcy(k) = uqcy(k) - uqn * source_sinks%discharge_sine(n, SOURCE_SIDE)
                      sqa(k) = sqa(k) - qn ! sqa : out - in
                   else ! from 2 to 1
-                     uqcx(k) = uqcx(k) + uqn * source_sink_discharge_cosine(1, n)
-                     uqcy(k) = uqcy(k) + uqn * source_sink_discharge_sine(1, n)
+                     uqcx(k) = uqcx(k) + uqn * source_sinks%discharge_cosine(n, SINK_SIDE)
+                     uqcy(k) = uqcy(k) + uqn * source_sinks%discharge_sine(n, SINK_SIDE)
                      sqa(k) = sqa(k) + qn ! sqa : out - in
                   end if
 
@@ -368,7 +367,7 @@ contains
       if (kmx == 0) then
 
          !$OMP PARALLEL DO                                                                   &
-         !$OMP PRIVATE(L, advel,k1,k2,iadvL,qu1,qu2,volu,ai,ae,iad,volui,abh,v12t,ku,kd,isg,n12, ucxku, ucyku, ucin, fdx, vol_k1, vol_k2, u_ene, u_mom, am, qv)
+         !$OMP PRIVATE(L, advel,k1,k2,iadvL,qu1,qu2,volu,ai,ae,iad,volui,abh,v12t,ku,kd,isg,n12, ucxku, ucyku, ucin, fdx, vol_k1, vol_k2)
 
          do L = 1, lnx
 
@@ -402,13 +401,13 @@ contains
                   end if
 
                   if (jarhoxu == 0) then
-                     if (kcu(L) == 1) then
+                     if (kcu(L) == LINK_1D) then
                         volu = acl(L) * vol1_f(k1) + (1.0_dp - acl(L)) * vol1_f(k2)
                      else
                         volu = acl(L) * vol1(k1) + (1.0_dp - acl(L)) * vol1(k2)
                      end if
                   else
-                     if (kcu(L) == 1) then
+                     if (kcu(L) == LINK_1D) then
                         volu = acl(L) * vol1_f(k1) * rho(k1) + (1.0_dp - acl(L)) * vol1_f(k2) * rho(k2)
                      else
                         volu = acl(L) * vol1(k1) * rho(k1) + (1.0_dp - acl(L)) * vol1(k2) * rho(k2)
@@ -493,55 +492,9 @@ contains
                   end if
 
                else if (iadvL == IADV_PURE1D_SOBEK) then
-                  ! Pure1D implementation SOBEK style
-
-                  advel = 0.0_dp
-                  ! weight of momentum versus energy conservation
-                  select case (jaPure1D)
-                  case (3) ! momentum conserving
-                     am = 1.0_dp
-                  case (4) ! weighted
-                     am = min(au1d(1, L), au1d(2, L)) / max(1.0e-4_dp, au1d(1, L), au1d(2, L))
-                  case (5) ! weighted in contractions, otherwise momentum conserving
-                     if ((u1(L) > 0.0_dp .and. au1D(1, L) > au1D(2, L)) .or. &
-                       & (u1(L) < 0.0_dp .and. au1D(1, L) < au1D(2, L))) then
-                        am = min(au1d(1, L), au1d(2, L)) / max(1.0e-4_dp, au1d(1, L), au1d(2, L))
-                     else
-                        am = 1.0_dp
-                     end if
-                  case (6) ! weighted in expansions, otherwise momentum conserving
-                     if ((u1(L) > 0.0_dp .and. au1D(1, L) < au1D(2, L)) .or. &
-                       & (u1(L) < 0.0_dp .and. au1D(1, L) > au1D(2, L))) then
-                        am = min(au1d(1, L), au1d(2, L)) / max(1.0e-4_dp, au1d(1, L), au1d(2, L))
-                     else
-                        am = 1.0_dp
-                     end if
-                  case (7) ! energy conserving
-                     am = 0.0_dp
-                  end select
-
-                  if (q1D(1, L) > 0) then
-                     ! flow entering link at node 1
-                     qv = q1D(1, L) / max(1.0e-5_dp, volu1D(L))
-                     u_mom = alpha_mom_1D(k1) * q1D(1, L) / au1D(1, L)
-                     u_ene = alpha_ene_1D(k1) * q1D(1, L) / au1D(1, L)
-                     advel = advel - am * (u_mom - u1(L)) * qv &
-                                 & - (1.0_dp - am) * (u_ene - u1(L)) * qv
-                  else
-                     ! flow leaving link at node 1
-                     ! outflow u = local u, so no contribution
-                  end if
-
-                  if (q1D(2, L) < 0) then ! flow entering link at node 2
-                     qv = q1D(2, L) / max(1.0e-5_dp, volu1D(L))
-                     u_mom = alpha_mom_1D(k2) * q1D(2, L) / au1D(2, L)
-                     u_ene = alpha_ene_1D(k2) * q1D(2, L) / au1D(2, L)
-                     advel = advel + am * (u_mom - u1(L)) * qv &
-                                 & + (1.0_dp - am) * (u_ene - u1(L)) * qv
-                  else
-                     ! flow leaving link at node 2
-                     ! outflow u = local u, so no contribution
-                  end if
+                  call advect_pure1d_sobek(jaPure1D, u1(L), au1d(1, L), au1d(2, L), q1D(1, L), q1D(2, L), &
+                                           volu1D(L), dx(L), alpha_mom_1D(k1), alpha_ene_1D(k1), alpha_mom_1D(k2), &
+                                           alpha_ene_1D(k2), lateral_correction(L), advi(L), advel)
 
                else if (iadvL == 333) then ! explicit first order mom conservative
                   ! based upon cell center excess advection velocity
@@ -648,13 +601,13 @@ contains
                else if (iadvL == 5 .or. iadvL == 6) then ! 5,6 = advection like 3,4, now Piaczek teta
 
                   if (jarhoxu == 0) then
-                     if (kcu(L) == 1) then
+                     if (kcu(L) == LINK_1D) then
                         volu = acl(L) * vol1_f(k1) + (1.0_dp - acl(L)) * vol1_f(k2)
                      else
                         volu = acl(L) * vol1(k1) + (1.0_dp - acl(L)) * vol1(k2)
                      end if
                   else
-                     if (kcu(L) == 1) then
+                     if (kcu(L) == LINK_1D) then
                         volu = acl(L) * vol1_f(k1) * rho(k1) + (1.0_dp - acl(L)) * vol1_f(k2) * rho(k2)
                      else
                         volu = acl(L) * vol1(k1) * rho(k1) + (1.0_dp - acl(L)) * vol1(k2) * rho(k2)
@@ -685,9 +638,9 @@ contains
                      iad = 4
                   end if
 
-                  if (kcu(L) == 1) then
+                  if (kcu(L) == LINK_1D) then
                      volu = acl(L) * vol1_f(k1) + (1.0_dp - acl(L)) * vol1_f(k2)
-                  else if (kcu(L) == 3 .and. iadveccorr1D2D == 1) then
+                  else if (kcu(L) == LINK_1D2D_INTERNAL .and. iadveccorr1D2D == 1) then
                      volu = au(L) * dx(L) ! Use volume weighting based on approximated "lateral volume", to avoid large 1D river volumes.
                   else
                      volu = acl(L) * vol1(k1) + (1.0_dp - acl(L)) * vol1(k2)
@@ -929,13 +882,13 @@ contains
                            end if
 
                            if (jarhoxu > 0) then
-                              !if (kcu(LL) ==1) then
+                              !if (kcu(LL) ==LINK_1D) then
                               !   volu  = ac1*vol1_f(k1)*rho(k1) + ac2*vol1_f(k2)*rho(k2)
                               !else
                               volu = ac1 * vol1(k1) * rho(k1) + ac2 * vol1(k2) * rho(k2)
                               !endif
                            else
-                              !if (kcu(LL) ==1) then
+                              !if (kcu(LL) ==LINK_1D) then
                               !   volu  = ac1*vol1_f(k1)         + ac2*vol1_f(k2)
                               !else
                               volu = ac1 * vol1(k1) + ac2 * vol1(k2)

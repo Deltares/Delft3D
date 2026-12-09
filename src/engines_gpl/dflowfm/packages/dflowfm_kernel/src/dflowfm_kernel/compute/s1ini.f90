@@ -27,16 +27,14 @@
 !
 !-------------------------------------------------------------------------------
 
-!
-!
-
 module m_s1ini
+   use precision_basics, only: dp
    use m_update_waq_sink_source_fluxes, only: update_waq_sink_source_fluxes
    use m_update_waq_lateral_fluxes, only: update_waq_lateral_fluxes
    use m_setgrwflowexpl, only: setgrwflowexpl
-   use m_setsorsin, only: setsorsin
+   use m_source_sink, only: source_sinks
 
-   implicit none
+   implicit none(type, external)
 
    private
 
@@ -44,10 +42,9 @@ module m_s1ini
 
 contains
 
-!> links in continuity eq.
+   !> links in continuity eq.
    subroutine s1ini()
-      use precision, only: dp
-      use precision_basics, only: dp
+      use m_atmospheric_stability, only: compute_wet_bulb_temperature, convert_dew_point_temperature_to_relative_humidity
       use m_flow
       use m_flowgeom
       use m_flowtimes
@@ -55,11 +52,12 @@ contains
       use m_ship
       use m_transport, only: constituents, itemp
       use m_hydrology_data, only: jadhyd, ActEvap, interceptionmodel, InterceptThickness, InterceptHs, DFM_HYD_INTERCEPT_LAYER
-      use m_mass_balance_areas
+      use m_mass_balance_area_data
       use m_partitioninfo
-      use m_wind, only: jaqin, jaqext, qext, jaevap, jarain, heatsrc, heatsrc0, rain, rainuni, evap, air_temperature, qextreal
+      use m_wind, only: jaqin, jaqext, qext, jaevap, jarain, heatsrc, heatsrc0, rain, rainuni, evap, air_temperature, relative_humidity, qextreal, dew_point_temperature
       use m_laterals, only: numlatsg, num_layers, qqlat, n1latsg, n2latsg, nnlat, balat, qplat, &
                             apply_transport
+      use messagehandling, only: mess, LEVEL_ERROR
 
       integer :: L, k1, k2, k, LL, kt, idim, imba, i_lat, i_node
       real(kind=dp) :: aufu, auru, tetau
@@ -71,12 +69,12 @@ contains
       ccr = 0.0_dp
       dd = 0.0_dp
 
-      if (jagrw > 0 .or. num_source_sink > 0 .or. infiltrationmodel /= DFM_HYD_NOINFILT .or. nshiptxy > 0) then
+      if (jagrw > 0 .or. source_sinks%num_total > 0 .or. infiltrationmodel /= DFM_HYD_NOINFILT .or. nshiptxy > 0) then
          jaqin = 1
       end if
 
       if (temperature_model == TEMPERATURE_MODEL_TRANSPORT) then
-         heatsrc = 0.0_dp ! just prior to setsorsin that may add to heatsrc
+         heatsrc = 0.0_dp ! just prior to source_sinks%update_discharges that may add to heatsrc
       else if (temperature_model == TEMPERATURE_MODEL_EXCESS .or. temperature_model == TEMPERATURE_MODEL_COMPOSITE) then
          heatsrc = heatsrc0 ! heatsrc0 established in heatu at interval usertimestep
       end if
@@ -214,6 +212,7 @@ contains
                   end if
 
                   isGhost = is_ghost_node(k)
+                  index_active_bottom_layer = max(1, kmx) - kmxn(k) + 1
                   do i_layer = 1, num_layers
                      if (qqlat(i_layer, k1) > 0) then
                         if (.not. isGhost) then ! Do not count ghosts in mass balances
@@ -229,11 +228,14 @@ contains
                      end if
                      qin(k) = qin(k) + qqlat(i_layer, k1)
                      if (kmx > 0) then
-                        index_active_bottom_layer = kmx - kmxn(k) + 1
-                        if (i_layer >= index_active_bottom_layer) then
-                           layer_index = kbot(k) + i_layer - index_active_bottom_layer
-                           qin(layer_index) = qin(layer_index) + qqlat(i_layer, k1)
+                        layer_index = kbot(k) + i_layer - index_active_bottom_layer
+                        ! Redirect discharges to the nearest active layer
+                        if (layer_index < kbot(k)) then
+                           layer_index = kbot(k)
+                        else if (layer_index > ktop(k)) then
+                           layer_index = ktop(k)
                         end if
+                        qin(layer_index) = qin(layer_index) + qqlat(i_layer, k1)
                      end if
                   end do
                end do
@@ -252,7 +254,16 @@ contains
                      if (temperature_model == TEMPERATURE_MODEL_TRANSPORT) then
                         heatsrc(kt) = heatsrc(kt) + qin(kt) * BACKGROUND_AIR_TEMPERATURE ! or constant
                      else if (temperature_model == TEMPERATURE_MODEL_EXCESS .or. temperature_model == TEMPERATURE_MODEL_COMPOSITE) then
-                        heatsrc(kt) = heatsrc(kt) + qin(kt) * air_temperature(k) ! rain has temp of air time varying specified
+
+                        if (rain_temperature_method == RAIN_TEMPERATURE_AIR) then
+                           heatsrc(kt) = heatsrc(kt) + qin(kt) * air_temperature(k)
+                        else if (rain_temperature_method == RAIN_TEMPERATURE_WET_BULB) then
+                           if (rain_temperature_from_dew_point) then
+                              relative_humidity(k) = convert_dew_point_temperature_to_relative_humidity(dew_point_temperature(k), air_temperature(k))
+                           end if
+                           heatsrc(kt) = heatsrc(kt) + qin(kt) *  compute_wet_bulb_temperature(air_temperature(k), relative_humidity(k))
+                        end if                       
+                        
                      end if
                   else
                      heatsrc(kt) = heatsrc(kt) + qin(kt) * constituents(itemp, kt) ! extract top layer temp
@@ -265,12 +276,12 @@ contains
             call setgrwflowexpl() ! add grw-flow exchange to the qin array
          end if
 
-         if (num_source_sink > 0) then
-            call setsorsin() ! add sources and sinks
+         if (source_sinks%num_total > 0) then
+            call source_sinks%update_discharges()
          end if
 
          if (wrwaqon) then ! Update waq output
-            if (num_source_sink > 0) then
+            if (source_sinks%num_total > 0) then
                call update_waq_sink_source_fluxes()
             end if
             if (numlatsg > 0) then

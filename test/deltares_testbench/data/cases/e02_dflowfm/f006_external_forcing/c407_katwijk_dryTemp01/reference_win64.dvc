@@ -1,0 +1,6 @@
+outs:
+- md5: 2b333675152ec431d2c34c2602c4cace.dir
+  size: 971892
+  nfiles: 7
+  hash: md5
+  path: reference_win64

@@ -25,8 +25,6 @@
 !  Deltares, and remain the property of Stichting Deltares. All rights reserved.
 !
 !-------------------------------------------------------------------------------
-!
-!
 
 !> Manages the unstruc model definition for the active problem.
 module unstruc_model
@@ -43,223 +41,19 @@ module unstruc_model
    use netcdf, only: nf90_double
    use properties, only: prop_get, prop_file, tree_create, tree_destroy, max_prop_length
    use m_waveconst
+   use m_unstruc_model_data
 
    implicit none(external)
-
-   !> The version number of the MDU File format: d.dd, [config_major].[config_minor], e.g., 1.03
-    !!
-    !! Note: read config_minor as a 2 digit-number, i.e., 1.1 > 1.02 (since .1 === .10 > .02).
-    !! Convention for format version changes:
-    !! * if a new format is backwards compatible with old MDU files, only
-    !!   the minor version number is incremented.
-    !! * if a new format is not backwards compatible (i.e., old MDU files
-    !!   need to be converted/updated by user), then the major version number
-    !!   is incremented.
-
-   ! MDUFormatVersion = 1.09
-   integer, parameter :: MDUFormatMajorVersion = 1
-   integer, parameter :: MDUFormatMinorVersion = 9
-
-   ! History MDUFormatVersion:
-   ! 1.09 (2019-08-21): Renamed [geometry] roughnessFiles to frictFile.
-   ! 1.08 (2019-07-27): Default option for density changed from Eckart to UNESCO (idensform=2 instead of 1)
-   ! 1.07 (2019-06-13): Renamed [model] block as [General] block, replace keyword MDUFormatVersion by FileVersion
-   ! 1.06 (2016-05-16): Removed 1 variable for secondary flow, EffectSpiral as it is given by Espir contained in .mor file
-   ! 1.05 (2015-07-22): The structure parameters are added (jahisstr, jahisdam, his_write_settings%pump, his_write_settings%gate)
-   ! 1.04 (2015-03-19): Anti-Creep option is added
-   ! 1.03 (2015-02-25): Added 2 variable for secondary flow, EffectSpiral and BetaSpiral
-   ! 1.02 (2015-01-07): Remove [time] AutoTimestep (always automatic).
-   ! 1.01 (2014-11-10): Renamed ThindykeFile/Scheme/Contraction -> FixedWeirFile/Scheme/Contraction.
-   ! 1.00 (2014-09-22): first version of new permissive checking procedure. All (older) unversioned input remains accepted.
-
-   ! ExtfileNewMajorVersion = 3.00
-   integer, parameter :: ExtfileNewMajorVersion = 3
-   integer, parameter :: ExtfileNewMinorVersion = 0
-
-   ! History ExtfileNewVersion:
-   ! 2.02 (2024-10-24): add [SourceSink] blocks.
-   ! 2.01 (2019-12-04): optional fields targetMaskFile and targetMaskInvert for [Meteo] blocks.
-   ! 2.00 (2019-08-06): enabled specifying "nodeId" in a 1D network node.
-
-   !> The version number of the 1D2DFile format: d.dd, [config_major].[config_minor], e.g., 1.03
-    !!
-    !! Note: read config_minor as a 2 digit-number, i.e., 1.1 > 1.02 (since .1 === .10 > .02).
-    !! Convention for format version changes:
-    !! * if a new format is backwards compatible with old 1D2D files, only
-    !!   the minor version number is incremented.
-    !! * if a new format is not backwards compatible (i.e., old 1D2D files
-    !!   need to be converted/updated by user), then the major version number
-    !!   is incremented.
-
-   ! File1D2DLinkMajorVersion = 1.00
-   integer, parameter :: File1D2DLinkMajorVersion = 1
-   integer, parameter :: File1D2DLinkMinorVersion = 0
-
-   ! History File1D2DLinkVersion:
-   ! 1.00 (2019-12-04): Initial version.
-
-   type(tree_data), pointer, public :: md_ptr !< Unstruc Model Data in tree_data
-
-   character(len=64), target :: md_ident = ' ' !< Identifier of the model, used as suggested basename for some files. (runid)
-
-   character(len=64) :: md_ident_sequential = ' ' !< Sequential model identifier, used for parallel outputdir
-
-   character(len=64) :: md_specific = ' ' !< Optional 'model specific ID', read from MDU, to enable certain custom runtime function calls (instead of via MDU name/md_ident).
-
-   character(len=4) :: md_tunit = ' ' !< Unit of tstart_user and tstop_user (only for read and write, while running these are always in seconds).
-
-   integer :: md_paths_relto_parent = 0 !< Option whether or not (1/0) to resolve filenames (e.g. inside the *.ext file) w.r.t. their direct parent, instead of the toplevel MDU working dir. (UNST-1144)
-   type(t_filenames) :: md_1dfiles
-   character(len=max_prop_length) :: md_netfile = ' ' !< Net definition                    (e.g., *_net.nc)
-   character(len=max_prop_length) :: md_flowgeomfile = ' ' !< Storing flow geometry (output)    (e.g., *_flowgeom.nc)
-   character(len=max_prop_length) :: md_dryptsfile = ' ' !< Dry points file (list)            (e.g., *.xyz, *.pol)
-   character(len=max_prop_length) :: md_encfile = ' ' !< Enclosure file (list)             (e.g., *.xyz, *.pol)
-   character(len=max_prop_length) :: md_s1inifile = ' ' !< Initial water levels sample file using floodfill  (e.g., *.xyz)
-   character(len=max_prop_length) :: md_ldbfile = ' ' !< Land boundary file    (show)      (e.g., *.ldb)
-   character(len=max_prop_length) :: md_plifile = ' ' !< polylinefile file     (show)      (e.g., *.pli)
-   character(len=max_prop_length) :: md_thdfile = ' ' !< Thin dam file (polygons)          (e.g., *_thd.pli) (block flow)
-   character(len=max_prop_length) :: md_cutcelllist = ' ' !< contains list of cutcell polygons (e.g., *_cut.lst)
-   character(len=max_prop_length) :: md_fixedweirfile = ' ' !< Fixed weir pliz's                 (e.g., *_fxw.pli), = pli with x,y, Z  column
-   character(len=max_prop_length) :: md_pillarfile = ' ' !< pillar pliz's                     (e.g., *_pillar.pli), = pli with x,y, diameter and Cd columns
-   integer :: md_pillar_use_far_field_velocity = 0 !< 0: use local velocity, 1: use far-field velocity for computing pillar drag force
-   character(len=max_prop_length) :: md_roofsfile = ' ' !< Roof pliz's                      (e.g., *_roof.pli), = pli with x,y, Z  column
-   character(len=max_prop_length) :: md_gulliesfile = ' ' !< gullies pliz's                    (e.g., *_gul.pli), = pli with x,y, Z  column
-   character(len=max_prop_length) :: md_vertplizfile = ' ' !< Vertical layering pliz's          (e.g., *_vlay.pliz), = pliz with x,y, Z, first Z =nr of layers, second Z = laytyp
-   character(len=max_prop_length) :: md_proflocfile = ' ' !< X,Y,and a profile reference nr    (e.g., *_profloc.xyz)
-   character(len=max_prop_length) :: md_profdeffile = ' ' !< Profile definition of these nrs   (e.g., *_profdef.txt)
-   character(len=max_prop_length) :: md_profdefxyzfile = ' ' !< XYZ profile definition in pliz of these nrs ic yz-def (e.g., *_xyzprof.pliz)
-   character(len=max_prop_length) :: md_1d2dlinkfile = ' ' !< File containing custom parameters for 1D2D links (e.g., *.ini)
-   character(len=max_prop_length) :: md_pipefile = ' ' !< File containing pipe-based 'culverts' (e.g., *.pliz)
-   character(len=max_prop_length) :: md_shipdeffile = ' ' !< File containing shipdefinition    (e.g., *.shd)
-   character(len=max_prop_length) :: md_inifieldfile = ' ' !< File of initial fields            (e.g., *.ini)
-
-   character(len=max_prop_length) :: md_restartfile = ' ' !< File containing map-files to restart a computation          (e.g., *_map.nc), input only, NOT used for storing the names of output restart files.
-
-   character(len=max_prop_length) :: md_extfile = ' ' !< External forcing specification file (e.g., *.ext)
-   character(len=max_prop_length) :: md_extfile_new = ' ' !< External forcing specification file new style (bct format), (e.g., *.ext)
-   character(len=max_prop_length) :: md_extfile_dir = ' ' !< Directory containing the old-style external forcing specification file (e.g., *.ext) (relative to MDU/current working dir)
-
-   character(len=max_prop_length) :: md_structurefile = ' ' !< Structure file, (e.g., *.ini)
-   character(len=max_prop_length) :: md_structurefile_dir = ' ' !< Directory containing the structure file (e.g., *.ini) (relative to MDU/current working dir).
-
-   character(len=max_prop_length) :: md_wavefile = ' ' !< File containing wave input (e.g., *_wave.nc)
-   character(len=max_prop_length) :: md_surfbeatfile = ' ' !< File containing surfbeat input (e.g., params.txt)
-
-   character(len=max_prop_length) :: md_sedfile = ' ' !< File containing sediment characteristics (e.g., *.sed)
-   character(len=max_prop_length) :: md_morfile = ' ' !< File containing morphology settings (e.g., *.mor)
-   character(len=max_prop_length) :: md_dredgefile = ' ' !< File containing dredging settings (e.g., *.dad)
-   character(len=max_prop_length) :: md_bedformfile = ' ' !< File containing bedform settings (e.g., *.bfm)
-   character(len=max_prop_length) :: md_morphopol = ' ' !< File containing boundaries of morphologic change extent (e.g., *.pol)
-   character(len=max_prop_length) :: md_sedtrailsfile = ' ' !< File containing extent of sedtrails output grid
-
-   character(len=max_prop_length) :: md_obsfile = ' ' !< File containing observation points  (e.g., *_obs.xyn, *_obs.ini)
-   integer :: md_delete_observation_points_outside_grid !< 0 - do not delete, 1 - delete
-   character(len=max_prop_length) :: md_crsfile = ' ' !< File containing cross sections (e.g., *_crs.pli, observation cross section *_crs.ini)
-   character(len=max_prop_length) :: md_rugfile = ' ' !< File containing runup gauges (e.g., *_rug.pli)
-   character(len=max_prop_length) :: md_foufile = ' ' !< File containing fourier modes to be analyzed
-
-   character(len=max_prop_length) :: md_hisfile = ' ' !< Output history file for monitoring  (e.g., *_his.nc)
-   character(len=max_prop_length) :: md_mapfile = ' ' !< Output map     file for full flow fields (e.g., *_map.nc)
-   character(len=max_prop_length) :: md_classmapfile = ' ' !< Output classmap file for full flow fields in classes (formerly: incremental file) (e.g., *_clm.nc)
-   character(len=max_prop_length) :: md_comfile = ' ' !< Output com     file for communication (e.g., *_com.nc)
-   character(len=max_prop_length) :: md_timingsfile = ' ' !< Output timings file (auto-set)
-   character(len=max_prop_length) :: md_avgwavquantfile = ' ' !< Output map file for time-averaged wave output (e.g., *_wav.nc)
-   character(len=max_prop_length) :: md_avgsedquantfile = ' ' !< Output map file for time-averaged sedmor output (e.g., *_sed.nc)
-   character(len=max_prop_length) :: md_avgsedtrailsfile = ' ' !< Output map file for time-averaged sedtrails output (e.g., *_sedtrails.nc)
-   character(len=max_prop_length) :: md_waqfilebase = ' ' !< File basename for all Delwaq files. (defaults to md_ident)
-   character(len=max_prop_length) :: md_waqoutputdir = ' ' !< Output directory for all WAQ communication files (waqgeom, vol, flo, etc.)
-   character(len=max_prop_length) :: md_waqhoraggr = ' ' !< DELWAQ output horizontal aggregation file (*.dwq)
-   character(len=max_prop_length) :: md_waqvertaggr = ' ' !< DELWAQ output vertical aggregation file (*.vag)
-
-   character(len=max_prop_length) :: md_partitionfile = ' ' !< File with domain partitioning polygons (e.g. *_part.pol)
-   character(len=max_prop_length) :: md_outputdir = ' ' !< Output directory for map-, his-, rst-, dat- and timings-files
-
-!   processes (WAQ)
-   character(len=max_prop_length) :: md_subfile = ' ' !< substance file
-   character(len=max_prop_length) :: md_ehofile = ' ' !< extra history output file
-   character(len=max_prop_length) :: md_pdffile = ' ' !< [-] process library file
-   character(len=max_prop_length) :: md_oplfile = ' ' !< [-] open process library dll/so file
-   character(len=max_prop_length) :: md_blmfile = ' ' !< [-] BLOOM aglae species definition file
-   character(len=max_prop_length) :: md_sttfile = ' ' !< statistics definition file
-   real(kind=dp) :: md_thetav_waq = 0.0_dp !< thetav for waq
-   real(kind=dp) :: md_dt_waqproc = 0.0_dp !< processes time step
-   real(kind=dp) :: md_dt_waqbal = 0.0_dp !< mass balance output time step (old)
-
-   ! TODO: reading for trachytopes is still within rdtrt, below was added for partitioning (when no initialization)
-   character(len=4) :: md_trtrfile = ' ' !< Variable that stores information if trachytopes are used ('Y') or not ('N')
-   character(len=max_prop_length) :: md_trtdfile = ' ' !< File containing trachytopes definitions
-   character(len=max_prop_length) :: md_trtlfile = ' ' !< File containing distribution of trachytope definitions
-   integer :: md_mxrtrach = 8 !< Maximum recursion level for combined trachytope definitions
-   character(len=max_prop_length) :: md_trtcllfile = ' ' !< Overall calibration factor file for roughness from trachytopes (see also [calibration] block)
-   real(kind=dp) :: md_mnhtrach = 0.1_dp !< Minimum water depth for roughness computations
-   integer :: md_mthtrach = 1 !< Area averaging method, 1: Nikuradse k based, 2: Chezy C based (parallel and serial)
-
-   character(len=max_prop_length) :: md_mptfile = ' ' !< File (.mpt) containing fixed map output times w.r.t. RefDate (in TUnit)
-   character(len=max_prop_length) :: md_ctvfile = ' ' !< File (.ctv) containing fixed com output times w.r.t. RefDate (in TUnit)
-
-! calibration factor
-   character(len=max_prop_length) :: md_cldfile = ' ' !< File containing calibration definitions
-   character(len=max_prop_length) :: md_cllfile = ' ' !< File containing distribution of calibration definitions area percentage
-
-! incremental output
-   character(len=max_prop_length) :: md_classmap_file = ' ' !< File for output of classes output
-
-   character(len=200) :: md_snapshotdir = ' ' !< Directory where hardcopy snapshots should be saved.
-                                                 !! Created if non-existent.
-
-   integer :: md_input_specific = 0 !< use (0: no, 1: yes) specific hardcoded input.
-   integer :: md_snapshot_seqnr = 0 !< Sequence number of last snapshot file written.
-!   partitioning command line options
-   integer :: md_japartition = 0 !< partition (1) or not (0)
-   integer :: md_pmethod = 1 !< partition method: K-way (=1, default), Recursive Bisection(=2), Mesh-dual(=3)
-   integer :: md_ndomains = 0 !< METIS/number of domains (>0) or use polygon (0)
-   integer :: md_jacontiguous = 1 !< METIS/contiguous domains (1, default) or not (0)
-   integer :: md_icgsolver = 0 !< intended solver
-   integer :: md_genpolygon = 0 !< generate partition polygons and use it in parallel runs (1) or writing cell subdomain information to partitioned net files (0)
-   integer :: md_partugrid = 0 !< partitioned netfile is ugrid or not
-   integer :: md_partseed = 0 !< User-defined seed value, passed to METIS. Useful for reproducible partitionings, but only used when /= 0.
-   integer :: md_jaopenGL = 0 !< use openGL (1) or not (0)
-   integer :: md_jagridgen = 0 !< Commandline-based simple grid generation.
-   integer :: md_jarefine = 0 !< sample based mesh refinement or not
-   integer :: md_jamake1d2dlinks = 0 !< Make 1D2D links from commandline (1) or not (0)
-   integer :: md_numthreads = 0 !< number of openmp threads to set (0: default)
-   integer :: md_jatest = 0 !< only perform a (speed)test (1), or not (0)
-   integer :: md_M = 1024 !< size of x in Axpy
-   integer :: md_N = 2048 !< size of y in Axpy
-   integer :: md_Nruns = 10 ! number of test runs
-   integer :: md_soltest = 0 !< solver test (1) or not (0)
-   integer :: md_CFL = 0 !< wave-based Courant number (if > 0)
-   integer :: md_maxmatvecs = 0 !< maximum number of matrix-vector multiplications in Krylov solver (if > 0 )
-   integer :: md_epscg = 0 !< -10log(epscg) (if > 0), tolerance in (inner) Krylov iterations
-   integer :: md_epsdiff = 0 !< -10log(epsdiff) (if > 0), tolerance in (outer) Schwarz iterations
-   integer :: md_convnetcells = 0 !< Convert _net.nc files with only netnodes/links into _net.nc files with netcell info.
-   integer :: md_findcells = 0 !< read netcell info from files and bypass findcells. If not 0, findcells are called.
-   integer :: md_pressakey = 0 !< press a key (1) or not (0)
-   character(len=128) :: md_cfgfile = ' ' !< cfg-file
-   integer :: md_jasavenet = 0 !< save network ito UGRID file after reading input network (1) or not (0)
-   integer :: md_exportnet_bedlevel = 0 !< Export interpreted bed levels after initialization (1) or not (0)
-   integer :: md_cutcells = 0
-   integer :: npolf = 0 !< nr of polygonplotfiles saved with n key in editpol
-   logical :: md_usecaching !< Use and/or generate cache file if true
-
-   integer :: md_convertlongculverts = 0 !< convert culverts (and exit program) yes (1) or no (0)
-   character(len=128) :: md_culvertprefix = ' ' !< prefix for generating long culvert files
-   character(len=128) :: md_dambreak_widening_method !< method for dambreak widening
-
-   integer, parameter :: IFORMAT_NETCDF = 1
-   integer, parameter :: IFORMAT_TECPLOT = 2 !< No longer_supported, used for error message
-   integer, parameter :: IFORMAT_NETCDF_AND_TECPLOT = 3 !< No longer_supported, used for error message
-   integer, parameter :: IFORMAT_UGRID = 4
-
-   integer :: md_mapformat !< map file output format (one of IFORMAT_*)
-   integer :: md_unc_conv !< Unstructured NetCDF conventions (either UNC_CONV_CFOLD or UNC_CONV_UGRID)
-   integer :: md_ncformat !< NetCDF format (3: classic, 4: NetCDF4+HDF5)
-   logical :: md_nccompress !< Whether or not to apply compression to NetCDF output files - NOTE: only works when NcFormat = 4
-   integer :: md_fou_step !< determines if fourier analysis is updated at the end of the user time step or comp. time step
 
    integer, private :: ifixedweirscheme_input !< input value of ifixedweirscheme in mdu file
    real(kind=dp), private :: cdb_user(2) !< User provided Charnock coefficient (and optionally the viscous term)
 
+   interface notify_default_change
+      module procedure notify_default_change_int
+      module procedure notify_default_change_real
+      module procedure notify_default_change_char
+   end interface
+   private :: notify_default_change, notify_default_change_int, notify_default_change_real, notify_default_change_char, notify_default_change_impl
 contains
 
 !> Resets current model variables, generally prior to loading a new MDU.
@@ -269,9 +63,9 @@ contains
       use m_trachy, only: trtdef_ptr
       use unstruc_netcdf, only: UNC_CONV_UGRID
       use unstruc_channel_flow
-      use m_fm_icecover, only: fm_ice_null
       use m_start_parameters, only: md_jaautostart, MD_AUTOSTARTSTOP, MD_NOAUTOSTART
       use unstruc_display, only: jagui
+      use m_alloc, only: realloc
 
       call tree_destroy(md_ptr)
       nullify (trtdef_ptr) ! trtdef_ptr was only pointing to subtree of md_ptr, so is now a dangling pointer: model's responsibility to nullify it here.
@@ -311,10 +105,12 @@ contains
       md_profdefxyzfile = ' '
       md_1d2dlinkfile = ' '
       md_shipdeffile = ' '
+      md_inifieldfile = ' '
       md_restartfile = ' '
       md_extfile = ' '
       md_extfile_new = ' '
       md_extfile_dir = ' '
+      call realloc(extfile_new_list, 0)
       md_structurefile = ' '
       md_structurefile_dir = ' '
       md_wavefile = ' '
@@ -326,6 +122,7 @@ contains
       md_bedformfile = ' '
       md_morphopol = ' '
       md_sedtrailsfile = ' '
+      md_dynvegpol = ' '
 
       md_obsfile = ' '
       md_delete_observation_points_outside_grid = 0
@@ -334,6 +131,7 @@ contains
       md_foufile = ' '
       md_hisfile = ' '
       md_mapfile = ' '
+      md_mbafile = ' '
       md_classmapfile = ' '
       md_comfile = ' '
       md_timingsfile = ' '
@@ -383,17 +181,11 @@ contains
       !md_M               = 1024   !< size of x in Axpy
       !md_N               = 2048   !< size of y in Axpy
       !md_Nruns           = 10     !< number of test runs
-      !md_soltest         = 0      !< solver test (1) or not (0)
-      !md_CFL             = 0      !< wave-based Courant number (if > 0)
       !md_icgsolver       = 0      !< overwrite solver type (if > 0)
-      !md_maxmatvecs      = 0      !< maximum number of matrix-vector multiplications in Krylov (if > 0 )
-      !md_epscg           = 0      !< -10log(epscg) (if > 0), tolerance in (inner) Krylov iterations
-      !md_epsdiff         = 0      !< -10log(epsdiff) (if > 0), tolerance in (outer) Schwarz iterations
       !md_convnetcells    = 0      !< Convert _net.nc files with only netnodes/links into _net.nc files with netcell info.
       !md_findcells       = 0      !< If it is not zero, then the codes call findcells
       !md_pressakey       = 0      !< press a key (1) or not (0)
       !md_jasavenet = 0
-      call fm_ice_null()
 
    end subroutine resetModel
 
@@ -618,7 +410,7 @@ contains
          allocate (pillar(i))
          do ifil = 1, size(fnames)
             call oldfil(minp, fnames(ifil))
-            call reapol(minp, 1)
+            call reapol(minp, 0)
             allocate (pillar(ifil)%xcor(npl))
             pillar(ifil)%xcor = dmiss
             allocate (pillar(ifil)%ycor(npl))
@@ -681,7 +473,8 @@ contains
       !                         javakeps,                                                             &
       !                         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifxedweirfrictscheme,  &
       !                         Tsigma, jarhoxu,                                                      &
-      !                         iStrchType, STRCH_UNIFORM, STRCH_USER, STRCH_EXPONENT, STRCH_FIXLEVEL, laycof
+      !                         stretch_type, STRETCH_UNIFORM, STRETCH_USER, STRETCH_EXPONENT, &
+      !                         STRETCH_UNI_OVER_EXP, laycof
 
       use m_globalparameters, only: sl
       use m_flowgeom !,              only : wu1Duni, bamin, rrtol, jarenumber, VillemonteCD1, VillemonteCD2
@@ -693,7 +486,7 @@ contains
                         jastresstowind, update_wind_stress_each_time_step, ja_computed_airdensity, jarain, jaqin, jaqext, jaevap, jawind, &
                         wdb, jaevap, jawind, CD_TYPE_CONST, CD_TYPE_SMITHBANKE_2PT, CD_TYPE_SMITHBANKE_3PT, &
                         CD_TYPE_CHARNOCK1955, CD_TYPE_HWANG2005, CD_TYPE_WUEST2003, CD_TYPE_HERSBACH2011, &
-                        CD_TYPE_CHARNOCK_PLUS_VISCOUS, CD_TYPE_GARRATT1977
+                        CD_TYPE_CHARNOCK_PLUS_VISCOUS, CD_TYPE_GARRATT1977, wcharnock
       use network_data, only: zkuni, Dcenterinside, removesmalllinkstrsh, cosphiutrsh
       use m_circumcenter_method, only: circumcenter_method
       use m_sferic, only: anglat, anglon, jasfer3D
@@ -723,7 +516,7 @@ contains
       use m_fm_icecover, only: fm_ice_read
       use m_f1dimp, only: f1dimppar
       use m_sediment
-      use m_waves, only: hwavuni, twavuni, phiwavuni
+      use m_waves, only: hwavuni, twavuni, phiwavuni, ftauw, fwfac, fbreak, offline_wave_input_requirements
       use m_sedtrails_data, only: sedtrails_analysis
       use m_gui
       use m_output_config, only: scan_input_tree
@@ -738,11 +531,15 @@ contains
       use m_check_positive_value, only: check_positive_value
       use m_add_baroclinic_pressure, only: rhointerfaces
       use m_flow_validatestate_data
+      use m_array_or_scalar, only: realloc
+      use precision_basics, only: equal
+
       character(*), intent(in) :: filename !< Name of file to be read (the MDU file must be in current working directory).
       integer, intent(out) :: istat !< Return status (0=success)
 
       character(len=32) :: program
       logical :: success, ex, value_parsed
+      logical :: has_charnock_coefficient, has_air_viscous_momentum_coefficient
       character(len=1), dimension(1) :: dummychar
       logical :: dummylog
       character(len=1000) :: charbuf = ' '
@@ -758,14 +555,6 @@ contains
       real(kind=dp), parameter :: tolSumLay = 1.0e-12_dp
       integer, parameter :: maxLayers = 300
       integer :: major, minor
-
-      ! Local readout variables since they are only used to set a global (max_iterations_vertical_forester)
-      integer :: max_iterations_vertical_forester_sal !< Maximum number of iterations for vertical forester in salinity
-      integer :: max_iterations_vertical_forester_tem !< Maximum number of iterations for vertical forester in temperature
-
-      ! Salinity and temperature vertical Forester filter is turned off by default (value 0)
-      max_iterations_vertical_forester_sal = 0
-      max_iterations_vertical_forester_tem = 0
 
       istat = 0 ! Success
 
@@ -874,7 +663,7 @@ contains
       call prop_get(md_ptr, 'geometry', 'FixedWeirFile', md_fixedweirfile, success)
       call prop_get(md_ptr, 'geometry', 'PillarFile', md_pillarfile, success)
       if (len_trim(md_pillarfile) > 0) then
-         japillar = 3
+         pillar_method = PILLAR_DELFT3D_FLOWLINK
       end if
       call prop_get(md_ptr, 'geometry', 'GulliesFile', md_gulliesfile, success)
       call prop_get(md_ptr, 'geometry', 'RoofsFile', md_roofsfile, success)
@@ -928,7 +717,7 @@ contains
       call prop_get(md_ptr, 'geometry', 'AngLat', anglat)
       call prop_get(md_ptr, 'geometry', 'AngLon', anglon)
 
-      call prop_get(md_ptr, 'geometry', 'Helmert', jaHelmert)
+      call prop_get(md_ptr, 'geometry', 'Helmert', use_helmert)
 
       call prop_get(md_ptr, 'geometry', 'Conveyance2D', Jaconveyance2D)
       call prop_get(md_ptr, 'geometry', 'Conveyance3D', Jaconveyance3D)
@@ -943,12 +732,12 @@ contains
       sl = slotw1D
 
       call prop_get(md_ptr, 'geometry', 'Sillheightmin', sillheightmin)
-      
+
       kmx = 0
       call prop_get(md_ptr, 'geometry', 'Kmx', kmx)
 
-      call prop_get(md_ptr, 'geometry', 'Layertype', Layertype)
-      if (Layertype /= LAYTP_SIGMA) then
+      call prop_get(md_ptr, 'geometry', 'Layertype', layertype)
+      if (layertype /= LAYTP_SIGMA) then
          mxlayz = kmx
       end if
 
@@ -969,15 +758,27 @@ contains
       call prop_get(md_ptr, 'geometry', 'Tsigma', Tsigma)
       call prop_get(md_ptr, 'geometry', 'ZlayBot', zlaybot)
       call prop_get(md_ptr, 'geometry', 'ZlayTop', zlaytop)
-      call prop_get(md_ptr, 'geometry', 'StretchType', iStrchType)
+      call prop_get(md_ptr, 'geometry', 'stretchType', stretch_type, success)
 
-      if (Dztop > 0.0_dp) then ! hk claims back original functionality
-         iStrchType = -1
+      if (layertype == LAYTP_Z) then
+         if (.not. success) then
+            stretch_type = STRETCH_UNI_OVER_EXP
+         elseif (dztop > 0.0_dp .and. stretch_type /= STRETCH_UNI_OVER_EXP) then
+            write (msgbuf, '(a,a,i0,a)'), &
+               'A positive dzTop value requires stretchType = -1 (uniform over exponential). ', &
+               'Input stretchType = ', stretch_type, ' is ignored.'
+            call warn_flush()
+            stretch_type = STRETCH_UNI_OVER_EXP
+         end if
+      else
+         if (.not. success .or. stretch_type == STRETCH_UNI_OVER_EXP) then
+            stretch_type = STRETCH_UNIFORM
+         end if
       end if
 
-      call prop_get(md_ptr, 'geometry', 'Keepzlayeringatbed', keepzlayeringatbed, success) ! Deprecated, moved to [numerics] block
-      call prop_get(md_ptr, 'numerics', 'Keepzlayeringatbed', keepzlayeringatbed, success)
-      
+      call prop_get(md_ptr, 'numerics', 'Keepzlayeringatbed', keepzlayeringatbed, success) ! Deprecated, moved to [geometry] block
+      call prop_get(md_ptr, 'geometry', 'Keepzlayeringatbed', keepzlayeringatbed, success)
+
       call prop_get(md_ptr, 'geometry', 'Ihuz', ihuz, success)
       call prop_get(md_ptr, 'geometry', 'Ihuzcsig', ihuzcsig, success)
       call prop_get(md_ptr, 'geometry', 'Keepzlay1bedvol', keepzlay1bedvol, success)
@@ -988,7 +789,7 @@ contains
       call prop_get(md_ptr, 'geometry', 'Zlayeratubybob', jaZlayeratubybob, success)
 
       if (kmx > 0) then
-         if (iStrchType == STRCH_USER) then
+         if (stretch_type == STRETCH_USER) then
             call realloc(laycof, kmx)
             call prop_get(md_ptr, 'geometry', 'StretchCoef', laycof, kmx)
             sumlaycof = sum(laycof)
@@ -1008,7 +809,7 @@ contains
                   call mess(LEVEL_ERROR, 'The values specified in "StretchCoef" do not add up to 100! We got: ', sumlaycof)
                end if
             end if
-         else if (iStrchType == STRCH_EXPONENT) then
+         else if (stretch_type == STRETCH_EXPONENT) then
             call realloc(laycof, 3)
             laycof(:) = dmiss
             call prop_get(md_ptr, 'geometry', 'StretchCoef', laycof, 3, success)
@@ -1026,6 +827,7 @@ contains
       call prop_get(md_ptr, 'geometry', 'stripMesh', strip_mesh)
       call prop_get(md_ptr, 'geometry', 'Dcenterinside', Dcenterinside)
       call prop_get(md_ptr, 'geometry', 'circumcenterMethod', md_circumcenter_method, success)
+      call notify_default_change('geometry', 'circumcenterMethod', '2026.02', 'allNetlinksLoop', md_circumcenter_method, success)
       circumcenter_method = extract_circumcenter_method(md_circumcenter_method, success)
       call prop_get(md_ptr, 'geometry', 'circumcenterTolerance', circumcenter_tolerance, success)
 
@@ -1060,727 +862,6 @@ contains
       call prop_get(md_ptr, 'volumeTables', 'increment', tableIncrement)
       useVolumeTableFile = .false.
       call prop_get(md_ptr, 'volumeTables', 'useVolumeTableFile', useVolumeTableFile)
-
-      ! Numerics
-
-      call prop_get(md_ptr, 'numerics', 'CFLMax', cflmx)
-      call prop_get(md_ptr, 'numerics', 'EpsMaxlev', epsmaxlev)
-      call prop_get(md_ptr, 'numerics', 'EpsMaxlevm', epsmaxlevm)
-      call prop_get(md_ptr, 'numerics', 'AdvecType', iadvec)
-      if (Layertype /= LAYTP_SIGMA) then
-         iadvec = 33
-         iadvec1D = 33
-      end if
-      call prop_get(md_ptr, 'numerics', 'AdvecCorrection1D2D', iadveccorr1D2D)
-      call prop_get(md_ptr, 'numerics', 'TimeStepType', itstep)
-
-      call prop_get(md_ptr, 'numerics', 'maxNonlinearIterations', maxNonlinearIterations)
-      call prop_get(md_ptr, 'numerics', 'setHorizontalBobsFor1d2d', setHorizontalBobsFor1d2d)
-
-      call prop_get(md_ptr, 'numerics', 'Testdryingflooding', testdryflood)
-      call prop_get(md_ptr, 'numerics', 'Testfixedweirs', testfixedweirs)
-
-      call prop_get(md_ptr, 'numerics', 'Icoriolistype', icorio)
-      call prop_get(md_ptr, 'numerics', 'Newcorio', newcorio)
-
-      call prop_get(md_ptr, 'numerics', 'Corioconstant', jacorioconstant)
-      call prop_get(md_ptr, 'numerics', 'Corioadamsbashfordfac', Corioadamsbashfordfac)
-      call prop_get(md_ptr, 'numerics', 'Coriohhtrsh', hhtrshcor)
-
-      call prop_get(md_ptr, 'numerics', 'Limtyphu', limtyphu)
-      call prop_get(md_ptr, 'numerics', 'Limtypmom', limtypmom)
-      call prop_get(md_ptr, 'numerics', 'Limtypsa', limtypsa)
-      call prop_get(md_ptr, 'numerics', 'Limtypw', limtypw)
-
-      ! Default autotimestep value for 3D is AUTO_TIMESTEP_3D_INOUT
-      if (kmx > 1) then
-         autotimestep = AUTO_TIMESTEP_3D_INOUT
-      end if
-
-      call prop_get(md_ptr, 'numerics', 'TransportAutoTimestepdiff', jatransportautotimestepdiff)
-
-      if (jatransportautotimestepdiff == 3 .and. kmx > 0) then
-         call mess(LEVEL_ERROR, 'Implicit horizontaldiffusion is only implemented in 2D', 'set TransportAutoTimestepdiff = 0, 1 or 2')
-      end if
-
-      call prop_get(md_ptr, 'numerics', 'Implicitdiffusion2D', Implicitdiffusion2D)
-      if (Implicitdiffusion2D == 1) then
-         if (kmx > 0) then
-            call mess(LEVEL_ERROR, 'Implicit horizontaldiffusion is only implemented in 2D', ' ')
-         else
-            jatransportautotimestepdiff = 3
-         end if
-      end if
-
-      call prop_get(md_ptr, 'numerics', 'DiagnosticTransport', jadiagnostictransport)
-
-      call prop_get(md_ptr, 'numerics', 'Vertadvtypsal', javasal)
-      call prop_get(md_ptr, 'numerics', 'Vertadvtyptem', javatem)
-      call prop_get(md_ptr, 'processes', 'ThetaVertical', md_thetav_waq, success)
-
-      call prop_get(md_ptr, 'numerics', 'verticalAdvectionType', vertical_advection_type, success)
-      if (success) then
-         call str_lower(vertical_advection_type)
-         select case (vertical_advection_type)
-         case ('centralimplicit')
-            javasal = VERTICAL_ADVECTION_CENTRAL_IMPLICIT
-            javatem = VERTICAL_ADVECTION_CENTRAL_IMPLICIT
-            md_thetav_waq = 0.55_dp
-         case ('higherorderupwindexplicit')
-            javasal = VERTICAL_ADVECTION_HIGHER_ORDER_UPWIND_EXPLICIT
-            javatem = VERTICAL_ADVECTION_HIGHER_ORDER_UPWIND_EXPLICIT
-            md_thetav_waq = 0.0_dp
-         case default
-            write (msgbuf, '(a,a)') 'Did not recognise VerticalAdvectionType value: ', trim(vertical_advection_type)
-            call mess(LEVEL_ERROR, trim(msgbuf))
-            write (msgbuf, '(a)') 'Supported values are: centralImplicit and higherOrderUpwindExplicit'
-            call mess(-LEVEL_ERROR, trim(msgbuf))
-         end select
-      end if
-
-      call prop_get(md_ptr, 'numerics', 'Vertadvtypmom', javau)
-      call prop_get(md_ptr, 'numerics', 'Vertadvtypmom3onbnd', javau3onbnd)
-
-      call prop_get(md_ptr, 'numerics', 'Cffacver', Cffacver)
-      call prop_get(md_ptr, 'numerics', 'Cffachormom', Cffachormom)
-      call prop_get(md_ptr, 'numerics', 'Cfexphormom', Cfexphormom)
-      call prop_get(md_ptr, 'numerics', 'Cfconhormom', Cfconhormom)
-      call prop_get(md_ptr, 'numerics', 'Cffachu', Cffachu)
-      call prop_get(md_ptr, 'numerics', 'Cfexphu', Cfexphu)
-
-      call prop_get(md_ptr, 'numerics', 'Horadvtypzlayer', jahazlayer)
-
-      call prop_get(md_ptr, 'numerics', 'Pure1D', jaPure1D)
-      call prop_get(md_ptr, 'numerics', 'Junction1D', jaJunction1D)
-
-      call prop_get(md_ptr, 'numerics', 'Zlayercenterbedvel', jaZlayercenterbedvel)
-
-      call prop_get(md_ptr, 'numerics', 'Structurelayersactive', jastructurelayersactive)
-
-      call prop_get(md_ptr, 'numerics', 'Zerozbndinflowadvection', jaZerozbndinflowadvection)
-
-      call prop_get(md_ptr, 'numerics', 'Jarhoxu', Jarhoxu)
-      if (Jarhoxu > 0) then
-         call mess(LEVEL_WARN, 'Jarhoxu=0 is strongly advised and other values are discouraged.')
-      end if
-
-      call prop_get(md_ptr, 'numerics', 'Icgsolver', Icgsolver)
-      call prop_get(md_ptr, 'numerics', 'Maxdegree', Maxdge)
-      if (icgsolver == 7 .or. icgsolver == 6) then
-         Noderivedtypes = min(Noderivedtypes, 4) ! no deallocation of derived types
-      end if
-      call prop_get(md_ptr, 'numerics', 'jposhchk', jposhchk)
-      call prop_get(md_ptr, 'numerics', 'FixedWeirScheme', ifixedweirscheme, success)
-      ifixedweirscheme_input = ifixedweirscheme
-      call prop_get(md_ptr, 'numerics', 'FixedWeirScheme1d2d', ifixedweirscheme1D2D, success)
-      call prop_get(md_ptr, 'numerics', 'FixedWeir1d2d_dx', lat_fix_weir_dx)
-      call prop_get(md_ptr, 'numerics', 'FixedWeirContraction', Fixedweircontraction, success)
-
-      call prop_get(md_ptr, 'numerics', 'Fixedweirfrictscheme', ifxedweirfrictscheme)
-      call prop_get(md_ptr, 'numerics', 'Fixedweirtopwidth', fixedweirtopwidth)
-      call prop_get(md_ptr, 'numerics', 'Fixedweirtopfrictcoef', fixedweirtopfrictcoef)
-      call prop_get(md_ptr, 'numerics', 'Fixedweirtalud', fixedweirtalud)
-      call prop_get(md_ptr, 'numerics', 'FixedweirRelaxationcoef', waquaweirthetaw)
-
-      call prop_get(md_ptr, 'numerics', 'Izbndpos', Izbndpos)
-      !ideally, we move all this sort of reworking to another subroutine
-      if (jaextrapbl == 1) then
-         if (ibedlevtyp /= 1) then
-            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: BedlevType /= 1 and jaextrapbl == 1. It is not possible to extrapolate bed level if the bed level is not at cell centres. set [geometry] ExtrBl = 0.')
-         end if
-         if (Izbndpos /= 0) then
-            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Izbndpos /= 0 and jaextrapbl == 1. It is not possible to extrapolate bed level if the bed level at the boundary is not set at ghost. [geometry] ExtrBl = 0.')
-         end if
-         if (Jaconveyance2D /= -1) then
-            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Conveyance2D /= -1 and jaextrapbl == 1. It is not possible to extrapolate bed level if conveyance is not calculated as HU. [geometry] ExtrBl = 0.')
-         end if
-      end if !jaextrapbl
-      call prop_get(md_ptr, 'numerics', 'Tlfsmo', Tlfsmo)
-      call prop_get(md_ptr, 'numerics', 'Keepstbndonoutflow', keepstbndonoutflow)
-      call prop_get(md_ptr, 'numerics', 'Diffusiononbnd', jadiffusiononbnd)
-      call prop_get(md_ptr, 'numerics', 'tSpinupTurbLogProf', t_spinup_turb_log_prof)
-      call prop_get(md_ptr, 'numerics', 'Logprofatubndin', jaLogprofatubndin)
-      call prop_get(md_ptr, 'numerics', 'Logprofkepsbndin', jaLogprofkepsbndin)
-
-      call prop_get(md_ptr, 'numerics', 'Slopedrop2D', Slopedrop2D)
-      call prop_get(md_ptr, 'numerics', 'Drop1D', Drop1D)
-      call prop_get(md_ptr, 'numerics', 'Drop3D', Drop3D)
-      call prop_get(md_ptr, 'numerics', 'Lincontin', lincontin)
-      call prop_get(md_ptr, 'numerics', 'Chkadvd', chkadvd)
-
-      call prop_get(md_ptr, 'numerics', 'Linkdriedmx', Linkdriedmx)
-      call prop_get(md_ptr, 'numerics', 'Huweirregular', Huweirregular)
-
-      call prop_get(md_ptr, 'numerics', 'Chkdifd', chkdifd)
-      call prop_get(md_ptr, 'numerics', 'Zwsbtol', zwsbtol)
-      call prop_get(md_ptr, 'numerics', 'Trsh_u1Lb', Trsh_u1Lb)
-      call prop_get(md_ptr, 'numerics', 'Epshstem', epshstem)
-
-      call prop_get(md_ptr, 'numerics', 'Teta0', teta0)
-      call prop_get(md_ptr, 'numerics', 'Jbasqbnddownwindhs', jbasqbnddownwindhs)
-
-      call prop_get(md_ptr, 'numerics', 'maxItVerticalForesterSal', max_iterations_vertical_forester_sal) ! Deprecated, use maxItVerticalForester instead
-      call prop_get(md_ptr, 'numerics', 'maxItVerticalForesterTem', max_iterations_vertical_forester_tem) ! Deprecated, use maxItVerticalForester instead
-
-      ! Set max_iterations_vertical_forester to the maximum of max_iterations_vertical_forester_sal/tem
-      max_iterations_vertical_forester = max(max_iterations_vertical_forester_sal, max_iterations_vertical_forester_tem)
-
-      call prop_get(md_ptr, 'numerics', 'maxItVerticalForester', max_iterations_vertical_forester)
-
-      call prop_get(md_ptr, 'numerics', 'cstbnd', jacstbnd)
-      call prop_get(md_ptr, 'numerics', 'Turbulencemodel', Iturbulencemodel)
-
-      call prop_get(md_ptr, 'numerics', 'c1e', c1e)
-      call prop_get(md_ptr, 'numerics', 'c3eStable', c3e_stable)
-      if (c3e_stable > 0.0_dp) then
-         call mess(LEVEL_ERROR, 'c3eStable should be <= 0')
-      end if
-      call prop_get(md_ptr, 'numerics', 'c3eUnstable', c3e_unstable)
-      if (c3e_unstable < 0.0_dp) then
-         call mess(LEVEL_ERROR, 'c3eUnstable should be >= 0')
-      end if
-
-      call prop_get(md_ptr, 'numerics', 'Turbulenceadvection', javakeps)
-      call prop_get(md_ptr, 'numerics', 'turbulenceTimeIntegrationFactor', tur_time_int_factor)
-      call prop_get(md_ptr, 'numerics', 'turbulenceTimeIntegrationMethod', tur_time_int_method)
-
-      call prop_get(md_ptr, 'numerics', 'Eddyviscositybedfacmax', Eddyviscositybedfacmax)
-      call prop_get(md_ptr, 'numerics', 'AntiCreep', jacreep)
-
-      call prop_get(md_ptr, 'numerics', 'Barocponbnd', jaBarocponbnd)
-      call prop_get(md_ptr, 'numerics', 'maxitpresdens', max_iterations_pressure_density)
-      call prop_get(md_ptr, 'numerics', 'Rhointerfaces', rhointerfaces)
-
-      call prop_get(md_ptr, 'numerics', 'EnableJRE', jajre)
-
-      if (icgsolver == 8) then ! for parms solver
-         do i = 1, NPARMS_INT
-            call prop_get(md_ptr, 'numerics', trim(iparmsnam(i)), iparms(i))
-         end do
-
-         do i = 1, NPARMS_DBL
-            call prop_get(md_ptr, 'numerics', trim(dparmsnam(i)), dparms(i))
-         end do
-      end if
-
-      call prop_get(md_ptr, 'numerics', 'Maxwaterleveldiff', s01_max_err)
-      call prop_get(md_ptr, 'numerics', 'Maxvelocitydiff', u01_max_err)
-      call prop_get(md_ptr, 'numerics', 'Maxvelocity', umag_max_err)
-      call prop_get(md_ptr, 'numerics', 'Waterlevelwarn', s1_max_warn)
-      call prop_get(md_ptr, 'numerics', 'Velocitywarn', u1abs_max_warn)
-      call prop_get(md_ptr, 'numerics', 'Velmagnwarn', umag_max_warn)
-      call prop_get(md_ptr, 'numerics', 'MinTimestepBreak', dtavg_min_err)
-      call prop_get(md_ptr, 'numerics', 'MinWaterlevelChangeBreak', s01maxavg_min_err)
-      call prop_get(md_ptr, 'numerics', 'MaxSSC', ssc_max_err)
-      call prop_get(md_ptr, 'numerics', 'Epshu', epshu)
-      call prop_get(md_ptr, 'numerics', 'Epsz0', epsz0)
-      epshs = 0.2_dp * epshu ! minimum waterdepth for setting cfu
-
-      call prop_get(md_ptr, 'numerics', 'Lateral_fixedweir_umin', lat_fix_weir_umin)
-      call prop_get(md_ptr, 'numerics', 'Lateral_fixedweir_umin_method', lat_fix_weir_umin_method)
-      call prop_get(md_ptr, 'numerics', 'Lateral_fixedweir_Minimal_1d2d_Embankment', lat_fix_weir_minimal_1d2d_embankment)
-      call prop_get(md_ptr, 'numerics', 'Lateral_fixedweir_relax', lat_fix_weir_relax)
-
-      call prop_get(md_ptr, 'numerics', 'jaupwindsrc', jaupwindsrc)
-
-      call prop_get(md_ptr, 'numerics', 'jasfer3D', jasfer3D, success)
-
-      call prop_get(md_ptr, 'numerics', 'BarrierAdvection', jabarrieradvection)
-      call prop_get(md_ptr, 'numerics', 'HorizontalMomentumFilter', jafilter)
-      !call prop_get(md_ptr, 'numerics', 'filter'          , jafilter)
-      !call prop_get(md_ptr, 'numerics', 'filterorder'     , filterorder)
-      call prop_get(md_ptr, 'numerics', 'checkerboardmonitor', jacheckmonitor)
-      !
-      ! Filter to suppress checkerboarding is also available for z-layers (so that ERROR message has been switched off)
-      !
-      ! if (Layertype == LAYTP_Z .and. jafilter /= 0) then
-      ! call mess(LEVEL_ERROR, 'The checkerboard-filter has not been implemented for Z-models yet', '.')
-      ! endif
-      !
-      ! Filter to suppress checkerboarding is also available for z-layers (so that ERROR message has been switched off)
-      !
-      ! if (Layertype == LAYTP_Z .and. jacheckmonitor /= 0) then
-      ! call mess(LEVEL_WARN, 'The checkerboardmonitor has not been implemented for Z-models yet, is automatically switched off now.')
-      ! jacheckmonitor = 0
-      ! end if
-
-      call prop_get(md_ptr, 'numerics', 'LocSaltLev', locsaltlev)
-      call prop_get(md_ptr, 'numerics', 'LocSaltMin', locsaltmin)
-      call prop_get(md_ptr, 'numerics', 'LocSaltMax', locsaltmax)
-
-      call prop_get(md_ptr, 'numerics', 'Numlimdt_baorg', Numlimdt_baorg)
-      call prop_get(md_ptr, 'numerics', 'Baorgfracmin', Baorgfracmin)
-
-      call prop_get(md_ptr, 'numerics', 'LogSolverConvergence', jalogsolverconvergence)
-      call prop_get(md_ptr, 'numerics', 'LogTransportSolverLimiting', jalogtransportsolverlimiting)
-      call prop_get(md_ptr, 'numerics', 'SubsUplUpdateS1', sdu_update_s1)
-      if (sdu_update_s1 < 0 .or. sdu_update_s1 > 1) then
-         call mess(LEVEL_WARN, 'Invalid settings specified for SubsUplUpdateS1; using 0.')
-         sdu_update_s1 = 0
-      end if
-
-      call prop_get(md_ptr, 'numerics', 'PerotType', Perot_type)
-      call prop_get(md_ptr, 'numerics', 'PerotWeightUpdate', Perot_weight_update, success)
-
-      call prop_get(md_ptr, 'numerics', 'Oceaneddysizefrac', Oceaneddysizefrac)
-      call prop_get(md_ptr, 'numerics', 'Oceaneddysize', Oceaneddysize)
-      call prop_get(md_ptr, 'numerics', 'Oceaneddyamp', Oceaneddyamp)
-      call prop_get(md_ptr, 'numerics', 'Oceaneddyvel', Oceaneddyvel)
-      call prop_get(md_ptr, 'numerics', 'Oceaneddyyoff', Oceaneddyyoff)
-      call prop_get(md_ptr, 'numerics', 'Oceaneddyxoff', Oceaneddyxoff)
-
-      call prop_get(md_ptr, 'numerics', 'FlowSolver', md_flow_solver, success)
-      call str_lower(md_flow_solver)
-      select case (md_flow_solver)
-      case ('generic1d2d3d')
-         flow_solver = FLOW_SOLVER_FM
-      case ('implicit1d')
-         flow_solver = FLOW_SOLVER_SRE
-      case default
-         call mess(LEVEL_ERROR, 'Invalid flow solver '''//trim(md_flow_solver)//''' . Select between `generic1d2d3d` and `implicit1d`.')
-      end select
-
-      call prop_get(md_ptr, 'numerics', 'PillarFarFieldVelocity', md_pillar_use_far_field_velocity, success)
-
-      !implicit1d
-      call prop_get(md_ptr, 'implicit1d', 'omega', f1dimppar%omega)
-      call prop_get(md_ptr, 'implicit1d', 'psi', f1dimppar%psi)
-      call prop_get(md_ptr, 'implicit1d', 'theta', f1dimppar%theta)
-      call prop_get(md_ptr, 'implicit1d', 'epsh', f1dimppar%epsh)
-      call prop_get(md_ptr, 'implicit1d', 'epsq', f1dimppar%epsq)
-      call prop_get(md_ptr, 'implicit1d', 'flitmx', f1dimppar%flitmx)
-      call prop_get(md_ptr, 'implicit1d', 'epsqrl', f1dimppar%epsqrl)
-      call prop_get(md_ptr, 'implicit1d', 'lambda', f1dimppar%lambda)
-      call prop_get(md_ptr, 'implicit1d', 'relstr', f1dimppar%relstr)
-      call prop_get(md_ptr, 'implicit1d', 'dhstru', f1dimppar%dhstru)
-      call prop_get(md_ptr, 'implicit1d', 'cflpse', f1dimppar%cflpse)
-      call prop_get(md_ptr, 'implicit1d', 'iterbc', f1dimppar%iterbc)
-      call prop_get(md_ptr, 'implicit1d', 'resid', f1dimppar%resid)
-      call prop_get(md_ptr, 'implicit1d', 'overlp', f1dimppar%overlp)
-      call prop_get(md_ptr, 'implicit1d', 'lconv', f1dimppar%lconv)
-      call prop_get(md_ptr, 'implicit1d', 'omcfl', f1dimppar%omcfl)
-      call prop_get(md_ptr, 'implicit1d', 'dhtyp', f1dimppar%dhtyp)
-      call prop_get(md_ptr, 'implicit1d', 'exrstp', f1dimppar%exrstp)
-
-      ! Physics
-
-      call prop_get(md_ptr, 'physics', 'UnifFrictCoef', frcuni)
-
-      ! Set default value for 1D and 1D2D uniform friction coefficients to the value of frcuni
-      frcuni1D = frcuni
-      frcuni1D2D = frcuni
-
-      call prop_get(md_ptr, 'physics', 'UnifFrictType', ifrctypuni)
-      call prop_get(md_ptr, 'physics', 'UnifFrictCoef1D', frcuni1D) ! TODO: LUMBRICUS: HK: ook UnifFrictType1D? EN/OF prof1d type --> frcutp(LF) zetten?
-      call prop_get(md_ptr, 'physics', 'UnifFrictCoef1D2D', frcuni1D2D)
-      call prop_get(md_ptr, 'physics', 'UnifFrictCoefLin', frcunilin)
-      call prop_get(md_ptr, 'physics', 'UnifFrictCoef1DgrLay', frcuni1Dgrounlay)
-
-      if (frcunilin > 0) then
-         jafrculin = 1
-      end if
-
-      call prop_get(md_ptr, 'physics', 'Umodlin', umodlin)
-      call prop_get(md_ptr, 'physics', 'Vicouv', vicouv)
-      call prop_get(md_ptr, 'physics', 'Dicouv', dicouv)
-      call prop_get(md_ptr, 'physics', 'Vicoww', vicoww)
-      call prop_get(md_ptr, 'physics', 'Dicoww', constant_dicoww)
-      call prop_get(md_ptr, 'physics', 'Vicwminb', Vicwminb)
-      call prop_get(md_ptr, 'physics', 'Xlozmidov', Xlozmidov)
-      call prop_get(md_ptr, 'physics', 'TKEMin', tke_min)
-      if (iturbulencemodel == 4) then ! k-tau
-         call prop_get(md_ptr, 'physics', 'TAUMin', eps_min)
-      else
-         call prop_get(md_ptr, 'physics', 'EPSMin', eps_min)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'SchmidtNumberSalinity', Schmidt_number_salinity)
-      call check_positive_value('SchmidtNumberSalinity', Schmidt_number_salinity)
-      call prop_get(md_ptr, 'physics', 'PrandtlNumberTemperature', Prandtl_number_temperature)
-      call check_positive_value('PrandtlNumberTemperature', Prandtl_number_temperature)
-      call prop_get(md_ptr, 'physics', 'SchmidtNumberTracer', Schmidt_number_tracer)
-      call check_positive_value('SchmidtNumberTracer', Schmidt_number_tracer)
-
-      call prop_get(md_ptr, 'physics', 'Smagorinsky', Smagorinsky)
-      call prop_get(md_ptr, 'physics', 'Elder   ', Elder)
-      call prop_get(md_ptr, 'physics', 'irov', irov)
-      call prop_get(md_ptr, 'physics', 'wall_ks', wall_ks)
-      wall_z0 = wall_ks / 30.0_dp
-      
-      call prop_get(md_ptr, 'physics', 'TidalForcing', jatidep)
-      call prop_get(md_ptr, 'physics', 'SelfAttractionLoading', jaselfal)
-      call prop_get(md_ptr, 'physics', 'SelfAttractionLoading_correct_wl_with_ini', jaSELFALcorrectWLwithIni)
-      call prop_get(md_ptr, 'physics', 'ITcap', ITcap)
-      call prop_get(md_ptr, 'physics', 'Doodsonstart', Doodsonstart)
-      call prop_get(md_ptr, 'physics', 'Doodsonstop', Doodsonstop)
-      call prop_get(md_ptr, 'physics', 'Doodsoneps', Doodsoneps)
-
-      call prop_get(md_ptr, 'physics', 'VillemonteCD1', VillemonteCD1)
-      call prop_get(md_ptr, 'physics', 'VillemonteCD2', VillemonteCD2)
-
-      call prop_get(md_ptr, 'physics', 'Rhomean', rhomean)
-      call prop_get(md_ptr, 'physics', 'Ag', ag)
-
-      call prop_get(md_ptr, 'physics', 'Salinity', jasal)
-      call prop_get(md_ptr, 'physics', 'InitialSalinity', salini)
-      call prop_get(md_ptr, 'physics', 'DeltaSalinity', deltasalinity)
-      call prop_get(md_ptr, 'physics', 'Sal0abovezlev', Sal0abovezlev)
-!    Secondary Flow
-      call prop_get(md_ptr, 'physics', 'SecondaryFlow', jasecflow)
-      call prop_get(md_ptr, 'physics', 'BetaSpiral', spirbeta)
-      call prop_get(md_ptr, 'physics', 'Equili', jaequili) ! TODO: Ottevanger/Nabi: consider changing the name of these settings: add "spiral/secondary flow" into it.
-
-      call prop_get(md_ptr, 'physics', 'idensform', idensform)
-      call prop_get(md_ptr, 'physics', 'thermobaricity', apply_thermobaricity)
-      call prop_get(md_ptr, 'physics', 'thermobaricityInPressureGradient', thermobaricity_in_pressure_gradient)
-      call validate_density_and_thermobaricity_settings(idensform, apply_thermobaricity, thermobaricity_in_pressure_gradient)
-
-      call prop_get(md_ptr, 'physics', 'Temperature', temperature_model)
-      call prop_get(md_ptr, 'physics', 'InitialTemperature', temini)
-
-      ! Secchi parameter readout
-      call prop_get(md_ptr, 'physics', 'SecchiDepth', secchi_depth(1))
-      call prop_get(md_ptr, 'physics', 'SecchiDepth2', secchi_depth(2)) ! Deprecated, use SecchiDepthNonPenetrative instead
-      call prop_get(md_ptr, 'physics', 'SecchiDepthNonPenetrative', secchi_depth(2))
-      call prop_get(md_ptr, 'physics', 'SecchiDepth2Fraction', secchi_radiation_fraction(2)) ! Deprecated, use SecchiDepthNonPenetrativeFraction instead
-      call prop_get(md_ptr, 'physics', 'SecchiDepthNonPenetrativeFraction', secchi_radiation_fraction(2))
-
-      diffuse_attenuation_coefficient(1) = secchi_depth(1) / POOLE_ATKINS_PARAMETER
-      
-      if (secchi_depth(2) > 0) then
-         diffuse_attenuation_coefficient(2) = secchi_depth(2) / POOLE_ATKINS_PARAMETER
-         secchi_radiation_fraction(1) = 1.0_dp - secchi_radiation_fraction(2)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'Stanton', Stanton)
-      call prop_get(md_ptr, 'physics', 'Dalton', Dalton)
-      call prop_get(md_ptr, 'physics', 'Tempmax', temperature_max)
-      call prop_get(md_ptr, 'physics', 'Tempmin', temperature_min)
-      call prop_get(md_ptr, 'physics', 'salinityDependentFreezingPoint', use_salinity_freezing_point)
-      if (use_salinity_freezing_point .and. temperature_min >= 0.0_dp) then
-         write (msgbuf, '(a,g0,a)') 'salinityDependentFreezingPoint is set to true, but Tempmin = ', temperature_min, &
-            ' is not below 0 degrees Celsius. This may lead to incorrect results.'
-         call mess(LEVEL_WARN, msgbuf)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'Salimax', salinity_max)
-      call prop_get(md_ptr, 'physics', 'Salimin', salinity_min)
-      call prop_get(md_ptr, 'physics', 'Surftempsmofac', Surftempsmofac)
-      call prop_get(md_ptr, 'physics', 'Albedo', albedo)
-      call prop_get(md_ptr, 'physics', 'Heat_eachstep', jaheat_eachstep)
-      call prop_get(md_ptr, 'physics', 'Soiltempthick', Soiltempthick)
-      if (soiltempthick > 0.0_dp) then
-         jaheat_eachstep = 1
-      end if
-
-      call prop_get(md_ptr, 'physics', 'Nudgetimeuni', Tnudgeuni)
-      call prop_get(md_ptr, 'physics', 'IniWithNudge', jainiwithnudge)
-
-      call prop_get(md_ptr, 'physics', 'Jadelvappos', Jadelvappos)
-      if (Jadelvappos /= 0) then
-         call mess(LEVEL_WARN, 'Jadelvappos=0 is strongly advised and other values are discouraged.')
-      end if
-      call prop_get(md_ptr, 'physics', 'freeConvectionCoefficient', free_convection_coefficient)
-
-      call prop_get(md_ptr, 'physics', 'Backgroundsalinity', Backgroundsalinity)
-      call prop_get(md_ptr, 'physics', 'Backgroundwatertemperature', Backgroundwatertemperature)
-      call prop_get(md_ptr, 'physics', 'NFEntrainmentMomentum', NFEntrainmentMomentum)
-
-      md_dambreak_widening_method = ''
-      call prop_get(md_ptr, 'physics', 'BreachGrowth', md_dambreak_widening_method)
-      call str_lower(md_dambreak_widening_method)
-      call set_dambreak_widening_method(md_dambreak_widening_method)
-
-      ierror = DFM_NOERR
-
-      call prop_get(md_ptr, 'veg', 'Vegetationmodelnr', javeg) ! Vegetation model nr, (0=no, 1=Baptist DFM)
-      if (japillar == 2) then
-         javeg = 1
-      end if
-      if (kmx == 0 .and. javeg > 0) then
-         jabaptist = javeg
-      end if
-      call prop_get(md_ptr, 'veg', 'Clveg', Clveg)
-      call prop_get(md_ptr, 'veg', 'Cdveg', Cdveg)
-      call prop_get(md_ptr, 'veg', 'Cdvegspatial', JaCdvegsp)
-      call prop_get(md_ptr, 'veg', 'Cbveg', Cbveg)
-      call prop_get(md_ptr, 'veg', 'Rhoveg', Rhoveg)
-      call prop_get(md_ptr, 'veg', 'Stemheightstd', Stemheightstd)
-      call prop_get(md_ptr, 'veg', 'StemheightConvention', StemheightConvention)
-      select case (trim(str_tolower(StemheightConvention)))
-      case ('upward_from_bed')
-         stemheight_convention = UPWARD_FROM_BED
-      case ('downward_from_surface')
-         stemheight_convention = DOWNWARD_FROM_SURFACE
-      case default
-         call mess(LEVEL_ERROR, "Invalid value for [veg] StemheightConvention. Use 'upward_from_bed' or 'downward_from_surface'.")
-      end select
-
-      call prop_get(md_ptr, 'veg', 'Densvegminbap', Densvegminbap)
-
-      call prop_get(md_ptr, 'veg', 'Expchistem', expchistem)
-      call prop_get(md_ptr, 'veg', 'Expchileaf', expchileaf)
-      call prop_get(md_ptr, 'veg', 'Uchistem', uchistem)
-      call prop_get(md_ptr, 'veg', 'Uchileaf', uchileaf)
-      call prop_get(md_ptr, 'veg', 'Arealeaf', arealeaf)
-      call prop_get(md_ptr, 'veg', 'Cdleaf', Cdleaf)
-
-      call prop_get(md_ptr, 'sediment', 'Sedimentmodelnr', jased) ! 1 = krone, 2 = svr, 3 engelund, 4=D3D
-      !ideally this is moved to a subroutine that groups reworking
-      if (jadpuopt == 2 .and. jased /= 4) then
-         call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Dpuopt = 2 and Sedimentmodelnr /= 4. It is not possible to compute the bed level at velocity points as the mean if you are not running a morphodynamic simulation. Consider running morphodynamics without bed level update or set [geometry] Dpuopt = 1 (min value).')
-      end if
-      call prop_get(md_ptr, 'sediment', 'SedFile', md_sedfile, success)
-      call prop_get(md_ptr, 'sediment', 'MorFile', md_morfile, success)
-
-      stm_included = (len_trim(md_sedfile) /= 0 .and. len_trim(md_morfile) /= 0 .and. jased == 4)
-      if (jased == 4 .and. .not. stm_included) then
-         call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Sedimentmodelnr=4, but no *.sed or no *.mor file specified.')
-      end if
-
-      call prop_get(md_ptr, 'sediment', 'DredgeFile', md_dredgefile, success)
-      call prop_get(md_ptr, 'sediment', 'BndTreatment', jabndtreatment, success) ! separate treatment boundary links in upwinding transports
-      call prop_get(md_ptr, 'sediment', 'SourSink', jasourcesink, success) ! switch off source or sink terms for sed advection
-      call prop_get(md_ptr, 'sediment', 'MorphoPol', md_morphopol, success) ! Only apply mormerge operation/bottom change in polygon
-      call prop_get(md_ptr, 'sediment', 'InMorphoPol', inmorphopol, success) ! value of the update inside morphopol (only 0 or 1 make sense)
-      call prop_get(md_ptr, 'sediment', 'MorCFL', jamorcfl, success) ! use morphological time step restriction (1, default) or not (0)
-      call prop_get(md_ptr, 'sediment', 'DzbDtMax', dzbdtmax, success) ! Max bottom level change per timestep
-      call prop_get(md_ptr, 'sediment', 'MasBalMinDep', botcrit, success) ! Minimum depth *after* bottom update for SSC adaptation mass balance
-      call prop_get(md_ptr, 'sediment', 'MormergeDtUser', jamormergedtuser, success) ! Mormerge operation at dtuser timesteps (1) or dts (0, default)
-      call prop_get(md_ptr, 'sediment', 'UpperLimitSSC', upperlimitssc, success) ! Upper limit of cell centre SSC concentration after transport timestep. Default 1d6 (effectively switched off)
-
-      call prop_get(md_ptr, 'sediment', 'Nr_of_sedfractions', Mxgr)
-      MxgrKrone = -1
-      call prop_get(md_ptr, 'sediment', 'MxgrKrone', MxgrKrone)
-
-      if (jased > 0 .and. .not. stm_included) then
-         if (Mxgr <= 0) then
-            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Number of sediment fractions (Nr_of_sedfractions) should be larger than 0.')
-         elseif (MxgrKrone < 0) then
-            if (jased == 1) then
-               MxgrKrone = Mxgr
-            else
-               MxgrKrone = 0
-            end if
-         elseif (MxgrKrone == 0 .and. jased == 1) then
-            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Number of cohesive fractions (MxgrKrone) can''t be set to 0 for Sedimentmodelnr = 1.')
-         elseif (MxgrKrone > Mxgr) then
-            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Number of cohesive fractions (MxgrKrone) can''t be larger than total number of fractions (Nr_of_sedfractions).')
-         end if
-      end if
-      call prop_get(md_ptr, 'sediment', 'Seddenscoupling', jaseddenscoupling)
-      call prop_get(md_ptr, 'sediment', 'Implicitfallvelocity', jaimplicitfallvelocity)
-
-      if (jased * mxgr > 0 .and. .not. stm_included) then
-
-         call allocgrains()
-
-         call prop_get(md_ptr, 'sediment', 'D50', D50, Mxgr)
-         call prop_get(md_ptr, 'sediment', 'Rhosed', rhosed, Mxgr)
-         call setgrainsizes()
-
-         if (mxgrKrone > 0) then
-            call prop_get(md_ptr, 'sediment', 'Ws', Ws, MxgrKrone)
-            call prop_get(md_ptr, 'sediment', 'Erosionpar', erosionpar, MxgrKrone)
-            call prop_get(md_ptr, 'sediment', 'Taucre', Ustcre2, MxgrKrone)
-            Ustcre2 = Ustcre2 / rhomean ! ust2 = tau/rho
-         end if
-
-         call prop_get(md_ptr, 'sediment', 'InitialSedimentConcentration', sedini, mxgr)
-         call prop_get(md_ptr, 'sediment', 'Uniformerodablethickness', Uniformerodablethickness, Mxgr)
-         call prop_get(md_ptr, 'sediment', 'Numintverticaleinstein', Numintverticaleinstein)
-         call prop_get(md_ptr, 'sediment', 'Jaceneqtr', Jaceneqtr)
-         call prop_get(md_ptr, 'sediment', 'Morfac', Dmorfac)
-         if (jased == 0) then
-            dmorfac = 0.0_dp
-         end if
-
-         call prop_get(md_ptr, 'sediment', 'TMorfspinup', tmorfspinup)
-         call prop_get(md_ptr, 'sediment', 'Alfabed', alfabed)
-         call prop_get(md_ptr, 'sediment', 'Alfasus', alfasus)
-         call prop_get(md_ptr, 'sediment', 'Crefcav', crefcav)
-
-      end if ! jased
-
-      call prop_get(md_ptr, 'bedform', 'BedformFile', md_bedformfile, success)
-      bfm_included = len_trim(md_bedformfile) /= 0
-
-      call prop_get(md_ptr, 'sedtrails', 'SedtrailsGrid', md_sedtrailsfile, success)
-      if (md_sedtrailsfile /= '') then
-         inquire (file=md_sedtrailsfile, exist=ex)
-         if (ex) then
-            jasedtrails = 1
-            call mess(LEVEL_INFO, 'SedTrails enabled.')
-            call prop_get(md_ptr, 'sedtrails', 'SedtrailsAnalysis', sedtrails_analysis, success)
-            ti_st_array = 0.0_dp
-            call prop_get(md_ptr, 'sedtrails', 'SedtrailsInterval', ti_st_array, 3, success)
-            
-            if (ti_st_array(1) > 0.0_dp) then
-               ti_st_array(1) = max(ti_st_array(1), dt_user)
-            end if
-            call set_time_interval(ti_st_array, ti_sts, ti_st, ti_ste, tstart_user, tstop_user, success)
-            call prop_get(md_ptr, 'sedtrails', 'SedtrailsOutputFile', md_avgsedtrailsfile, success)
-
-            call str_lower(sedtrails_analysis)
-            if (.not. (trim(sedtrails_analysis) == 'all' .or. &
-                       trim(sedtrails_analysis) == 'flowvelocity' .or. &
-                       trim(sedtrails_analysis) == 'transport' .or. &
-                       trim(sedtrails_analysis) == 'soulsby')) then
-               call mess(LEVEL_WARN, 'Invalid entry for SedtrailsAnalysis. Should be all, transport, flowvelocity or soulsby. Sedtrails output switched off.')
-               jasedtrails = 0
-            end if
-         end if
-      end if
-
-      call prop_get(md_ptr, 'wind', 'ICdtyp', wind_drag_type)
-      if (wind_drag_type == CD_TYPE_CONST) then
-         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 1)
-      else if (wind_drag_type == CD_TYPE_SMITHBANKE_2PT) then
-         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 2)
-         call prop_get(md_ptr, 'wind', 'Windspeedbreakpoints', wdb, 2)
-         cdb(3) = cdb(2)
-         wdb(2) = max(wdb(2), wdb(1) + 0.1_dp)
-         wdb(3) = wdb(2) + 0.1_dp
-      else if (wind_drag_type == CD_TYPE_SMITHBANKE_3PT) then
-         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 3)
-         call prop_get(md_ptr, 'wind', 'Windspeedbreakpoints', wdb, 3)
-         wdb(2) = max(wdb(2), wdb(1) + 0.1_dp)
-         wdb(3) = max(wdb(3), wdb(2) + 0.1_dp)
-      else if (wind_drag_type == CD_TYPE_CHARNOCK1955) then
-         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 1)
-         cdb_user(1) = cdb(1)
-         cdb(2) = 0.0_dp
-      else if (wind_drag_type == CD_TYPE_GARRATT1977) then
-         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 2)
-      else if (wind_drag_type == CD_TYPE_CHARNOCK_PLUS_VISCOUS) then
-         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 2)
-         cdb_user(1:2) = cdb(1:2)
-      end if
-      call prop_get(md_ptr, 'wind', 'Relativewind', relativewind)
-      call prop_get(md_ptr, 'wind', 'Windhuorzwsbased', jawindhuorzwsbased)
-      call prop_get(md_ptr, 'wind', 'Windpartialdry', jawindpartialdry)
-
-      call prop_get(md_ptr, 'wind', 'Rhoair', rhoair)
-      call prop_get(md_ptr, 'wind', 'PavIni', PavIni)
-      call prop_get(md_ptr, 'wind', 'PavBnd', PavBnd)
-      call prop_get(md_ptr, 'wind', 'Stresstowind', jastresstowind)
-      call prop_get(md_ptr, 'wind', 'Wind_eachstep', update_wind_stress_each_time_step)
-      call prop_get(md_ptr, 'wind', 'computedAirdensity', ja_computed_airdensity)
-      call prop_get(md_ptr, 'Wind', 'rhoWaterInWindStress', rho_water_in_wind_stress)
-
-      call prop_get(md_ptr, 'waves', 'Wavemodelnr', jawave)
-      call prop_get(md_ptr, 'waves', 'Waveforcing', waveforcing)
-      call prop_get(md_ptr, 'waves', 'WavePeakEnhancementFactor', JONSWAPgamma0)
-      if (jawave == 6) then ! backward compatibility
-         write (msgbuf, '(a,i0,a)') 'Wavemodelnr = ', jawave, ' is now merged with the offline wave functionality (wavemodelnr=7), and option 6 is deprecated.'
-         call mess(LEVEL_WARN, msgbuf)
-         jawave = WAVE_NC_OFFLINE
-      end if
-      if (jawave /= WAVE_NC_OFFLINE .and. waveforcing /= WAVEFORCING_NO_WAVEFORCES) then
-         write (msgbuf, '(a,i0,a)') 'Waveforcing = , ', waveforcing, ' is only supported for Wavemodelnr = 7. Keyword ignored.'
-         call mess(LEVEL_WARN, msgbuf)
-         waveforcing = WAVEFORCING_NO_WAVEFORCES
-      end if
-      call prop_get(md_ptr, 'waves', 'Tifetchcomp', Tifetch)
-      call prop_get(md_ptr, 'waves', 'SurfbeatInput', md_surfbeatfile)
-      if (jawave == WAVE_SURFBEAT) then
-         if (trim(md_surfbeatfile) == '') then
-            md_surfbeatfile = 'params.txt'
-         end if
-      end if
-      call prop_get(md_ptr, 'waves', 'Hwavuni', Hwavuni)
-      call prop_get(md_ptr, 'waves', 'Twavuni', Twavuni)
-      call prop_get(md_ptr, 'waves', 'Phiwavuni', Phiwavuni)
-      call prop_get(md_ptr, 'waves', 'FlowWithoutWaves', flow_without_waves) ! True: Do not use Wave data in the flow computations, it will only be passed through to D-WAQ
-      call prop_get(md_ptr, 'waves', 'Rouwav', rouwav)
-      if (jawave > NO_WAVES .and. .not. flow_without_waves) then
-         call setmodind(rouwav, modind)
-      end if
-      call prop_get(md_ptr, 'waves', 'Gammax', gammax)
-      call prop_get(md_ptr, 'waves', 'hminlw', hminlw)
-      call prop_get(md_ptr, 'waves', 'uorbfac', jauorb) ! 0=delft3d4, sqrt(pi)/2 included in uorb calculation; >0: FM, factor not included; default: 0
-      ! backward compatibility for hk in compute_wave_shear_velocity:
-      if (jawave > NO_WAVES .and. (jawave < WAVE_SWAN_ONLINE .or. flow_without_waves)) then
-         jauorb = 1
-      end if
-      call prop_get(md_ptr, 'waves', 'jahissigwav', his_write_settings%sigwav) ! 1: sign wave height on his output; 0: hrms wave height on his output. Default=1
-      call prop_get(md_ptr, 'waves', 'jamapsigwav', map_write_settings%sigwav) ! 1: sign wave height on map output; 0: hrms wave height on map output. Default=0 (legacy)
-      call prop_get(md_ptr, 'waves', 'jauorbfromswan', jauorbfromswan) ! 1: use orbital velocities from com file; 0=internal uorb calculation. Default=0
-      call prop_get(md_ptr, 'waves', 'fwfac', fwfac) ! factor for adjusting wave boundary layer streaming, default 1.0
-      call prop_get(md_ptr, 'waves', 'ftauw', ftauw) ! factor for adjusting wave related bottom shear stress
-      call prop_get(md_ptr, 'waves', 'fbreak', fbreak) ! factor for adjusting wave breaking contribution to tke
-      if (ftauw < 0.0_dp) then
-         call mess(LEVEL_WARN, 'unstruc_model::readMDUFile: ftauw<0.0, reset to 0.0. Bed shear stress due to waves switched off.')
-         ftauw = 0.0_dp
-      end if
-      if (fwfac < 0.0_dp) then
-         call mess(LEVEL_WARN, 'unstruc_model::readMDUFile: fwfac<0.0, reset to 0.0. Wave streaming effect switched off.')
-         fwfac = 0.0_dp
-      end if
-      if (fbreak < 0.0_dp) then
-         call mess(LEVEL_WARN, 'unstruc_model::readMDUFile: fbreak<0.0, reset to 0.0. Wave breaking contribution to tke switched off.')
-         fbreak = 0.0_dp
-      end if
-
-      if (jawave <= WAVE_FETCH_YOUNG) then
-         jawaveStokes = NO_STOKES_DRIFT
-         jawaveforces = WAVE_FORCES_OFF
-         jawavestreaming = WAVE_STREAMING_OFF
-         jawavedelta = WAVE_BOUNDARYLAYER_OFF
-         jawavebreakerturbulence = WAVE_BREAKER_TURB_OFF ! default switch off, but switchable see below
-      end if
-
-      call prop_get(md_ptr, 'waves', '3Dstokesprofile', jawaveStokes) ! Stokes profile. 0: no, 1:uniform over depth, 2: 2nd order Stokes theory; 3: 2, with vertical stokes gradient in adve; 4: 3, with stokes contribution vert viscosity
-      if ((jawave == WAVE_FETCH_HURDLE .or. jawave == WAVE_FETCH_YOUNG) .and. jawaveStokes > NO_STOKES_DRIFT) then
-         write (msgbuf, *) 'unstruc_model::readMDUFile: wavemodelnr=', jawave, ', and 3Dstokesprofile=', jawavestokes, '. It is *strongly* advised to leave 3Dstokesprofile at 0 when using fetch based wave models.'
-         call warn_flush()
-      end if
-
-      call prop_get(md_ptr, 'waves', '3Dwavebreakerturbulence', jawavebreakerturbulence) ! Add wave-induced production terms in turbulence modelling: 0 = no, 1 = yes
-      call prop_get(md_ptr, 'waves', '3Dwavestreaming', jawavestreaming) ! Influence of wave streaming. 0: no, 1: added to adve
-      call prop_get(md_ptr, 'waves', '3Dwaveboundarylayer', jawavedelta) ! Boundary layer formulation. 1: Sana
-      call prop_get(md_ptr, 'waves', '3Dwaveforces', jawaveforces) ! Diagnostic mode: apply wave forces (1) or not (0)
-      call prop_get(md_ptr, 'waves', '3Dwaveturbpendepth', fwavpendep) ! Layer thickness as proportion of Hrms over which wave breaking adds to TKE source. Default 0.5
-      !
-      ! safety
-      if (fwavpendep < 0.0_dp) then
-         fwavpendep = 0.0_dp
-         write (msgbuf, *) 'unstruc_model::readMDUFile: 3Dwaveturbpendepth<0.0, reset to 0.0. Wave breaking switched off as a source for TKE.'
-         call warn_flush()
-      end if
-      !
-      ! safety
-      if (jawave > NO_WAVES .and. flow_without_waves) then
-         jawaveStokes = NO_STOKES_DRIFT
-         jawaveforces = WAVE_FORCES_OFF
-         jawavestreaming = WAVE_STREAMING_OFF
-         jawavedelta = WAVE_BOUNDARYLAYER_OFF
-         jawavebreakerturbulence = WAVE_BREAKER_TURB_OFF
-         modind = 0
-      end if
-
-      call prop_get(md_ptr, 'grw', 'groundwater', jagrw)
-
-      call prop_get(md_ptr, 'grw', 'Infiltrationmodel', Infiltrationmodel)
-      if (infiltrationmodel == 1 .or. infiltrationmodel == DFM_HYD_INFILT_DARCY) then
-         jagrw = 1
-      else if (infiltrationmodel == DFM_HYD_INFILT_HORTON) then
-         jadhyd = 1
-      end if
-
-      call prop_get(md_ptr, 'grw', 'Hinterceptionlayer', Hinterceptionlayer)
-      call prop_get(md_ptr, 'grw', 'InfiltrationVelocity', infiltcapuni) ! old keyword: backwards compatibility
-      call prop_get(md_ptr, 'grw', 'UnifInfiltrationCapacity', infiltcapuni)
-      call prop_get(md_ptr, 'grw', 'Conductivity', Conductivity)
-      call prop_get(md_ptr, 'grw', 'h_aquiferuni', h_aquiferuni)
-      call prop_get(md_ptr, 'grw', 'h_unsatini', h_unsatini)
-      call prop_get(md_ptr, 'grw', 'sgrwini', sgrwini)
-      call prop_get(md_ptr, 'grw', 'bgrwuni', bgrwuni)
-
-      !
-      ! Hydrology (takes over some functionality that used to be under [grw])
-      !
-      call prop_get(md_ptr, 'hydrology', 'InterceptionModel', interceptionmodel)
 
 ! Time
       call prop_get(md_ptr, 'Time', 'refDate', refdat)
@@ -1827,6 +908,11 @@ contains
       end if
 
       ! ibuf = 1
+      ! Default autotimestep value for 3D is AUTO_TIMESTEP_3D_INOUT
+      if (kmx > 1) then
+         autotimestep = AUTO_TIMESTEP_3D_INOUT
+      end if
+      !
       call prop_get(md_ptr, 'Time', 'autoTimeStep', autotimestep, success)
       call prop_get(md_ptr, 'Time', 'autoTimeStepDiff', jadum, success)
       if (success .and. jadum /= 0) then
@@ -1889,11 +975,959 @@ contains
       end if
 
       ! Set update frequency for the time dependent roughness from frictFile.
-      call prop_get(md_ptr, 'Time', 'updateRoughnessInterval', dt_update_roughness)
-      if (dt_update_roughness < dt_User) then
+      call prop_get(md_ptr, 'Time', 'updateRoughnessInterval', dt_update_roughness, success)
+      if (success .and. dt_update_roughness < dt_User) then
          ! NOTE: dt_update_roughness must at least be >= dt_max, but we'll enforce dt_user, because that makes more sense anyway.
          call SetMessage(LEVEL_ERROR, 'The value of "updateRoughnessInterval" must be equal to or larger than the user time step.')
       end if
+
+      ! Numerics
+
+      call prop_get(md_ptr, 'numerics', 'CFLMax', cflmx)
+      call prop_get(md_ptr, 'numerics', 'EpsMaxlev', epsmaxlev)
+      call prop_get(md_ptr, 'numerics', 'EpsMaxlevm', epsmaxlevm)
+      call prop_get(md_ptr, 'numerics', 'AdvecType', iadvec)
+      if (Layertype /= LAYTP_SIGMA) then
+         iadvec = 33
+         iadvec1D = 33
+      end if
+      call prop_get(md_ptr, 'numerics', 'AdvecCorrection1D2D', iadveccorr1D2D)
+      call prop_get(md_ptr, 'numerics', 'TimeStepType', itstep)
+
+      call prop_get(md_ptr, 'numerics', 'maxNonlinearIterations', maxNonlinearIterations)
+      call prop_get(md_ptr, 'numerics', 'setHorizontalBobsFor1d2d', setHorizontalBobsFor1d2d)
+
+      call prop_get(md_ptr, 'numerics', 'Testdryingflooding', testdryflood)
+      call prop_get(md_ptr, 'numerics', 'Testfixedweirs', testfixedweirs)
+
+      call prop_get(md_ptr, 'numerics', 'Icoriolistype', icorio)
+      call prop_get(md_ptr, 'numerics', 'Newcorio', newcorio)
+
+      call prop_get(md_ptr, 'numerics', 'Corioconstant', jacorioconstant)
+      call prop_get(md_ptr, 'numerics', 'Corioadamsbashfordfac', Corioadamsbashfordfac)
+      call prop_get(md_ptr, 'numerics', 'Coriohhtrsh', hhtrshcor)
+
+      call prop_get(md_ptr, 'numerics', 'Limtyphu', limtyphu)
+      call prop_get(md_ptr, 'numerics', 'Limtypmom', limtypmom)
+      call prop_get(md_ptr, 'numerics', 'Limtypsa', limtypsa)
+      call prop_get(md_ptr, 'numerics', 'Limtypw', limtypw)
+
+      call prop_get(md_ptr, 'numerics', 'TransportAutoTimestepdiff', jatransportautotimestepdiff)
+
+      if (jatransportautotimestepdiff == 3 .and. kmx > 0) then
+         call mess(LEVEL_ERROR, 'Implicit horizontaldiffusion is only implemented in 2D', 'set TransportAutoTimestepdiff = 0, 1 or 2')
+      end if
+
+      call prop_get(md_ptr, 'numerics', 'Implicitdiffusion2D', Implicitdiffusion2D)
+      if (Implicitdiffusion2D == 1) then
+         if (kmx > 0) then
+            call mess(LEVEL_ERROR, 'Implicit horizontaldiffusion is only implemented in 2D', ' ')
+         else
+            jatransportautotimestepdiff = 3
+         end if
+      end if
+
+      call prop_get(md_ptr, 'numerics', 'DiagnosticTransport', jadiagnostictransport)
+
+      call prop_get(md_ptr, 'numerics', 'Vertadvtypsal', javasal)
+      call prop_get(md_ptr, 'numerics', 'Vertadvtyptem', javatem)
+      call prop_get(md_ptr, 'numerics', 'verticalAdvectionType', vertical_advection_type, success)
+      if (success) then
+         call str_lower(vertical_advection_type)
+         select case (vertical_advection_type)
+         case ('centralimplicit')
+            javasal = VERTICAL_ADVECTION_CENTRAL_IMPLICIT
+            javatem = VERTICAL_ADVECTION_CENTRAL_IMPLICIT
+            theta_vertical_tracers = 0.55_dp
+         case ('higherorderupwindexplicit')
+            javasal = VERTICAL_ADVECTION_HIGHER_ORDER_UPWIND_EXPLICIT
+            javatem = VERTICAL_ADVECTION_HIGHER_ORDER_UPWIND_EXPLICIT
+            theta_vertical_tracers = 0.0_dp
+         case default
+            write (msgbuf, '(a,a)') 'Did not recognise VerticalAdvectionType value: ', trim(vertical_advection_type)
+            call mess(LEVEL_ERROR, trim(msgbuf))
+            write (msgbuf, '(a)') 'Supported values are: centralImplicit and higherOrderUpwindExplicit'
+            call mess(-LEVEL_ERROR, trim(msgbuf))
+         end select
+      end if
+
+      call prop_get(md_ptr, 'numerics', 'Vertadvtypmom', javau)
+      call prop_get(md_ptr, 'numerics', 'Vertadvtypmom3onbnd', javau3onbnd)
+
+      call prop_get(md_ptr, 'numerics', 'Cffacver', Cffacver)
+      call prop_get(md_ptr, 'numerics', 'Cffachormom', Cffachormom)
+      call prop_get(md_ptr, 'numerics', 'Cfexphormom', Cfexphormom)
+      call prop_get(md_ptr, 'numerics', 'Cfconhormom', Cfconhormom)
+      call prop_get(md_ptr, 'numerics', 'Cffachu', Cffachu)
+      call prop_get(md_ptr, 'numerics', 'Cfexphu', Cfexphu)
+
+      call prop_get(md_ptr, 'numerics', 'Horadvtypzlayer', jahazlayer)
+
+      call prop_get(md_ptr, 'numerics', 'Pure1D', jaPure1D)
+      if (jaPure1D > 5) then
+         call mess(LEVEL_ERROR, 'jaPure1D value greater than 5 is not supported.')
+      end if
+      
+      call prop_get(md_ptr, 'numerics', 'Junction1D', jaJunction1D)
+
+      call prop_get(md_ptr, 'numerics', 'Zlayercenterbedvel', jaZlayercenterbedvel)
+
+      call prop_get(md_ptr, 'numerics', 'Structurelayersactive', jastructurelayersactive)
+
+      call prop_get(md_ptr, 'numerics', 'Zerozbndinflowadvection', jaZerozbndinflowadvection)
+
+      call prop_get(md_ptr, 'numerics', 'Jarhoxu', Jarhoxu)
+      if (Jarhoxu > 0) then
+         call mess(LEVEL_WARN, 'Jarhoxu=0 is strongly advised and other values are discouraged.')
+      end if
+
+      call prop_get(md_ptr, 'numerics', 'Icgsolver', Icgsolver)
+      if (icgsolver == 3) then
+         call mess(LEVEL_ERROR, 'Icgsolver 3, the serial Sobek Guus Stelling solver, is no longer supported; use Icgsolver 4 or 6.')
+      else if (icgsolver == 5) then
+         call mess(LEVEL_ERROR, 'Icgsolver 5, the parallel/global Saad solver, is no longer supported.')
+      else if (icgsolver == 7) then
+         call mess(LEVEL_WARN, 'Icgsolver 7 is no longer supported; using Icgsolver 6 (PETSc).')
+         icgsolver = 6
+      else if (icgsolver == 8) then
+         call mess(LEVEL_ERROR, 'Icgsolver 8, the pARMS solver, is no longer supported.')
+      else if (icgsolver == 9 .or. icgsolver > 90) then
+         call mess(LEVEL_ERROR, 'Icgsolver 9 and values greater than 90 are no longer supported.')
+      else if (icgsolver == 10) then
+         call mess(LEVEL_ERROR, 'Icgsolver 10, the experimental Jacobi solver, is no longer supported.')
+      else if (icgsolver == 44) then
+         call mess(LEVEL_ERROR, 'Icgsolver 44, the non-thread-safe Sobek Guus Stelling + Saadilud solver, is no longer supported; use Icgsolver 4 or 6.')
+      else if (icgsolver /= 1 .and. icgsolver /= 2 .and. icgsolver /= 4 .and. icgsolver /= 6) then
+         write (msgbuf, '(a,i0,a)') 'Unknown Icgsolver value: ', icgsolver, '. Supported values are 1, 2, 4 and 6.'
+         call mess(LEVEL_ERROR, trim(msgbuf))
+      end if
+      call prop_get(md_ptr, 'numerics', 'Maxdegree', Maxdge)
+      if (icgsolver == 6) then
+         Noderivedtypes = min(Noderivedtypes, 4) ! no deallocation of derived types
+      end if
+      call prop_get(md_ptr, 'numerics', 'jposhchk', jposhchk)
+      call prop_get(md_ptr, 'numerics', 'FixedWeirScheme', ifixedweirscheme, success)
+      ifixedweirscheme_input = ifixedweirscheme
+      call prop_get(md_ptr, 'numerics', 'FixedWeirScheme1d2d', ifixedweirscheme1D2D, success)
+      call prop_get(md_ptr, 'numerics', 'FixedWeir1d2d_dx', lat_fix_weir_dx)
+      call prop_get(md_ptr, 'numerics', 'FixedWeirContraction', Fixedweircontraction, success)
+
+      call prop_get(md_ptr, 'numerics', 'Fixedweirfrictscheme', ifxedweirfrictscheme)
+      call prop_get(md_ptr, 'numerics', 'Fixedweirtopwidth', fixedweirtopwidth)
+      call prop_get(md_ptr, 'numerics', 'Fixedweirtopfrictcoef', fixedweirtopfrictcoef)
+      call prop_get(md_ptr, 'numerics', 'Fixedweirtalud', fixedweirtalud)
+      call prop_get(md_ptr, 'numerics', 'FixedweirRelaxationcoef', waquaweirthetaw)
+
+      call prop_get(md_ptr, 'numerics', 'Izbndpos', Izbndpos)
+      !ideally, we move all this sort of reworking to another subroutine
+      if (jaextrapbl == 1) then
+         if (ibedlevtyp /= 1) then
+            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: BedlevType /= 1 and jaextrapbl == 1. It is not possible to extrapolate bed level if the bed level is not at cell centres. set [geometry] ExtrBl = 0.')
+         end if
+         if (Izbndpos /= 0) then
+            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Izbndpos /= 0 and jaextrapbl == 1. It is not possible to extrapolate bed level if the bed level at the boundary is not set at ghost. [geometry] ExtrBl = 0.')
+         end if
+         if (Jaconveyance2D /= -1) then
+            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Conveyance2D /= -1 and jaextrapbl == 1. It is not possible to extrapolate bed level if conveyance is not calculated as HU. [geometry] ExtrBl = 0.')
+         end if
+      end if !jaextrapbl
+      call prop_get(md_ptr, 'numerics', 'Tlfsmo', Tlfsmo)
+      call prop_get(md_ptr, 'numerics', 'Keepstbndonoutflow', keepstbndonoutflow, success)
+      if (kmx > 0) then
+         call notify_default_change('numerics', 'keepSTBndOnOutflow', '2026.01', 1, keepstbndonoutflow, success)
+      end if
+      call prop_get(md_ptr, 'numerics', 'Diffusiononbnd', jadiffusiononbnd)
+      call prop_get(md_ptr, 'numerics', 'tSpinupTurbLogProf', t_spinup_turb_log_prof)
+      call prop_get(md_ptr, 'numerics', 'Logprofatubndin', jaLogprofatubndin)
+      call prop_get(md_ptr, 'numerics', 'Logprofkepsbndin', jaLogprofkepsbndin)
+
+      call prop_get(md_ptr, 'numerics', 'Slopedrop2D', Slopedrop2D)
+      call prop_get(md_ptr, 'numerics', 'Drop1D', Drop1D)
+      call prop_get(md_ptr, 'numerics', 'Drop3D', Drop3D)
+      call prop_get(md_ptr, 'numerics', 'Lincontin', lincontin)
+      call prop_get(md_ptr, 'numerics', 'Chkadvd', chkadvd)
+
+      call prop_get(md_ptr, 'numerics', 'Linkdriedmx', Linkdriedmx)
+      call prop_get(md_ptr, 'numerics', 'Huweirregular', Huweirregular)
+
+      call prop_get(md_ptr, 'numerics', 'Chkdifd', chkdifd)
+      call prop_get(md_ptr, 'numerics', 'Zwsbtol', zwsbtol)
+      call prop_get(md_ptr, 'numerics', 'Trsh_u1Lb', Trsh_u1Lb)
+
+      call prop_get(md_ptr, 'numerics', 'epshstem', minimum_depth_for_heat_and_evaporation_fluxes)
+
+      call prop_get(md_ptr, 'numerics', 'Teta0', teta0)
+      call prop_get(md_ptr, 'numerics', 'Jbasqbnddownwindhs', jbasqbnddownwindhs)
+
+      call prop_get(md_ptr, 'numerics', 'maxItVerticalForesterSal', max_iterations_vertical_forester_sal)
+      call prop_get(md_ptr, 'numerics', 'maxItVerticalForesterTem', max_iterations_vertical_forester_tem)
+
+      call prop_get(md_ptr, 'numerics', 'cstbnd', jacstbnd)
+      call prop_get(md_ptr, 'numerics', 'Turbulencemodel', Iturbulencemodel)
+
+      call prop_get(md_ptr, 'numerics', 'c1e', c1e)
+      call prop_get(md_ptr, 'numerics', 'c3eStable', c3e_stable)
+      if (c3e_stable > 0.0_dp) then
+         call mess(LEVEL_ERROR, 'c3eStable should be <= 0')
+      end if
+      call prop_get(md_ptr, 'numerics', 'c3eUnstable', c3e_unstable)
+      if (c3e_unstable < 0.0_dp) then
+         call mess(LEVEL_ERROR, 'c3eUnstable should be >= 0')
+      end if
+
+      call prop_get(md_ptr, 'numerics', 'Turbulenceadvection', javakeps)
+      call prop_get(md_ptr, 'numerics', 'turbulenceTimeIntegrationFactor', tur_time_int_factor)
+      call prop_get(md_ptr, 'numerics', 'turbulenceTimeIntegrationMethod', tur_time_int_method)
+
+      call prop_get(md_ptr, 'numerics', 'Eddyviscositybedfacmax', Eddyviscositybedfacmax)
+      call prop_get(md_ptr, 'numerics', 'AntiCreep', jacreep)
+
+      call prop_get(md_ptr, 'numerics', 'Barocponbnd', jaBarocponbnd, success)
+      if (kmx > 0) then
+         call notify_default_change('numerics', 'barocPOnBnd', '2026.01', 1, jaBarocponbnd, success)
+      end if
+      call prop_get(md_ptr, 'numerics', 'maxitpresdens', max_iterations_pressure_density)
+      call prop_get(md_ptr, 'numerics', 'Rhointerfaces', rhointerfaces)
+
+      call prop_get(md_ptr, 'numerics', 'Maxwaterleveldiff', s01_max_err)
+      call prop_get(md_ptr, 'numerics', 'Maxvelocitydiff', u01_max_err)
+      call prop_get(md_ptr, 'numerics', 'Maxvelocity', umag_max_err)
+      call prop_get(md_ptr, 'numerics', 'Waterlevelwarn', s1_max_warn)
+      call prop_get(md_ptr, 'numerics', 'Velocitywarn', u1abs_max_warn)
+      call prop_get(md_ptr, 'numerics', 'Velmagnwarn', umag_max_warn)
+      call prop_get(md_ptr, 'numerics', 'MinTimestepBreak', dtavg_min_err)
+      call prop_get(md_ptr, 'numerics', 'MinWaterlevelChangeBreak', s01maxavg_min_err)
+      call prop_get(md_ptr, 'numerics', 'MaxSSC', ssc_max_err)
+      call prop_get(md_ptr, 'numerics', 'Epshu', epshu)
+      call prop_get(md_ptr, 'numerics', 'Epsz0', epsz0)
+      epshs = 0.2_dp * epshu ! minimum waterdepth for setting cfu
+
+      call prop_get(md_ptr, 'numerics', 'Lateral_fixedweir_umin', lat_fix_weir_umin)
+      call prop_get(md_ptr, 'numerics', 'Lateral_fixedweir_umin_method', lat_fix_weir_umin_method)
+      call prop_get(md_ptr, 'numerics', 'Lateral_fixedweir_Minimal_1d2d_Embankment', lat_fix_weir_minimal_1d2d_embankment)
+      call prop_get(md_ptr, 'numerics', 'Lateral_fixedweir_relax', lat_fix_weir_relax)
+
+      call prop_get(md_ptr, 'numerics', 'jaupwindsrc', jaupwindsrc)
+
+      call prop_get(md_ptr, 'numerics', 'jasfer3D', jasfer3D, success)
+
+      call prop_get(md_ptr, 'numerics', 'BarrierAdvection', jabarrieradvection)
+      call prop_get(md_ptr, 'numerics', 'HorizontalMomentumFilter', jafilter)
+      !call prop_get(md_ptr, 'numerics', 'filter'          , jafilter)
+      !call prop_get(md_ptr, 'numerics', 'filterorder'     , filterorder)
+      call prop_get(md_ptr, 'numerics', 'checkerboardmonitor', jacheckmonitor)
+      !
+      ! Filter to suppress checkerboarding is also available for z-layers (so that ERROR message has been switched off)
+      !
+      ! if (Layertype == LAYTP_Z .and. jafilter /= 0) then
+      ! call mess(LEVEL_ERROR, 'The checkerboard-filter has not been implemented for Z-models yet', '.')
+      ! endif
+      !
+      ! Filter to suppress checkerboarding is also available for z-layers (so that ERROR message has been switched off)
+      !
+      ! if (Layertype == LAYTP_Z .and. jacheckmonitor /= 0) then
+      ! call mess(LEVEL_WARN, 'The checkerboardmonitor has not been implemented for Z-models yet, is automatically switched off now.')
+      ! jacheckmonitor = 0
+      ! end if
+
+      call prop_get(md_ptr, 'numerics', 'LocSaltLev', locsaltlev)
+      call prop_get(md_ptr, 'numerics', 'LocSaltMin', locsaltmin)
+      call prop_get(md_ptr, 'numerics', 'LocSaltMax', locsaltmax)
+
+      call prop_get(md_ptr, 'numerics', 'Numlimdt_baorg', Numlimdt_baorg)
+      call prop_get(md_ptr, 'numerics', 'Baorgfracmin', Baorgfracmin)
+
+      call prop_get(md_ptr, 'numerics', 'LogSolverConvergence', jalogsolverconvergence)
+      call prop_get(md_ptr, 'numerics', 'PetscPreconditionerReuse', max_preconditioner_reuses)
+      if (max_preconditioner_reuses < 0) then
+         call mess(LEVEL_ERROR, '[numerics] PetscPreconditionerReuse must be nonnegative.')
+      end if
+      call prop_get(md_ptr, 'numerics', 'LogTransportSolverLimiting', jalogtransportsolverlimiting)
+      call prop_get(md_ptr, 'numerics', 'SubsUplUpdateS1', sdu_update_s1)
+      if (sdu_update_s1 < 0 .or. sdu_update_s1 > 1) then
+         call mess(LEVEL_WARN, 'Invalid settings specified for SubsUplUpdateS1; using 0.')
+         sdu_update_s1 = 0
+      end if
+
+      call prop_get(md_ptr, 'numerics', 'PerotType', Perot_type)
+      call prop_get(md_ptr, 'numerics', 'PerotWeightUpdate', Perot_weight_update, success)
+
+      call prop_get(md_ptr, 'numerics', 'Oceaneddysizefrac', Oceaneddysizefrac)
+      call prop_get(md_ptr, 'numerics', 'Oceaneddysize', Oceaneddysize)
+      call prop_get(md_ptr, 'numerics', 'Oceaneddyamp', Oceaneddyamp)
+      call prop_get(md_ptr, 'numerics', 'Oceaneddyvel', Oceaneddyvel)
+      call prop_get(md_ptr, 'numerics', 'Oceaneddyyoff', Oceaneddyyoff)
+      call prop_get(md_ptr, 'numerics', 'Oceaneddyxoff', Oceaneddyxoff)
+
+      call prop_get(md_ptr, 'numerics', 'FlowSolver', md_flow_solver, success)
+      call str_lower(md_flow_solver)
+      select case (md_flow_solver)
+      case ('generic1d2d3d')
+         flow_solver = FLOW_SOLVER_FM
+      case ('implicit1d')
+         flow_solver = FLOW_SOLVER_SRE
+      case default
+         call mess(LEVEL_ERROR, 'Invalid flow solver '''//trim(md_flow_solver)//''' . Select between `generic1d2d3d` and `implicit1d`.')
+      end select
+
+      call prop_get(md_ptr, 'numerics', 'PillarFarFieldVelocity', md_pillar_use_far_field_velocity, success)
+
+      !implicit1d
+      call prop_get(md_ptr, 'implicit1d', 'omega', f1dimppar%omega)
+      call prop_get(md_ptr, 'implicit1d', 'psi', f1dimppar%psi)
+      call prop_get(md_ptr, 'implicit1d', 'theta', f1dimppar%theta)
+      call prop_get(md_ptr, 'implicit1d', 'epsh', f1dimppar%epsh)
+      call prop_get(md_ptr, 'implicit1d', 'epsq', f1dimppar%epsq)
+      call prop_get(md_ptr, 'implicit1d', 'flitmx', f1dimppar%flitmx)
+      call prop_get(md_ptr, 'implicit1d', 'epsqrl', f1dimppar%epsqrl)
+      call prop_get(md_ptr, 'implicit1d', 'lambda', f1dimppar%lambda)
+      call prop_get(md_ptr, 'implicit1d', 'relstr', f1dimppar%relstr)
+      call prop_get(md_ptr, 'implicit1d', 'dhstru', f1dimppar%dhstru)
+      call prop_get(md_ptr, 'implicit1d', 'cflpse', f1dimppar%cflpse)
+      call prop_get(md_ptr, 'implicit1d', 'iterbc', f1dimppar%iterbc)
+      call prop_get(md_ptr, 'implicit1d', 'resid', f1dimppar%resid)
+      call prop_get(md_ptr, 'implicit1d', 'overlp', f1dimppar%overlp)
+      call prop_get(md_ptr, 'implicit1d', 'lconv', f1dimppar%lconv)
+      call prop_get(md_ptr, 'implicit1d', 'omcfl', f1dimppar%omcfl)
+      call prop_get(md_ptr, 'implicit1d', 'dhtyp', f1dimppar%dhtyp)
+      call prop_get(md_ptr, 'implicit1d', 'exrstp', f1dimppar%exrstp)
+
+      ! Physics
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoef', uniform_friction_coefficient_2D)
+
+      ! Set default value for 1D and 1D2D uniform friction coefficients to the value of uniform_friction_coefficient_2D
+      uniform_friction_coefficient_1D = uniform_friction_coefficient_2D
+      uniform_friction_coefficient_1D2D = uniform_friction_coefficient_2D
+
+      call prop_get(md_ptr, 'physics', 'UnifFrictType', uniform_friction_type)
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoef1D', uniform_friction_coefficient_1D)
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoef1D2D', uniform_friction_coefficient_1D2D)
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoefLin', uniform_friction_coefficient_linear)
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoef1DgrLay', uniform_friction_coefficient_groundlayer)
+
+      if (uniform_friction_coefficient_linear > 0) then
+         jafrculin = 1
+      end if
+
+      ! Additions for dynamic roughness for storm impacts with morphology
+      call prop_get(md_ptr, 'physics', 'dynRoughVeg', dynamic_vegetation_roughness_enabled)
+
+      if (dynamic_vegetation_roughness_enabled /= 0) then
+         if (uniform_friction_type /= 1) then
+            call mess(LEVEL_WARN, 'Dynamic vegetation roughness only implemented for Manning roughness. Switched off.')
+            dynamic_vegetation_roughness_enabled = 0
+         else
+            call prop_get(md_ptr, 'physics', 'dRoot', dynamic_vegetation_root_depth)
+            call prop_get(md_ptr, 'physics', 'dStem', dynamic_vegetation_stem_height)
+            if (dynamic_vegetation_root_depth <= 0.0_dp .or. dynamic_vegetation_stem_height <= 0.0_dp) then
+               call mess(LEVEL_WARN, 'Dynamic vegetation roughness requires dRoot>0 and dStem>0. Switched off.')
+               dynamic_vegetation_roughness_enabled = 0
+            else
+               call prop_get(md_ptr, 'physics', 'unifFrictCoefNoVeg', manning_friction_no_vegetation)
+               call prop_get(md_ptr, 'physics', 'dynVegPol', md_dynvegpol, success)
+            end if
+         end if
+      end if
+
+      call prop_get(md_ptr, 'physics', 'umodlin', umodlin)
+      call prop_get(md_ptr, 'physics', 'vicouv', uniform_horizontal_eddy_viscosity)
+      call prop_get(md_ptr, 'physics', 'dicouv', uniform_horizontal_eddy_diffusivity)
+      call prop_get(md_ptr, 'physics', 'vicoww', background_vertical_eddy_viscosity%scalar)
+      call prop_get(md_ptr, 'physics', 'dicoww', background_vertical_eddy_diffusivity%scalar)
+      call prop_get(md_ptr, 'physics', 'Vicwminb', minimum_vertical_eddy_viscosity_for_production)
+      call prop_get(md_ptr, 'physics', 'xlOzmidov', ozmidov_length_scale)
+
+      call prop_get(md_ptr, 'physics', 'TKEMin', tke_min)
+      if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
+         call prop_get(md_ptr, 'physics', 'TAUMin', eps_min)
+      else
+         call prop_get(md_ptr, 'physics', 'EPSMin', eps_min)
+      end if
+
+      call prop_get(md_ptr, 'physics', 'SchmidtNumberSalinity', Schmidt_number_salinity)
+      call check_positive_value('SchmidtNumberSalinity', Schmidt_number_salinity)
+      call prop_get(md_ptr, 'physics', 'PrandtlNumberTemperature', Prandtl_number_temperature)
+      call check_positive_value('PrandtlNumberTemperature', Prandtl_number_temperature)
+      call prop_get(md_ptr, 'physics', 'SchmidtNumberTracer', Schmidt_number_tracer)
+      call check_positive_value('SchmidtNumberTracer', Schmidt_number_tracer)
+
+      call prop_get(md_ptr, 'physics', 'tracerConcentrationMin', tracer_concentration_min, tracer_concentration_min_enabled)
+      call prop_get(md_ptr, 'physics', 'tracerConcentrationMax', tracer_concentration_max, tracer_concentration_max_enabled)
+      if (tracer_concentration_min >= tracer_concentration_max) then
+         call mess(LEVEL_ERROR, 'In [physics] tracerConcentrationMin must be greater than tracerConcentrationMax')
+      end if
+
+      call prop_get(md_ptr, 'physics', 'Smagorinsky', smagorinsky_coefficient)
+      call prop_get(md_ptr, 'physics', 'Elder', elder_coefficient)
+
+      call prop_get(md_ptr, 'physics', 'irov', irov)
+      call prop_get(md_ptr, 'physics', 'wall_ks', wall_ks)
+      wall_z0 = wall_ks / 30.0_dp
+
+      call prop_get(md_ptr, 'physics', 'TidalForcing', jatidep)
+      call prop_get(md_ptr, 'physics', 'SelfAttractionLoading', jaselfal)
+      call prop_get(md_ptr, 'physics', 'SelfAttractionLoading_correct_wl_with_ini', jaSELFALcorrectWLwithIni)
+      call prop_get(md_ptr, 'physics', 'ITcap', ITcap)
+      call prop_get(md_ptr, 'physics', 'Doodsonstart', Doodsonstart)
+      call prop_get(md_ptr, 'physics', 'Doodsonstop', Doodsonstop)
+      call prop_get(md_ptr, 'physics', 'Doodsoneps', Doodsoneps)
+
+      call prop_get(md_ptr, 'physics', 'VillemonteCD1', VillemonteCD1)
+      call prop_get(md_ptr, 'physics', 'VillemonteCD2', VillemonteCD2)
+
+      call prop_get(md_ptr, 'physics', 'Rhomean', rhomean)
+      call prop_get(md_ptr, 'physics', 'Ag', ag)
+
+      call prop_get(md_ptr, 'physics', 'Salinity', jasal)
+      call prop_get(md_ptr, 'physics', 'InitialSalinity', salini)
+      call prop_get(md_ptr, 'physics', 'DeltaSalinity', deltasalinity)
+      call prop_get(md_ptr, 'physics', 'Sal0abovezlev', Sal0abovezlev)
+!    Secondary Flow
+      call prop_get(md_ptr, 'physics', 'SecondaryFlow', jasecflow)
+      call prop_get(md_ptr, 'physics', 'BetaSpiral', spirbeta)
+      call prop_get(md_ptr, 'physics', 'Equili', jaequili) ! TODO: Ottevanger/Nabi: consider changing the name of these settings: add "spiral/secondary flow" into it.
+
+      call prop_get(md_ptr, 'physics', 'idensform', idensform)
+      call prop_get(md_ptr, 'physics', 'thermobaricity', apply_thermobaricity)
+      call prop_get(md_ptr, 'physics', 'thermobaricityInPressureGradient', thermobaricity_in_pressure_gradient)
+      call validate_density_and_thermobaricity_settings(idensform, apply_thermobaricity, thermobaricity_in_pressure_gradient)
+
+      call prop_get(md_ptr, 'physics', 'Temperature', temperature_model)
+      call prop_get(md_ptr, 'physics', 'InitialTemperature', temini)
+
+      ! Secchi parameter readout
+      call prop_get(md_ptr, 'physics', 'SecchiDepth', secchi_depth(1))
+      call prop_get(md_ptr, 'physics', 'SecchiDepth2', secchi_depth(2)) ! Deprecated, use SecchiDepthNonPenetrative instead
+      call prop_get(md_ptr, 'physics', 'SecchiDepthNonPenetrative', secchi_depth(2))
+      call prop_get(md_ptr, 'physics', 'SecchiDepth2Fraction', secchi_radiation_fraction(2)) ! Deprecated, use SecchiDepthNonPenetrativeFraction instead
+      call prop_get(md_ptr, 'physics', 'SecchiDepthNonPenetrativeFraction', secchi_radiation_fraction(2))
+
+      diffuse_attenuation_coefficient(1) = secchi_depth(1) / POOLE_ATKINS_PARAMETER
+
+      if (secchi_depth(2) > 0) then
+         diffuse_attenuation_coefficient(2) = secchi_depth(2) / POOLE_ATKINS_PARAMETER
+         secchi_radiation_fraction(1) = 1.0_dp - secchi_radiation_fraction(2)
+      end if
+
+      call prop_get(md_ptr, 'physics', 'Stanton', Stanton)
+      call prop_get(md_ptr, 'physics', 'Dalton', Dalton)
+      call prop_get(md_ptr, 'physics', 'Tempmax', temperature_max)
+      call prop_get(md_ptr, 'physics', 'Tempmin', temperature_min)
+      call prop_get(md_ptr, 'physics', 'salinityDependentFreezingPoint', use_salinity_freezing_point)
+      if (use_salinity_freezing_point .and. temperature_min >= 0.0_dp) then
+         write (msgbuf, '(a,g0,a)') 'salinityDependentFreezingPoint is set to true, but Tempmin = ', temperature_min, &
+            ' is not below 0 degrees Celsius. Set tempMin to a value below the freezing point of the highest expected salinity.'
+         call mess(LEVEL_ERROR, msgbuf)
+      end if
+      if (use_salinity_freezing_point .and. max_iterations_vertical_forester_tem > 0) then
+         call mess(LEVEL_ERROR, &
+                   'salinityDependentFreezingPoint = 1 (to allow negative temperatures) and maxItVerticalForesterTem > 0 (filters negative concentrations) are incompatible. Disable one of them.')
+      end if
+
+      call prop_get(md_ptr, 'physics', 'Salimax', salinity_max)
+      call prop_get(md_ptr, 'physics', 'Salimin', salinity_min)
+      call prop_get(md_ptr, 'physics', 'surfTempSmoFac', surface_temperature_smoothing_factor)
+      call prop_get(md_ptr, 'physics', 'Albedo', albedo)
+      call prop_get(md_ptr, 'physics', 'Heat_eachstep', jaheat_eachstep)
+      call prop_get(md_ptr, 'physics', 'soilTempThick', soil_heat_buffer_thickness)
+      if (soil_heat_buffer_thickness > 0.0_dp) then
+         jaheat_eachstep = 1
+      end if
+
+      call prop_get(md_ptr, 'physics', 'Nudgetimeuni', Tnudgeuni)
+      call prop_get(md_ptr, 'physics', 'iniWithNudge', jainiwithnudge)
+
+      call prop_get(md_ptr, 'physics', 'Jadelvappos', only_positive_evaporation_fluxes)
+      if (only_positive_evaporation_fluxes /= 0) then
+         call mess(LEVEL_WARN, 'Jadelvappos=0 is strongly advised and other values are discouraged.')
+      end if
+      call prop_get(md_ptr, 'physics', 'freeConvectionCoefficient', free_convection_coefficient)
+
+      call prop_get(md_ptr, 'physics', 'Backgroundsalinity', Backgroundsalinity)
+      call prop_get(md_ptr, 'physics', 'Backgroundwatertemperature', Backgroundwatertemperature)
+      call prop_get(md_ptr, 'physics', 'NFEntrainmentMomentum', NFEntrainmentMomentum)
+
+      md_dambreak_widening_method = ''
+      call prop_get(md_ptr, 'physics', 'BreachGrowth', md_dambreak_widening_method)
+      call str_lower(md_dambreak_widening_method)
+      call set_dambreak_widening_method(md_dambreak_widening_method)
+
+      ierror = DFM_NOERR
+
+      call prop_get(md_ptr, 'veg', 'Vegetationmodelnr', javeg) ! Vegetation model nr, (0=no, 1=Baptist DFM)
+      if (pillar_method == PILLAR_VEGETATION_BAPTIST) then
+         javeg = 1
+      end if
+      if (kmx == 0 .and. javeg > 0) then
+         jabaptist = javeg
+      end if
+      call prop_get(md_ptr, 'veg', 'Clveg', Clveg)
+      call prop_get(md_ptr, 'veg', 'Cdveg', Cdveg)
+      call prop_get(md_ptr, 'veg', 'Cdvegspatial', JaCdvegsp)
+      call prop_get(md_ptr, 'veg', 'Cbveg', Cbveg)
+      call prop_get(md_ptr, 'veg', 'Rhoveg', Rhoveg)
+      call prop_get(md_ptr, 'veg', 'Stemheightstd', Stemheightstd)
+      call prop_get(md_ptr, 'veg', 'StemheightConvention', StemheightConvention)
+      select case (trim(str_tolower(StemheightConvention)))
+      case ('upward_from_bed')
+         stemheight_convention = UPWARD_FROM_BED
+      case ('downward_from_surface')
+         stemheight_convention = DOWNWARD_FROM_SURFACE
+      case default
+         call mess(LEVEL_ERROR, "Invalid value for [veg] StemheightConvention. Use 'upward_from_bed' or 'downward_from_surface'.")
+      end select
+
+      call prop_get(md_ptr, 'veg', 'Densvegminbap', Densvegminbap)
+
+      call prop_get(md_ptr, 'veg', 'Expchistem', expchistem)
+      call prop_get(md_ptr, 'veg', 'Expchileaf', expchileaf)
+      call prop_get(md_ptr, 'veg', 'Uchistem', uchistem)
+      call prop_get(md_ptr, 'veg', 'Uchileaf', uchileaf)
+      call prop_get(md_ptr, 'veg', 'Arealeaf', arealeaf)
+      call prop_get(md_ptr, 'veg', 'Cdleaf', Cdleaf)
+
+      call prop_get(md_ptr, 'sediment', 'sedimentModelNr', jased) ! 1 = krone, 2 = svr, 3 engelund, 4=D-Morphology
+      !ideally this is moved to a subroutine that groups reworking
+      if (jadpuopt == 2 .and. jased /= 4) then
+         call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Dpuopt = 2 and sedimentModelNr /= 4. It is not possible to compute the bed level at velocity points as the mean if you are not running a morphodynamic simulation. Consider running morphodynamics without bed level update or set [geometry] Dpuopt = 1 (min value).')
+      end if
+
+      call prop_get(md_ptr, 'sediment', 'sedFile', md_sedfile, success)
+      call prop_get(md_ptr, 'sediment', 'morFile', md_morfile, success)
+      stm_included = (len_trim(md_sedfile) /= 0 .and. len_trim(md_morfile) /= 0 .and. jased == 4)
+      if (jased == 4 .and. .not. stm_included) then
+         call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: sedimentModelNr=4, but no *.sed or no *.mor file specified.')
+      end if
+
+      call prop_get(md_ptr, 'sediment', 'dredgeFile', md_dredgefile, success)
+      call prop_get(md_ptr, 'sediment', 'bndTreatment', jabndtreatment, success) ! separate treatment boundary links in upwinding transports
+      call prop_get(md_ptr, 'sediment', 'sourSink', jasourcesink, success) ! switch off source or sink terms for sed advection
+      call prop_get(md_ptr, 'sediment', 'morphoPol', md_morphopol, success) ! Only apply mormerge operation/bottom change in polygon
+      call prop_get(md_ptr, 'sediment', 'inMorphoPol', inmorphopol, success) ! value of the update inside morphopol (only 0 or 1 make sense)
+      call prop_get(md_ptr, 'sediment', 'morCFL', jamorcfl, success) ! use morphological time step restriction (1, default) or not (0)
+      call prop_get(md_ptr, 'sediment', 'DzbDtMax', dzbdtmax, success) ! Max bottom level change per timestep
+      call prop_get(md_ptr, 'sediment', 'mormergeDtUser', jamormergedtuser, success) ! Mormerge operation at dtuser timesteps (1) or dts (0, default)
+      call prop_get(md_ptr, 'sediment', 'upperLimitSSC', upperlimitssc, success) ! Upper limit of cell centre SSC concentration after transport timestep. Default 1d6 (effectively switched off)
+
+      call prop_get(md_ptr, 'sediment', 'nr_of_sedFractions', Mxgr)
+      MxgrKrone = -1
+      call prop_get(md_ptr, 'sediment', 'mxGrKrone', MxgrKrone)
+
+      if (jased > 0 .and. .not. stm_included) then
+         if (Mxgr <= 0) then
+            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Number of sediment fractions (Nr_of_sedfractions) should be larger than 0.')
+         elseif (MxgrKrone < 0) then
+            if (jased == 1) then
+               MxgrKrone = Mxgr
+            else
+               MxgrKrone = 0
+            end if
+         elseif (MxgrKrone == 0 .and. jased == 1) then
+            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Number of cohesive fractions (MxgrKrone) can''t be set to 0 for sedimentModelNr = 1.')
+         elseif (MxgrKrone > Mxgr) then
+            call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Number of cohesive fractions (MxgrKrone) can''t be larger than total number of fractions (Nr_of_sedfractions).')
+         end if
+      end if
+      call prop_get(md_ptr, 'sediment', 'sedDensCoupling', jaseddenscoupling)
+      call prop_get(md_ptr, 'sediment', 'implicitFallVelocity', jaimplicitfallvelocity)
+
+      if (jased * mxgr > 0 .and. .not. stm_included) then
+
+         call allocgrains()
+
+         call prop_get(md_ptr, 'sediment', 'd50', D50, Mxgr)
+         call prop_get(md_ptr, 'sediment', 'rhoSed', rhosed, Mxgr)
+         call setgrainsizes()
+
+         if (mxgrKrone > 0) then
+            call prop_get(md_ptr, 'sediment', 'ws', Ws, MxgrKrone)
+            call prop_get(md_ptr, 'sediment', 'erosionPar', erosionpar, MxgrKrone)
+            call prop_get(md_ptr, 'sediment', 'tauCre', Ustcre2, MxgrKrone)
+            Ustcre2 = Ustcre2 / rhomean ! ust2 = tau/rho
+         end if
+
+         call prop_get(md_ptr, 'sediment', 'initialSedimentConcentration', sedini, mxgr)
+         call prop_get(md_ptr, 'sediment', 'uniformErodableThickness', Uniformerodablethickness, Mxgr)
+         call prop_get(md_ptr, 'sediment', 'numIntVerticalEinstein', Numintverticaleinstein)
+         call prop_get(md_ptr, 'sediment', 'jaCenEqTr', Jaceneqtr)
+         call prop_get(md_ptr, 'sediment', 'morFac', Dmorfac)
+         if (jased == 0) then
+            dmorfac = 0.0_dp
+         end if
+
+         call prop_get(md_ptr, 'sediment', 'tMorfSpinup', tmorfspinup)
+         call prop_get(md_ptr, 'sediment', 'alfaBed', alfabed)
+         call prop_get(md_ptr, 'sediment', 'alfaSus', alfasus)
+         call prop_get(md_ptr, 'sediment', 'cRefCav', crefcav)
+
+      end if ! jased
+
+      call prop_get(md_ptr, 'bedform', 'BedformFile', md_bedformfile, success)
+      bfm_included = len_trim(md_bedformfile) /= 0
+
+      call prop_get(md_ptr, 'sedtrails', 'SedtrailsGrid', md_sedtrailsfile, success)
+      if (md_sedtrailsfile /= '') then
+         inquire (file=md_sedtrailsfile, exist=ex)
+         if (ex) then
+            jasedtrails = 1
+            call mess(LEVEL_INFO, 'SedTrails enabled.')
+            call prop_get(md_ptr, 'sedtrails', 'SedtrailsAnalysis', sedtrails_analysis, success)
+            ti_st_array = 0.0_dp
+            call prop_get(md_ptr, 'sedtrails', 'SedtrailsInterval', ti_st_array, 3, success)
+
+            if (ti_st_array(1) > 0.0_dp) then
+               ti_st_array(1) = max(ti_st_array(1), dt_user)
+            end if
+            call set_time_interval(ti_st_array, ti_sts, ti_st, ti_ste, tstart_user, tstop_user, success)
+            call prop_get(md_ptr, 'sedtrails', 'SedtrailsOutputFile', md_avgsedtrailsfile, success)
+
+            call str_lower(sedtrails_analysis)
+            if (.not. (trim(sedtrails_analysis) == 'all' .or. &
+                       trim(sedtrails_analysis) == 'flowvelocity' .or. &
+                       trim(sedtrails_analysis) == 'transport' .or. &
+                       trim(sedtrails_analysis) == 'soulsby')) then
+               call mess(LEVEL_WARN, 'Invalid entry for SedtrailsAnalysis. Should be all, transport, flowvelocity or soulsby. Sedtrails output switched off.')
+               jasedtrails = 0
+            end if
+         end if
+      end if
+
+      tmpstr = ''
+      call prop_get(md_ptr, 'meteo', 'airSeaInteractionModel', tmpstr, success)
+      if (success) then
+         call convert_air_sea_interaction_model_string_to_integer(tmpstr, ibuf)
+
+         if (ibuf == -1) then
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] airSeaInteractionModel''. Should be ''none'' or ''most''.')
+         else
+            air_sea_interaction_model = ibuf
+         end if
+      end if
+
+      tmpstr = ''
+      call prop_get(md_ptr, 'meteo', 'stabilityFunctions', tmpstr, success)
+      if (success) then
+         call convert_atmospheric_stability_function_string_to_integer(tmpstr, ibuf)
+
+         if (ibuf == -1) then
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] stabilityFunctions''. Should be ''none'' or ''ecmwf''.')
+         else
+            atmospheric_stability_function = ibuf
+         end if
+      end if
+
+      tmpstr = ''
+      call prop_get(md_ptr, 'meteo', 'freeConvection', tmpstr, success)
+      if (success) then
+         call convert_free_convection_string_to_integer(tmpstr, ibuf)
+
+         if (ibuf == -1) then
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] freeConvection''. Should be ''off'' or ''on''.')
+         else
+            free_convection = ibuf
+         end if
+      end if
+
+      tmpstr = ''
+      call prop_get(md_ptr, 'meteo', 'salinityDependentEvaporationMethod', tmpstr, success)
+      if (success) then
+         call convert_salinity_dependent_evaporation_method_string_to_integer(tmpstr, ibuf)
+
+         if (ibuf == -1) then
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] salinityDependentEvaporationMethod''. Should be ''none'', ''constant'' or ''linear''.')
+         else
+            salinity_dependent_evaporation_method = ibuf
+
+            if (salinity_dependent_evaporation_method == SALINITY_DEPENDENT_EVAPORATION_LINEAR .and. jasal == 0) then
+               call mess(LEVEL_ERROR, 'Keyword ''[meteo] salinityDependentEvaporationMethod'' is set to ''linear'' but Salinity is turned off in mdu.')
+            end if
+         end if
+      end if
+
+      call prop_get(md_ptr, 'meteo', 'QsatFactor', salinity_reduction_factor_saturation_humidity%scalar, success)
+      if (success .and. salinity_dependent_evaporation_method == SALINITY_DEPENDENT_EVAPORATION_CONSTANT) then
+         if (salinity_reduction_factor_saturation_humidity%scalar < 0 .or. salinity_reduction_factor_saturation_humidity%scalar > 1) then
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] QsatFactor''. Should be inclusive between 0 and 1.')
+         end if
+      end if
+
+      tmpstr = ''
+      call prop_get(md_ptr, 'meteo', 'rainTemperature', tmpstr, success)
+      if (success) then
+         call convert_rain_temperature_string_to_integer(tmpstr, ibuf)
+         if (ibuf == -1) then
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] rainTemperature''. Should be ''airTemperature'' or ''wetBulbTemperature''.')
+         else
+            rain_temperature_method = ibuf
+         end if
+      end if
+
+      call prop_get(md_ptr, 'meteo', 'windForcingHeight', sensor_height_wind_velocity)
+      call prop_get(md_ptr, 'meteo', 'airTemperatureForcingHeight', sensor_height_air_temperature)
+      call prop_get(md_ptr, 'meteo', 'humidityForcingHeight', sensor_height_humidity)
+      call prop_get(md_ptr, 'meteo', 'charnockCoefficient', wcharnock%scalar, has_charnock_coefficient)
+      call prop_get(md_ptr, 'meteo', 'airViscousMomentumCoefficient', air_viscous_momentum_coeff, has_air_viscous_momentum_coefficient)
+      call prop_get(md_ptr, 'meteo', 'airViscousHeatCoefficient', air_viscous_heat_coeff)
+      call prop_get(md_ptr, 'meteo', 'airViscousMoistureCoefficient', air_viscous_moisture_coeff)
+
+      call prop_get(md_ptr, 'meteo', 'longwaveEmissivity', longwave_emissivity, success)
+      if (success) then
+         if (longwave_emissivity < 0 .or. longwave_emissivity > 1) then
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] longwaveEmissivity''. Should be inclusive between 0 and 1.')
+         end if
+      end if
+
+      call prop_get(md_ptr, 'wind', 'ICdtyp', wind_drag_type)
+      if (wind_drag_type == CD_TYPE_CONST) then
+         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 1)
+      else if (wind_drag_type == CD_TYPE_SMITHBANKE_2PT) then
+         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 2)
+         call prop_get(md_ptr, 'wind', 'Windspeedbreakpoints', wdb, 2)
+         cdb(3) = cdb(2)
+         wdb(2) = max(wdb(2), wdb(1) + 0.1_dp)
+         wdb(3) = wdb(2) + 0.1_dp
+      else if (wind_drag_type == CD_TYPE_SMITHBANKE_3PT) then
+         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 3)
+         call prop_get(md_ptr, 'wind', 'Windspeedbreakpoints', wdb, 3)
+         wdb(2) = max(wdb(2), wdb(1) + 0.1_dp)
+         wdb(3) = max(wdb(3), wdb(2) + 0.1_dp)
+      else if (wind_drag_type == CD_TYPE_CHARNOCK1955) then
+         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 1)
+         cdb_user(1) = cdb(1)
+         cdb(2) = 0.0_dp
+      else if (wind_drag_type == CD_TYPE_GARRATT1977) then
+         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 2)
+      else if (wind_drag_type == CD_TYPE_CHARNOCK_PLUS_VISCOUS) then
+         call prop_get(md_ptr, 'wind', 'Cdbreakpoints', cdb, 2)
+         cdb_user(1:2) = cdb(1:2)
+      end if
+
+      if (wind_drag_type == CD_TYPE_CHARNOCK1955 .or. wind_drag_type == CD_TYPE_CHARNOCK_PLUS_VISCOUS) then
+         if (has_charnock_coefficient) then
+            cdb(1) = wcharnock%scalar
+            cdb_user(1) = cdb(1)
+         end if
+      end if
+
+      if (wind_drag_type == CD_TYPE_CHARNOCK_PLUS_VISCOUS) then
+         if (has_air_viscous_momentum_coefficient) then
+            cdb(2) = air_viscous_momentum_coeff
+            cdb_user(2) = cdb(2)
+         end if
+      end if
+
+      call prop_get(md_ptr, 'wind', 'Relativewind', relativewind)
+      call prop_get(md_ptr, 'wind', 'Windhuorzwsbased', jawindhuorzwsbased, success)
+      if (kmx == 0) then
+         call notify_default_change('wind', 'windHuOrZwsBased', '2026.01', 0, jawindhuorzwsbased, success)
+      end if
+      call prop_get(md_ptr, 'wind', 'Windpartialdry', jawindpartialdry)
+
+      call prop_get(md_ptr, 'wind', 'Rhoair', rhoair)
+      call prop_get(md_ptr, 'wind', 'PavIni', PavIni)
+      call prop_get(md_ptr, 'wind', 'PavBnd', PavBnd)
+      call prop_get(md_ptr, 'wind', 'Stresstowind', jastresstowind)
+      call prop_get(md_ptr, 'wind', 'Wind_eachstep', update_wind_stress_each_time_step)
+      call prop_get(md_ptr, 'wind', 'computedAirdensity', ja_computed_airdensity)
+      call prop_get(md_ptr, 'Wind', 'rhoWaterInWindStress', rho_water_in_wind_stress)
+
+      call prop_get(md_ptr, 'waves', 'Wavemodelnr', jawave)
+      call prop_get(md_ptr, 'waves', 'Waveforcing', waveforcing)
+      call prop_get(md_ptr, 'waves', 'WavePeakEnhancementFactor', JONSWAPgamma0)
+      if (jawave == 6) then ! backward compatibility
+         write (msgbuf, '(a,i0,a)') 'Wavemodelnr = ', jawave, ' is now merged with the offline wave functionality (wavemodelnr=7), and option 6 is deprecated.'
+         call mess(LEVEL_WARN, msgbuf)
+         jawave = WAVE_NC_OFFLINE
+      end if
+      if (jawave /= WAVE_NC_OFFLINE .and. waveforcing /= WAVEFORCING_NO_WAVEFORCES) then
+         write (msgbuf, '(a,i0,a)') 'Waveforcing = , ', waveforcing, ' is only supported for Wavemodelnr = 7. Keyword ignored.'
+         call mess(LEVEL_WARN, msgbuf)
+         waveforcing = WAVEFORCING_NO_WAVEFORCES
+      end if
+      call prop_get(md_ptr, 'waves', 'Tifetchcomp', Tifetch)
+      call prop_get(md_ptr, 'waves', 'SurfbeatInput', md_surfbeatfile)
+      if (jawave == WAVE_SURFBEAT) then
+         if (trim(md_surfbeatfile) == '') then
+            md_surfbeatfile = 'params.txt'
+         end if
+      end if
+      call prop_get(md_ptr, 'waves', 'Hwavuni', Hwavuni)
+      call prop_get(md_ptr, 'waves', 'Twavuni', Twavuni)
+      call prop_get(md_ptr, 'waves', 'Phiwavuni', Phiwavuni)
+      call prop_get(md_ptr, 'waves', 'FlowWithoutWaves', flow_without_waves) ! True: Do not use Wave data in the flow computations, it will only be passed through to D-WAQ
+      call prop_get(md_ptr, 'waves', 'Rouwav', rouwav)
+      if (jawave > NO_WAVES .and. .not. flow_without_waves) then
+         call setmodind(rouwav, modind)
+      end if
+      call prop_get(md_ptr, 'waves', 'Gammax', gammax)
+      call prop_get(md_ptr, 'waves', 'hminlw', hminlw)
+      call prop_get(md_ptr, 'waves', 'uorbfac', jauorb) ! 0=delft3d4, sqrt(pi)/2 included in uorb calculation; >0: FM, factor not included; default: 0
+      ! backward compatibility for hk in compute_wave_shear_velocity:
+      if (jawave > NO_WAVES .and. (jawave < WAVE_SWAN_ONLINE .or. flow_without_waves)) then
+         jauorb = 1
+      end if
+      call prop_get(md_ptr, 'waves', 'jahissigwav', his_write_settings%sigwav) ! 1: sign wave height on his output; 0: hrms wave height on his output. Default=1
+      call prop_get(md_ptr, 'waves', 'jamapsigwav', map_write_settings%sigwav) ! 1: sign wave height on map output; 0: hrms wave height on map output. Default=0 (legacy)
+      call prop_get(md_ptr, 'waves', 'jauorbfromswan', jauorbfromswan) ! 1: use orbital velocities from com file; 0=internal uorb calculation. Default=0
+      call prop_get(md_ptr, 'waves', 'fwfac', fwfac) ! factor for adjusting wave boundary layer streaming, default 1.0
+      call prop_get(md_ptr, 'waves', 'ftauw', ftauw) ! factor for adjusting wave related bottom shear stress
+      call prop_get(md_ptr, 'waves', 'fbreak', fbreak) ! factor for adjusting wave breaking contribution to tke
+      call prop_get(md_ptr, 'waves', 'fforc', fforc) ! factor for adjusting wave forces in momentum equation
+      call prop_get(md_ptr, 'waves', 'streamLyrFac', strlyrfac) ! factor for adjusting streaming layer thickness in momentum equation
+
+      if (ftauw < 0.0_dp) then
+         call mess(LEVEL_WARN, 'unstruc_model::readMDUFile: ftauw<0.0, reset to 0.0. Bed shear stress due to waves switched off.')
+         ftauw = 0.0_dp
+      end if
+      if (fwfac < 0.0_dp) then
+         call mess(LEVEL_WARN, 'unstruc_model::readMDUFile: fwfac<0.0, reset to 0.0. Wave streaming effect switched off.')
+         fwfac = 0.0_dp
+      end if
+      if (fbreak < 0.0_dp) then
+         call mess(LEVEL_WARN, 'unstruc_model::readMDUFile: fbreak<0.0, reset to 0.0. Wave breaking contribution to tke switched off.')
+         fbreak = 0.0_dp
+      end if
+      if (fforc <= 0.0_dp) then
+         call mess(LEVEL_WARN, 'unstruc_model::readMDUFile: fforc<=0.0, reset to 0.0. Wave forces switched off.')
+         fforc = 0.0_dp
+         jawaveforces = WAVE_FORCES_OFF
+      end if
+      if (strlyrfac <= 0.0_dp .and. jawave > NO_WAVES .and. .not. flow_without_waves) then
+         call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Only streamLyrFac > 0.0 is allowed.')
+         istat = -1
+         return
+      end if
+
+      if (jawave <= WAVE_FETCH_YOUNG) then
+         jawaveStokes = NO_STOKES_DRIFT
+         jawaveforces = WAVE_FORCES_OFF
+         jawavestreaming = WAVE_STREAMING_OFF
+         jawavedelta = WAVE_BOUNDARYLAYER_OFF
+         jawavebreakerturbulence = WAVE_BREAKER_TURB_OFF
+      end if
+
+      block
+         logical :: has_3d_stokes_profile, has_3d_wave_breaker_turbulence, has_3d_wave_streaming
+         logical :: has_3d_wave_boundary_layer, has_3d_wave_forces
+         character(len=*), parameter :: flow_ww_error_suffix = '" is enabled, but FlowWithoutWaves is true. Set it to 0 or disable FlowWithoutWaves.'
+
+         call prop_get(md_ptr, 'waves', '3Dstokesprofile', jawaveStokes, has_3d_stokes_profile) ! Stokes profile. 0: no, 1:uniform over depth, 2: 2nd order Stokes theory; 3: 2, with vertical stokes gradient in adve; 4: 3, with stokes contribution vert viscosity
+         if ((jawave == WAVE_FETCH_HURDLE .or. jawave == WAVE_FETCH_YOUNG) .and. jawaveStokes > NO_STOKES_DRIFT) then
+            write (msgbuf, *) 'unstruc_model::readMDUFile: wavemodelnr=', jawave, ', and 3Dstokesprofile=', jawavestokes, '. It is *strongly* advised to leave 3Dstokesprofile at 0 when using fetch based wave models.'
+            call warn_flush()
+         end if
+
+         call prop_get(md_ptr, 'waves', '3Dwavebreakerturbulence', jawavebreakerturbulence, has_3d_wave_breaker_turbulence) ! Add wave-induced production terms in turbulence modelling: 0 = no, 1 = yes
+         call prop_get(md_ptr, 'waves', '3Dwavestreaming', jawavestreaming, has_3d_wave_streaming) ! Influence of wave streaming. 0: no, 1: added to adve
+         call prop_get(md_ptr, 'waves', '3Dwaveboundarylayer', jawavedelta, has_3d_wave_boundary_layer) ! Boundary layer formulation. 1: Sana
+         call prop_get(md_ptr, 'waves', '3Dwaveforces', jawaveforces, has_3d_wave_forces) ! Diagnostic mode: apply wave forces (1) or not (0)
+         call prop_get(md_ptr, 'waves', '3Dwaveturbpendepth', fwavpendep) ! Layer thickness as proportion of Hrms over which wave breaking adds to TKE source. Default 0.5
+
+         if (.not. kmx > 0) then
+            if (has_3d_wave_breaker_turbulence .and. jawavebreakerturbulence > WAVE_BREAKER_TURB_OFF) then
+               call mess(LEVEL_ERROR, 'MDU setting "3Dwavebreakerturbulence" is enabled, but Kmx = 0. Set it to 0 or use a 3D model.')
+               istat = -1
+               return
+            else if (.not. has_3d_wave_breaker_turbulence) then
+               jawavebreakerturbulence = WAVE_BREAKER_TURB_OFF
+            end if
+            if (has_3d_wave_streaming .and. jawavestreaming > WAVE_STREAMING_OFF) then
+               call mess(LEVEL_ERROR, 'MDU setting "3Dwavestreaming" is enabled, but Kmx = 0. Set it to 0 or use a 3D model.')
+               istat = -1
+               return
+            else if (.not. has_3d_wave_streaming) then
+               jawavestreaming = WAVE_STREAMING_OFF
+            end if
+            if (has_3d_wave_boundary_layer .and. jawavedelta > WAVE_BOUNDARYLAYER_OFF) then
+               call mess(LEVEL_ERROR, 'MDU setting "3Dwaveboundarylayer" is enabled, but Kmx = 0. Set it to 0 or use a 3D model.')
+               istat = -1
+               return
+            else if (.not. has_3d_wave_boundary_layer) then
+               jawavedelta = WAVE_BOUNDARYLAYER_OFF
+            end if
+         end if
+         !
+         ! safety
+         if (fwavpendep <= 0.0_dp) then
+            fwavpendep = 0.0_dp
+            jawavebreakerturbulence = WAVE_BREAKER_TURB_OFF
+            write (msgbuf, *) 'unstruc_model::readMDUFile: 3Dwaveturbpendepth<0.0, reset to 0.0. Wave breaking switched off as a source for TKE.'
+            call warn_flush()
+         end if
+         !
+         ! safety
+         if (jawave > NO_WAVES .and. flow_without_waves) then
+            if (has_3d_stokes_profile .and. jawaveStokes > NO_STOKES_DRIFT) then
+               call mess(LEVEL_ERROR, 'MDU setting "'//'3Dstokesprofile'//flow_ww_error_suffix)
+               istat = -1
+               return
+            else if (.not. has_3d_stokes_profile) then
+               jawaveStokes = NO_STOKES_DRIFT
+            end if
+            if (has_3d_wave_streaming .and. jawavestreaming > WAVE_STREAMING_OFF) then
+               call mess(LEVEL_ERROR, 'MDU setting "'//'3Dwavestreaming'//flow_ww_error_suffix)
+               istat = -1
+               return
+            else if (.not. has_3d_wave_streaming) then
+               jawavestreaming = WAVE_STREAMING_OFF
+            end if
+            if (has_3d_wave_boundary_layer .and. jawavedelta > WAVE_BOUNDARYLAYER_OFF) then
+               call mess(LEVEL_ERROR, 'MDU setting "'//'3Dwaveboundarylayer'//flow_ww_error_suffix)
+               istat = -1
+               return
+            else if (.not. has_3d_wave_boundary_layer) then
+               jawavedelta = WAVE_BOUNDARYLAYER_OFF
+            end if
+            if (has_3d_wave_forces .and. jawaveforces > WAVE_FORCES_OFF) then
+               call mess(LEVEL_ERROR, 'MDU setting "'//'3Dwaveforces'//flow_ww_error_suffix)
+               istat = -1
+               return
+            else if (.not. has_3d_wave_forces) then
+               jawaveforces = WAVE_FORCES_OFF
+            end if
+            if (has_3d_wave_breaker_turbulence .and. jawavebreakerturbulence > WAVE_BREAKER_TURB_OFF) then
+               call mess(LEVEL_ERROR, 'MDU setting "'//'3Dwavebreakerturbulence'//flow_ww_error_suffix)
+               istat = -1
+               return
+            else if (.not. has_3d_wave_breaker_turbulence) then
+               jawavebreakerturbulence = WAVE_BREAKER_TURB_OFF
+            end if
+            modind = 0
+         end if
+      end block
+
+      if (jawave == WAVE_NC_OFFLINE) then
+         offline_wave_input_requirements = get_offline_wave_input_requirements(waveforcing, jawaveforces, jawaveStokes, &
+                                                                               jawavestreaming, jawavedelta, &
+                                                                               modind > 0 .and. ftauw > 0.0_dp, &
+                                                                               flow_without_waves, jawavebreakerturbulence)
+      else
+         offline_wave_input_requirements = 0
+      end if
+
+      call prop_get(md_ptr, 'grw', 'groundwater', jagrw)
+
+      call prop_get(md_ptr, 'grw', 'Infiltrationmodel', Infiltrationmodel)
+      if (infiltrationmodel == 1 .or. infiltrationmodel == DFM_HYD_INFILT_DARCY) then
+         jagrw = 1
+      else if (infiltrationmodel == DFM_HYD_INFILT_HORTON) then
+         jadhyd = 1
+      end if
+
+      call prop_get(md_ptr, 'grw', 'Hinterceptionlayer', Hinterceptionlayer)
+      call prop_get(md_ptr, 'grw', 'InfiltrationVelocity', infiltcapuni) ! old keyword: backwards compatibility
+      call prop_get(md_ptr, 'grw', 'UnifInfiltrationCapacity', infiltcapuni)
+      call prop_get(md_ptr, 'grw', 'Conductivity', Conductivity)
+      call prop_get(md_ptr, 'grw', 'h_aquiferuni', h_aquiferuni)
+      call prop_get(md_ptr, 'grw', 'h_unsatini', h_unsatini)
+      call prop_get(md_ptr, 'grw', 'sgrwini', sgrwini)
+      call prop_get(md_ptr, 'grw', 'bgrwuni', bgrwuni)
+
+      !
+      ! Hydrology (takes over some functionality that used to be under [grw])
+      !
+      call prop_get(md_ptr, 'hydrology', 'InterceptionModel', interceptionmodel)
+
       !
       ! TIDAL TURBINES: Insert calls to rdturbine and echoturbine here (use the structure_turbines variable defined in m_structures)
       !
@@ -1905,6 +1939,26 @@ contains
 ! External forcings
       call prop_get(md_ptr, 'external forcing', 'ExtForceFile', md_extfile, success)
       call prop_get(md_ptr, 'external forcing', 'ExtForceFileNew', md_extfile_new, success)
+
+      if (allocated(extfile_new_list)) then
+         deallocate (extfile_new_list)
+      end if
+
+      if (len_trim(md_extfile_new) > 0) then
+         call strsplit(md_extfile_new, 1, extfile_new_list, 1)
+      end if
+
+      if (.not. allocated(extfile_new_list)) then
+         ! If no new external forcing files were specified, allocate an empty list so functions can still 'loop' over this list.
+         allocate (extfile_new_list(0))
+      end if
+
+      ! IniFieldFile is treated entirely by ExtForceFileNew code (during deprecation phase)
+      if (len_trim(md_inifieldfile) > 0) then
+         call realloc(extfile_new_list, size(extfile_new_list) + 1, fill=' ', keepExisting=.true.)
+         extfile_new_list(size(extfile_new_list)) = md_inifieldfile
+      end if
+
       call prop_get(md_ptr, 'external forcing', 'Rainfall', jarain, success)
       if (jarain > 0) then
          jaqin = 1
@@ -1967,6 +2021,8 @@ contains
       call prop_get(md_ptr, 'output', 'FlowGeomFile', md_flowgeomfile, success)
 
       call prop_get(md_ptr, 'output', 'MapFile', md_mapfile, success)
+      call prop_get(md_ptr, 'output', 'WriteSurfaceDataToMapFile', write_surface_data_to_map_file)
+      call prop_get(md_ptr, 'output', 'MbaFile', md_mbafile)
 
       ti_map_array = 0.0_dp
       call prop_get(md_ptr, 'output', 'MapInterval', ti_map_array, 3, success)
@@ -1979,7 +2035,7 @@ contains
          call prop_get(md_ptr, 'output', 'ComInterval', ti_com_array, 3, success)
          call set_time_interval(ti_com_array, ti_coms, ti_com, ti_come, tstart_user, tstop_user, success)
          call check_time_interval(ti_coms, ti_com, ti_come, dt_user, 'ComInterval', tstart_user)
-   
+
          call prop_get(md_ptr, 'output', 'ComOutputTimeVector', md_ctvfile, success)
          if (success) then
             ti_com = huge(0.0_hp)
@@ -2013,11 +2069,19 @@ contains
       call prop_get(md_ptr, 'output', 'NcFormat', md_ncformat, success)
       call unc_set_ncformat(md_ncformat)
       call prop_get(md_ptr, 'output', 'NcMapDataPrecision', md_nc_map_precision, success)
+      if (ti_map > 0.0_dp .and. md_mapformat == IFORMAT_UGRID) then
+         call notify_default_change('output', 'ncMapDataPrecision', '2026.02', 'single', md_nc_map_precision, success)
+      end if
+
       if (md_mapformat == IFORMAT_NETCDF .and. strcmpi(md_nc_map_precision, 'single')) then
          call mess(LEVEL_WARN, 'MapFormat = 1 (NetCDF) does not support single precision output, output will be in double precision. Consider upgrading to MapFormat=4 (UGRID) for single precision output support.')
       end if
-      
+
       call prop_get(md_ptr, 'output', 'NcHisDataPrecision', md_nc_his_precision, success)
+      if (ti_his > 0.0_dp) then
+         call notify_default_change('output', 'ncHisDataPrecision', '2026.02', 'single', md_nc_his_precision, success)
+      end if
+
       call prop_get(md_ptr, 'output', 'NcCompression', md_nccompress, success, value_parsed)
       if (success .and. .not. value_parsed) then
          call mess(LEVEL_ERROR, 'Did not recognise NcCompression value. It must be 0 or 1.')
@@ -2027,11 +2091,12 @@ contains
       call prop_get(md_ptr, 'output', 'enableDebugArrays', jawritedebug, success) ! allocate 1d, 2d, 3d arrays to quickly write quantities to map file
       call prop_get(md_ptr, 'output', 'NcNoUnlimited', unc_nounlimited, success)
       call prop_get(md_ptr, 'output', 'NcNoForcedFlush', unc_noforcedflush, success)
+      call prop_get(md_ptr, 'output', 'MapOutputPolygonFile', md_map_output_polyfile, success)
 
       ibuf = 0
       call prop_get(md_ptr, 'output', 'NcWriteLatLon', ibuf, success)
       if (success .and. ibuf > 0) then
-         unc_writeopts = UG_WRITE_LATLON
+         unc_writeopts = ior(unc_writeopts, UG_WRITE_LATLON)
       end if
 
       call prop_get(md_ptr, 'output', 'MetaDataFile', unc_metadatafile, success)
@@ -2055,6 +2120,8 @@ contains
       call read_output_parameter_toggle(md_ptr, 'output', 'Wrihis_structure_longculvert', his_write_settings%long_culvert, success)
       call read_output_parameter_toggle(md_ptr, 'output', 'Wrihis_turbulence', his_write_settings%tur, success)
       call read_output_parameter_toggle(md_ptr, 'output', 'Wrihis_wind', his_write_settings%wind, success)
+      call read_output_parameter_toggle(md_ptr, 'output', 'Wrihis_windstress', his_write_settings%windstress, success)
+      call read_output_parameter_toggle(md_ptr, 'output', 'wriHis_BulkExchangeCoefficients', his_write_settings%bulk_exchange_coeff, success)
       call read_output_parameter_toggle(md_ptr, 'output', 'Wrihis_rain', his_write_settings%rain, success)
       call read_output_parameter_toggle(md_ptr, 'output', 'Wrihis_infiltration', his_write_settings%infilt, success)
       call read_output_parameter_toggle(md_ptr, 'output', 'Wrihis_airdensity', his_write_settings%airdensity, success)
@@ -2115,6 +2182,7 @@ contains
       end if
       call prop_get(md_ptr, 'output', 'Wrimap_flow_analysis', map_write_settings%flow_analysis, success)
       call prop_get(md_ptr, 'output', 'Wrimap_flowarea_au', map_write_settings%au, success)
+      call prop_get(md_ptr, 'output', 'Wrimap_flowarea_au_1d_sections', map_write_settings%au_1d_sections, success)
       call prop_get(md_ptr, 'output', 'Wrimap_velocity_component_u1', map_write_settings%u1, success)
       call prop_get(md_ptr, 'output', 'Wrimap_velocity_component_u0', map_write_settings%u0, success)
       call prop_get(md_ptr, 'output', 'Wrimap_velocity_vector', map_write_settings%ucvec, success)
@@ -2129,7 +2197,8 @@ contains
       call prop_get(md_ptr, 'output', 'Wrimap_horizontal_viscosity_viu', map_write_settings%viu, success)
       call prop_get(md_ptr, 'output', 'Wrimap_horizontal_diffusivity_diu', map_write_settings%diu, success)
       call prop_get(md_ptr, 'output', 'Wrimap_flow_flux_q1', map_write_settings%q1, success)
-      call prop_get(md_ptr, 'output', 'Wrimap_flow_flux_q1_main', map_write_settings%q1main, success)
+      call prop_get(md_ptr, 'output', 'Wrimap_flow_flux_q1_main', map_write_settings%q1_1d_sections, success)
+      call prop_get(md_ptr, 'output', 'Wrimap_flowflux_q1_1d_sections', map_write_settings%q1_1d_sections, success)
       call prop_get(md_ptr, 'output', 'Wrimap_fixed_weir_energy_loss', map_write_settings%fw, success)
       call prop_get(md_ptr, 'output', 'Wrimap_spiral_flow', map_write_settings%spir, success)
       call prop_get(md_ptr, 'output', 'Wrimap_numlimdt', map_write_settings%numlimdt, success)
@@ -2139,6 +2208,7 @@ contains
       call prop_get(md_ptr, 'output', 'Wrimap_salinity', map_write_settings%sal, success)
       call prop_get(md_ptr, 'output', 'Wrimap_chezy', map_write_settings%chezy_elements, success)
       call prop_get(md_ptr, 'output', 'Wrimap_chezy_on_flow_links', map_write_settings%chezy_links, success)
+      call prop_get(md_ptr, 'output', 'Wrimap_chezy_on_flow_links_1d_sections', map_write_settings%chezy_links_1d_sections, success)
       call prop_get(md_ptr, 'output', 'Wrimap_input_roughness', map_write_settings%chezy_input, success)
       call prop_get(md_ptr, 'output', 'Wrimap_temperature', map_write_settings%tem, success)
       call prop_get(md_ptr, 'output', 'Wrimap_constituents', map_write_settings%const, success)
@@ -2241,7 +2311,6 @@ contains
       call prop_get(md_ptr, 'output', 'MbaLumpSourceSinks', jambalumpsrc, success)
       call prop_get(md_ptr, 'output', 'MbaLumpProcesses', jambalumpproc, success)
 
-!    call prop_get(md_ptr, 'output', 'WaqFileBase', md_waqfilebase, success)
       ! Default basename of Delwaq files is model identifier:
       if (len_trim(md_waqfilebase) == 0) then
          md_waqfilebase = md_ident
@@ -2333,14 +2402,14 @@ contains
             call mess(LEVEL_WARN, '''EulerVelocities'' is set to 0, because 3Dstokesprofile is set to 0.')
             jaeulervel = WAVE_EULER_VELOCITIES_OUTPUT_OFF
          end if
-      end if     
+      end if
 
       if (jawave == WAVE_SURFBEAT) then ! not for Delta Shell
          call prop_get(md_ptr, 'output', 'AvgWaveQuantities', jaavgwavquant)
          call prop_get(md_ptr, 'output', 'AvgWaveQuantitiesFile', md_avgwavquantfile, success)
          ti_wav_array = 0.0_dp
          call prop_get(md_ptr, 'output', 'AvgWaveOutputInterval', ti_wav_array, 3, success)
-         
+
          if (ti_wav_array(2) < 0.0_dp) then
             ti_wav_array(2) = 0.0_dp
             ti_wav_array(3) = 0.0_dp
@@ -2471,10 +2540,13 @@ contains
       if (JaSubstancedensitycoupling == 1) then
          call mess(LEVEL_WARN, 'SubstanceDensityCoupling = 1 assumes that ONLY sediment substances (with a density of 2600 kg/m3) are being used.')
       end if
-
+      call prop_get(md_ptr, 'processes', 'sedimentationTransportCoupling', waq_sediment_transport_coupling)
+      perform_waq_sediment_transport_coupling = waq_sediment_transport_coupling == 1
       call prop_get(md_ptr, 'processes', 'DtProcesses', md_dt_waqproc, success)
-      ti_waqproc = md_dt_waqproc
       if (md_dt_waqproc > 0.0_dp) then
+         wq_processes_active = .true.
+         dt_processes_dynamic = .false.
+         ti_waqproc = md_dt_waqproc
          if (dt_user > 0.0_dp .and. md_dt_waqproc > 0.0_dp) then
             if (md_dt_waqproc < dt_user .or. modulo(md_dt_waqproc, dt_user) /= 0.0_dp) then
                ti_waqproc = max(1, floor(md_dt_waqproc / dt_user)) * dt_user
@@ -2484,6 +2556,9 @@ contains
             end if
          end if
       else if (md_dt_waqproc < 0.0_dp) then
+         wq_processes_active = .true.
+         dt_processes_dynamic = .true.
+         ti_waqproc = 1.0_dp
          ! DtProcesses is negative
          call mess(LEVEL_INFO, 'DtProcesses is negative. Water quality processes are calculated with every hydrodynamic time step.')
       end if
@@ -2497,6 +2572,10 @@ contains
             call mess(LEVEL_WARN, 'MbaInterval was not specified, will use DtMassBalance for backwards compatibility.')
             ti_mba = md_dt_waqbal
          end if
+      end if
+      if (ti_mba > 0.0_dp .and. len_trim(md_mbafile) == 0 .and. len_trim(md_extfile) == 0) then
+         call mess(LEVEL_WARN, 'MbaInterval is positive, but no MbaFile was specified. Mass balance area output has been disabled.')
+         ti_mba = 0.0_dp
       end if
       if (ti_mba > 0.0_dp .and. md_dt_waqproc > 0.0_dp) then
          if (ti_mba < md_dt_waqproc .or. modulo(ti_mba, md_dt_waqproc) /= 0.0_dp) then
@@ -2558,7 +2637,13 @@ contains
 
       if (jagui == 0) then
          ! If obsolete entries are used in the mdu-file, return with that error code.
-         call check_file_tree_for_deprecated_keywords(md_ptr, deprecated_mdu_keywords, ierror, prefix='While reading '''//trim(filename)//'''', excluded_chapters=['model'])
+         call check_file_tree_for_deprecated_keywords( &
+            md_ptr, &
+            deprecated_mdu_keywords, &
+            ierror, &
+            prefix='While reading '''//trim(filename)//'''', &
+            excluded_chapters=['model'] &
+            )
          if (ierror /= DFM_NOERR) then
             istat = ierror
          end if
@@ -2608,7 +2693,7 @@ contains
    subroutine create_direction_classes(map_classes_ucdir, map_classes_ucdirstep)
       use MessageHandling, only: mess, LEVEL_FATAL
       use m_alloc, only: aerr
-      
+
       ! Parameters
       real(kind=dp), allocatable, intent(inout) :: map_classes_ucdir(:) !< the constructed classes
       real(kind=dp), intent(in) :: map_classes_ucdirstep !< the input step size
@@ -2633,7 +2718,7 @@ contains
       do i = 1, n - 1
          map_classes_ucdir(i) = real(i, kind=dp) * map_classes_ucdirstep
       end do
-      
+
    end subroutine create_direction_classes
 
 !> Write a model definition to a file.
@@ -2659,14 +2744,14 @@ contains
       use m_flow ! ,                !  only : kmx, layertype, mxlayz, z_layer_growth_factor, numtopsig, &
       !         Iturbulencemodel, spirbeta, dztopuniabovez, dztop, jahazlayer, Floorlevtoplay ,  &
       !         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifxedweirfrictscheme,         &
-      !         Tsigma, jarhoxu, iStrchType, STRCH_USER, STRCH_EXPONENT, STRCH_FIXLEVEL, laycof
+      !         Tsigma, jarhoxu, stretch_type, STRETCH_USER, STRETCH_EXPONENT, laycof
       use m_flowgeom ! ,              only : wu1Duni, Bamin, rrtol, jarenumber, VillemonteCD1, VillemonteCD2
       use m_flowtimes
       use m_flowparameters
       use m_wind, only: jaspacevarcharn, jaheat_eachstep, wind_drag_type, cdb, relativewind, jawindhuorzwsbased, jawindpartialdry, rhoair, &
                         pavbnd, pavini, jastresstowind, update_wind_stress_each_time_step, ja_computed_airdensity, jarain, jaqext, wdb, jaevap, jawind, &
                         CD_TYPE_CONST, CD_TYPE_SMITHBANKE_2PT, CD_TYPE_SMITHBANKE_3PT, &
-                        CD_TYPE_CHARNOCK1955, CD_TYPE_HWANG2005, CD_TYPE_WUEST2003, CD_TYPE_CHARNOCK_PLUS_VISCOUS
+                        CD_TYPE_CHARNOCK1955, CD_TYPE_HWANG2005, CD_TYPE_WUEST2003, CD_TYPE_CHARNOCK_PLUS_VISCOUS, wcharnock
       use network_data, only: zkuni, Dcenterinside, removesmalllinkstrsh, cosphiutrsh
       use m_circumcenter_method, only: circumcenter_method
       use m_sferic, only: anglat, anglon, jsferic, jasfer3D
@@ -2696,7 +2781,7 @@ contains
       use m_circumcenter_method, only: ALL_NETLINKS_LOOP, circumcenter_tolerance, md_circumcenter_method
       use m_dambreak_breach, only: have_dambreaks_links
       use m_add_baroclinic_pressure, only: BAROC_ORIGINAL, rhointerfaces
-      use m_fm_icecover, only: fm_ice_null, ja_icecover, ICECOVER_NONE, MDU_ICE_CHAPTER, ice_data, fm_ice_convert_value_to_string
+      use m_fm_icecover, only: ja_icecover, ICECOVER_NONE, MDU_ICE_CHAPTER, ice_data, fm_ice_convert_value_to_string
       use m_flow_validatestate_data, only: dtavg_min_err, s01maxavg_min_err, s01_max_err, u01_max_err, umag_max_err, s1_max_warn, u1abs_max_warn, umag_max_err, ssc_max_err, umag_max_warn
 
       integer, intent(in) :: mout !< File pointer where to write to.
@@ -2707,7 +2792,7 @@ contains
       character(len=20) :: rundat
       character(len=128) :: helptxt
       character(len=256) :: tmpstr
-      integer :: i, ibuf, fww
+      integer :: ibuf, fww
       real(kind=hp) :: ti_map_array(3), ti_rst_array(3), ti_his_array(3), ti_waq_array(3), ti_classmap_array(3), ti_st_array(3), ti_com_array(3)
 
       istat = 0 ! Success
@@ -2722,8 +2807,9 @@ contains
       call prop_set(prop_ptr, 'General', 'fileVersion', trim(tmpstr), 'File format version (do not edit this)')
       call prop_set(prop_ptr, 'General', 'ModelSpecific', md_specific, 'Optional ''model specific ID'', to enable certain custom runtime function calls (instead of via MDU name).')
       call prop_set(prop_ptr, 'General', 'PathsRelativeToParent', md_paths_relto_parent, 'Default: 0. Whether or not (1/0) to resolve file names (e.g. inside the *.ext file) relative to their direct parent, instead of to the toplevel MDU working dir.')
-      call prop_set(prop_ptr, 'General', 'ConvertLongCulverts', md_convertlongculverts, 'Default: 0. Wheter or not to convert long culvert input to 1D2D long culverts')
-
+      if (md_convertlongculverts /= 1) then !> hidden keyword, only write when not default.
+         call prop_set(prop_ptr, 'General', 'ConvertLongCulverts', md_convertlongculverts, 'Whether or not (1/0) to convert long culvert input to 1D2D long culverts')
+      end if
       ! Geometry
       call prop_set(prop_ptr, 'geometry', 'NetFile', trim(md_netfile), 'Unstructured grid file *_net.nc')
       call prop_set(prop_ptr, 'geometry', 'GridEnclosureFile', trim(md_encfile), 'Enclosure file to clip outer parts from the grid *.pol')
@@ -2866,8 +2952,8 @@ contains
       call prop_set(prop_ptr, 'geometry', 'AngLat', anglat, 'Angle of latitude S-N [deg], 0 = on Equator (and thus no Coriolis force). Only required for Coriolis on Cartesian grids and for heat flux modelling.')
       call prop_set(prop_ptr, 'geometry', 'AngLon', anglon, 'Angle of longitude E-W [deg], 0 = Greenwich Mean Time. Only required for heat flux modelling.')
 
-      if (writeall .or. jahelmert > 0) then
-         call prop_set(prop_ptr, 'geometry', 'Helmert', jaHelmert, 'HELMERT yes/no, 1/0')
+      if (writeall .or. use_helmert > 0) then
+         call prop_set(prop_ptr, 'geometry', 'Helmert', use_helmert, 'Use Helmerts equation for agp only (0: no, 1: yes)')
       end if
 
       call prop_set(prop_ptr, 'geometry', 'Conveyance2D', Jaconveyance2D, '-1: R=HU,0: R=H, 1: R=A/P, 2: K=analytic-1D conv, 3: K=analytic-2D conv')
@@ -2951,10 +3037,10 @@ contains
             call prop_set(prop_ptr, 'geometry', 'Toplayminthick', Toplayminthick, 'Minimum top layer thickness(m), only for Z-layers')
          end if
 
-         call prop_set(prop_ptr, 'geometry', 'StretchType', iStrchType, 'Type of layer stretching, 0 = uniform, 1 = user defined, 2 = fixed level double exponential')
-         if (iStrchType == STRCH_USER) then
+         call prop_set(prop_ptr, 'geometry', 'StretchType', stretch_type, 'Type of layer stretching, 0 = uniform, 1 = user defined, 2 = fixed level double exponential')
+         if (stretch_type == STRETCH_USER) then
             call prop_set(prop_ptr, 'geometry', 'StretchCoef', laycof(1:kmx), 'Layers thickness percentage')
-         else if (iStrchType == STRCH_EXPONENT) then
+         else if (stretch_type == STRETCH_EXPONENT) then
             call prop_set(prop_ptr, 'geometry', 'StretchCoef', laycof(1:3), 'Interface percentage from bed, bottom layers growth fac, top layers growth fac')
          end if
 
@@ -3048,7 +3134,7 @@ contains
       end if
       call prop_set(prop_ptr, 'numerics', 'Limtypmom', limtypmom, 'Limiter type for cell center advection velocity (0: none, 1: minmod, 2: van Leer, 3: Koren, 4: monotone central)')
       call prop_set(prop_ptr, 'numerics', 'Limtypsa', limtypsa, 'Limiter type for salinity transport (0: none, 1: minmod, 2: van Leer, 3: Koren, 4: monotone central)')
-      if (writeall .or. (jawave == WAVE_SURFBEAT .and. jajre == 1 .and. (.not. flow_without_waves) .and. swave == 1)) then
+      if (writeall .or. (jawave == WAVE_SURFBEAT .and. (.not. flow_without_waves) .and. swave == 1)) then
          call prop_set(prop_ptr, 'numerics', 'Limtypw', limtypw, 'Limiter type for wave action transport (0: none, 1: minmod, 2: van Leer, 3: Koren, 4: monotone central)')
       end if
 
@@ -3109,13 +3195,14 @@ contains
          call prop_set(prop_ptr, 'numerics', 'Structurelayersactive', JaStructurelayersactive, '0=structure flow through all layers, 1=structure flow only through open layers ')
       end if
 
-      call prop_set(prop_ptr, 'numerics', 'Icgsolver', Icgsolver, 'Solver type (1: sobekGS_OMP, 2: sobekGS_OMPthreadsafe, 3: sobekGS, 4: sobekGS + Saadilud, 5: parallel/global Saad, 6: parallel/Petsc, 7: parallel/GS)')
+      call prop_set(prop_ptr, 'numerics', 'Icgsolver', Icgsolver, 'Solver type (1: Sobek Guus Stelling OMP, 2: Sobek Guus Stelling OMP (thread-safe), 4: Sobek Guus Stelling + Saadilud, 6: parallel/Petsc)')
+      call prop_set(prop_ptr, 'numerics', 'PetscPreconditionerReuse', max_preconditioner_reuses, 'Number of PETSc solves reusing a preconditioner after a rebuild (default 10; 0: rebuild every solve).')
       call prop_set(prop_ptr, 'numerics', 'LogSolverConvergence', JaLogSolverConvergence, '1: Log time step, number of solver iterations and solver residual.')
       if (writeall .or. Maxdge /= 6) then
          call prop_set(prop_ptr, 'numerics', 'Maxdegree', Maxdge, 'Maximum degree in Gauss elimination')
       end if
       if (writeall .or. Noderivedtypes > 0) then
-         call prop_set(prop_ptr, 'numerics', 'Noderivedtypes', Noderivedtypes,  '0=use der. types. , 1,2,3,4,5 etc = do use them')
+         call prop_set(prop_ptr, 'numerics', 'Noderivedtypes', Noderivedtypes, '0=use der. types. , 1,2,3,4,5 etc = do use them')
       end if
       if (writeall .or. jposhchk /= 2) then
          call prop_set(prop_ptr, 'numerics', 'jposhchk', jposhchk, 'Check for positive waterdepth (0: no, 1: 0.7*dts, just redo, 2: 1.0*dts, close all links, 3: 0.7*dts, close all links, 4: 1.0*dts, reduce au, 5: 0.7*dts, reduce au, 6: 1.0*dts, close outflowing links, 7: 0.7*dts, close outflowing links)')
@@ -3140,7 +3227,7 @@ contains
          end if
       end if
       if (writeall .or. (izbndpos > 0)) then
-         call prop_set(prop_ptr, 'numerics', 'Izbndpos', Izbndpos, 'Position of z boundary (0: D3Dflow, 1: on net boundary, 2: on specified polyline)')
+         call prop_set(prop_ptr, 'numerics', 'Izbndpos', Izbndpos, 'Position of z boundary (0: mirroring of closest cell (as in Delft3D-FLOW), 1: on net boundary)')
       end if
 
       call prop_set(prop_ptr, 'numerics', 'Tlfsmo', Tlfsmo, 'Fourier smoothing time (s) on water level boundaries')
@@ -3190,8 +3277,8 @@ contains
          call prop_set(prop_ptr, 'numerics', 'Trsh_u1Lb', trsh_u1Lb, '2D bedfriction in 3D below this threshold (m)')
       end if
 
-      if (writeall .or. epshstem /= 0.001_dp) then
-         call prop_set(prop_ptr, 'numerics', 'Epshstem', epshstem, 'Only compute heatflx + evap if depth > epshstem')
+      if (writeall .or. minimum_depth_for_heat_and_evaporation_fluxes /= 0.001_dp) then
+         call prop_set(prop_ptr, 'numerics', 'epshstem', minimum_depth_for_heat_and_evaporation_fluxes, 'Minimum water depth for heat flux and evaporation computations.')
       end if
 
       if (writeall .or. Zwsbtol /= 0.0_dp) then
@@ -3209,7 +3296,8 @@ contains
       call prop_set(prop_ptr, 'numerics', 'cstbnd', jacstbnd, 'Delft-3D type velocity treatment near boundaries for small coastal models (1: yes, 0: no)')
 
       if (writeall .or. kmx > 0) then
-         call prop_set(prop_ptr, 'numerics', 'maxItVerticalForester', max_iterations_vertical_forester, 'Forester iterations for all constituents (0: no vertical filter, > 0: max nr of iterations)')
+         call prop_set(prop_ptr, 'numerics', 'maxItVerticalForesterSal', max_iterations_vertical_forester_sal, 'Forester iterations for salinity (0: no vertical filter, > 0: max nr of iterations)')
+         call prop_set(prop_ptr, 'numerics', 'maxItVerticalForesterTem', max_iterations_vertical_forester_tem, 'Forester iterations for temperature (0: no vertical filter, > 0: max nr of iterations)')
       end if
 
       if (writeall .or. kmx > 0) then
@@ -3244,15 +3332,6 @@ contains
       end if
       if (writeall .or. rhointerfaces /= BAROC_ORIGINAL) then
          call prop_set(prop_ptr, 'numerics', 'rhoInterfaces', rhointerfaces, 'Estimate rho at 3D layer interfaces for baroclinic pressure gradient method; -1 = original linear interpolation, 0 = improved linear interpolation, 1 = recompute from salinity and temperature, 2 = use cell density.')
-      end if
-
-      if (icgsolver == 8) then ! for parms solver
-         do i = 1, NPARMS_INT
-            call prop_set(prop_ptr, 'numerics', trim(iparmsnam(i)), iparms(i), '0: parms-default')
-         end do
-         do i = 1, NPARMS_DBL
-            call prop_set(prop_ptr, 'numerics', trim(dparmsnam(i)), dparms(i), '0: parms-default')
-         end do
       end if
 
       if (writeall .or. (s01_max_err > 0.0_dp)) then
@@ -3331,9 +3410,7 @@ contains
       if (writeall .or. locsaltmax /= 10.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltMax', locsaltmax, 'maximum salinity for case of lock exchange')
       end if
-      if (writeall .or. numlimdt_baorg > 0) then
-         call prop_set(prop_ptr, 'numerics', 'Numlimdt_baorg', Numlimdt_baorg, 'if previous numlimdt > Numlimdt_baorg keep original cell area ba in cutcell')
-      end if
+      call prop_set(prop_ptr, 'numerics', 'Numlimdt_baorg', Numlimdt_baorg, 'if previous numlimdt > Numlimdt_baorg keep original cell area ba in cutcell')
       if (writeall .or. baorgfracmin > 0) then
          call prop_set(prop_ptr, 'numerics', 'Baorgfracmin', Baorgfracmin, 'Cell area = max(orgcellarea*Baorgfracmin, cutcell area) ')
       end if
@@ -3370,35 +3447,40 @@ contains
       end if
 
       call prop_set(prop_ptr, 'numerics', 'FlowSolver', trim(md_flow_solver), 'Flow solver.')
-      call prop_set(prop_ptr, 'numerics', 'Numlimdt_baorg', Numlimdt_baorg, 'if previous numlimdt > Numlimdt_baorg keep original cell area ba in cutcell')
 
       ! Physics
-      call prop_set(prop_ptr, 'physics', 'unifFrictCoef', frcuni, 'Uniform friction coefficient [the unit depends on unifFrictType].')
-      call prop_set(prop_ptr, 'physics', 'unifFrictType', ifrctypuni, 'Uniform friction type (0: Chezy, 1: Manning, 2: White-Colebrook, 3: White-Colebrook in WAQUA)')
-      call prop_set(prop_ptr, 'physics', 'unifFrictCoef1D', frcuni1D, 'Uniform friction coefficient in 1D links [the unit depends on unifFrictType].')
-      call prop_set(prop_ptr, 'physics', 'unifFrictCoef1D2D', frcuni1D2D, 'Uniform friction coefficient in 1D2D links [the unit depends on unifFrictType].')
-      call prop_set(prop_ptr, 'physics', 'unifFrictCoefLin', frcunilin, 'Uniform linear friction coefficient')
-      if (writeall .or. frcuni1Dgrounlay > 0) then
-         call prop_set(prop_ptr, 'physics', 'unifFrictCoef1DgrLay', frcuni1Dgrounlay, 'Uniform ground layer friction coefficient for ocean models (m/s) (0: no friction)')
+      call prop_set(prop_ptr, 'physics', 'unifFrictCoef', uniform_friction_coefficient_2D, 'Uniform friction coefficient [the unit depends on unifFrictType].')
+      call prop_set(prop_ptr, 'physics', 'unifFrictType', uniform_friction_type, 'Uniform friction type (0: Chezy, 1: Manning, 2: White-Colebrook, 3: White-Colebrook in WAQUA)')
+      call prop_set(prop_ptr, 'physics', 'unifFrictCoef1D', uniform_friction_coefficient_1D, 'Uniform friction coefficient in 1D links [the unit depends on unifFrictType].')
+      call prop_set(prop_ptr, 'physics', 'unifFrictCoef1D2D', uniform_friction_coefficient_1D2D, 'Uniform friction coefficient in 1D2D links [the unit depends on unifFrictType].')
+      call prop_set(prop_ptr, 'physics', 'unifFrictCoefLin', uniform_friction_coefficient_linear, 'Uniform linear friction coefficient.')
+      if (writeall .or. uniform_friction_coefficient_groundlayer > 0) then
+         call prop_set(prop_ptr, 'physics', 'unifFrictCoef1DgrLay', uniform_friction_coefficient_groundlayer, 'Uniform ground layer friction coefficient for ocean models (m/s) (0: no friction)')
       end if
       if (writeall) then
          call prop_set(prop_ptr, 'physics', 'Umodlin', umodlin, 'Linear friction umod, for friction_type=4,5,6')
       end if
-      call prop_set(prop_ptr, 'physics', 'Vicouv', vicouv, 'Uniform horizontal eddy viscosity (m2/s)')
-      call prop_set(prop_ptr, 'physics', 'Dicouv', dicouv, 'Uniform horizontal eddy diffusivity (m2/s)')
-      if (writeall .or. (kmx > 0)) then
-         call prop_set(prop_ptr, 'physics', 'Vicoww', vicoww, 'Uniform vertical eddy viscosity (m2/s)')
-         call prop_set(prop_ptr, 'physics', 'Dicoww', constant_dicoww, 'Uniform vertical eddy diffusivity (m2/s)')
+      call prop_set(prop_ptr, 'physics', 'dynRoughVeg', dynamic_vegetation_roughness_enabled, 'Switch for dynamic vegetation roughness. Default 0.')
+      call prop_set(prop_ptr, 'physics', 'dRoot', dynamic_vegetation_root_depth, 'Root depth (m)')
+      call prop_set(prop_ptr, 'physics', 'dStem', dynamic_vegetation_stem_height, 'Stem height (m)')
+      call prop_set(prop_ptr, 'physics', 'unifFrictCoefNoVeg', manning_friction_no_vegetation, 'Uniform friction (Manning) coefficient without vegetation (s/m^{1/3})')
+      call prop_set(prop_ptr, 'physics', 'dynVegPol', md_dynvegpol, 'Area to apply dynamic vegetation roughness. If empty, no roughness update.')
 
-         if (writeall .or. (vicwminb > 0.0_dp)) then
-            call prop_set(prop_ptr, 'physics', 'Vicwminb', Vicwminb, 'Minimum visc in prod and buoyancy term (m2/s)')
+      call prop_set(prop_ptr, 'physics', 'vicouv', uniform_horizontal_eddy_viscosity, 'Uniform horizontal eddy viscosity (m2/s)')
+      call prop_set(prop_ptr, 'physics', 'dicouv', uniform_horizontal_eddy_diffusivity, 'Uniform horizontal eddy diffusivity (m2/s)')
+      if (writeall .or. (kmx > 0)) then
+         call prop_set(prop_ptr, 'physics', 'vicoww', background_vertical_eddy_viscosity%scalar, 'Uniform vertical eddy viscosity (m2/s)')
+         call prop_set(prop_ptr, 'physics', 'dicoww', background_vertical_eddy_diffusivity%scalar, 'Uniform vertical eddy diffusivity (m2/s)')
+
+         if (writeall .or. (minimum_vertical_eddy_viscosity_for_production > 0.0_dp)) then
+            call prop_set(prop_ptr, 'physics', 'vicwminb', minimum_vertical_eddy_viscosity_for_production, 'Minimum visc in prod and buoyancy term (m2/s)')
          end if
-         call prop_set(prop_ptr, 'physics', 'Xlozmidov', xlozmidov, 'Ozmidov length scale (m), default=0.0, no contribution of internal waves to vertical diffusion')
+         call prop_set(prop_ptr, 'physics', 'xlOzmidov', ozmidov_length_scale, 'Ozmidov length scale (m), default=0.0, no contribution of internal waves to vertical diffusion')
          if (writeall .or. (comparereal(tke_min, MINIMUM_VALUE_K_EPS_TAU) /= 0)) then
             call prop_set(prop_ptr, 'physics', 'TKEMin', tke_min, 'Minimum turbulence kinetic energy (TKE) value in k-eps turbulence model')
          end if
          if (writeall .or. (comparereal(eps_min, MINIMUM_VALUE_K_EPS_TAU) /= 0)) then
-            if (iturbulencemodel /= 4) then
+            if (iturbulencemodel /= TURBULENCE_MODEL_KTAU) then
                call prop_set(prop_ptr, 'physics', 'EPSMin', eps_min, 'Minimum turbulent dissipation rate (EPS) value in k-eps turbulence model')
             else
                call prop_set(prop_ptr, 'physics', 'TAUMin', eps_min, 'Minimum turbulent time scale (TAU) value in k-tau turbulence model')
@@ -3409,8 +3491,11 @@ contains
       call prop_set(prop_ptr, 'physics', 'SchmidtNumberSalinity', Schmidt_number_salinity, 'Turbulent Schmidt number for salinity')
       call prop_set(prop_ptr, 'physics', 'PrandtlNumberTemperature', Prandtl_number_temperature, 'Turbulent Prandtl number for temperature')
       call prop_set(prop_ptr, 'physics', 'SchmidtNumberTracer', Schmidt_number_tracer, 'Turbulent Schmidt number for tracer(s)')
-      call prop_set(prop_ptr, 'physics', 'Smagorinsky', Smagorinsky, 'Smagorinsky factor in horizontal turbulence, e.g. 0.15')
-      call prop_set(prop_ptr, 'physics', 'Elder', Elder, 'Elder factor in horizontal turbulence')
+      call prop_set(prop_ptr, 'physics', 'tracerConcentrationMin', tracer_concentration_min, 'Lower limit of cell centre tracer concentration after transport timestep; default: no limit.')
+      call prop_set(prop_ptr, 'physics', 'tracerConcentrationMax', tracer_concentration_max, 'Upper limit of cell centre tracer concentration after transport timestep; default: no limit.')
+
+      call prop_set(prop_ptr, 'physics', 'Smagorinsky', smagorinsky_coefficient, '[-] Smagorinsky coefficient in horizontal turbulence, e.g. 0.15')
+      call prop_set(prop_ptr, 'physics', 'Elder', elder_coefficient, '[m2/s] Elder viscosity contribution in horizontal turbulence.')
       call prop_set(prop_ptr, 'physics', 'irov', irov, '0=free slip, 1 = partial slip using wall_ks')
       call prop_set(prop_ptr, 'physics', 'wall_ks', wall_ks, 'Wall roughness type (0: free slip, 1: partial slip using wall_ks)')
       call prop_set(prop_ptr, 'physics', 'Rhomean', rhomean, 'Average water density (kg/m3)')
@@ -3451,8 +3536,8 @@ contains
       call prop_set(prop_ptr, 'physics', 'Backgroundsalinity', Backgroundsalinity, 'Background salinity for eqn. of state (psu) if salinity not computed')
       call prop_set(prop_ptr, 'physics', 'Backgroundwatertemperature', Backgroundwatertemperature, 'Background water temperature for eqn. of state (deg C) if temperature not computed')
 
-      if (writeall .or. (Jadelvappos /= 0)) then
-         call prop_set(prop_ptr, 'physics', 'Jadelvappos', Jadelvappos, 'Only positive forced evaporation fluxes')
+      if (writeall .or. (only_positive_evaporation_fluxes /= 0)) then
+         call prop_set(prop_ptr, 'physics', 'Jadelvappos', only_positive_evaporation_fluxes, 'Only positive forced evaporation fluxes')
       end if
 
       call prop_set(prop_ptr, 'physics', 'Temperature', temperature_model, 'Include temperature (0: no, 1: only transport, 3: excess model of D3D, 5: composite (ocean) model)')
@@ -3474,11 +3559,11 @@ contains
             call prop_set(prop_ptr, 'physics', 'salinityDependentFreezingPoint', use_salinity_freezing_point, &
                           'Enable salinity-dependent freezing point (0 = no, 1 = yes). tempMin should be below 0 degrees Celsius.')
          end if
-         if (writeall .or. surftempsmofac > 0.0_dp) then
-            call prop_set(prop_ptr, 'physics', 'Surftempsmofac', Surftempsmofac, 'Hor . Smoothing factor for surface water in heatflx comp. (0.0-1.0), 0=no')
+         if (writeall .or. surface_temperature_smoothing_factor > 0.0_dp) then
+            call prop_set(prop_ptr, 'physics', 'surfTempSmoFac', surface_temperature_smoothing_factor, 'Horizontal smoothing factor for surface water in heatflux computations (range: [0,1]), 0=no smoothing')
          end if
-         if (writeall .or. Soiltempthick /= 0.0_dp) then
-            call prop_set(prop_ptr, 'physics', 'Soiltempthick', Soiltempthick, 'Use soil temperature buffer if > 0, e.g. 0.2 (m)')
+         if (writeall .or. soil_heat_buffer_thickness /= 0.0_dp) then
+            call prop_set(prop_ptr, 'physics', 'soilTempThick', soil_heat_buffer_thickness, 'Use soil temperature buffer if > 0, e.g. 0.2 (m)')
          end if
          if (writeall .or. jaheat_eachstep > 0) then
             call prop_set(prop_ptr, 'physics', 'Heat_eachstep', jaheat_eachstep, '1=heat each timestep, 0=heat each usertimestep')
@@ -3489,7 +3574,7 @@ contains
 
          if (writeall .or. janudge > 0 .or. jainiwithnudge > 0) then
             call prop_set(prop_ptr, 'physics', 'Nudgetimeuni', Tnudgeuni, 'Uniform nudge relaxation time')
-            call prop_set(prop_ptr, 'physics', 'IniWithNudge', jainiwithnudge, 'Initialize salinity and temperature with nudge variables')
+            call prop_set(prop_ptr, 'physics', 'iniWithNudge', jainiwithnudge, 'Initialize salinity and temperature with nudge variables')
          end if
 
       end if
@@ -3510,47 +3595,75 @@ contains
          call prop_set(prop_ptr, 'physics', 'BreachGrowth', trim(md_dambreak_widening_method), 'Method for implementing dambreak widening: symmetric, proportional, or symmetric-asymmetric')
       end if
 
+      call convert_air_sea_interaction_model_integer_to_string(air_sea_interaction_model, tmpstr)
+      call prop_set(prop_ptr, 'meteo', 'airSeaInteractionModel', trim(tmpstr), 'Air-sea interaction model (options: ''none'', ''MOST'' (Monin-Obukhov Similarity Theory)).')
+
+      call convert_atmospheric_stability_function_integer_to_string(atmospheric_stability_function, tmpstr)
+      call prop_set(prop_ptr, 'meteo', 'stabilityFunctions', trim(tmpstr), 'Atmospheric stability function (options: ''none'', ''ECMWF'').')
+
+      call convert_free_convection_integer_to_string(free_convection, tmpstr)
+      call prop_set(prop_ptr, 'meteo', 'freeConvection', trim(tmpstr), 'Free convection switch (options: ''off'', ''on'').')
+
+      call convert_salinity_dependent_evaporation_method_integer_to_string(salinity_dependent_evaporation_method, tmpstr)
+      call prop_set(prop_ptr, 'meteo', 'salinityDependentEvaporationMethod', trim(tmpstr), 'Salinity dependent evaporation method (options: ''none'', ''constant'', ''linear'').')
+
+      if (salinity_dependent_evaporation_method == SALINITY_DEPENDENT_EVAPORATION_CONSTANT) then
+         call prop_set(prop_ptr, 'meteo', 'QsatFactor', salinity_reduction_factor_saturation_humidity%scalar, 'Salinity reduction factor for saturation humidity in bulk formulae.')
+      end if
+
+      call convert_rain_temperature_integer_to_string(rain_temperature_method, tmpstr)
+      call prop_set(prop_ptr, 'meteo', 'rainTemperature', tmpstr, 'Temperature to be used in rain temperature calculations (options: ''airTemperature'', ''wetBulbTemperature'').')
+
+      call prop_set(prop_ptr, 'meteo', 'windForcingHeight', sensor_height_wind_velocity, '[m] Sensor height of prescribed wind velocity')
+      call prop_set(prop_ptr, 'meteo', 'airTemperatureForcingHeight', sensor_height_air_temperature, '[m] Sensor height of prescribed air temperature')
+      call prop_set(prop_ptr, 'meteo', 'humidityForcingHeight', sensor_height_humidity, '[m] Sensor height of prescribed humidity variable')
+      call prop_set(prop_ptr, 'meteo', 'CharnockCoefficient', wcharnock%scalar, '[-] Charnock coefficient (may be overridden by space-varying input)')
+      call prop_set(prop_ptr, 'meteo', 'airViscousMomentumCoefficient', air_viscous_momentum_coeff, '[-] Air viscous momentum coefficient')
+      call prop_set(prop_ptr, 'meteo', 'airViscousHeatCoefficient', air_viscous_heat_coeff, '[-] Air viscous heat coefficient')
+      call prop_set(prop_ptr, 'meteo', 'airViscousMoistureCoefficient', air_viscous_moisture_coeff, '[-] Air viscous moisture coefficient')
+      call prop_set(prop_ptr, 'meteo', 'longwaveEmissivity', longwave_emissivity, '[-] Longwave emissivity of water surface')
+
       if (writeall .or. jased > 0) then
-         call prop_set(prop_ptr, 'sediment', 'Sedimentmodelnr', jased, 'Sediment model nr, (0=no, 1=Krone, 2=SvR2007, 3=E-H, 4=MorphologyModule)')
-         call prop_set(prop_ptr, 'sediment', 'Implicitfallvelocity', jaimplicitfallvelocity, '1=Impl., 0 = Expl.')
+         call prop_set(prop_ptr, 'sediment', 'sedimentModelNr', jased, 'Sediment model nr, (0=no, 1=Krone, 2=SvR2007, 3=E-H, 4=MorphologyModule)')
+         call prop_set(prop_ptr, 'sediment', 'implicitFallVelocity', jaimplicitfallvelocity, '1=Impl., 0 = Expl.')
 
          if (jased == 4) then
-            call prop_set(prop_ptr, 'sediment', 'SedFile', trim(md_sedfile), 'Sediment characteristics file (*.sed)')
-            call prop_set(prop_ptr, 'sediment', 'MorFile', trim(md_morfile), 'Morphology settings file (*.mor)')
-            call prop_set(prop_ptr, 'sediment', 'DredgeFile', trim(md_dredgefile), 'Dredging/dumping settings file (*.dad)')
-            call prop_set(prop_ptr, 'sediment', 'MorphoPol', md_morphopol, 'Only apply bed updating wihtin specified polygon (*.pol)')
-            call prop_set(prop_ptr, 'sediment', 'MorCFL', jamorcfl, 'Use CFL-like condition for morphologic updating (0=no, 1=yes) (default yes)')
+            call prop_set(prop_ptr, 'sediment', 'sedFile', trim(md_sedfile), 'Sediment characteristics file (*.sed)')
+            call prop_set(prop_ptr, 'sediment', 'morFile', trim(md_morfile), 'Morphology settings file (*.mor)')
+            call prop_set(prop_ptr, 'sediment', 'dredgeFile', trim(md_dredgefile), 'Dredging/dumping settings file (*.dad)')
+            call prop_set(prop_ptr, 'sediment', 'morphoPol', md_morphopol, 'Only apply bed updating wihtin specified polygon (*.pol)')
+            call prop_set(prop_ptr, 'sediment', 'morCFL', jamorcfl, 'Use CFL-like condition for morphologic updating (0=no, 1=yes) (default yes)')
             call prop_set(prop_ptr, 'sediment', 'DzbDtMax', dzbdtmax, 'Maximum bed level change (m) per time step for the case MorCFL=1 (default=0.1 m)')
-            call prop_set(prop_ptr, 'sediment', 'InMorphoPol', inmorphopol, 'Value of the update inside MorphoPol (0=inside polygon no update, 1=inside polygon yes update)')
-            call prop_set(prop_ptr, 'sediment', 'MormergeDtUser', jamormergedtuser, 'Mormerge operation at dtuser timesteps (1) or dts (0, default)')
-            call prop_set(prop_ptr, 'sediment', 'UpperLimitSSC', upperlimitssc, 'Upper limit of cell centre SSC concentration after transport timestep. Default 1e6 (effectively switched off)')
+            call prop_set(prop_ptr, 'sediment', 'inMorphoPol', inmorphopol, 'Value of the update inside MorphoPol (0=inside polygon no update, 1=inside polygon yes update)')
+            call prop_set(prop_ptr, 'sediment', 'mormergeDtUser', jamormergedtuser, 'Mormerge operation at dtuser timesteps (1) or dts (0, default)')
+            call prop_set(prop_ptr, 'sediment', 'upperLimitSSC', upperlimitssc, 'Upper limit of cell centre SSC concentration after transport timestep. Default 1e6 (effectively switched off)')
          end if
 
          if (jased /= 4) then
-            call prop_set(prop_ptr, 'sediment', 'Nr_of_sedfractions', mxgr, 'Nr of sediment fractions, (specify the next parameters for each fraction) ')
-            call prop_set(prop_ptr, 'sediment', 'MxgrKrone', MxgrKrone, 'Highest fraction index treated by Krone ')
-            call prop_set(prop_ptr, 'sediment', 'Seddenscoupling', jaseddenscoupling, 'Sed rho coupling (0=no, 1=yes')
+            call prop_set(prop_ptr, 'sediment', 'nr_of_sedFractions', mxgr, 'Nr of sediment fractions, (specify the next parameters for each fraction) ')
+            call prop_set(prop_ptr, 'sediment', 'mxGrKrone', MxgrKrone, 'Highest fraction index treated by Krone ')
+            call prop_set(prop_ptr, 'sediment', 'sedDensCoupling', jaseddenscoupling, 'Sed rho coupling (0=no, 1=yes')
 
             if (Mxgr > 0) then
 
-               call prop_set(prop_ptr, 'sediment', 'D50', D50, 'Mean Sandgrain diameter (m), e.g. 0.0001')
-               call prop_set(prop_ptr, 'sediment', 'Rhosed', rhosed, 'Mean Sandgrain rho (kg/m3) , e.g. 2650')
+               call prop_set(prop_ptr, 'sediment', 'd50', D50, 'Mean Sandgrain diameter (m), e.g. 0.0001')
+               call prop_set(prop_ptr, 'sediment', 'rhoSed', rhosed, 'Mean Sandgrain rho (kg/m3) , e.g. 2650')
 
                if (MxgrKrone > 0) then
-                  call prop_set(prop_ptr, 'sediment', 'Ws', Ws(1:mxgrKrone), 'Fall velocity (m/s), e.g. 0.0005 m/s')
-                  call prop_set(prop_ptr, 'sediment', 'Erosionpar', erosionpar(1:mxgrKrone), 'Krone Partheniades erosion parameter, e.g. 0.0001  (kg/(m2s)')
-                  call prop_set(prop_ptr, 'sediment', 'Taucre', rhomean * Ustcre2(1:mxgrKrone), 'Critical shear stress for erosion    (N/m2), e.g. 0.3')
+                  call prop_set(prop_ptr, 'sediment', 'ws', Ws(1:mxgrKrone), 'Fall velocity (m/s), e.g. 0.0005 m/s')
+                  call prop_set(prop_ptr, 'sediment', 'erosionPar', erosionpar(1:mxgrKrone), 'Krone Partheniades erosion parameter, e.g. 0.0001  (kg/(m2s)')
+                  call prop_set(prop_ptr, 'sediment', 'tauCre', rhomean * Ustcre2(1:mxgrKrone), 'Critical shear stress for erosion    (N/m2), e.g. 0.3')
                end if
 
-               call prop_set(prop_ptr, 'sediment', 'InitialSedimentConcentration', sedini, 'Initial Sediment Concentration in jased==3 (kg/m3)  ')
-               call prop_set(prop_ptr, 'sediment', 'UniformErodablethickness', Uniformerodablethickness, 'Uniform erodable layer thickness (m)')
-               call prop_set(prop_ptr, 'sediment', 'Numintverticaleinstein', Numintverticaleinstein, 'Number of vertical intervals in Einstein integrals ( ) ')
-               call prop_set(prop_ptr, 'sediment', 'Jaceneqtr', jaceneqtr, '1=equilibriumtransport at cell centre, 2= at netnode (default) ( ) ')
-               call prop_set(prop_ptr, 'sediment', 'Morfac ', Dmorfac, 'Morphological acceleration factor (), bottom updates active for morfac > 0, 1.0=realtime, etc')
-               call prop_set(prop_ptr, 'sediment', 'TMorfspinup', Tmorfspinup, 'Spin up time for morphological adaptations (s)')
-               call prop_set(prop_ptr, 'sediment', 'Alfabed', alfabed, 'Calibration par bed      load, default=1.0 ( ) ')
-               call prop_set(prop_ptr, 'sediment', 'Alfasus', alfasus, 'Calibration par suspended load, default=1.0 ( ) ')
-               call prop_set(prop_ptr, 'sediment', 'Crefcav', crefcav, 'Calibration par only in jased==3, default=20.0 ( ) ')
+               call prop_set(prop_ptr, 'sediment', 'initialSedimentConcentration', sedini, 'Initial Sediment Concentration in jased==3 (kg/m3)  ')
+               call prop_set(prop_ptr, 'sediment', 'uniformErodableThickness', Uniformerodablethickness, 'Uniform erodable layer thickness (m)')
+               call prop_set(prop_ptr, 'sediment', 'numIntVerticalEinstein', Numintverticaleinstein, 'Number of vertical intervals in Einstein integrals ( ) ')
+               call prop_set(prop_ptr, 'sediment', 'jaCenEqTr', jaceneqtr, '1=equilibriumtransport at cell centre, 2= at netnode (default) ( ) ')
+               call prop_set(prop_ptr, 'sediment', 'morFac ', Dmorfac, 'Morphological acceleration factor (), bottom updates active for morfac > 0, 1.0=realtime, etc')
+               call prop_set(prop_ptr, 'sediment', 'tMorfSpinup', Tmorfspinup, 'Spin up time for morphological adaptations (s)')
+               call prop_set(prop_ptr, 'sediment', 'alfaBed', alfabed, 'Calibration par bed      load, default=1.0 ( ) ')
+               call prop_set(prop_ptr, 'sediment', 'alfaSus', alfasus, 'Calibration par suspended load, default=1.0 ( ) ')
+               call prop_set(prop_ptr, 'sediment', 'cRefCav', crefcav, 'Calibration par only in jased==3, default=20.0 ( ) ')
             end if
          end if
       end if
@@ -3580,7 +3693,7 @@ contains
 
       if (jaspacevarcharn .and. (wind_drag_type /= CD_TYPE_CHARNOCK1955 .and. wind_drag_type /= CD_TYPE_CHARNOCK_PLUS_VISCOUS)) then
          write (msgbuf, '(a,i0,a)') &
-            'Inconsistent configuration: a time- and space-varying Charnock coefficient was ' // &
+            'Inconsistent configuration: a time- and space-varying Charnock coefficient was '// &
             'specified in the .ext file, but [wind] ICdtyp is set to ', &
             wind_drag_type, '. Expected ICdtyp = 4 (Charnock) or 8 (Charnock + viscous term).'
          call mess(LEVEL_ERROR, msgbuf)
@@ -3657,38 +3770,48 @@ contains
 
       ! jre wm67
       if (writeall .or. jawave > NO_WAVES) then
-         call prop_set(prop_ptr, 'waves', 'Wavemodelnr', jawave, 'Wave model nr. (0: none, 1: fetch/depth limited Hurdle-Stive, 2: fetch/depth limited Young-Verhagen, 3: SWAN, 5: uniform, 7: Offline Wave Coupling')
-         call prop_set(prop_ptr, 'waves', 'Rouwav', rouwav, 'Friction model for wave induced shear stress: FR84 (default) or: MS90, HT91, GM79, DS88, BK67, CJ85, OY88, VR04')
-         call prop_set(prop_ptr, 'waves', 'Gammax', gammax, 'Maximum wave height/water depth ratio')
-         call prop_set(prop_ptr, 'waves', 'uorbfac', jauorb, 'Orbital velocities: 0=D3D style; 1=Guza style')
-         call prop_set(prop_ptr, 'waves', 'jahissigwav', his_write_settings%sigwav, '1: sign wave height on his output; 0: hrms wave height on his output. Default=1.')
-         call prop_set(prop_ptr, 'waves', 'jamapsigwav', map_write_settings%sigwav, '1: sign wave height on map output; 0: hrms wave height on map output. Default=0 (legacy behaviour).')
-         call prop_set(prop_ptr, 'waves', 'hminlw', hminlw, 'Cut-off depth for application of wave forces in momentum balance')
+         call prop_set(prop_ptr, 'waves', 'waveModelNr', jawave, 'Wave model nr. (0: none, 1: fetch/depth limited Hurdle-Stive, 2: fetch/depth limited Young-Verhagen, 3: SWAN, 5: uniform, 7: Offline Wave Coupling')
          if (flow_without_waves) then
             fww = 1
          else
             fww = 0
          end if
-         call prop_set(prop_ptr, 'waves', 'FlowWithoutWaves', fww, '1: Do not use wave data in the flow computations, it will only be passed through to D-WAQ; 0: use wave information. Default 0.')
+         call prop_set(prop_ptr, 'waves', 'flowWithoutWaves', fww, '1: Do not use wave data in the flow computations, it will only be passed through to D-WAQ; 0: use wave information. Default 0.')
+         !
+         call prop_set(prop_ptr, 'waves', 'jaHisSigWav', his_write_settings%sigwav, '1: sign wave height on his output; 0: hrms wave height on his output. Default=1.')
+         call prop_set(prop_ptr, 'waves', 'jaMapSigWav', map_write_settings%sigwav, '1: sign wave height on map output; 0: hrms wave height on map output. Default=0 (legacy behaviour).')
+
+         call prop_set(prop_ptr, 'waves', 'jaUOrbFromSwan', jauorbfromswan, '1: use orbital velocities from com file; 0=internal uorb calculation. Default=0.')
+         call prop_set(prop_ptr, 'waves', 'uOrbFac', jauorb, 'Orbital velocities: 0=D3D style; 1=Guza style')
+
+         call prop_set(prop_ptr, 'waves', 'rouWav', rouwav, 'Friction model for wave induced shear stress: FR84 (default) or: MS90, HT91, GM79, DS88, BK67, CJ85, OY88, VR04')
+         call prop_set(prop_ptr, 'waves', 'gammax', gammax, 'Maximum wave height/water depth ratio')
+         call prop_set(prop_ptr, 'waves', 'fwFac', fwfac, 'factor for adjusting wave boundary layer streaming, default 1.0.')
+         call prop_set(prop_ptr, 'waves', 'fTauw', ftauw, 'factor for adjusting wave related bottom shear stress.')
+         call prop_set(prop_ptr, 'waves', 'fBreak', fbreak, 'factor for adjusting wave breaking contribution to tke.')
+         call prop_set(prop_ptr, 'waves', 'fForc', fforc, 'factor for adjusting wave forces in momentum equation.')
+         call prop_set(prop_ptr, 'waves', 'streamLyrFac', strlyrfac, 'factor for adjusting streaming layer thickness in momentum equation.')
+
+         call prop_set(prop_ptr, 'waves', 'hMinLw', hminlw, 'Cut-off depth for application of wave forces in momentum balance')
          if (writeall .or. hwavuni /= 0.0_dp) then
-            call prop_set(prop_ptr, 'waves', 'Hwavuni', hwavuni, 'root mean square wave height (m)')
-            call prop_set(prop_ptr, 'waves', 'Twavuni', twavuni, 'root mean square wave period (s)')
-            call prop_set(prop_ptr, 'waves', 'Phiwavuni', phiwavuni, 'root mean square wave direction, (deg), math convention')
+            call prop_set(prop_ptr, 'waves', 'hWavUni', hwavuni, 'root mean square wave height (m)')
+            call prop_set(prop_ptr, 'waves', 'tWavUni', twavuni, 'root mean square wave period (s)')
+            call prop_set(prop_ptr, 'waves', 'phiWavUni', phiwavuni, 'root mean square wave direction, (deg), math convention')
          end if
          if (writeall .or. jawaveswartdelwaq /= WAVE_WAQ_SHEAR_STRESS_HYD) then
-            call prop_set(prop_ptr, 'waves', 'WaveSwartDelwaq', jaWaveSwartDelwaq, 'if WaveSwartDelwaq == 1 .and. Tiwaq > 0 then increase tauwave to Delwaq with 0.5rho*fw*uorbuorb')
+            call prop_set(prop_ptr, 'waves', 'waveSwartDelwaq', jaWaveSwartDelwaq, 'if WaveSwartDelwaq == 1 .and. Tiwaq > 0 then increase tauwave to Delwaq with 0.5rho*fw*uorbuorb')
          end if
          if (writeall .or. jawave == WAVE_FETCH_HURDLE .or. jawave == WAVE_FETCH_YOUNG) then
-            call prop_set(prop_ptr, 'waves', 'Tifetchcomp', Tifetch, 'Time interval fetch comp (s) in wavemodel 1,2')
+            call prop_set(prop_ptr, 'waves', 'tiFetchComp', Tifetch, 'Time interval fetch comp (s) in wavemodel 1,2')
          end if
          if (writeall .or. kmx > 0) then
-            call prop_set(prop_ptr, 'waves', '3Dstokesprofile', jawaveStokes, 'Stokes profile. 0: no, 1:uniform over depth, 2: 2nd order Stokes theory; 3: 2, with vertical stokes gradient in adve ')
-            call prop_set(prop_ptr, 'waves', '3Dwavebreakerturbulence', jawavebreakerturbulence, 'Add wave-induced production terms in turbulence modelling: 0 = no, 1 = yes')
-            call prop_set(prop_ptr, 'waves', '3Dwavestreaming', jawavestreaming, 'Influence of wave streaming. 0: no, 1: added to adve                                                                 ')
-            call prop_set(prop_ptr, 'waves', '3Dwaveboundarylayer', jawavedelta, 'Boundary layer formulation. 1: Sana                                                                                  ')
+            call prop_set(prop_ptr, 'waves', '3dStokesProfile', jawaveStokes, 'Stokes profile. 0: no, 1:uniform over depth, 2: 2nd order Stokes theory; 3: 2, with vertical stokes gradient in adve ')
+            call prop_set(prop_ptr, 'waves', '3dWaveBreakerTurbulence', jawavebreakerturbulence, 'Add wave-induced production terms in turbulence modelling: 0 = no, 1 = yes')
+            call prop_set(prop_ptr, 'waves', '3dWaveStreaming', jawavestreaming, 'Influence of wave streaming. 0: no, 1: added to adve                                                                 ')
+            call prop_set(prop_ptr, 'waves', '3dWaveBoundaryLayer', jawavedelta, 'Boundary layer formulation. 1: Sana                                                                                  ')
          end if
          if (jawave == WAVE_NC_OFFLINE) then
-            call prop_set(prop_ptr, 'waves', 'Waveforcing', waveforcing, 'Wave forcing (in combination with Wavemodelnr = 7 only). 1: based on radiation stress gradients, 2: based on dissipation, NOT implemented yet, 3: based on dissipation at free surface and water column, NOT implemented yet')
+            call prop_set(prop_ptr, 'waves', 'waveForcing', waveforcing, 'Wave forcing (in combination with Wavemodelnr = 7 only). 0: none, 1: based on radiation stress gradients, 2: based on total dissipation, 3: based on dissipation at free surface and water column')
          end if
 
       end if
@@ -3833,6 +3956,9 @@ contains
 
       call prop_set(prop_ptr, 'output', 'HisFile', trim(md_hisfile), 'HisFile name *_his.nc')
       call prop_set(prop_ptr, 'output', 'MapFile', trim(md_mapfile), 'MapFile name *_map.nc')
+      call prop_set(prop_ptr, 'output', 'WriteSurfaceDataToMapFile', write_surface_data_to_map_file, 'Write surface data instead of full vertical profile to map file (1 = yes, 0 = no)')
+      call prop_set(prop_ptr, 'output', 'MbaFile', trim(md_mbafile), 'Space-separated input mass balance area file(s) (*_mba.ini).')
+      call prop_set(prop_ptr, 'output', 'MapOutputPolygonFile', trim(md_map_output_polyfile), 'Space-separated output polygon file(s) to restrict map output to (e.g., *_out.pol)')
 
       ti_his_array(1) = ti_his
       ti_his_array(2) = ti_hiss
@@ -3901,8 +4027,6 @@ contains
 
       call prop_set(prop_ptr, 'output', 'StatsInterval', ti_stat, 'Screen step output interval in seconds simulation time, if negative in seconds wall clock time')
 
-      ! call prop_set(prop_ptr, 'output', 'SnapshotDir', trim(md_snapshotdir), 'Directory where snapshots/screendumps are saved.')
-
       call prop_set(prop_ptr, 'output', 'TimingsInterval', ti_timings, 'Timings statistics output interval')
       helptxt = ' '
       write (helptxt, '(i0,a1,a1)') int(ti_split), ' ', ti_split_unit
@@ -3926,7 +4050,7 @@ contains
       end if
 
       if (writeall .or. unc_writeopts /= UG_WRITE_NOOPTS) then
-         if (iand(unc_writeopts, UG_WRITE_LATLON) == UG_WRITE_LATLON) then
+         if (iand(unc_writeopts, UG_WRITE_LATLON) /= 0) then
             ibuf = 1
          else
             ibuf = 0
@@ -3968,7 +4092,7 @@ contains
          call prop_set(prop_ptr, 'output', 'Wrimap_wet_waterdepth_threshold', epswetout, 'Waterdepth threshold above which a grid point counts as ''wet''. Used for Wrimap_time_water_on_ground.')
       end if
 
-      call prop_set(prop_ptr, 'output', 'Writepart_domain', japartdomain, 'Write partition domain info. for postprocessing')
+      call prop_set(prop_ptr, 'output', 'Writepart_domain', japartdomain, 'Write interpreted network file (DFM_interpreted_idomain_*.nc) containing domain partition info (1: yes, 0: no)')
 
       if (use_density() .and. (writeall .or. jaRichardsononoutput > 0)) then
          call prop_set(prop_ptr, 'output', 'Richardsononoutput', jaRichardsononoutput, 'Write Richardson numbers (1: yes, 0: no)')
@@ -4028,13 +4152,11 @@ contains
       call prop_set(prop_ptr, 'processes', 'SubstanceFile', trim(md_subfile), 'substance file')
       call prop_set(prop_ptr, 'processes', 'AdditionalHistoryOutputFile', trim(md_ehofile), 'extra history output file')
       call prop_set(prop_ptr, 'processes', 'StatisticsFile', trim(md_sttfile), 'statistics file')
-      if (len_trim(vertical_advection_type) == 0) then
-         call prop_set(prop_ptr, 'processes', 'ThetaVertical', md_thetav_waq, 'theta vertical for waq')
-      end if
       call prop_set(prop_ptr, 'processes', 'DtProcesses', md_dt_waqproc, 'waq processes time step')
       call prop_set(prop_ptr, 'processes', 'VolumeDryThreshold', waq_vol_dry_thr, 'Volume below which segments are marked as dry. (m3)')
       call prop_set(prop_ptr, 'processes', 'DepthDryThreshold', waq_dep_dry_thr, 'Water depth below which segments are marked as dry. (m)')
       call prop_set(prop_ptr, 'processes', 'SubstanceDensityCoupling', jaSubstancedensitycoupling, 'Substance density coupling (1: yes, 0: no). It only functions correctly when all substances are sediments.')
+      call prop_set(prop_ptr, 'processes', 'sedimentationTransportCoupling', waq_sediment_transport_coupling, 'Sedimentation is applied during the processes calculation (0, default) or the transport calculation (1) for water quality substances.')
 
       call datum(rundat)
       write (mout, '(a,a)') '# Generated on ', trim(rundat)
@@ -4093,19 +4215,29 @@ contains
 
       implicit none
 
-      integer :: mdia2, mdia, ierr
+      integer :: mdia2, mdia, ierr, connected_unit
       character(len=256) :: rec
-      logical :: line_copied
+      character(len=512) :: diagnostic_file
+      logical :: line_copied, is_open
 
       call makedir(getoutputdir()) ! No problem if it exists already.
 
+      diagnostic_file = trim(getoutputdir())//trim(md_ident)//'.dia'
+      call getmdia(mdia)
+      if (mdia /= 0) then
+         inquire (file=trim(diagnostic_file), opened=is_open, number=connected_unit)
+         if (is_open .and. connected_unit == mdia) then
+            ! The diagnostics file may already be connected to the current unit, e.g. when running unit tests.
+            ! Copying a file onto itself would keep extending it, preventing the read from reaching end-of-file.
+            return
+         end if
+      end if
+
 !   SPvdP : check status of file, mostly copied from inidia
-      open (newunit=MDIA2, FILE=trim(getoutputdir())//trim(md_ident)//'.dia', action='readwrite', IOSTAT=IERR)
+      open (newunit=MDIA2, FILE=trim(diagnostic_file), action='readwrite', IOSTAT=IERR)
 
       line_copied = .false.
       if (ierr == 0) then
-
-         call getmdia(mdia)
 
          if (mdia /= 0) then ! rename diagnostic file to md_ident.dia
             rewind (mdia)
@@ -4131,52 +4263,10 @@ contains
 
    end subroutine switch_dia_file
 
-!> get output directory
-   function getoutputdir(dircat)
-      use m_flowtimes
-      use system_utils, only: FILESEP
-      implicit none
-
-      character(len=*), optional, intent(in) :: dircat !< (optional) The type of the directory: currently supported only 'waq'.
-      character(len=255) :: getoutputdir
-
-      character(len=16) :: dircat_
-
-      if (present(dircat)) then
-         dircat_ = dircat
-      else
-         dircat_ = ''
-      end if
-
-      call datum2(rundat2)
-      select case (trim(dircat_))
-      case ('waq')
-         if (len_trim(md_waqoutputdir) == 0) then
-            getoutputdir = 'DFM_DELWAQ_'//trim(md_ident_sequential)//trim(rundat2)
-         else
-            getoutputdir = trim(md_waqoutputdir)//FILESEP
-         end if
-
-      case default
-         if (len_trim(md_outputdir) == 0) then
-            !     default
-            if (len_trim(md_ident_sequential) > 0) then
-               getoutputdir = 'DFM_OUTPUT_'//trim(md_ident_sequential)//trim(rundat2)
-            else
-               getoutputdir = 'DFM_OUTPUT_'//trim(rundat2)
-            end if
-         else
-            getoutputdir = trim(md_outputdir)//FILESEP
-         end if
-      end select
-
-      return
-   end function getoutputdir
-
    !> Set the `interval_{start,step,end}` based on the values in the `interval_input` array, as read from the MDU file.
    ! The first value in `interval_input` is the step size, followed by the start and end of the interval. When the start and
-   ! end are set to 0 (zero), or are outside the simulation time range, then set `interval_start` and `interval_end` to the 
-   ! `simulation_start` and `simulation_end` respectively. Write a warning to the log if the start or end are out of bounds. 
+   ! end are set to 0 (zero), or are outside the simulation time range, then set `interval_start` and `interval_end` to the
+   ! `simulation_start` and `simulation_end` respectively. Write a warning to the log if the start or end are out of bounds.
    ! If `read_interval_input` is `.false.`. Don't read `interval_input`, and only set the defaults.
    subroutine set_time_interval(interval_input, interval_start, interval_step, interval_end, simulation_start, simulation_stop, read_interval_input, interval_name)
       use messagehandling, only: LEVEL_WARN, msgbuf, mess, warn_flush
@@ -4184,8 +4274,11 @@ contains
       implicit none
 
       real(kind=dp), intent(in) :: interval_input(3)
-      real(kind=dp), intent(out) :: interval_start, interval_step, interval_end
-      real(kind=dp), intent(in) :: simulation_start, simulation_stop
+      real(kind=dp), intent(out) :: interval_start
+      real(kind=dp), intent(out) :: interval_step
+      real(kind=dp), intent(out) :: interval_end
+      real(kind=dp), intent(in) :: simulation_start
+      real(kind=dp), intent(in) :: simulation_stop
       logical, intent(in) :: read_interval_input
       character(len=*), optional, intent(in) :: interval_name
 
@@ -4193,7 +4286,7 @@ contains
 
       interval_name_ = ''
       if (present(interval_name)) then
-         interval_name_ = ' ' // trim(interval_name)  ! Prepend extra space to get nice string formatting.
+         interval_name_ = ' '//trim(interval_name) ! Prepend extra space to get nice string formatting.
       end if
 
       ! If `read_interval_input` is `.false.`: Only set `interval_start/stop` to `simulation_start/stop`.
@@ -4205,24 +4298,24 @@ contains
 
       interval_step = interval_input(1)
 
-      if (.not. equal(interval_input(2), 0.0_dp)) then  ! A value of zero means: Use `simulation_start`.
+      if (.not. equal(interval_input(2), 0.0_dp)) then ! A value of zero means: Use `simulation_start`.
          if (simulation_start <= interval_input(2) .and. interval_input(2) <= simulation_stop) then
             interval_start = interval_input(2)
          else
-            write (msgbuf, '(A,I0,A,I0,A,I0,A)') 'Invalid' // trim(interval_name_) // ': Start time (', floor(interval_input(2)), &
-               ') must lie between TStart (', floor(simulation_start) ,') and TStop (', floor(simulation_stop), &
-               '). Setting' // trim(interval_name_) // ' start time to TStart.'
+            write (msgbuf, '(A,I0,A,I0,A,I0,A)') 'Invalid'//trim(interval_name_)//': Start time (', floor(interval_input(2)), &
+               ') must lie between TStart (', floor(simulation_start), ') and TStop (', floor(simulation_stop), &
+               '). Setting'//trim(interval_name_)//' start time to TStart.'
             call warn_flush()
          end if
       end if
 
-      if (.not. equal(interval_input(3), 0.0_dp)) then  ! A value of zero means: Use `simulation_stop`.
+      if (.not. equal(interval_input(3), 0.0_dp)) then ! A value of zero means: Use `simulation_stop`.
          if (simulation_start <= interval_input(3) .and. interval_input(3) <= simulation_stop) then
             interval_end = interval_input(3)
          else
-            write (msgbuf, '(A,I0,A,I0,A,I0,A)') 'Invalid' // trim(interval_name_) // ': Stop time (', floor(interval_input(3)), &
-               ') must lie between TStart (', floor(simulation_start) ,') and TStop (', floor(simulation_stop), &
-               '). Setting' // trim(interval_name_) // ' stop time to TStop.'
+            write (msgbuf, '(A,I0,A,I0,A,I0,A)') 'Invalid'//trim(interval_name_)//': Stop time (', floor(interval_input(3)), &
+               ') must lie between TStart (', floor(simulation_start), ') and TStop (', floor(simulation_stop), &
+               '). Setting'//trim(interval_name_)//' stop time to TStop.'
             call warn_flush()
          end if
       end if
@@ -4367,6 +4460,111 @@ contains
       end if
 
    end subroutine set_output_time_vector
+
+   subroutine notify_default_change_int(chapter, keyword, release_version, new_default, user_value, keyword_is_specified)
+
+      character(len=*), intent(in) :: chapter
+      character(len=*), intent(in) :: keyword
+      character(len=*), intent(in) :: release_version
+      integer, intent(in) :: new_default
+      integer, intent(in) :: user_value
+      logical, intent(in) :: keyword_is_specified
+
+      character(len=64) :: new_default_str, user_value_str
+
+      write (new_default_str, '(i0)') new_default
+      write (user_value_str, '(i0)') user_value
+
+      call notify_default_change_impl( &
+         chapter, keyword, release_version, &
+         trim(new_default_str), trim(user_value_str), &
+         keyword_is_specified, user_value /= new_default, .false.)
+
+   end subroutine notify_default_change_int
+
+   subroutine notify_default_change_real(chapter, keyword, release_version, new_default, user_value, keyword_is_specified)
+
+      character(len=*), intent(in) :: chapter
+      character(len=*), intent(in) :: keyword
+      character(len=*), intent(in) :: release_version
+      real(kind=dp), intent(in) :: new_default
+      real(kind=dp), intent(in) :: user_value
+      logical, intent(in) :: keyword_is_specified
+
+      character(len=64) :: new_default_str, user_value_str
+
+      write (new_default_str, '(g0)') new_default
+      write (user_value_str, '(g0)') user_value
+
+      call notify_default_change_impl( &
+         chapter, keyword, release_version, &
+         trim(new_default_str), trim(user_value_str), &
+         keyword_is_specified, comparereal(user_value, new_default) /= 0, .false.)
+
+   end subroutine notify_default_change_real
+
+   subroutine notify_default_change_char(chapter, keyword, release_version, new_default, user_value, keyword_is_specified)
+
+      use string_module, only: strcmpi
+
+      character(len=*), intent(in) :: chapter
+      character(len=*), intent(in) :: keyword
+      character(len=*), intent(in) :: release_version
+      character(len=*), intent(in) :: new_default
+      character(len=*), intent(in) :: user_value
+      logical, intent(in) :: keyword_is_specified
+
+      call notify_default_change_impl( &
+         chapter, keyword, release_version, &
+         trim(new_default), trim(user_value), &
+         keyword_is_specified,.not. strcmpi(trim(user_value), trim(new_default)), .true.)
+
+   end subroutine notify_default_change_char
+
+   !> Inform user about changed default values, if applicable. To make users aware
+   !! they're not using the currently recommended settings.
+   !!
+   !! When user has not provided a particular keyword, always inform about the changed
+   !! default. When user has provided a particular keyword, only inform if that value
+   !! is not the same as the current default.
+   subroutine notify_default_change_impl(chapter, keyword, release_version, new_default, user_value, &
+                                         keyword_is_specified, values_differ, quote_values)
+
+      character(len=*), intent(in) :: chapter !< Block name in MDU under which this keyword appeared.
+      character(len=*), intent(in) :: keyword !< Keyword name.
+      character(len=*), intent(in) :: release_version !< Release version in which the default changed.
+      character(len=*), intent(in) :: new_default !< Current default value (string representation)
+      character(len=*), intent(in) :: user_value !< Value provided in user input (string representation)
+      logical, intent(in) :: keyword_is_specified !< Whether or not a non-empty value was in user's input at all.
+      logical, intent(in) :: values_differ !< Whether or not the user's and default value differ.
+      logical, intent(in) :: quote_values !< Whether or not to quote the values in the printed messages.
+
+      character(len=1024) :: default_value_text, user_value_text
+
+      if (quote_values) then
+         default_value_text = '"'//trim(new_default)//'"'
+         user_value_text = '"'//trim(user_value)//'"'
+      else
+         default_value_text = trim(new_default)
+         user_value_text = trim(user_value)
+      end if
+
+      if (.not. keyword_is_specified) then
+         msgbuf = 'Keyword ['//trim(chapter)//'] '//trim(keyword)//' is not specified. Since release '//trim(release_version)// &
+                  ', the default value is '//trim(default_value_text)//'. Results may differ from older releases.'
+         call mess(LEVEL_INFO, trim(msgbuf))
+         return
+      end if
+
+      if (.not. values_differ) then
+         return
+      end if
+
+      msgbuf = 'The default value of ['//trim(chapter)//'] '//trim(keyword)//' changed in release '//trim(release_version)// &
+               ' to '//trim(default_value_text)//'. The current model uses: '//trim(user_value_text)//'. Consider using the new default.'
+      call mess(LEVEL_INFO, trim(msgbuf))
+
+   end subroutine notify_default_change_impl
 
    !> Validate the user input for the density formula
    subroutine validate_density_and_thermobaricity_settings(idensform, apply_thermobaricity, thermobaricity_in_pressure_gradient)

@@ -43,6 +43,9 @@ module m_fm_wq_processes
    implicit none
    private :: dp
 
+   logical :: wq_processes_active = .false. !< Switch to indicate if water quality processes are active
+   logical :: dt_processes_dynamic = .false. !< Switch to indicate if dt for water quality processes is dynamic
+
    character(20), allocatable :: syunit_sub(:) !< substance unit from substance file
    character(20), allocatable :: coname_sub(:) !< constant names from substance file
    real, allocatable :: covalue_sub(:) !< values for contants from substance file
@@ -69,6 +72,7 @@ module m_fm_wq_processes
 
    integer, parameter :: NAMWAQLEN = 128
    integer :: jawaqproc = 0 !< switch for water quality processes (1 = substances initiated, 2 = processes activated too)
+   integer, allocatable :: waq_segment_number_indices(:) !< Indices of waqsegmentnumber inputs in paname and painp.
    real(hp) :: waq_vol_dry_thr = 1.0e-3_dp !< minimum volume for processes to be active
    real(hp) :: waq_dep_dry_thr = 1.0e-3_dp !< minimum depth for processes to be active
    integer :: kbx !< pointer of first segment to D-Flow FM 3D administration
@@ -80,6 +84,7 @@ module m_fm_wq_processes
    integer :: num_exchanges_z_dir !< Number of exchanges vertical
    integer :: num_exchanges_bottom_dir !< Number of exchanges in the bed
    integer, allocatable, dimension(:) :: iexpnt !< Exchange pointer
+   integer, allocatable, dimension(:) :: iexchange_to_cell_number !< Exchange to cell number mapping
 
    real(hp), allocatable, dimension(:, :) :: amass !< mass array to be updated
    logical, allocatable, dimension(:) :: wqactive !< indicates if processes are active based on volume ('VolumeDryThreshold') and depth ('DepthDryThreshold') criteria
@@ -105,7 +110,13 @@ module m_fm_wq_processes
    integer, allocatable, dimension(:) :: imbs2sys !< D-Flow FM mass balance number to WAQ substance (0=not a WAQ substance)
    integer, allocatable, dimension(:) :: isys2trac !< WAQ active system to D-FlowFM tracer
    integer, allocatable, dimension(:) :: isys2wqbot !< WAQ inactive system to D-FlowFM water quality bottom variable
-   integer, allocatable, dimension(:) :: ifall2vpnw !< substance-with-fall-velocity to WAQ numbering in fall-velocity array
+
+   integer :: waq_sediment_transport_coupling = 0 !< MDU setting of WAQ sedimentation coupled with FM transport calculation 0 = no (default), 1 = yes
+   logical :: perform_waq_sediment_transport_coupling = .false. !< Apply WAQ sedimentation coupled with FM transport calculation
+   real(hp), dimension(:, :), allocatable :: fall_velocity_waq ! fall velocities from water quality processes (m/s)
+   integer :: nfallvelocity_waq = 0 ! number of substances with fall velocities
+   integer, allocatable, dimension(:) :: iconstituent_to_fall_velocity_waq ! constituent to waq fall velocity number
+   integer, allocatable, dimension(:) :: ifall_velocity_waq_to_vpnw !< substance-with-fall-velocity to WAQ numbering in fall-velocity array
 
    integer :: numwqbots = 0 !< number of water quality bottom variables
    character(len=NAMWAQLEN), dimension(:), allocatable :: wqbotnames !< water quality bottom variable names
@@ -146,4 +157,39 @@ module m_fm_wq_processes
    real(hp), allocatable, dimension(:, :, :), target :: flxdmp !< Fluxes at dump segments
    real(hp), allocatable, dimension(:, :, :) :: flxdmpreduce !< Fluxes at dump segments
    real(hp), allocatable, dimension(:, :, :), target :: flxdmptot !< Total fluxes at dump segments
+
+contains
+
+   !> reset "waq_segment_number_indices" but keep it allocated with size 0.
+   subroutine reset_waq_segment_number_indices()
+      if (allocated(waq_segment_number_indices)) then
+         deallocate (waq_segment_number_indices)
+      end if
+      allocate (waq_segment_number_indices(0))
+   end subroutine reset_waq_segment_number_indices
+
+   !> Register a new waq index in the list of indices if it is not already present.
+   subroutine register_waq_segment_number_index(waq_input_index)
+      integer, intent(in) :: waq_input_index
+
+      integer, allocatable :: updated_indices(:)
+      integer :: number_of_indices
+
+      if (.not. allocated(waq_segment_number_indices)) then
+         allocate (waq_segment_number_indices(0))
+      end if
+
+      if (any(waq_segment_number_indices == waq_input_index)) then
+         return
+      end if
+
+      number_of_indices = size(waq_segment_number_indices)
+      allocate (updated_indices(number_of_indices + 1))
+      if (number_of_indices > 0) then
+         updated_indices(1:number_of_indices) = waq_segment_number_indices
+      end if
+      updated_indices(number_of_indices + 1) = waq_input_index
+      call move_alloc(updated_indices, waq_segment_number_indices)
+   end subroutine register_waq_segment_number_index
+
 end module m_fm_wq_processes

@@ -2,6 +2,7 @@
 module fm_statistical_output
    use m_output_config
    use m_statistical_output
+   use m_alloc, only: deallocate_if_allocated
    use messagehandling
    use m_statistical_output_types, only: t_output_variable_item, t_output_variable_set
    use precision, only: dp
@@ -34,49 +35,34 @@ module fm_statistical_output
    real(dp), dimension(:), allocatable, target :: qplat_data
 
    real(dp), dimension(:), allocatable, target :: source_sink_discharge_out, source_sink_discharge2_out, source_sink_discharge3_out, &
-            source_sink_cumulative_volume_out, source_sink_water_discharge_out, source_sink_average_discharge_previous_out
+                                                  source_sink_cumulative_volume_out, source_sink_water_discharge_out, source_sink_average_discharge_previous_out
 
    logical, public :: apply_statistics_on_output
 
 contains
 
    subroutine close_fm_statistical_output()
-      if (allocated(obscrs_data)) then
-         deallocate (obscrs_data)
-      end if
-      if (allocated(time_dredged)) then
-         deallocate (time_dredged)
-      end if
-      if (allocated(time_ploughed)) then
-         deallocate (time_ploughed)
-      end if
-      if (allocated(SBCX)) then
-         deallocate (SBCX)
-      end if
-      if (allocated(SBCY)) then
-         deallocate (SBCY)
-      end if
-      if (allocated(SBWX)) then
-         deallocate (SBWX)
-      end if
-      if (allocated(SBWY)) then
-         deallocate (SBWY)
-      end if
-      if (allocated(SSWX)) then
-         deallocate (SSWX)
-      end if
-      if (allocated(SSWY)) then
-         deallocate (SSWY)
-      end if
-      if (allocated(SSCX)) then
-         deallocate (SSCX)
-      end if
-      if (allocated(SSCY)) then
-         deallocate (SSCY)
-      end if
-      if (allocated(qplat_data)) then
-         deallocate (qplat_data)
-      end if
+      call dealloc(out_variable_set_his)
+      call dealloc(out_variable_set_map)
+      call dealloc(out_variable_set_clm)
+      call deallocate_if_allocated(obscrs_data)
+      call deallocate_if_allocated(time_dredged)
+      call deallocate_if_allocated(time_ploughed)
+      call deallocate_if_allocated(SBCX)
+      call deallocate_if_allocated(SBCY)
+      call deallocate_if_allocated(SBWX)
+      call deallocate_if_allocated(SBWY)
+      call deallocate_if_allocated(SSWX)
+      call deallocate_if_allocated(SSWY)
+      call deallocate_if_allocated(SSCX)
+      call deallocate_if_allocated(SSCY)
+      call deallocate_if_allocated(qplat_data)
+      call deallocate_if_allocated(source_sink_discharge_out)
+      call deallocate_if_allocated(source_sink_discharge2_out)
+      call deallocate_if_allocated(source_sink_discharge3_out)
+      call deallocate_if_allocated(source_sink_cumulative_volume_out)
+      call deallocate_if_allocated(source_sink_water_discharge_out)
+      call deallocate_if_allocated(source_sink_average_discharge_previous_out)
    end subroutine close_fm_statistical_output
 
    !> allocate array and associate pointer with it if not already done.
@@ -114,21 +100,12 @@ contains
       integer, intent(in) :: IPNT_X, IPNT_Y !< location specifier inside valobs array
 
       integer :: l, k, ntot
-      real(dp) :: rhol
 
       ntot = numobs + nummovobs
       do l = 1, stmpar%lsedtot
-         select case (stmpar%morpar%moroutput%transptype)
-         case (0)
-            rhol = 1.0_dp
-         case (1)
-            rhol = stmpar%sedpar%cdryb(l)
-         case (2)
-            rhol = stmpar%sedpar%rhosol(l)
-         end select
          k = ntot * (l - 1)
-         X(k + 1:k + ntot) = valobs(:, IPNT_X + l - 1) / rhol
-         Y(k + 1:k + ntot) = valobs(:, IPNT_Y + l - 1) / rhol
+         X(k + 1:k + ntot) = valobs(:, IPNT_X + l - 1) / stmpar%morpar%moroutput%unit_transport_conversion_factor(l)
+         Y(k + 1:k + ntot) = valobs(:, IPNT_Y + l - 1) / stmpar%morpar%moroutput%unit_transport_conversion_factor(l)
       end do
    end subroutine assign_sediment_transport
 
@@ -190,50 +167,79 @@ contains
    end subroutine calculate_sediment_SBC
 
    subroutine filter_source_sink_discharge(source_input)
-      use fm_external_forcings_data, only: num_normal_source_sink, is_source_sink_normal, source_sink_all_discharges
+      use m_source_sink, only: source_sinks, source_sink_all_discharges
+
+      ! Parameters
       real(dp), pointer, dimension(:), intent(inout) :: source_input !< Pointer to source input array for the "source_sink_discharge" item, to be assigned once on first call.
-      call allocate_and_associate(source_input, num_normal_source_sink, source_sink_discharge_out)
-      source_sink_discharge_out = pack(source_sink_all_discharges(1, :), is_source_sink_normal)
+
+      call allocate_and_associate(source_input, source_sinks%num_normal, source_sink_discharge_out)
+      source_sink_discharge_out = pack(source_sink_all_discharges(1, :), source_sinks%is_normal)
+
    end subroutine filter_source_sink_discharge
 
    subroutine filter_source_sink_discharge2(source_input)
-      use fm_external_forcings_data, only: num_normal_source_sink, is_source_sink_normal, source_sink_all_discharges
+      use m_source_sink, only: source_sinks, source_sink_all_discharges
+
+      ! Parameters
       real(dp), pointer, dimension(:), intent(inout) :: source_input !< Pointer to source input array for the "source_sink_discharge2" item, to be assigned once on first call.
-      call allocate_and_associate(source_input, num_normal_source_sink, source_sink_discharge2_out)
-      source_sink_discharge2_out = pack(source_sink_all_discharges(2, :), is_source_sink_normal)
+
+      call allocate_and_associate(source_input, source_sinks%num_normal, source_sink_discharge2_out)
+      source_sink_discharge2_out = pack(source_sink_all_discharges(2, :), source_sinks%is_normal)
+
    end subroutine filter_source_sink_discharge2
 
    subroutine filter_source_sink_discharge3(source_input)
-      use fm_external_forcings_data, only: num_normal_source_sink, is_source_sink_normal, source_sink_all_discharges
+      use m_source_sink, only: source_sinks, source_sink_all_discharges
+
+      ! Parameters
       real(dp), pointer, dimension(:), intent(inout) :: source_input !< Pointer to source input array for the "source_sink_discharge3" item, to be assigned once on first call.
-      call allocate_and_associate(source_input, num_normal_source_sink, source_sink_discharge3_out)
-      source_sink_discharge3_out = pack(source_sink_all_discharges(3, :), is_source_sink_normal)
+
+      call allocate_and_associate(source_input, source_sinks%num_normal, source_sink_discharge3_out)
+      source_sink_discharge3_out = pack(source_sink_all_discharges(3, :), source_sinks%is_normal)
+
    end subroutine filter_source_sink_discharge3
 
    subroutine filter_source_sink_cumulative_volume(source_input)
-      use fm_external_forcings_data, only: num_normal_source_sink, is_source_sink_normal, source_sink_cumulative_volume
+      use m_source_sink, only: source_sinks
+
+      ! Parameters
       real(dp), pointer, dimension(:), intent(inout) :: source_input !< Pointer to source input array for the "source_sink_cumulative_volume" item, to be assigned once on first call.
-      call allocate_and_associate(source_input, num_normal_source_sink, source_sink_cumulative_volume_out)
-      source_sink_cumulative_volume_out = pack(source_sink_cumulative_volume, is_source_sink_normal)
+
+      call allocate_and_associate(source_input, source_sinks%num_normal, source_sink_cumulative_volume_out)
+      source_sink_cumulative_volume_out = pack(source_sinks%cumulative_volume, source_sinks%is_normal)
+
    end subroutine filter_source_sink_cumulative_volume
 
    subroutine filter_source_sink_water_discharge(source_input)
-      use fm_external_forcings_data, only: num_normal_source_sink, is_source_sink_normal, source_sink_water_discharge, source_sink_all_discharges
+      use m_source_sink, only: source_sinks, source_sink_all_discharges
+
+      ! Parameters
       real(dp), pointer, dimension(:), intent(inout) :: source_input !< Pointer to source input array for the "source_sink_water_discharge" item, to be assigned once on first call.
+
+      ! Local variables
       logical :: is_init
+
       is_init = .not. associated(source_input)
-      call allocate_and_associate(source_input, num_normal_source_sink, source_sink_water_discharge_out)
+
+      call allocate_and_associate(source_input, source_sinks%num_normal, source_sink_water_discharge_out)
+
       if (is_init) then
-         source_sink_water_discharge = source_sink_all_discharges(1, :)
+         source_sinks%discharge = source_sink_all_discharges(1, :)
       end if
-      source_sink_water_discharge_out = pack(source_sink_water_discharge, is_source_sink_normal)
+
+      source_sink_water_discharge_out = pack(source_sinks%discharge, source_sinks%is_normal)
+
    end subroutine filter_source_sink_water_discharge
 
    subroutine filter_source_sink_average_discharge_previous(source_input)
-      use fm_external_forcings_data, only: num_normal_source_sink, is_source_sink_normal, source_sink_average_discharge_previous
+      use m_source_sink, only: source_sinks, source_sink_all_discharges
+
+      ! Parameters
       real(dp), pointer, dimension(:), intent(inout) :: source_input !< Pointer to source input array for the "source_sink_average_discharge_previous" item, to be assigned once on first call.
-      call allocate_and_associate(source_input, num_normal_source_sink, source_sink_average_discharge_previous_out)
-      source_sink_average_discharge_previous_out = pack(source_sink_average_discharge_previous, is_source_sink_normal)
+
+      call allocate_and_associate(source_input, source_sinks%num_normal, source_sink_average_discharge_previous_out)
+      source_sink_average_discharge_previous_out = pack(source_sinks%average_discharge_previous, source_sinks%is_normal)
+
    end subroutine filter_source_sink_average_discharge_previous
 
    subroutine add_station_water_quality_configs(output_config_set, idx_his_hwq)
@@ -437,14 +443,7 @@ contains
          IP = IPNT_HUA + num
          if (num >= ISED1 .and. num <= ISEDN .and. stm_included) then
             l = sedtot2sedsus(num - ISED1 + 1)
-            select case (stmpar%morpar%moroutput%transptype)
-            case (0)
-               rhol = 1.0_dp
-            case (1)
-               rhol = stmpar%sedpar%cdryb(l)
-            case (2)
-               rhol = stmpar%sedpar%rhosol(l)
-            end select
+            rhol = stmpar%morpar%moroutput%unit_transport_conversion_factor(l)
          else
             rhol = 1.0_dp ! dummy
          end if
@@ -663,17 +662,24 @@ contains
    !> Add output items for all 3D waq bottom substances on stations to output set.
    subroutine add_station_wqbot3D_output_items(output_set, output_config_set, idx_wqbot3D_stations)
 
+      use m_flow, only: kmx
       use m_fm_wq_processes, only: numwqbots
-      use m_observations_data, only: valobs, IPNT_WQB3D1
+      use m_observations_data, only: numobs, nummovobs, valobs, IPNT_WQB3D1
 
       type(t_output_variable_set), intent(inout) :: output_set !< Output set that item will be added to
       type(t_output_quantity_config_set), intent(in) :: output_config_set !< Read config items out of config set
       integer, intent(in) :: idx_wqbot3D_stations(:) !< Indices of just-in-time added waq bottom substances in output_config_set array
 
-      integer :: i
+      integer :: num_layers, ntot, variable_index, i_start
+      real(dp), pointer :: flattened_valobs_slice(:)
 
-      do i = 1, numwqbots
-         call add_stat_output_items(output_set, output_config_set%configs(idx_wqbot3D_stations(i)), valobs(:, IPNT_WQB3D1 + i - 1))
+      num_layers = max(1, kmx)
+      ntot = numobs + nummovobs
+
+      do variable_index = 1, numwqbots
+         i_start = IPNT_WQB3D1 + (variable_index - 1) * num_layers
+         flattened_valobs_slice(1:ntot * num_layers) => valobs(:, i_start:i_start + num_layers - 1)
+         call add_stat_output_items(output_set, output_config_set%configs(idx_wqbot3D_stations(variable_index)), flattened_valobs_slice)
       end do
 
    end subroutine add_station_wqbot3D_output_items
@@ -863,11 +869,10 @@ contains
       !
       ! HIS: Bubble Screens
       !
-      call ncu_set_att(atts(1), 'geometry', 'bubblescreen_geom')                             
+      call ncu_set_att(atts(1), 'geometry', 'bubblescreen_geom')
       call add_output_config(config_set_his, IDX_HIS_BUBBLE_SCREEN_AIR_DISCHARGE, &
                              'Wrihis_bubblescreens', 'bubblescreen_air_discharge', '', '', &
                              'm3 s-1', UNC_LOC_BUBBLE_SCREEN, nc_attributes=atts(1:1), description='Bubble Screen Air discharge')
-
 
       !
       ! HIS: run-up gauges
@@ -877,10 +882,10 @@ contains
                              'm', UNC_LOC_RUG, description='Write run-up gauge statistics to his-file')
       call add_output_config(config_set_his, IDX_HIS_RUG_RUX, &
                              'Wrihis_runupgauge', 'rug_x_coordinate', 'time-varying x-coordinate of shoreline position', '', &
-                             'm', UNC_LOC_RUG, description='Write run-up gauge statistics to his-file')
+                             'm', UNC_LOC_RUG)
       call add_output_config(config_set_his, IDX_HIS_RUG_RUY, &
                              'Wrihis_runupgauge', 'rug_y_coordinate', 'time-varying y-coordinate of shoreline position', '', &
-                             'm', UNC_LOC_RUG, description='Write run-up gauge statistics to his-file')
+                             'm', UNC_LOC_RUG)
 
       !
       ! HIS: hydraulic structures
@@ -897,6 +902,9 @@ contains
                              'm', UNC_LOC_GENSTRU, nc_attributes=atts(1:1))
       call add_output_config(config_set_his, IDX_HIS_GENERAL_STRUCTURE_GATE_LOWER_EDGE_LEVEL, &
                              'Wrihis_structure_gen', 'general_structure_gate_lower_edge_level', 'Gate lower edge level of general structure', '', &
+                             'm', UNC_LOC_GENSTRU, nc_attributes=atts(1:1))
+      call add_output_config(config_set_his, IDX_HIS_GENERAL_STRUCTURE_GATE_HEIGHT, &
+                             'Wrihis_structure_gen', 'general_structure_gate_height', 'Gate height of general structure', '', &
                              'm', UNC_LOC_GENSTRU, nc_attributes=atts(1:1))
       call add_output_config(config_set_his, IDX_HIS_GENERAL_STRUCTURE_GATE_OPENING_WIDTH, &
                              'Wrihis_structure_gen', 'general_structure_gate_opening_width', 'Gate opening width of general structure', '', &
@@ -1045,6 +1053,9 @@ contains
                              '', 'm', UNC_LOC_GATEGEN, nc_attributes=atts(1:1))
       call add_output_config(config_set_his, IDX_HIS_GATEGEN_GATE_LOWER_EDGE_LEVEL, &
                              'Wrihis_structure_gate', 'gategen_gate_lower_edge_level', 'gate lower edge level (via general structure)', &
+                             '', 'm', UNC_LOC_GATEGEN, nc_attributes=atts(1:1))
+      call add_output_config(config_set_his, IDX_HIS_GATEGEN_GATE_HEIGHT, &
+                             'Wrihis_structure_gate', 'gategen_gate_height', 'gate height (via general structure)', &
                              '', 'm', UNC_LOC_GATEGEN, nc_attributes=atts(1:1))
       call add_output_config(config_set_his, IDX_HIS_GATEGEN_FLOW_THROUGH_HEIGHT, &
                              'Wrihis_structure_gate', 'gategen_flow_through_height', 'gate flow through height (via general structure)', &
@@ -1388,6 +1399,10 @@ contains
                              'Wrihis_turbulence', 'vicwws', 'turbulent vertical eddy viscosity at pressure point', '', &
                              'm2 s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_3D_interface_center)
+      call add_output_config(config_set_his, IDX_HIS_VICWWS_TOTAL, &
+                             'Wrihis_turbulence', 'vicwws_total', 'total vertical eddy viscosity at pressure point', '', &
+                             'm2 s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_3D_interface_center)
       call add_output_config(config_set_his, IDX_HIS_VICWWU, &
                              'Wrihis_turbulence', 'vicwwu', 'turbulent vertical eddy viscosity at nearest velocity point', '', &
                              'm2 s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
@@ -1414,6 +1429,10 @@ contains
                              nc_dim_ids=station_nc_dims_3D_interface_center)
       call add_output_config(config_set_his, IDX_HIS_DIFWWS, &
                              'Wrihis_turbulence', 'difwws', 'turbulent vertical eddy diffusivity of salinity at pressure point', &
+                             '', 'm2 s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_3D_interface_center)
+      call add_output_config(config_set_his, IDX_HIS_DIFWWS_TOTAL, &
+                             'Wrihis_turbulence', 'difwws_total', 'total vertical eddy diffusivity of salinity at pressure point', &
                              '', 'm2 s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_3D_interface_center)
 
@@ -1505,6 +1524,42 @@ contains
                              'Wrihis_wind', 'windy', 'velocity of air on flow element center, y-component', 'northward_wind', &
                              'm s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_WINDSTRESSX, &
+                             'Wrihis_windstress', 'windstressx', 'wind stress on flow element center, x-component', 'surface_downward_x_stress', &
+                             'N m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), description='Write wind stress to his-file', &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_WINDSTRESSX_SFERIC, &
+                             'Wrihis_windstress', 'windstressx', 'wind stress on flow element center, x-component', 'surface_downward_eastward_stress', &
+                             'N m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_WINDSTRESSY, &
+                             'Wrihis_windstress', 'windstressy', 'wind stress on flow element center, y-component', 'surface_downward_y_stress', &
+                             'N m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_WINDSTRESSY_SFERIC, &
+                             'Wrihis_windstress', 'windstressy', 'wind stress on flow element center, y-component', 'surface_downward_northward_stress', &
+                             'N m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_WSTAR, &
+                             'wriHis_BulkExchangeCoefficients', 'w_star', 'Free convective velocity scale', '', &
+                             'm s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_OBUKHOV_LENGTH, &
+                             'wriHis_BulkExchangeCoefficients', 'obukhov_length', 'Obukhov length', 'atmosphere_obukhov_length', &
+                             'm', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_TRANSFER_COEFF_MOMENTUM, &
+                             'wriHis_BulkExchangeCoefficients', 'Cd', 'Bulk transfer coefficient of momentum flux', '', &
+                             '-', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_TRANSFER_COEFF_SENSIBLE_HEAT, &
+                             'wriHis_BulkExchangeCoefficients', 'Ch', 'Bulk transfer coefficient of sensible heat flux', '', &
+                             '-', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_TRANSFER_COEFF_LATENT_HEAT, &
+                             'wriHis_BulkExchangeCoefficients', 'Ce', 'Bulk transfer coefficient of latent heat flux', '', &
+                             '-', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_2D)
       call add_output_config(config_set_his, IDX_HIS_RAIN, &
                              'Wrihis_rain', 'rain', 'precipitation depth per time unit', 'lwe_precipitation_rate', &
                              'mm day-1', UNC_LOC_STATION, nc_attributes=atts(1:1), description='Write precipitation to his-file', &
@@ -1529,6 +1584,10 @@ contains
                              'Wrihis_heat_fluxes', 'wind', 'windspeed', '', &
                              'm s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), description='Write heat fluxes to his-file', &
                              nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_RWIN, &
+                             'Wrihis_heat_fluxes', 'relativewind', 'relative wind speed', 'magnitude_of_air_velocity_to_sea_water', &
+                             'm s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_2D)
       call add_output_config(config_set_his, IDX_HIS_TAIR, &
                              'Wrihis_heat_fluxes', 'Tair', 'air temperature', '', &
                              'degC', UNC_LOC_STATION, nc_attributes=atts(1:1), &
@@ -1542,31 +1601,31 @@ contains
                              ' ', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_2D)
       call add_output_config(config_set_his, IDX_HIS_QSUN, &
-                             'Wrihis_heat_fluxes', 'Qsun', 'solar influx', '', &
+                             'Wrihis_heat_fluxes', 'Qsun', 'surface_net_downward_shortwave_flux', 'Solar influx', &
                              'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_2D)
       call add_output_config(config_set_his, IDX_HIS_QEVA, &
-                             'Wrihis_heat_fluxes', 'Qeva', 'evaporative heat flux', '', &
+                             'Wrihis_heat_fluxes', 'Qeva', 'surface_downward_latent_heat_flux', 'Evaporative heat flux', &
                              'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_2D)
       call add_output_config(config_set_his, IDX_HIS_QCON, &
-                             'Wrihis_heat_fluxes', 'Qcon', 'sensible heat flux', '', &
+                             'Wrihis_heat_fluxes', 'Qcon', 'surface_downward_sensible_heat_flux', 'Sensible heat flux', &
                              'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_2D)
       call add_output_config(config_set_his, IDX_HIS_QLONG, &
-                             'Wrihis_heat_fluxes', 'Qlong', 'long wave back radiation', '', &
+                             'Wrihis_heat_fluxes', 'Qlong', 'surface_net_downward_longwave_flux', 'Long wave back radiation', &
                              'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_2D)
       call add_output_config(config_set_his, IDX_HIS_QFREVA, &
-                             'Wrihis_heat_fluxes', 'Qfreva', 'free convection evaporative heat flux', '', &
-                             'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             'Wrihis_heat_fluxes', 'Qfreva', 'downward_latent_heat_flux_in_sea_water_due_to_convection', &
+                             'Free convection evaporative heat flux', 'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_2D)
       call add_output_config(config_set_his, IDX_HIS_QFRCON, &
-                             'Wrihis_heat_fluxes', 'Qfrcon', 'free convection sensible heat flux', '', &
-                             'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             'Wrihis_heat_fluxes', 'Qfrcon', 'surface_downward_sensible_heat_flux_due_to_convection', &
+                             'Free convection sensible heat flux', 'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_2D)
       call add_output_config(config_set_his, IDX_HIS_QTOT, &
-                             'Wrihis_heat_fluxes', 'Qtot', 'total heat flux', '', &
+                             'Wrihis_heat_fluxes', 'Qtot', 'surface_downward_heat_flux_in_sea_water', 'Total heat flux', &
                              'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_2D)
 
@@ -1606,6 +1665,14 @@ contains
       call add_output_config(config_set_his, IDX_HIS_SNOW_TEMPERATURE, &
                              'Wrihis_snow_temperature', 'snow_temperature', 'snow temperature', 'temperature_in_surface_snow', &
                              'K', UNC_LOC_STATION, nc_attributes=atts(1:1), description='Write snow temperature to his-file', &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_QH_AIR2ICE, &
+                             'Wrihis_heatflux_air_to_ice', 'qh_air2ice', 'Heat flux from air to ice', '', &
+                             'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), description='Write heat flux from air to ice to his-file', &
+                             nc_dim_ids=station_nc_dims_2D)
+      call add_output_config(config_set_his, IDX_HIS_QH_ICE2WAT, &
+                             'Wrihis_heatflux_ice_to_water', 'qh_ice2wat', 'Heat flux from ice to water', '', &
+                             'W m-2', UNC_LOC_STATION, nc_attributes=atts(1:1), description='Write heat flux from ice to water to his-file', &
                              nc_dim_ids=station_nc_dims_2D)
 
       ! Sediment model
@@ -1843,7 +1910,40 @@ contains
                              '', '1', UNC_LOC_S)
       call add_output_config(config_set_map, IDX_MAP_AU, &
                              'Wrimap_flowarea_au', 'au', 'normal flow area between two neighbouring grid cells', &
-                             '', 'm2', UNC_LOC_U, description='Write flow areas au to map file')
+                             '', 'm2', UNC_LOC_U, description='Write total flow area, 1D hydraulic radius and flow width to map file')
+      call add_output_config(config_set_map, IDX_MAP_AU_MAIN, &
+                             'Wrimap_flowarea_au_1d_sections', 'au_main', 'Main channel flow area at flow link', &
+                             '', 'm2', UNC_LOC_U, description='Write main channel and floodplain flow area, hydraulic radius and flow width to map file')
+      call add_output_config(config_set_map, IDX_MAP_AU_FLOODPLAIN1, &
+                             'Wrimap_flowarea_au_1d_sections', 'au_floodplain1', 'First floodplain flow area at flow link', &
+                             '', 'm2', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_AU_FLOODPLAIN2, &
+                             'Wrimap_flowarea_au_1d_sections', 'au_floodplain2', 'Second floodplain flow area at flow link', &
+                             '', 'm2', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_HYDRAULIC_RADIUS, &
+                             'Wrimap_flowarea_au', 'hydraulic_radius', 'Total hydraulic radius at 1D flow link', &
+                             '', 'm', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_HYDRAULIC_RADIUS_MAIN, &
+                             'Wrimap_flowarea_au_1d_sections', 'hydraulic_radius_main', 'Main channel hydraulic radius at 1D flow link', &
+                             '', 'm', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_HYDRAULIC_RADIUS_FLOODPLAIN1, &
+                             'Wrimap_flowarea_au_1d_sections', 'hydraulic_radius_floodplain1', &
+                             'First floodplain hydraulic radius at 1D flow link', '', 'm', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_HYDRAULIC_RADIUS_FLOODPLAIN2, &
+                             'Wrimap_flowarea_au_1d_sections', 'hydraulic_radius_floodplain2', &
+                             'Second floodplain hydraulic radius at 1D flow link', '', 'm', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_FLOW_WIDTH, &
+                             'Wrimap_flowarea_au', 'flow_width', 'Total water-surface flow width at 1D flow link', &
+                             '', 'm', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_FLOW_WIDTH_MAIN, &
+                             'Wrimap_flowarea_au_1d_sections', 'flow_width_main', 'Main channel water-surface flow width at 1D flow link', &
+                             '', 'm', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_FLOW_WIDTH_FLOODPLAIN1, &
+                             'Wrimap_flowarea_au_1d_sections', 'flow_width_floodplain1', &
+                             'First floodplain water-surface flow width at 1D flow link', '', 'm', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_FLOW_WIDTH_FLOODPLAIN2, &
+                             'Wrimap_flowarea_au_1d_sections', 'flow_width_floodplain2', &
+                             'Second floodplain water-surface flow width at 1D flow link', '', 'm', UNC_LOC_U)
 
       call ncu_set_att(atts(1), 'comment', 'Positive direction is from first to second neighbouring face (flow element).')
       call add_output_config(config_set_map, IDX_MAP_U1, &
@@ -1899,8 +1999,17 @@ contains
 
       call ncu_set_att(atts(1), 'comment', 'Positive direction is from first to second neighbouring face (flow element).')
       call add_output_config(config_set_map, IDX_MAP_Q1_MAIN, &
-                             'Wrimap_flow_flux_q1_main', 'q1_main', 'Main channel discharge through flow link at current time', &
-                             '', 'm3 s-1', UNC_LOC_U, nc_attributes=atts(1:1), description='Write flow flux in main channel to map file')
+                             'Wrimap_flowflux_q1_1d_sections', 'q1_main', &
+                             'Main channel discharge through flow link at current time', &
+                             '', 'm3 s-1', UNC_LOC_U, nc_attributes=atts(1:1), description='Write flow flux in main channel and both floodplains to map file')
+      call add_output_config(config_set_map, IDX_MAP_Q1_FLOODPLAIN1, &
+                             'Wrimap_flowflux_q1_1d_sections', 'q1_floodplain1', &
+                             'First floodplain discharge through flow link at current time', &
+                             '', 'm3 s-1', UNC_LOC_U, nc_attributes=atts(1:1))
+      call add_output_config(config_set_map, IDX_MAP_Q1_FLOODPLAIN2, &
+                             'Wrimap_flowflux_q1_1d_sections', 'q1_floodplain2', &
+                             'Second floodplain discharge through flow link at current time', &
+                             '', 'm3 s-1', UNC_LOC_U, nc_attributes=atts(1:1))
 
       call add_output_config(config_set_map, IDX_MAP_FIXED_WEIR_ENERGY_LOSS, &
                              'Wrimap_fixed_weir_energy_loss', 'fixed weir energy loss', 'Fixed weir energy loss', &
@@ -1941,6 +2050,16 @@ contains
       call add_output_config(config_set_map, IDX_MAP_CZU, &
                              'Wrimap_chezy_on_flow_links', 'czu', 'Chezy roughness on flow links', &
                              '', 'm0.5s-1', UNC_LOC_U, description='Write the input roughness on flow links to map file')
+      call add_output_config(config_set_map, IDX_MAP_CZU_MAIN, &
+                             'Wrimap_chezy_on_flow_links_1d_sections', 'czu_main', 'Main channel Chezy roughness on flow links', &
+                             '', 'm0.5s-1', UNC_LOC_U, &
+                             description='Write 1D main channel and floodplains Chezy coefficients, not additive parts of link Chezy, to map file')
+      call add_output_config(config_set_map, IDX_MAP_CZU_FLOODPLAIN1, &
+                             'Wrimap_chezy_on_flow_links_1d_sections', 'czu_floodplain1', 'First floodplain Chezy roughness on flow links', &
+                             '', 'm0.5s-1', UNC_LOC_U)
+      call add_output_config(config_set_map, IDX_MAP_CZU_FLOODPLAIN2, &
+                             'Wrimap_chezy_on_flow_links_1d_sections', 'czu_floodplain2', 'Second floodplain Chezy roughness on flow links', &
+                             '', 'm0.5s-1', UNC_LOC_U)
       call add_output_config(config_set_map, IDX_MAP_CFU, &
                              'Wrimap_input_roughness', 'cfu', 'Input roughness on flow links', &
                              '', '-', UNC_LOC_U)
@@ -2050,6 +2169,9 @@ contains
       call add_output_config(config_set_map, IDX_MAP_CLOU, &
                              'Wrimap_heat_fluxes', 'Clou', 'cloud_area_fraction', &
                              'Cloudiness', '1', UNC_LOC_S)
+      call add_output_config(config_set_map, IDX_MAP_SECC, &
+                             'Wrimap_heat_fluxes', 'Secc', 'secchi_depth', &
+                             'Secchi depth', 'm', UNC_LOC_S)
       call add_output_config(config_set_map, IDX_MAP_QSUN, &
                              'Wrimap_heat_fluxes', 'Qsun', 'surface_net_downward_shortwave_flux', &
                              'Solar influx', 'W m-2', UNC_LOC_S)
@@ -2279,6 +2401,7 @@ contains
       use m_ug_nc_attribute
       use m_flow
       use fm_external_forcings_data
+      use m_source_sink, only: source_sinks, source_sink_all_discharges
       use m_structures
       use m_observations_data
       use m_density_parameters, only: apply_thermobaricity
@@ -2292,11 +2415,13 @@ contains
       use processes_input, only: num_wq_user_outputs => noout_user
       use m_dad, only: dad_included, dadpar
       use m_laterals, only: numlatsg, qplat, qplatAve, qLatRealAve, qLatReal
+      use m_flowparameters, only: air_sea_interaction_model, AIR_SEA_INTERACTION_MODEL_MOST
       use m_sferic, only: jsferic
       use m_wind, only: air_pressure_available, jawind, jarain, ja_airdensity, ja_computed_airdensity, cloudiness, relative_humidity
       use m_dambreak_breach, only: n_db_signals
       use m_waveconst
       use m_fm_icecover, only: ja_icecover, ICECOVER_NONE, ICECOVER_SEMTNER
+      use bedcomposition_module, only: POROS_IN_DENSITY
       use, intrinsic :: iso_c_binding
 
       type(t_output_quantity_config_set), intent(inout) :: output_config_set !< output config for which an output set is needed.
@@ -2367,7 +2492,7 @@ contains
       !
       ! Source-sink variables
       !
-      if (his_write_settings%sourcesink > 0 .and. num_normal_source_sink > 0) then
+      if (his_write_settings%sourcesink > 0 .and. source_sinks%num_normal > 0) then
          function_pointer => filter_source_sink_discharge
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_SOURCE_SINK_PRESCRIBED_DISCHARGE), null(), function_pointer)
          i = 1
@@ -2413,6 +2538,7 @@ contains
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GENERAL_STRUCTURE_DISCHARGE), valgenstru(IVAL_DIS, 1:ngenstru))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GENERAL_STRUCTURE_CREST_LEVEL), valgenstru(IVAL_CRESTL, 1:ngenstru))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GENERAL_STRUCTURE_GATE_LOWER_EDGE_LEVEL), valgenstru(IVAL_EDGEL, 1:ngenstru))
+         call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GENERAL_STRUCTURE_GATE_HEIGHT), valgenstru(IVAL_GATEH, 1:ngenstru))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GENERAL_STRUCTURE_GATE_OPENING_WIDTH), valgenstru(IVAL_OPENW, 1:ngenstru))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GENERAL_STRUCTURE_S1UP), valgenstru(IVAL_S1UP, 1:ngenstru))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GENERAL_STRUCTURE_S1DN), valgenstru(IVAL_S1DN, 1:ngenstru))
@@ -2467,6 +2593,7 @@ contains
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GATEGEN_CREST_LEVEL), valgategen(IVAL_GATE_SILLH, :))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GATEGEN_CREST_WIDTH), valgategen(IVAL_WIDTH, :))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GATEGEN_GATE_LOWER_EDGE_LEVEL), valgategen(IVAL_GATE_EDGEL, :))
+         call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GATEGEN_GATE_HEIGHT), valgategen(IVAL_GATEH, :))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GATEGEN_FLOW_THROUGH_HEIGHT), valgategen(IVAL_GATE_FLOWH, :))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GATEGEN_GATE_OPENING_WIDTH), valgategen(IVAL_GATE_OPENW, :))
          call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_GATEGEN_S1UP), valgategen(IVAL_S1UP, :))
@@ -2631,23 +2758,27 @@ contains
          end if
          if (model_is_3D()) then
             if (his_write_settings%tur > 0) then
-               if (iturbulencemodel >= 3) then
+               if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS, TURBULENCE_MODEL_KTAU])) then
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TKIN:IPNT_TKIN + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TKIN), temp_pointer)
                end if
-               if (iturbulencemodel == 3) then
+               if (iturbulencemodel == TURBULENCE_MODEL_KEPS) then
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TEPS:IPNT_TEPS + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_EPS), temp_pointer)
                end if
-               if (iturbulencemodel >= 2) then
+               if (any(iturbulencemodel == [TURBULENCE_MODEL_ALGEBRAIC, TURBULENCE_MODEL_KEPS, TURBULENCE_MODEL_KTAU])) then
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_VICWWS:IPNT_VICWWS + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_VICWWS), temp_pointer)
+                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_VICWWS_TOTAL:IPNT_VICWWS_TOTAL + kmx)
+                  call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_VICWWS_TOTAL), temp_pointer)
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_DIFWWS:IPNT_DIFWWS + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_DIFWWS), temp_pointer)
+                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_DIFWWS_TOTAL:IPNT_DIFWWS_TOTAL + kmx)
+                  call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_DIFWWS_TOTAL), temp_pointer)
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_VICWWU:IPNT_VICWWU + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_VICWWU), temp_pointer)
                end if
-               if (iturbulencemodel == 4) then
+               if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TEPS:IPNT_TEPS + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TAU), temp_pointer)
                end if
@@ -2741,6 +2872,24 @@ contains
             end if
          end if
 
+         if (jawind > 0 .and. his_write_settings%windstress > 0) then
+            if (jsferic == 0) then
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_WINDSTRESSX), valobs(:, IPNT_windstressx))
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_WINDSTRESSY), valobs(:, IPNT_windstressy))
+            else
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_WINDSTRESSX_SFERIC), valobs(:, IPNT_windstressx))
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_WINDSTRESSY_SFERIC), valobs(:, IPNT_windstressy))
+            end if
+         end if
+
+         if (his_write_settings%bulk_exchange_coeff > 0 .and. air_sea_interaction_model == AIR_SEA_INTERACTION_MODEL_MOST) then
+            call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_WSTAR), valobs(:, IPNT_wstar))
+            call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_OBUKHOV_LENGTH), valobs(:, IPNT_obukhov_length))
+            call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TRANSFER_COEFF_MOMENTUM), valobs(:, IPNT_TRANSFER_COEFF_MOMENTUM))
+            call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TRANSFER_COEFF_SENSIBLE_HEAT), valobs(:, IPNT_TRANSFER_COEFF_SENSIBLE_HEAT))
+            call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TRANSFER_COEFF_LATENT_HEAT), valobs(:, IPNT_TRANSFER_COEFF_LATENT_HEAT))
+         end if
+
          if (jarain > 0 .and. his_write_settings%rain > 0) then
             call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_RAIN), valobs(:, IPNT_rain))
          end if
@@ -2755,8 +2904,18 @@ contains
          end if
 
          ! Write heat flux model statistical output
-         if (temperature_model == TEMPERATURE_MODEL_EXCESS .or. temperature_model == TEMPERATURE_MODEL_COMPOSITE) then
-            if (his_write_settings%heatflux > 0) then
+         if (his_write_settings%heatflux > 0) then
+            if (air_sea_interaction_model == AIR_SEA_INTERACTION_MODEL_MOST) then
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_QSUN), valobs(:, IPNT_QSUN))
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_QEVA), valobs(:, IPNT_QEVA))
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_QCON), valobs(:, IPNT_QCON))
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_QLONG), valobs(:, IPNT_QLON))
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_QTOT), valobs(:, IPNT_QTOT))
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_RWIN), valobs(:, IPNT_RWIN))
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TAIR), valobs(:, IPNT_TAIR))
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_RHUM), valobs(:, IPNT_RHUM))
+
+            elseif (temperature_model == TEMPERATURE_MODEL_EXCESS .or. temperature_model == TEMPERATURE_MODEL_COMPOSITE) then
                call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_WIND), valobs(:, IPNT_WIND))
                call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TAIR), valobs(:, IPNT_TAIR))
 
@@ -2806,6 +2965,12 @@ contains
             end if
             if (IPNT_SNOW_TEMPERATURE > 0) then
                call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_SNOW_TEMPERATURE), valobs(:, IPNT_SNOW_TEMPERATURE))
+            end if
+            if (IPNT_QH_AIR2ICE > 0) then
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_QH_AIR2ICE), valobs(:, IPNT_QH_AIR2ICE))
+            end if
+            if (IPNT_QH_ICE2WAT > 0) then
+               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_QH_ICE2WAT), valobs(:, IPNT_QH_ICE2WAT))
             end if
          end if
 
@@ -2889,7 +3054,7 @@ contains
                temp_pointer(1:ntot * nlyrs) => valobs(:, IPNT_THLYR:IPNT_THLYR + (nlyrs - 1))
                call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_THLYR), temp_pointer)
 
-               if (stmpar%morlyr%settings%iporosity > 0) then
+               if (stmpar%morlyr%settings%iporosity /= POROS_IN_DENSITY) then
                   temp_pointer(1:ntot * nlyrs) => valobs(:, IPNT_POROS:IPNT_POROS + (nlyrs - 1))
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_POROS), temp_pointer)
                end if
@@ -2935,7 +3100,7 @@ contains
          if (numwqbots > 0) then
             call add_station_wqbot_configs(output_config_set, idx_wqbot_stations)
             call add_station_wqbot_output_items(output_set, output_config_set, idx_wqbot_stations)
-            if (model_is_3D()) then
+            if (model_is_3D() .and. his_write_settings%wqbot3d == 1) then
                call add_station_wqbot3D_configs(output_config_set, idx_wqbot3D_stations)
                call add_station_wqbot3D_output_items(output_set, output_config_set, idx_wqbot3D_stations)
             end if

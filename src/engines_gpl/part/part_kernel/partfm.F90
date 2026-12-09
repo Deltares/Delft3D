@@ -67,7 +67,7 @@ contains
         use m_sferic, only: jsferic
         use geometry_module, only: Cart3Dtospher, sphertocart3D
         use physicalconsts, only: earth_radius
-        use mathconsts, only: raddeg_hp, pi
+        use m_mathconstants, only: raddeg_hp, pi
         use random_generator
         use m_part_flow, only: kmx
 
@@ -92,7 +92,7 @@ contains
         call init_alloc(lunmem, lunpr)
 
         if (hyd%num_layers /= 1) then
-            write (lunpr, *) ' 3D hydrodynamics on unstructured grids is applied!'  
+            write (lunpr, *) ' 3D hydrodynamics on unstructured grids is applied!'
             write (*, *) ' 3D hydrodynamics on unstructured grids is applied!'
         endif
         !dts   = real(hyd%cnv_step_sec, 8)  !idelt in seconds taken from the hyd file (conversion timestep)
@@ -114,6 +114,8 @@ contains
         ! Read the grid information and the actual input file
         !
         call ini_part_grid(hyd)
+
+        allocate( lgrid3(0,0) ) ! Keep the debugger happy - used as actual argument only in partvs()
 
         call rdpart (lun(1), lun(2), fname(1))
 
@@ -143,11 +145,9 @@ contains
         filebase = fname(1)(1:Ldot)
 
         !
-        ! For oil: the deflection angle
+        ! For oil: the deflection angle (read by rdpart)
         !
-        if (oil .and. hyd%num_layers > 1) then
-            defang = const(noconsp)
-        else
+        if (.not. (oil .and. hyd%num_layers > 1)) then
             defang = 0.0
         end if
 
@@ -156,9 +156,10 @@ contains
 
         call ini_part(partinifile, partrelfile, tstart_user, dts, 0)
 
-        call realloc(xrpart, npmax)
-        call realloc(yrpart, npmax)
-        call realloc(zrpart, npmax)
+        ! Retain all scheduled entries, including locations outside the grid.
+        call realloc(xrpart, max(npmax, Nrpart))
+        call realloc(yrpart, max(npmax, Nrpart))
+        call realloc(zrpart, max(npmax, Nrpart))
 
         call realloc_particles(npmax, .true., ierror)
         irpart = 1

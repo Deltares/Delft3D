@@ -16,9 +16,10 @@ contains
       use m_GlobalParameters, only: t_chainage2cross
       use m_readcrosssections, only: finalizeCrs
       use MessageHandling, only: SetMessage, LEVEL_ERROR
+      use m_alloc, only: realloc
 
       use m_flowgeom, only: wu1Duni5, hh1Duni5
-      use m_physcoef, only: frcunistreetinlet
+      use m_physcoef, only: UNIFORM_FRICTION_COEFFICIENT_STREET_INLET
       use m_Roughness, only: R_MANNING
 
       type(t_network), target, intent(inout) :: network !< The 1D channel administration.
@@ -27,13 +28,20 @@ contains
 
       call add_1d2d_cross_section_definition( &
          network%CSDefinitions, width=wu1Duni5, height=hh1Duni5, &
-         friction_type=R_MANNING, friction_value=frcunistreetinlet, idef=idef &
+         friction_type=R_MANNING, friction_value=UNIFORM_FRICTION_COEFFICIENT_STREET_INLET, idef=idef &
       )
       call add_cross_section(network, idef, icrs)
 
       call realloc_line2cross(network%adm%line2cross, [numl1d, 3], stat=stat)
       if (stat /= 0) then
          call SetMessage(LEVEL_ERROR, "Failed to reallocate line2cross")
+         return
+      end if
+
+      ! `getprof_1D` indexes the summer dike hysteresis with the same link index as `line2cross`.
+      call realloc(network%adm%hysteresis_for_summerdike, [2, numl1d], fill=.true., stat=stat)
+      if (stat /= 0) then
+         call SetMessage(LEVEL_ERROR, "Failed to reallocate hysteresis_for_summerdike")
          return
       end if
 

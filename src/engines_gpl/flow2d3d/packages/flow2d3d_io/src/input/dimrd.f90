@@ -635,7 +635,7 @@ subroutine dimrd(lunmd     ,lundia    ,error     ,runid     ,nrver     , &
     !
     ! Read dimensions for trachytopes
     !
-    call dimtrt(lunmd    ,error     , gdtrachy   ,gdp%mdfile_ptr , &
+    call dimtrt(lundia   ,error     , gdtrachy   ,gdp%mdfile_ptr , &
                 & griddim)
     !call dimtrt(lunmd     ,lundia    ,error     ,nrrec     ,gdp       )
     if (error) goto 9999

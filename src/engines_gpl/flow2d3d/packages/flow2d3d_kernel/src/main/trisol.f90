@@ -1629,7 +1629,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           call timer_start(timer_dengra, gdp)
           call dengra(icreep    ,jstart    ,nmmaxj    ,nmmax     ,kmax      , &
                     & icx       ,icy       ,lstsci    ,lsts      ,lsal      , &
-                    & ltem      ,lsed      ,saleqs    ,temeqs    ,rhosol    , &
+                    & ltem      ,lsed      ,saleqs    ,temeqs    , &
                     & i(kcs)    ,i(kfu)    ,r(s0)     ,d(dps)    ,r(hu)     , &
                     & r(thick)  ,r(sig)    ,r(guu)    ,r(gvu)    ,r(r0)     , &
                     & r(dicuv)  ,r(dpu)    ,r(dpdksi) ,r(dsdksi) ,r(dtdksi) , &
@@ -1639,7 +1639,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           icy = nmaxddb
           call dengra(icreep    ,jstart    ,nmmaxj    ,nmmax     ,kmax      , &
                     & icx       ,icy       ,lstsci    ,lsts      ,lsal      , &
-                    & ltem      ,lsed      ,saleqs    ,temeqs    ,rhosol    , &
+                    & ltem      ,lsed      ,saleqs    ,temeqs    , &
                     & i(kcs)    ,i(kfv)    ,r(s0)     ,d(dps)    ,r(hv)     , &
                     & r(thick)  ,r(sig)    ,r(gvv)    ,r(guv)    ,r(r0)     , &
                     & r(dicuv)  ,r(dpv)    ,r(dpdeta) ,r(dsdeta) ,r(dtdeta) , &
@@ -2218,7 +2218,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           call dens(jstart    ,nmmaxj    ,nmmax     ,kmax       ,lstsci    , &
                   & lsal      ,ltem      ,lsed      ,i(kcs)     ,saleqs    ,temeqs    , &
                   & densin    ,zmodel    ,r(thick)  ,r(r1)      ,r(rho)    , &
-                  & r(sumrho) ,r(rhowat) ,rhosol    ,ifirst_dens,gdp       )
+                  & r(sumrho) ,r(rhowat) ,ifirst_dens,gdp       )
           call timer_stop(timer_dens, gdp)
        endif
        !
@@ -2256,9 +2256,9 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
              vmor = v1
           endif
           call timer_start(timer_bott3d, gdp)
-          call bott3d(nmmax     ,kmax      ,lsed      , &
-                    & lsedtot   ,lsal      ,ltem      ,i(kfs)    ,i(kfu)    , &
-                    & i(kfv)    ,r(r1)     ,r(s0)     ,i(kcs)    , &
+          call bott3d(nmmax     ,kmax      ,lsed      ,lsedtot   , &
+                    & lsal      ,ltem      ,i(kfs)    ,i(kfu)    ,i(kfv)    , &
+                    & r(r1)     ,r(s0)     ,i(kcs)    ,r(rhowat) , &
                     & d(dps)    ,r(gsqs)   ,r(guu)    , &
                     & r(gvv)    ,r(s1)     ,r(thick)  ,r(dpd)    , &
                     & r(umean)  ,r(vmean)  ,r(sbuu)   ,r(sbvv)   , &
@@ -2653,7 +2653,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           call timer_start(timer_dengra, gdp)
           call dengra(icreep    ,jstart    ,nmmaxj    ,nmmax     ,kmax      , &
                     & icx       ,icy       ,lstsci    ,lsts      ,lsal      , &
-                    & ltem      ,lsed      ,saleqs    ,temeqs    ,rhosol    , &
+                    & ltem      ,lsed      ,saleqs    ,temeqs    , &
                     & i(kcs)    ,i(kfu)    ,r(s0)     ,d(dps)    ,r(hu)     , &
                     & r(thick)  ,r(sig)    ,r(guu)    ,r(gvu)    ,r(r0)     , &
                     & r(dicuv)  ,r(dpu)    ,r(dpdksi) ,r(dsdksi) ,r(dtdksi) , &
@@ -2663,7 +2663,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           icy = nmaxddb
           call dengra(icreep    ,jstart    ,nmmaxj    ,nmmax     ,kmax      , &
                     & icx       ,icy       ,lstsci    ,lsts      ,lsal      , &
-                    & ltem      ,lsed      ,saleqs    ,temeqs    ,rhosol    , &
+                    & ltem      ,lsed      ,saleqs    ,temeqs    , &
                     & i(kcs)    ,i(kfv)    ,r(s0)     ,d(dps)    ,r(hv)     , &
                     & r(thick)  ,r(sig)    ,r(gvv)    ,r(guv)    ,r(r0)     , &
                     & r(dicuv)  ,r(dpv)    ,r(dpdeta) ,r(dsdeta) ,r(dtdeta) , &
@@ -2870,7 +2870,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                        & r(cfurou) ,rouflo    ,.false.   ,r(gvu)    , &
                        & r(hu)     ,i(kcu)    ,r(sig)    , &
                        & r(z0urou) ,1         ,TRACHY_WAQ,gdtrachy  , & 
-                       & r(umod)      ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & 
+                       & r(umod)      ,.true.    ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & ! update_umag
                        & rhow      ,ag        ,vonkar    ,vicmol    , & 
                        & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
                        & rksr      ,rksmr     ,rksd      ,error, & 
@@ -2881,7 +2881,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                        & r(cfurou) ,rouflo    ,.false.   ,r(gvu)    , &
                        & r(hu)     ,i(kcu)    ,r(sig)    , &
                        & r(z0urou) ,1         ,TRACHY_WAQ,gdtrachy  , & 
-                       & r(umod)      ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & 
+                       & r(umod)      ,.true.    ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & ! update_umag
                        & rhow      ,ag        ,vonkar    ,vicmol    , & 
                        & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
                        & rksr      ,rksmr     ,rksd      ,error, & 
@@ -2929,10 +2929,10 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                           & r(umod)   , r(uuu)  , r(vvv)) 
           if (assoc_dxx) then
              call trtrou(lundia    ,kmax      ,nmmax   , &
-                       & r(cfurou) ,rouflo    ,.false.   ,r(gvu)    , &
-                       & r(hu)     ,i(kcu)    ,r(sig)    , &
-                       & r(z0urou) ,2         ,TRACHY_WAQ,gdtrachy  , & 
-                       & r(umod)      ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & 
+                       & r(cfvrou) ,rouflo    ,.false.   ,r(guv)    , &
+                       & r(hv)     ,i(kcv)    ,r(sig)    , &
+                       & r(z0vrou) ,2         ,TRACHY_WAQ,gdtrachy  , & 
+                       & r(umod)      ,.true.    ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & ! update_umag
                        & rhow      ,ag        ,vonkar    ,vicmol    , & 
                        & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
                        & rksr      ,rksmr     ,rksd      ,error, & 
@@ -2940,10 +2940,10 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                        & rhosol        )
           else
              call trtrou(lundia    ,kmax      ,nmmax   , &
-                       & r(cfurou) ,rouflo    ,.false.   ,r(gvu)    , &
-                       & r(hu)     ,i(kcu)    ,r(sig)    , &
-                       & r(z0urou) ,2         ,TRACHY_WAQ,gdtrachy  , & 
-                       & r(umod)      ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & 
+                       & r(cfvrou) ,rouflo    ,.false.   ,r(guv)    , &
+                       & r(hv)     ,i(kcv)    ,r(sig)    , &
+                       & r(z0vrou) ,2         ,TRACHY_WAQ,gdtrachy  , & 
+                       & r(umod)      ,.true.    ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & ! update_umag
                        & rhow      ,ag        ,vonkar    ,vicmol    , & 
                        & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
                        & rksr      ,rksmr     ,rksd      ,error, & 
@@ -3350,7 +3350,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           call dens(jstart    ,nmmaxj    ,nmmax     ,kmax       ,lstsci    , &
                   & lsal      ,ltem      ,lsed      ,i(kcs)     ,saleqs    ,temeqs    , &
                   & densin    ,zmodel    ,r(thick)  ,r(r1)      ,r(rho)    , &
-                  & r(sumrho) ,r(rhowat) ,rhosol    ,ifirst_dens,gdp       )
+                  & r(sumrho) ,r(rhowat) ,ifirst_dens,gdp       )
           call timer_stop(timer_dens, gdp)
        endif
        !
@@ -3389,9 +3389,9 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
              vmor = v1
           endif
           call timer_start(timer_bott3d, gdp)
-          call bott3d(nmmax     ,kmax      ,lsed      , &
-                    & lsedtot   ,lsal      ,ltem      ,i(kfs)    ,i(kfu)    , &
-                    & i(kfv)    ,r(r1)     ,r(s0)     ,i(kcs)    , &
+          call bott3d(nmmax     ,kmax      ,lsed      ,lsedtot   , &
+                    & lsal      ,ltem      ,i(kfs)    ,i(kfu)    ,i(kfv)    , &
+                    & r(r1)     ,r(s0)     ,i(kcs)    ,r(rhowat) , &
                     & d(dps)    ,r(gsqs)   ,r(guu)    , &
                     & r(gvv)    ,r(s1)     ,r(thick)  ,r(dpd)    , &
                     & r(umean)  ,r(vmean)  ,r(sbuu)   ,r(sbvv)   , &

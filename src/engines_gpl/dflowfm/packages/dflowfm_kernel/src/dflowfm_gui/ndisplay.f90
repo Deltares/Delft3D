@@ -55,7 +55,7 @@ contains
       use unstruc_display
       use unstruc_model, only: md_ident
       use unstruc_startup, only: initgui
-      use m_physcoef, only: ifrctypuni
+      use m_physcoef, only: uniform_friction_type
       use m_sediment
       use m_plotdots
       use m_transport
@@ -68,6 +68,7 @@ contains
       use m_set_branch_lc
       use m_filez, only: oldfil, doclose, message
       use m_wind, only: jawind
+      use m_setgrafmod, only: setgrafmod
 
       integer :: ium
       integer :: maxopt
@@ -322,11 +323,11 @@ contains
          MAXOPT = 18
          if (jatrt == 1) then
             MAXOPT = 18
-            if (ifrctypuni == 0) then
+            if (uniform_friction_type == 0) then
                OPTION(18) = 'Roughness from trachytopes     (Chezy) '
-            elseif (ifrctypuni == 1) then
+            elseif (uniform_friction_type == 1) then
                OPTION(18) = 'Roughness from trachytopes   (Manning) '
-            elseif ((ifrctypuni == 2) .or. (ifrctypuni == 3)) then
+            elseif ((uniform_friction_type == 2) .or. (uniform_friction_type == 3)) then
                OPTION(18) = 'Roughness from trachytopes   (WhitCol) '
             else
                OPTION(18) = 'Roughness from trachytopes      (    ) '
@@ -402,8 +403,8 @@ contains
          OPTION(35) = 'Rho                              (kg/m3)'
          OPTION(36) = 'cflmx*vol1(k)/squ(k)               (   )'
 
-         if (soiltempthick == 0.0_dp) then
-            OPTION(37) = 'salmase                            (   )'
+         if (soil_heat_buffer_thickness == 0.0_dp) then
+            OPTION(37) = '                                        '
          else
             OPTION(37) = 'soiltemp                           ( C )'
          end if
@@ -851,6 +852,7 @@ contains
          end if
 
       else if (NWHAT == 28) then
+         call SETGRAFMOD() ! necessary to update coordinate view, bottom bar and top menu bar
          KEY = 3
       else if (NWHAT == 29) then
          NDRAW(10) = 1

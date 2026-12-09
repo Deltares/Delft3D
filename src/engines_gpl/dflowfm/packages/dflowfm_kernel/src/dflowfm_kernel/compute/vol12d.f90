@@ -55,6 +55,7 @@ contains
       use m_flow, only: nonlin1d, nonlin2d, slotw1d, slotw2d, nonlin, vol1, s1, a1, s1m, a1m, nshiptxy, japressurehull, v1ship
       use m_VolumeTables, only: vltb
       use m_storage, only: t_storage
+      use network_data, only: LINK_1D_BOUNDARY, LINK_1D2D_INTERNAL, LINK_1D2D_LONGITUDINAL
 
       implicit none
 
@@ -76,14 +77,14 @@ contains
             ! Compute 1d volumes, using volume tables (still excl. 1D2D contributions)
             do n = ndx2d + 1, ndx
                n1d = n - ndx2d
-               vol1(n) = vltb(n1d)%getVolume(s1(n))
-               a1(n) = vltb(n1d)%getSurface(s1(n))
+               vol1(n) = vltb(n1d)%get_volume(s1(n))
+               a1(n) = vltb(n1d)%get_surface(s1(n))
             end do
             if (nonlin1D >= 2) then
                do n = ndx2d + 1, ndx
                   n1d = n - ndx2d
-                  vol1(n) = vol1(n) - vltb(n1d)%getVolumeDecreasing(s1m(n))
-                  a1m(n) = vltb(n1d)%getSurfaceDecreasing(s1m(n))
+                  vol1(n) = vol1(n) - vltb(n1d)%get_volume_decreasing(s1m(n))
+                  a1m(n) = vltb(n1d)%get_surface_decreasing(s1m(n))
                end do
             end if
          end if
@@ -119,9 +120,9 @@ contains
                L = onlyWetLinks(i)
             end if
 
-            if (kcu(L) == 4) then
+            if (kcu(L) == LINK_1D2D_LONGITUDINAL) then
                call addlink1D2D(L, japerim) ! 1D2D lateral inherits 2D
-            else if (kcu(L) == 3) then
+            else if (kcu(L) == LINK_1D2D_INTERNAL) then
                if (ja1D2Dinternallinktype >= 1) then ! testing one two...
                   call addlink1D2Dinternal(L, japerim)
                else
@@ -145,7 +146,7 @@ contains
       end if
 
       do L = lnxi + 1, lnx
-         if (kcu(L) == -1) then
+         if (kcu(L) == LINK_1D_BOUNDARY) then
             if (japerim == 0 .and. nonlin1D == 0) then
                cycle
             end if

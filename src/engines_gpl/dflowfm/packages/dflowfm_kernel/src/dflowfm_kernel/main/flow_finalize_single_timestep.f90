@@ -30,7 +30,6 @@
 !> Finalizes a single time step, should be called directly after flow_run_single_timestep
 module m_flow_finalize_single_timestep
 
-   use m_fm_wq_processes_sub, only: fm_wq_processes_step
    use m_updatevaluesonsourcesinks, only: updatevaluesonsourcesinks
    use m_updatecumulativeinflow, only: updatecumulativeinflow
    use m_updatebalance, only: updatebalance
@@ -62,7 +61,7 @@ contains
       use m_gui
       use dfm_error
       use dfm_signals
-      use m_mass_balance_areas, only: jamba
+      use m_mass_balance_area_data, only: jamba
       use m_partitioninfo, only: jampi, my_rank
       use m_integralstats, is_is_numndvals => is_numndvals
       use m_oned_functions, only: updateTimeWetOnGround, updateTotalInflow1d2d, updateTotalInflowLat, &
@@ -81,20 +80,11 @@ contains
       use m_fm_icecover, only: fm_icecover_prepare_output
       use m_update_flowanalysis_parameters, only: updateFlowAnalysisParameters
       use m_wrimap, only: wrimap
+      use m_source_sink, only: source_sinks
 
       integer, intent(out) :: iresult
 
       ! Timestep has been performed, now finalize it.
-
-      if (ti_waqproc < 0.0_dp) then
-         if (jatimer == 1) then
-            call starttimer(IFMWAQ)
-         end if
-         call fm_wq_processes_step(dts, time1)
-         if (jatimer == 1) then
-            call stoptimer(IFMWAQ)
-         end if
-      end if
 
       if (jamba > 0) then ! at moment, this function is only required for the mass balance areas
          call comp_horflowmba()
@@ -164,7 +154,7 @@ contains
       call update_values_on_cross_sections
       call updateValuesOnRunupGauges()
       if (jampi == 0 .or. (jampi == 1 .and. my_rank == 0)) then
-         if (num_source_sink > 0) then
+         if (source_sinks%num_total > 0) then
             call updateValuesonSourceSinks(time1) ! Compute discharge and volume on sources and sinks
          end if
       end if

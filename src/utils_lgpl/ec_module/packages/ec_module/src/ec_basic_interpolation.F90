@@ -112,7 +112,7 @@ module m_ec_basic_interpolation
    use geometry_module
    use m_ec_triangle
    use m_ec_interpolationsettings
-   use mathconsts, only: degrad_hp
+   use m_mathconstants, only: degrad_hp
    use kdtree2Factory
    use m_alloc, only: aerr, realloc
 
@@ -881,8 +881,7 @@ contains
 
             !              compute triangle circumcenter
             if (jasfer3D == 1) then
-               !jsferic = CARTESIAN, dlaun output is not spherical safe!
-               call ave3D(3, xv, yv, xx(i), yy(i), CARTESIAN, jasfer3D)
+               call ave3D(3, xv, yv, xx(i), yy(i), jsferic, jasfer3D)
             else
                xx(i) = sum(xv(1:3)) / 3d0
                yy(i) = sum(yv(1:3)) / 3d0
@@ -931,7 +930,7 @@ contains
 
 !        get a point in the cell
             if (jasfer3D == 1) then
-               call ave3D(3, xv, yv, xz, yz, CARTESIAN, jasfer3D)
+               call ave3D(3, xv, yv, xz, yz, jsferic, jasfer3D)
             else
                xz = sum(xv(1:3)) / 3d0
                yz = sum(yv(1:3)) / 3d0
@@ -1297,7 +1296,7 @@ contains
 
       integer, intent(in) :: Nc !< number of points to be interpolated
       real(kind=hp), dimension(Nc), intent(in) :: xc, yc !< point coordinates of target grid points
-      integer, pointer, intent(in) :: kc(:) !< Target mask array-pointer, whether or not (1/0) target points should be included. Pass null() when no masking is wanted.
+      integer, allocatable, intent(in) :: kc(:) !< Target mask array, whether or not (1/0) target points should be included. Pass null() when no masking is wanted.
       integer, dimension(Nc), intent(out) :: Mn !< source index for each target point
       real(kind=hp), intent(in) :: dmiss !< Missing value inside xc, yx (if any).
       real(kind=hp), intent(in) :: XS(:), YS(:) !< point coordinates of source data points
@@ -1309,7 +1308,7 @@ contains
 
       Mn = -1
       do k = 1, Nc ! Target points
-         if (associated(kc)) then
+         if (allocated(kc)) then
             if (KC(K) == 0) then
                cycle
             end if
@@ -1332,7 +1331,7 @@ contains
 
       integer, intent(in) :: Nc !< number of points to be interpolated
       real(kind=sp), dimension(Nc), intent(in) :: xc, yc !< point coordinates of target grid points
-      integer, pointer, intent(in) :: kc(:) !< Target mask array-pointer, whether or not (1/0) target points should be included. Pass null() when no masking is wanted.
+      integer, allocatable, intent(in) :: kc(:) !< Target mask array, whether or not (1/0) target points should be included. Pass null() when no masking is wanted.
       integer, dimension(Nc), intent(out) :: Mn !< source index for each target point
       real(kind=hp), intent(in) :: dmiss !< Missing value inside xc, yx (if any).
       real(kind=hp), intent(in) :: XS(:), YS(:) !< point coordinates of source data points
