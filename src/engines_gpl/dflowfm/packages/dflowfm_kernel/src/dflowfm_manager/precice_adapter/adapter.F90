@@ -52,8 +52,8 @@ module precice_adapter
       type(quantity_t) :: sources_z_min = quantity_t(standard_name="sources_z_min", is_active=.false.)
       type(quantity_t) :: sources_z_max = quantity_t(standard_name="sources_z_max", is_active=.false.)
       type(quantity_t) :: sources_sinks_discharge = quantity_t(standard_name="sources_sinks_discharge", is_active=.false.)
-      type(quantity_t) :: sources_momentum_magnitude_weighted = quantity_t(standard_name="sources_momentum_magnitude_weighted", is_active=.false.)
-      type(quantity_t) :: sources_momentum_direction = quantity_t(standard_name="sources_momentum_direction", is_active=.false.)
+      type(quantity_t) :: sources_velocity_magnitude = quantity_t(standard_name="sources_velocity_magnitude", is_active=.false.)
+      type(quantity_t) :: sources_velocity_direction = quantity_t(standard_name="sources_velocity_direction", is_active=.false.)
       ! Reading from 2d mesh
       ! wave_significant_height and from_direction are combined into a vector, so that preCICE remapping will not break the relationship between them.
       type(quantity_t) :: wave_significant_height_vector_from_direction = quantity_t(standard_name="wave_significant_height_vector_from_direction", is_active=.false.)
@@ -102,8 +102,8 @@ module precice_adapter
       real(kind=c_double), dimension(:), allocatable :: sources_z_min
       real(kind=c_double), dimension(:), allocatable :: sources_z_max
       real(kind=c_double), dimension(:), allocatable :: sources_sinks_discharge
-      real(kind=c_double), dimension(:), allocatable :: sources_momentum_magnitude_weighted
-      real(kind=c_double), dimension(:), allocatable :: sources_momentum_direction
+      real(kind=c_double), dimension(:), allocatable :: sources_velocity_magnitude
+      real(kind=c_double), dimension(:), allocatable :: sources_velocity_direction
       real(kind=c_double), dimension(:, :), allocatable :: sources_sinks_constituents
       real(kind=dp) :: summed_time_progress !> Cumulative time progress since the last preCICE advance, used to determine when to call precicef_advance.
    contains
@@ -317,8 +317,8 @@ contains
       if (allocated(self%sources_z_min)) deallocate (self%sources_z_min)
       if (allocated(self%sources_z_max)) deallocate (self%sources_z_max)
       if (allocated(self%sources_sinks_discharge)) deallocate (self%sources_sinks_discharge)
-      if (allocated(self%sources_momentum_magnitude_weighted)) deallocate (self%sources_momentum_magnitude_weighted)
-      if (allocated(self%sources_momentum_direction)) deallocate (self%sources_momentum_direction)
+      if (allocated(self%sources_velocity_magnitude)) deallocate(self%sources_velocity_magnitude)
+      if (allocated(self%sources_velocity_direction)) deallocate(self%sources_velocity_direction)
       if (allocated(self%sources_sinks_constituents)) deallocate (self%sources_sinks_constituents)
    end subroutine precice_adapter_deallocate_read_arrays
 
@@ -344,8 +344,8 @@ contains
       call realloc(self%sources_z_min, self%mesh_sources_sinks_size, keepExisting=.false.)
       call realloc(self%sources_z_max, self%mesh_sources_sinks_size, keepExisting=.false.)
       call realloc(self%sources_sinks_discharge, self%mesh_sources_sinks_size, keepExisting=.false.)
-      call realloc(self%sources_momentum_magnitude_weighted, self%mesh_sources_sinks_size, keepExisting=.false.)
-      call realloc(self%sources_momentum_direction, self%mesh_sources_sinks_size, keepExisting=.false.)
+      call realloc(self%sources_velocity_magnitude, self%mesh_sources_sinks_size, keepExisting=.false.)
+      call realloc(self%sources_velocity_direction, self%mesh_sources_sinks_size, keepExisting=.false.)
       call realloc(self%sources_sinks_constituents, [NUM_COUPLED_CONSTITUENTS, self%mesh_sources_sinks_size], keepExisting=.false.)
    end subroutine precice_adapter_allocate_read_arrays
 
@@ -517,22 +517,22 @@ contains
                               current_time_in_window, &
                               self%sources_sinks_discharge, &
                               len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_sinks_discharge%standard_name))
-      ! Read sources_momentum_magnitude_weighted
+      ! Read sources_velocity_magnitude
       call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sources_momentum_magnitude_weighted%standard_name, &
+                              self%quantities%sources_velocity_magnitude%standard_name, &
                               self%mesh_sources_sinks_size, &
                               self%vertex_ids_sources_sinks, &
                               current_time_in_window, &
-                              self%sources_momentum_magnitude_weighted, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_momentum_magnitude_weighted%standard_name))
-      ! Read sources_momentum_direction
+                              self%sources_velocity_magnitude, &
+                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_velocity_magnitude%standard_name))
+      ! Read sources_velocity_direction
       call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sources_momentum_direction%standard_name, &
+                              self%quantities%sources_velocity_direction%standard_name, &
                               self%mesh_sources_sinks_size, &
                               self%vertex_ids_sources_sinks, &
                               current_time_in_window, &
-                              self%sources_momentum_direction, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_momentum_direction%standard_name))
+                              self%sources_velocity_direction, &
+                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_velocity_direction%standard_name))
       ! Read constituents
       do constituent_index = 1, min(NUM_COUPLED_CONSTITUENTS, numconst)
          call precicef_read_data(self%sources_sinks_mesh_name, &
@@ -682,15 +682,14 @@ contains
          source_sinks%z_top(source_sinks%num_total, SOURCE_SIDE) = self%sources_z_max(i)
 
          source_sink_all_discharges(1, source_sinks%num_total) = ABS(self%sources_sinks_discharge(i))
-         if (comparereal(self%sources_momentum_magnitude_weighted(i), 0.0_dp) == 0) then
+         if (comparereal(self%sources_velocity_magnitude(i), 0.0_dp) == 0) then
             source_sinks%discharge_cosine(source_sinks%num_total, SOURCE_SIDE) = 0.0_dp
             source_sinks%discharge_sine(source_sinks%num_total, SOURCE_SIDE) = 0.0_dp
             source_sinks%area(source_sinks%num_total) = 0.0_dp
          else
-            source_sinks%discharge_cosine(source_sinks%num_total, SOURCE_SIDE) = cos(degrad * (90.0_dp - self%sources_momentum_direction(i)))
-            source_sinks%discharge_sine(source_sinks%num_total, SOURCE_SIDE) = sin(degrad * (90.0_dp - self%sources_momentum_direction(i)))
-            ! TODO: Check whether the area needs to be set at all. It might only be needed if momentum needs to be passed through from the source location to the sink location.
-            source_sinks%area(source_sinks%num_total) = ABS(self%sources_sinks_discharge(i)) / self%sources_momentum_magnitude_weighted(i)
+            source_sinks%discharge_cosine(source_sinks%num_total, SOURCE_SIDE) = cos(degrad * (90.0_dp - self%sources_velocity_direction(i)))
+            source_sinks%discharge_sine(source_sinks%num_total, SOURCE_SIDE) = sin(degrad * (90.0_dp - self%sources_velocity_direction(i)))
+            source_sinks%area(source_sinks%num_total) = ABS(self%sources_sinks_discharge(i)) / self%sources_velocity_magnitude(i)
          end if
          do constituent_index = 1, min(NUM_COUPLED_CONSTITUENTS, numconst)
             source_sink_all_discharges(constituent_index + 1, source_sinks%num_total) = self%sources_sinks_constituents(constituent_index, i)
