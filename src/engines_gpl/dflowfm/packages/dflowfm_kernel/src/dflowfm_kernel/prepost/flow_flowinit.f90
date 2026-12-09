@@ -88,11 +88,10 @@ contains
    !> Initialise flow model time dependent parameters
  !! @return Integer error status (0) if succesful.
    integer function flow_flowinit() result(error)
-      use precision, only: dp, comparereal
+      use precision, only: dp
       use m_flowgeom
       use m_flow
       use m_flowtimes
-      use m_flowparameters, only: md_flow_solver, solver_sequence, solver_period_index, FLOW_SOLVER_FM
       use m_sferic
       use unstruc_model, only: md_netfile, md_input_specific, md_restartfile, md_obsfile
       use m_reduce, only: nodtot, lintot
@@ -129,7 +128,7 @@ contains
                                   air_sea_interaction_model, AIR_SEA_INTERACTION_MODEL_MOST, &
                                   temperature_model, TEMPERATURE_MODEL_NONE, TEMPERATURE_MODEL_COMPOSITE, &
                                   pillar_method, PILLAR_NONE
-      use m_solver_sequence, only: load_sequence_restart
+      use m_solver_sequence, only: conditional_load_sequence_restart
 
       implicit none
 
@@ -280,9 +279,10 @@ contains
       end if
       ! For the sequence solver we need to (also) load the period-specific restart file if the period is just starting.
       ! The regular restart file is written at the end of the time step and it does not yet include the flow field for the new period.
-      if (md_flow_solver == 'sequence' .and. &
-          comparereal(time0, solver_sequence(solver_period_index)%tstart) == 0) then
-         call load_sequence_restart(ierror, jawelrestart)
+      call conditional_load_sequence_restart(error, jawelrestart)
+      if (is_error_at_any_processor(error)) then
+          call qnerror('Error occurs when reading the period-specific restart file.', ' ', ' ')
+          return
       end if
       if (jawelrestart) then
          jarestart = ON ! in the module

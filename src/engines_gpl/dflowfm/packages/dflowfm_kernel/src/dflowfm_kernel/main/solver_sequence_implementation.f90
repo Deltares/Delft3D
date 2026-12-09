@@ -155,13 +155,16 @@ contains
       use m_flowtimes, only: time0
       use dfm_error, only: DFM_NOERR
 
+      logical :: restart_read
+
       iresult = DFM_NOERR
+      restart_read = .false.
 
       if (solver_period_index < size(solver_sequence)) then
          if (comparereal(time0, solver_sequence(solver_period_index + 1)%tstart) >= 0) then
             solver_period_index = solver_period_index + 1
             flow_solver = switch_sequence_solver(solver_period_index)
-            call load_sequence_restart(iresult)
+            call load_sequence_restart(iresult, restart_read)
          end if
       end if
    end procedure check_sequence_solver_new_period
@@ -249,7 +252,21 @@ contains
          a0tot = a1tot
          call mess(LEVEL_INFO, 'Solver sequence: read restart file '//trim(solver_sequence(solver_period_index)%restart_file))
          
-         if (present(restart_read)) restart_read = .true.
+         restart_read = .true.
       end if
    end procedure load_sequence_restart
+
+   module procedure conditional_load_sequence_restart
+      use m_flowparameters, only: md_flow_solver, solver_sequence, solver_period_index
+      use m_flowtimes, only: time0
+      use dfm_error, only: DFM_NOERR
+
+      iresult = DFM_NOERR
+      if (md_flow_solver == 'sequence') then
+         if (comparereal(time0, solver_sequence(solver_period_index)%tstart) == 0) then
+            call load_sequence_restart(iresult, restart_read)
+         end if
+      end if
+   end procedure conditional_load_sequence_restart
+
 end submodule solver_sequence_implementation

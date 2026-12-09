@@ -33,7 +33,7 @@ module m_solver_sequence
    private
 
    public :: read_solver_sequence, check_sequence_solver_new_period
-   public :: switch_sequence_solver, load_sequence_restart
+   public :: switch_sequence_solver, load_sequence_restart, conditional_load_sequence_restart
 
    interface
       !> Read the sequence file selected by FLOW_SOLVER_SEQUENCE.
@@ -56,7 +56,13 @@ module m_solver_sequence
       !> Load the current period's restart, if one is specified.
       module subroutine load_sequence_restart(iresult, restart_read)
          integer, intent(out) :: iresult !< Error status, DFM_NOERR if successful.
-         logical, intent(inout), optional :: restart_read !< Indicates if a restart has been read.
+         logical, intent(inout) :: restart_read !< Indicates if a restart has been read.
       end subroutine load_sequence_restart
+
+      !> Load the current period's restart if the sequence solver starts at this time.
+      module subroutine conditional_load_sequence_restart(iresult, restart_read)
+         integer, intent(out) :: iresult !< Indicates if an error occurred.
+         logical, intent(inout) :: restart_read !< Indicates if a restart has been read.
+      end subroutine conditional_load_sequence_restart
    end interface
 end module m_solver_sequence
