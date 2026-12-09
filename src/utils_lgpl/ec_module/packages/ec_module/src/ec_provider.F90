@@ -1992,16 +1992,16 @@ contains
             if (istarts_with(quantityname, 'tracerbnd')) then
                quantityname = quantityname(10:len(quantityname))
             end if
-            if (strcmpi(quantityname,'waterlevelbnd'           )) quantityname = 'waterlevel'
-            if (strcmpi(quantityname,'salinitybnd'             )) quantityname = 'salinity'
-            if (strcmpi(quantityname,'temperaturebnd'          )) quantityname = 'temperature'
-            if (strcmpi(quantityname,'uxuyadvectionvelocitybnd')) quantityname = 'x_velocity'
+            ! if (strcmpi(quantityname,'waterlevelbnd'           )) quantityname = 'waterlevel'
+            ! if (strcmpi(quantityname,'salinitybnd'             )) quantityname = 'salinity'
+            ! if (strcmpi(quantityname,'temperaturebnd'          )) quantityname = 'temperature'
+            ! if (strcmpi(quantityname,'uxuyadvectionvelocitybnd')) quantityname = 'x_velocity'
          else
             ! Old existing nc files 
-            if (strcmpi(quantityname,'waterlevelbnd'           )) quantityname = 'waterlevelbnd'
-            if (strcmpi(quantityname,'salinitybnd'             )) quantityname = 'so'
-            if (strcmpi(quantityname,'temperaturebnd'          )) quantityname = 'thetao'
-            if (strcmpi(quantityname,'uxuyadvectionvelocitybnd')) quantityname = 'ux'
+            ! if (strcmpi(quantityname,'waterlevelbnd'           )) quantityname = 'waterlevelbnd'
+            ! if (strcmpi(quantityname,'salinitybnd'             )) quantityname = 'so'
+            ! if (strcmpi(quantityname,'temperaturebnd'          )) quantityname = 'thetao'
+            ! if (strcmpi(quantityname,'uxuyadvectionvelocitybnd')) quantityname = 'ux'
             ! Old existing nc files (temporary fix for Tom, durban)
             ! if (strcmpi(quantityname,'so'                      )) quantityname = 'salinity'
             ! if (strcmpi(quantityname,'thetao'                  )) quantityname = 'temperature'
