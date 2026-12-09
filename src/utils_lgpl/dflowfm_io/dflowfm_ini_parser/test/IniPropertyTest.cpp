@@ -89,14 +89,6 @@ namespace ini::test
         EXPECT_EQ(property.GetValue(), "42");
     }
 
-    TEST(IniPropertyTest, Create_ValidFloatValue_CreatesProperty)
-    {
-        IniProperty property = IniProperty::Create("TestKey", 1.01f);
-
-        EXPECT_EQ(property.GetKey(), "TestKey");
-        EXPECT_EQ(property.GetValue(), "1.01");
-    }
-
     TEST(IniPropertyTest, Create_ValidDoubleValue_CreatesProperty)
     {
         IniProperty property = IniProperty::Create("TestKey", 2.71);
@@ -205,16 +197,6 @@ namespace ini::test
         EXPECT_EQ(*result, 42);
     }
 
-    TEST(IniPropertyTest, TryGetValue_ValidFloatValue_ReturnsConvertedValue)
-    {
-        IniProperty property("TestKey", "1.0100000e+00");
-
-        auto result = property.TryGetValue<float>();
-
-        EXPECT_TRUE(result.has_value());
-        EXPECT_FLOAT_EQ(*result, 1.01f);
-    }
-
     TEST(IniPropertyTest, TryGetValue_ValidDoubleValue_ReturnsConvertedValue)
     {
         IniProperty property("TestKey", "2.7100000e+00");
@@ -240,15 +222,6 @@ namespace ini::test
         IniProperty property("TestKey", "TestValue");
 
         auto result = property.TryGetValue<int>();
-
-        EXPECT_FALSE(result.has_value());
-    }
-
-    TEST(IniPropertyTest, TryGetValue_InvalidFloatValue_ReturnsNullopt)
-    {
-        IniProperty property("TestKey", "TestValue");
-
-        auto result = property.TryGetValue<float>();
 
         EXPECT_FALSE(result.has_value());
     }
@@ -285,7 +258,7 @@ namespace ini::test
         EXPECT_EQ(*result, (std::vector<int>{10}));
     }
 
-    TEST(IniPropertyTest, TryGetValues_ValidMultiValueAndSpaceSeparator_ReturnsConvertedCollection)
+    TEST(IniPropertyTest, TryGetValues_ValidListStringAndSpaceSeparator_ReturnsConvertedCollection)
     {
         IniProperty property("TestKey", "10 20 30");
 
@@ -295,7 +268,7 @@ namespace ini::test
         EXPECT_EQ(*result, (std::vector<int>{10, 20, 30}));
     }
 
-    TEST(IniPropertyTest, TryGetValues_ValidMultiValueAndMultipleSeparators_ReturnsConvertedCollection)
+    TEST(IniPropertyTest, TryGetValues_ValidListStringAndMultipleSeparators_ReturnsConvertedCollection)
     {
         IniProperty property("TestKey", "10;20 30 40");
 
@@ -344,15 +317,6 @@ namespace ini::test
         property.SetValue(11);
 
         EXPECT_EQ(property.GetValue(), "11");
-    }
-
-    TEST(IniPropertyTest, SetValue_ValidFloatValue_UpdatesValue)
-    {
-        IniProperty property("TestKey");
-
-        property.SetValue(12.33f);
-
-        EXPECT_EQ(property.GetValue(), "12.33");
     }
 
     TEST(IniPropertyTest, SetValue_ValidDoubleValue_UpdatesValue)

@@ -24,7 +24,7 @@ namespace ini
     ///
     ///          Properties can be either single-value or multi-value, both of which use
     ///          @ref IniProperty::GetValue() for storage. Single-value properties contain a
-    ///          single value string, while multi-value properties contain a multi-value string.
+    ///          single value string, while multi-value properties contain a list string.
     ///
     ///          Property keys are compared in a case-insensitive manner.
     class IniSection
@@ -72,7 +72,7 @@ namespace ini
         /// @param value The value of the property.
         /// @return A reference to the added property.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         IniProperty& AddProperty(std::string key, const T& value)
         {
             return AddProperty(IniProperty::Create(std::move(key), value));
@@ -90,7 +90,7 @@ namespace ini
         /// @param separator The character used to separate the values. The default is a space.
         /// @return A reference to the added property.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         IniProperty& AddProperty(std::string key, const std::vector<T>& values, char separator = ' ')
         {
             return AddProperty(IniProperty::Create(std::move(key), values, separator));
@@ -101,7 +101,7 @@ namespace ini
         /// @param key The key of the properties to add.
         /// @param values The collection of values for the properties to add.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         void AddProperties(std::string key, const std::vector<T>& values)
         {
             for (const auto& value : values)
@@ -154,7 +154,7 @@ namespace ini
         /// @param defaultValue The value to return if the property is not found or conversion fails.
         /// @return The converted value of the first matching property, or @p defaultValue.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         T GetPropertyValue(std::string_view key, const T& defaultValue = {}) const
         {
             const IniProperty* property = FindProperty(key);
@@ -178,7 +178,7 @@ namespace ini
         /// @param key The key to search for (case-insensitive).
         /// @return The successfully converted values of all matching properties.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         std::vector<T> GetAllPropertyValues(std::string_view key) const
         {
             std::vector<T> result;
@@ -204,7 +204,7 @@ namespace ini
         /// @param separators The characters used to separate the values. The default is a space.
         /// @return The converted values, or an empty collection if the property was not found.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         std::vector<T> GetPropertyValues(std::string_view key, std::string_view separators = " ") const
         {
             const IniProperty* property = FindProperty(key);
@@ -232,7 +232,7 @@ namespace ini
         /// @param value The value to set.
         /// @return A reference to the added or updated property.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         IniProperty& SetPropertyValue(std::string_view key, const T& value)
         {
             IniProperty* property = FindProperty(key);
@@ -253,7 +253,7 @@ namespace ini
         /// @param separator The character used to separate the values. The default is a space.
         /// @return A reference to the added or updated property.
         /// @throws std::invalid_argument When @p key is empty.
-        template <typename T>
+        template <conversion::IniValue T>
         IniProperty& SetPropertyValues(std::string_view key, const std::vector<T>& values, char separator = ' ')
         {
             IniProperty* property = FindProperty(key);

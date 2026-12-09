@@ -177,18 +177,6 @@ namespace ini::test
         EXPECT_EQ(section.GetProperties()[0], addedProperty);
     }
 
-    TEST(IniSectionTest, AddProperty_ValidFloatValue_AddsPropertyWithValue)
-    {
-        IniSection section("TestSection");
-
-        IniProperty& addedProperty = section.AddProperty("TestKey", 1.22f);
-
-        EXPECT_EQ(addedProperty.GetKey(), "TestKey");
-        EXPECT_EQ(addedProperty.GetValue(), "1.22");
-        ASSERT_EQ(section.GetProperties().size(), 1);
-        EXPECT_EQ(section.GetProperties()[0], addedProperty);
-    }
-
     TEST(IniSectionTest, AddProperty_ValidDoubleValue_AddsPropertyWithValue)
     {
         IniSection section("TestSection");
@@ -283,7 +271,7 @@ namespace ini::test
         EXPECT_EQ(section.GetProperties()[0], addedProperty);
     }
 
-    TEST(IniSectionTest, AddProperty_ValidValuesAndSpaceSeparator_AddsPropertyWithMultiValue)
+    TEST(IniSectionTest, AddProperty_ValidValuesAndSpaceSeparator_AddsPropertyWithListString)
     {
         IniSection section("TestSection");
 
@@ -295,7 +283,7 @@ namespace ini::test
         EXPECT_EQ(section.GetProperties()[0], addedProperty);
     }
 
-    TEST(IniSectionTest, AddProperty_ValidValuesAndSemicolonSeparator_AddsPropertyWithMultiValue)
+    TEST(IniSectionTest, AddProperty_ValidValuesAndSemicolonSeparator_AddsPropertyWithListString)
     {
         IniSection section("TestSection");
 
@@ -338,19 +326,6 @@ namespace ini::test
         EXPECT_EQ(section.GetProperties()[0].GetValue(), "12");
         EXPECT_EQ(section.GetProperties()[1].GetKey(), "TestKey");
         EXPECT_EQ(section.GetProperties()[1].GetValue(), "34");
-    }
-
-    TEST(IniSectionTest, AddProperties_ValidFloatValues_AddsProperties)
-    {
-        IniSection section("TestSection");
-
-        section.AddProperties("TestKey", std::vector<float>{0.1f, 0.2f});
-
-        ASSERT_EQ(section.GetProperties().size(), 2);
-        EXPECT_EQ(section.GetProperties()[0].GetKey(), "TestKey");
-        EXPECT_EQ(section.GetProperties()[0].GetValue(), "0.1");
-        EXPECT_EQ(section.GetProperties()[1].GetKey(), "TestKey");
-        EXPECT_EQ(section.GetProperties()[1].GetValue(), "0.2");
     }
 
     TEST(IniSectionTest, AddProperties_ValidDoubleValues_AddsProperties)
@@ -621,16 +596,6 @@ namespace ini::test
         EXPECT_EQ(value, 42);
     }
 
-    TEST(IniSectionTest, GetPropertyValueGeneric_ValidFloatValue_ReturnsConvertedValue)
-    {
-        IniSection section("ectionName");
-        section.AddProperty("TestKey", "1.1300000e+00");
-
-        const double value = section.GetPropertyValue<float>("TestKey");
-
-        EXPECT_DOUBLE_EQ(value, 1.13f);
-    }
-
     TEST(IniSectionTest, GetPropertyValueGeneric_ValidDoubleValue_ReturnsConvertedValue)
     {
         IniSection section("ectionName");
@@ -659,16 +624,6 @@ namespace ini::test
         const int value = section.GetPropertyValue<int>("TestKey", -1);
 
         EXPECT_EQ(value, -1);
-    }
-
-    TEST(IniSectionTest, GetPropertyValueGeneric_InvalidFloatValue_ReturnsDefault)
-    {
-        IniSection section("ectionName");
-        section.AddProperty("TestKey", "TestValue");
-
-        const float value = section.GetPropertyValue<float>("TestKey", -999.0f);
-
-        EXPECT_FLOAT_EQ(value, -999.0f);
     }
 
     TEST(IniSectionTest, GetPropertyValueGeneric_InvalidDoubleValue_ReturnsDefault)
@@ -776,19 +731,6 @@ namespace ini::test
 
         const std::vector<int> expected = {1, 9};
         EXPECT_EQ(values, expected);
-    }
-
-    TEST(IniSectionTest, GetAllPropertyValuesGeneric_ValidFloatValues_ReturnsConvertedValues)
-    {
-        IniSection section("ectionName");
-        section.AddProperty("TestKey", "0.1000000e+00");
-        section.AddProperty("TestKey", "0.2000000e+00");
-
-        const std::vector<float> values = section.GetAllPropertyValues<float>("TestKey");
-
-        ASSERT_EQ(values.size(), 2);
-        EXPECT_FLOAT_EQ(values[0], 0.1f);
-        EXPECT_FLOAT_EQ(values[1], 0.2f);
     }
 
     TEST(IniSectionTest, GetAllPropertyValuesGeneric_ValidDoubleValues_ReturnsConvertedValues)
