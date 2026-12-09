@@ -8,7 +8,6 @@
 !! and no reading or writing of model data yet.
 module wave_precice_adapter
    use wave_precice_adapter_interface, only: precice_adapter_interface_t
-   use precision, only: dp
    use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 
    implicit none(type, external)
@@ -25,7 +24,6 @@ module wave_precice_adapter
       integer(kind=c_int) :: communicator
       integer(kind=c_int) :: my_rank = 0_c_int
       integer(kind=c_int) :: number_of_ranks = 1_c_int
-      real(kind=dp) :: summed_time_progress !> Cumulative time progress since the last preCICE advance, used to determine when to call precicef_advance.
    contains
       procedure :: initialize => precice_adapter_initialize
       procedure :: update => precice_adapter_update
@@ -83,46 +81,29 @@ contains
       end if
 
       call precicef_initialize()
-      self%summed_time_progress = 0.0_dp
    end subroutine precice_adapter_initialize
 
    !===========================================================================
-   !> Advance the coupling when the accumulated model_time reaches the preCICE time_window.
-   !! Accumulate timesteps and advance preCICE if the preCICE time_window is reached.
+   !> Advance the preCICE coupling by one D-Waves timestep.
    subroutine precice_adapter_update(self, timestep)
-      use precice, only: precicef_get_max_time_step_size, precicef_advance, precicef_is_coupling_ongoing
+      use precice, only: precicef_advance, precicef_is_coupling_ongoing
       use precision, only: dp
-      use MessageHandling, only: mess, LEVEL_ERROR
 
       implicit none(type, external)
 
       class(precice_adapter_t), intent(inout) :: self
       real(kind=dp), intent(in) :: timestep
 
-      real(kind=c_double), parameter :: min_user_timestep = 1.0_dp !< Minimum allowed user timestep
-      real(kind=c_double), parameter :: eps = 1.0e-5_dp !< Tolerance for comparing summed_time_progress with max_timestep
       integer(kind=c_int) :: is_ongoing
-      real(kind=c_double) :: max_timestep
+
+      if (loc(self) >= 0) continue ! Suppress unused error.
 
       call precicef_is_coupling_ongoing(is_ongoing)
       if (is_ongoing == 0) then
          return ! Skip if the connection is no longer ongoing.
       end if
 
-      ! Update summed time progress and check if we need to advance preCICE
-      call precicef_get_max_time_step_size(max_timestep)
-      self%summed_time_progress = self%summed_time_progress + timestep
-      if (self%summed_time_progress > max_timestep + min_user_timestep) then
-         call mess(LEVEL_ERROR, "Summed user time steps are beyond the preCICE coupling window!")
-         return
-      end if
-      if (self%summed_time_progress > max_timestep - eps) then
-         call precicef_advance(max_timestep)
-         ! Reset summed_time_progress after advancing
-         self%summed_time_progress = 0.0_dp
-      else
-         write (*, *) "Not advancing preCICE yet, summed_time_progress = ", self%summed_time_progress, " max_timestep = ", max_timestep
-      end if
+      call precicef_advance(real(timestep, kind=c_double))
 
    end subroutine precice_adapter_update
 
