@@ -312,8 +312,8 @@ goto 999
    exit_code = 1
 
 999 continue
-   if (allocated(infiles))  deallocate(infiles)
-   if (allocated(outfiles)) deallocate(outfiles)
+   call deallocate_if_allocated(infiles)
+   call deallocate_if_allocated(outfiles)
    if (exit_code /= 0) then
       stop 1
    end if
