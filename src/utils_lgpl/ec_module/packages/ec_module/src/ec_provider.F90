@@ -1989,9 +1989,9 @@ contains
          call str_lower(quantityname)
          if (index(trim(bctfilename)//'|', '_his.nc|') > 0) then
             ! History file
-            if (istarts_with(quantityname, 'tracerbnd')) then
-               quantityname = quantityname(10:len(quantityname))
-            end if
+            ! if (istarts_with(quantityname, 'tracerbnd')) then
+            !    quantityname = quantityname(10:len(quantityname))
+            ! end if
             ! if (strcmpi(quantityname,'waterlevelbnd'           )) quantityname = 'waterlevel'
             ! if (strcmpi(quantityname,'salinitybnd'             )) quantityname = 'salinity'
             ! if (strcmpi(quantityname,'temperaturebnd'          )) quantityname = 'temperature'
