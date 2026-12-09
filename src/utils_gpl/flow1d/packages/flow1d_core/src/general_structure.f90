@@ -228,7 +228,7 @@ contains
 
       velheight = genstr%velheight
       !
-      call tcompute_up_and_downstream_parameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
+      call compute_up_and_downstream_parameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
                                      rholeft, rhoright, crest, hu, hd, uu, ud, flowDir)
       !
       ! apply orientation of the flow link to the direction dependend parameters

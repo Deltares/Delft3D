@@ -42,86 +42,89 @@ contains
    !! All input parameters are oriented w.r.t. the flow link's orientation, i.e.,
    !! independent of left-right orientation of the structure itself.
    !! (Motivation: a single structure in 2D may be crossed by multiple flow links, with varying 1->2 orientation.)
-   subroutine compute_up_and_downstream_parameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
-                                        rholeft, rhoright, crest, hu, hd, uu, ud, flowdir)
+   subroutine compute_up_and_downstream_parameters( &
+         waterlevel_flow_link_left_side, water_level_right_side, flow_area_left_side, flow_area_right_side, &
+         total_discharge_through_flow_link, include_velocity_height, density_left_side, density_right_side, &
+         crest_level, upstream_water_level, downstream_water_level, upstream_velocity, downstream_velocity, flow_direction &
+      )
 
       ! Arguments
-      real(kind=dp), intent(in) :: s1ml !< Water level at flow link's left side.
-      real(kind=dp), intent(in) :: s1mr !< Water level at flow link's right side.
-      real(kind=dp), intent(in) :: alm !< Flow area at flow link's left side.
-      real(kind=dp), intent(in) :: arm !< Flow area at flow link's right side.
-      real(kind=dp), intent(in) :: qtotal !< Total discharge through flow link (in case of compound structures this might be larger than the
-                                          !< discharge through the actual structure).
-      logical, intent(in) :: velheight !< Indicates whether the velocity height is taken into account or if the water level is used.
-      real(kind=dp), intent(out) :: rholeft !< Water density at flow link's  left side of structure (unimplemented).
-      real(kind=dp), intent(out) :: rhoright !< Water density at flow link's right side of structure (unimplemented).
-      real(kind=dp), intent(in) :: crest !< Crest level.
-      real(kind=dp), intent(out) :: hu !< Upstream water level.
-      real(kind=dp), intent(out) :: hd !< Downstream water level.
-      real(kind=dp), intent(out) :: uu !< Upstream velocity.
-      real(kind=dp), intent(out) :: ud !< Downstream velocity.
-      real(kind=dp), intent(out) :: flowdir !< Flow direction 1 positive direction, -1 negative direction.
+      real(kind=dp), intent(in) :: waterlevel_flow_link_left_side !< [m] Water level at flow link's left side.
+      real(kind=dp), intent(in) :: water_level_right_side !< [m] Water level at flow link's right side.
+      real(kind=dp), intent(in) :: flow_area_left_side !< [m2] Flow area at flow link's left side.
+      real(kind=dp), intent(in) :: flow_area_right_side !< [m2] Flow area at flow link's right side.
+      real(kind=dp), intent(in) :: total_discharge_through_flow_link !< [m3/s] Total discharge through flow link
+         !<(in case of compound structures this might be larger than the discharge through the actual structure).
+      logical, intent(in) :: include_velocity_height !< Indicates whether the velocity height is taken into account or if the water level is used.
+      real(kind=dp), intent(out) :: density_left_side !< [kg/m3] Water density at flow link's left side of structure (unimplemented).
+      real(kind=dp), intent(out) :: density_right_side !< [kg/m3] Water density at flow link's right side of structure (unimplemented).
+      real(kind=dp), intent(in) :: crest_level !< [m] Crest level.
+      real(kind=dp), intent(out) :: upstream_water_level !< [m] Upstream water level.
+      real(kind=dp), intent(out) :: downstream_water_level !< [m] Downstream water level.
+      real(kind=dp), intent(out) :: upstream_velocity !< [m/s] Upstream velocity.
+      real(kind=dp), intent(out) :: downstream_velocity !< [m/s] Downstream velocity.
+      real(kind=dp), intent(out) :: flow_direction !< [-] Flow direction 1 positive direction, -1 negative direction.
       
       ! Local variables
-      real(kind=dp) :: eld
-      real(kind=dp) :: elu
-      real(kind=dp) :: temp
+      real(kind=dp) :: downstream_energy_level !< [m] Downstream energy level.
+      real(kind=dp) :: upstream_energy_level !< [m] Upstream energy level.
+      real(kind=dp) :: temp !< Temporary variable.
 
-      rholeft = 1000.0_dp
-      rhoright = 1000.0_dp
+      density_left_side = 1000.0_dp
+      density_right_side = 1000.0_dp
 
-      hu = s1ml
-      hd = s1mr
+      upstream_water_level = waterlevel_flow_link_left_side
+      downstream_water_level = water_level_right_side
       
-      if (velheight) then
-         if (alm < 1.0_dp-6) then
-            uu = 0.0_dp
+      if (include_velocity_height) then
+         if (flow_area_left_side < 1.0e-6_dp) then
+            upstream_velocity = 0.0_dp
          else
-            uu = qtotal / alm
+            upstream_velocity = total_discharge_through_flow_link / flow_area_left_side
          end if
 
-         if (arm < 1.0_dp-6) then
-            ud = 0.0_dp
+         if (flow_area_right_side < 1.0e-6_dp) then
+            downstream_velocity = 0.0_dp
          else
-            ud = qtotal / arm
+            downstream_velocity = total_discharge_through_flow_link / flow_area_right_side
          end if
       else
          ! Velocity head will be neglected so make velicities zero
-         uu = 0.0_dp
-         ud = 0.0_dp
+         upstream_velocity = 0.0_dp
+         downstream_velocity = 0.0_dp
       end if
       
       ! Calculate discharge ratio of the last 2 successive iteration steps
-      if (hu > crest) then
-         elu = hu + (uu * uu) / (2.0_dp * gravity)
+      if (upstream_water_level > crest_level) then
+         upstream_energy_level = upstream_water_level + (upstream_velocity * upstream_velocity) / (2.0_dp * gravity)
       else
-         elu = hu
+         upstream_energy_level = upstream_water_level
       end if
 
-      if (hd > crest) then
-         eld = hd + (ud * ud) / (2.0_dp * gravity)
+      if (downstream_water_level > crest_level) then
+         downstream_energy_level = downstream_water_level + (downstream_velocity * downstream_velocity) / (2.0_dp * gravity)
       else
-         eld = hd
+         downstream_energy_level = downstream_water_level
       end if
 
-      elu = (elu - crest) * rholeft
-      eld = (eld - crest) * rhoright
+      upstream_energy_level = (upstream_energy_level - crest_level) * density_left_side
+      downstream_energy_level = (downstream_energy_level - crest_level) * density_right_side
       
-      if (elu >= eld) then
-         flowdir = 1.0_dp
+      if (upstream_energy_level >= downstream_energy_level) then
+         flow_direction = 1.0_dp
       else
-         flowdir = -1.0_dp
+         flow_direction = -1.0_dp
       end if
       
-      ! Water levels & Velocities for reverse flow
-      if (flowdir < 0.0_dp) then
-         temp = hu
-         hu = hd
-         hd = temp
+      ! Water levels & velocities for reverse flow
+      if (flow_direction < 0.0_dp) then
+         temp = upstream_water_level
+         upstream_water_level = downstream_water_level
+         downstream_water_level = temp
 
-         temp = uu
-         uu = ud
-         ud = temp
+         temp = upstream_velocity
+         upstream_velocity = downstream_velocity
+         downstream_velocity = temp
       end if
        
    end subroutine compute_up_and_downstream_parameters
