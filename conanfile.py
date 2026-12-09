@@ -28,6 +28,10 @@ class Delft3DRecipe(ConanFile):
         self.requires("pugixml/1.15")
         self.requires("metis/5.1.1")
         self.requires("gklib/5.1.1")
+        self.requires("xerces-c/3.3.0")
+        self.requires("codesynthesis-xsd/4.2.0")
+        if self.settings.os == "Linux":
+            self.requires("util-linux-libuuid/2.41.2")
 
     def generate(self):
         save(
@@ -120,3 +124,5 @@ class Delft3DRecipe(ConanFile):
         self.options["metis"].shared = True
         # GKlib does not support shared libraries with MSVC.
         self.options["gklib"].shared = self.settings.os != "Windows"
+        # Xerces-C++ is only used by FBC (D-RTC).
+        self.options["xerces-c"].shared = True

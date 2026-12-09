@@ -863,6 +863,124 @@ contains
       useVolumeTableFile = .false.
       call prop_get(md_ptr, 'volumeTables', 'useVolumeTableFile', useVolumeTableFile)
 
+! Time
+      call prop_get(md_ptr, 'Time', 'refDate', refdat)
+      read (refdat, *) irefdate
+      success = ymd2modified_jul(irefdate, refdate_mjd)
+      if (.not. success) then
+         call mess(LEVEL_ERROR, 'Something went wrong in conversion from refDate to Modified Julian Date')
+      end if
+      call prop_get(md_ptr, 'Time', 'tZone', Tzone)
+      call prop_get(md_ptr, 'Time', 'tUnit', md_tunit)
+      call prop_get(md_ptr, 'Time', 'tStart', tstart_user)
+      call prop_get(md_ptr, 'Time', 'tStop', tstop_user)
+      select case (md_tunit)
+      case ('D')
+         tfac = 3600.0_dp * 24.0_dp
+      case ('H')
+         tfac = 3600.0_dp
+      case ('M')
+         tfac = 60.0_dp
+      case default
+         tfac = 1.0_dp
+      end select
+      tstart_user = tstart_user * tfac
+      tstop_user = tstop_user * tfac
+
+      call setTUDUnitString()
+
+      call prop_get(md_ptr, 'Time', 'dtUser', dt_user)
+
+      ! Set default values if not specified in MDU
+      if (dt_user <= 0) then
+         dt_user = 300.0_dp
+         dt_max = 60.0_dp
+         autotimestep = AUTO_TIMESTEP_2D_OUT
+      end if
+
+      call prop_get(md_ptr, 'Time', 'dtNodal', dt_nodal)
+
+      call prop_get(md_ptr, 'Time', 'dtMax', dt_max)
+      if (dt_max > dt_user) then
+         dt_max = dt_user
+         write (msgbuf, '(a,f9.3)') 'dtMax should be <= dtUser. It has been reset to: ', dt_max
+         call msg_flush()
+      end if
+
+      ! ibuf = 1
+      ! Default autotimestep value for 3D is AUTO_TIMESTEP_3D_INOUT
+      if (kmx > 1) then
+         autotimestep = AUTO_TIMESTEP_3D_INOUT
+      end if
+      !
+      call prop_get(md_ptr, 'Time', 'autoTimeStep', autotimestep, success)
+      call prop_get(md_ptr, 'Time', 'autoTimeStepDiff', jadum, success)
+      if (success .and. jadum /= 0) then
+         call mess(LEVEL_ERROR, 'autoTimeStepDiff not supported')
+      end if
+      call prop_get(md_ptr, 'Time', 'autoTimeStepVisc', ja_timestep_auto_visc, success)
+      if (success .and. ja_timestep_auto_visc /= 0) then
+         if (ja_timestep_auto_visc /= 1234) then
+!         hide feature
+            call mess(LEVEL_ERROR, 'autoTimeStepVisc not supported')
+         else
+            ja_timestep_auto_visc = 1
+         end if
+      end if
+
+      call prop_get(md_ptr, 'Time', 'autoTimeStepNoStruct', ja_timestep_nostruct, success)
+      call prop_get(md_ptr, 'Time', 'autoTimeStepNoQout', ja_timestep_noqout, success)
+
+      call prop_get(md_ptr, 'Time', 'dtFacMax', dt_fac_max)
+
+      call prop_get(md_ptr, 'Time', 'dtInit', dt_init)
+
+      call prop_get(md_ptr, 'Time', 'timeStepAnalysis', ja_time_step_analysis)
+
+      call prop_get(md_ptr, 'Time', 'startDateTime', start_date_time, success)
+      if (len_trim(start_date_time) > 0 .and. success) then
+         call datetimestring_to_seconds(start_date_time, refdat, tim, iostat)
+         if (iostat == 0) then
+            Tstart_user = tim
+         end if
+      end if
+
+      ! Set default tstart_tlfsmo_user after possible start_date_time
+      call prop_get(md_ptr, 'Time', 'tStartTlfsmo', tstart_tlfsmo_user, success)
+      if (success) then
+         tstart_tlfsmo_user = tstart_tlfsmo_user * tfac
+      else
+         tstart_tlfsmo_user = tstart_user
+      end if
+
+      call prop_get(md_ptr, 'Time', 'startDateTimeTlfsmo', start_date_time_tlfsmo, success)
+      if (len_trim(start_date_time_tlfsmo) > 0 .and. success) then
+         call datetimestring_to_seconds(start_date_time_tlfsmo, refdat, tim, iostat)
+         if (iostat == 0) then
+            tstart_tlfsmo_user = tim
+         end if
+      end if
+
+      if (tstart_tlfsmo_user > tstart_user) then
+         tstart_tlfsmo_user = tstart_user
+         call mess(LEVEL_WARN, 'tStartTlfsmo should be <= tStart. tStartTlfsmo has been reset to tStart.')
+      end if
+
+      call prop_get(md_ptr, 'Time', 'stopDateTime', stop_date_time, success)
+      if (len_trim(stop_date_time) > 0 .and. success) then
+         call datetimestring_to_seconds(stop_date_time, refdat, tim, iostat)
+         if (iostat == 0) then
+            Tstop_user = tim
+         end if
+      end if
+
+      ! Set update frequency for the time dependent roughness from frictFile.
+      call prop_get(md_ptr, 'Time', 'updateRoughnessInterval', dt_update_roughness, success)
+      if (success .and. dt_update_roughness < dt_User) then
+         ! NOTE: dt_update_roughness must at least be >= dt_max, but we'll enforce dt_user, because that makes more sense anyway.
+         call SetMessage(LEVEL_ERROR, 'The value of "updateRoughnessInterval" must be equal to or larger than the user time step.')
+      end if
+
       ! Numerics
 
       call prop_get(md_ptr, 'numerics', 'CFLMax', cflmx)
@@ -893,11 +1011,6 @@ contains
       call prop_get(md_ptr, 'numerics', 'Limtypmom', limtypmom)
       call prop_get(md_ptr, 'numerics', 'Limtypsa', limtypsa)
       call prop_get(md_ptr, 'numerics', 'Limtypw', limtypw)
-
-      ! Default autotimestep value for 3D is AUTO_TIMESTEP_3D_INOUT
-      if (kmx > 1) then
-         autotimestep = AUTO_TIMESTEP_3D_INOUT
-      end if
 
       call prop_get(md_ptr, 'numerics', 'TransportAutoTimestepdiff', jatransportautotimestepdiff)
 
@@ -951,6 +1064,10 @@ contains
       call prop_get(md_ptr, 'numerics', 'Horadvtypzlayer', jahazlayer)
 
       call prop_get(md_ptr, 'numerics', 'Pure1D', jaPure1D)
+      if (jaPure1D > 5) then
+         call mess(LEVEL_ERROR, 'jaPure1D value greater than 5 is not supported.')
+      end if
+      
       call prop_get(md_ptr, 'numerics', 'Junction1D', jaJunction1D)
 
       call prop_get(md_ptr, 'numerics', 'Zlayercenterbedvel', jaZlayercenterbedvel)
@@ -1037,10 +1154,7 @@ contains
       call prop_get(md_ptr, 'numerics', 'Zwsbtol', zwsbtol)
       call prop_get(md_ptr, 'numerics', 'Trsh_u1Lb', Trsh_u1Lb)
 
-      call prop_get(md_ptr, 'numerics', 'minimumDepthForHeatAndEvaporationFluxes', minimum_depth_for_heat_and_evaporation_fluxes, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'numerics', 'Epshstem', minimum_depth_for_heat_and_evaporation_fluxes)
-      end if
+      call prop_get(md_ptr, 'numerics', 'epshstem', minimum_depth_for_heat_and_evaporation_fluxes)
 
       call prop_get(md_ptr, 'numerics', 'Teta0', teta0)
       call prop_get(md_ptr, 'numerics', 'Jbasqbnddownwindhs', jbasqbnddownwindhs)
@@ -1179,50 +1293,24 @@ contains
       call prop_get(md_ptr, 'implicit1d', 'exrstp', f1dimppar%exrstp)
 
       ! Physics
-
-      call prop_get(md_ptr, 'physics', 'uniformFrictionCoefficient2D', uniform_friction_coefficient_2D, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'UnifFrictCoef', uniform_friction_coefficient_2D)
-      end if
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoef', uniform_friction_coefficient_2D)
 
       ! Set default value for 1D and 1D2D uniform friction coefficients to the value of uniform_friction_coefficient_2D
       uniform_friction_coefficient_1D = uniform_friction_coefficient_2D
       uniform_friction_coefficient_1D2D = uniform_friction_coefficient_2D
 
-      call prop_get(md_ptr, 'physics', 'uniformFrictiontype', uniform_friction_type, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'UnifFrictType', uniform_friction_type)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'uniformFrictionCoefficient1D', uniform_friction_coefficient_1D, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'UnifFrictCoef1D', uniform_friction_coefficient_1D)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'uniformFrictionCoefficient1D2D', uniform_friction_coefficient_1D2D, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'UnifFrictCoef1D2D', uniform_friction_coefficient_1D2D)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'uniformFrictionCoefficientLinear', uniform_friction_coefficient_linear, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'UnifFrictCoefLin', uniform_friction_coefficient_linear)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'uniformFrictionCoefficientGroundlayer', uniform_friction_coefficient_groundlayer, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'UnifFrictCoef1DgrLay', uniform_friction_coefficient_groundlayer)
-      end if
+      call prop_get(md_ptr, 'physics', 'UnifFrictType', uniform_friction_type)
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoef1D', uniform_friction_coefficient_1D)
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoef1D2D', uniform_friction_coefficient_1D2D)
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoefLin', uniform_friction_coefficient_linear)
+      call prop_get(md_ptr, 'physics', 'UnifFrictCoef1DgrLay', uniform_friction_coefficient_groundlayer)
 
       if (uniform_friction_coefficient_linear > 0) then
          jafrculin = 1
       end if
 
       ! Additions for dynamic roughness for storm impacts with morphology
-      call prop_get(md_ptr, 'physics', 'enableDynamicVegetationRoughness', dynamic_vegetation_roughness_enabled, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'dynRoughVeg', dynamic_vegetation_roughness_enabled)
-      end if
+      call prop_get(md_ptr, 'physics', 'dynRoughVeg', dynamic_vegetation_roughness_enabled)
 
       if (dynamic_vegetation_roughness_enabled /= 0) then
          if (uniform_friction_type /= 1) then
@@ -1241,40 +1329,13 @@ contains
          end if
       end if
 
-      call prop_get(md_ptr, 'physics', 'Umodlin', umodlin)
-      call prop_get(md_ptr, 'physics', 'uniformHorizontalEddyViscosity', uniform_horizontal_eddy_viscosity, success)
-      if (.not. success) then
-         ! Fallback to the deprecated name if 'uniformHorizontalEddyViscosity' is not found.
-         call prop_get(md_ptr, 'physics', 'Vicouv', uniform_horizontal_eddy_viscosity)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'uniformHorizontalEddyDiffusivity', uniform_horizontal_eddy_diffusivity, success)
-      if (.not. success) then
-         ! Fallback to the deprecated name if 'uniformHorizontalEddyDiffusivity' is not found.
-         call prop_get(md_ptr, 'physics', 'Dicouv', uniform_horizontal_eddy_diffusivity)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'backgroundVerticalEddyViscosity', background_vertical_eddy_viscosity%scalar, success)
-      if (.not. success) then
-         ! Fallback to the deprecated name if 'backgroundVerticalEddyViscosity' is not found.
-         call prop_get(md_ptr, 'physics', 'Vicoww', background_vertical_eddy_viscosity%scalar)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'backgroundVerticalEddyDiffusivity', background_vertical_eddy_diffusivity%scalar, success)
-      if (.not. success) then
-         ! Fallback to the deprecated name if 'backgroundVerticalEddyDiffusivity' is not found.
-         call prop_get(md_ptr, 'physics', 'Dicoww', background_vertical_eddy_diffusivity%scalar)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'minimumVerticalEddyViscosityForProduction', minimum_vertical_eddy_viscosity_for_production, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'Vicwminb', minimum_vertical_eddy_viscosity_for_production)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'OzmidovLengthScale', ozmidov_length_scale, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'Xlozmidov', ozmidov_length_scale)
-      end if
+      call prop_get(md_ptr, 'physics', 'umodlin', umodlin)
+      call prop_get(md_ptr, 'physics', 'vicouv', uniform_horizontal_eddy_viscosity)
+      call prop_get(md_ptr, 'physics', 'dicouv', uniform_horizontal_eddy_diffusivity)
+      call prop_get(md_ptr, 'physics', 'vicoww', background_vertical_eddy_viscosity%scalar)
+      call prop_get(md_ptr, 'physics', 'dicoww', background_vertical_eddy_diffusivity%scalar)
+      call prop_get(md_ptr, 'physics', 'Vicwminb', minimum_vertical_eddy_viscosity_for_production)
+      call prop_get(md_ptr, 'physics', 'xlOzmidov', ozmidov_length_scale)
 
       call prop_get(md_ptr, 'physics', 'TKEMin', tke_min)
       if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
@@ -1296,15 +1357,8 @@ contains
          call mess(LEVEL_ERROR, 'In [physics] tracerConcentrationMin must be greater than tracerConcentrationMax')
       end if
 
-      call prop_get(md_ptr, 'physics', 'SmagorinskyCoefficient', smagorinsky_coefficient, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'Smagorinsky', smagorinsky_coefficient)
-      end if
-
-      call prop_get(md_ptr, 'physics', 'ElderCoefficient', elder_coefficient, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'Elder', elder_coefficient)
-      end if
+      call prop_get(md_ptr, 'physics', 'Smagorinsky', smagorinsky_coefficient)
+      call prop_get(md_ptr, 'physics', 'Elder', elder_coefficient)
 
       call prop_get(md_ptr, 'physics', 'irov', irov)
       call prop_get(md_ptr, 'physics', 'wall_ks', wall_ks)
@@ -1372,25 +1426,16 @@ contains
 
       call prop_get(md_ptr, 'physics', 'Salimax', salinity_max)
       call prop_get(md_ptr, 'physics', 'Salimin', salinity_min)
-
-      call prop_get(md_ptr, 'physics', 'surfaceTemperatureSmoothingFactor', surface_temperature_smoothing_factor, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'Surftempsmofac', surface_temperature_smoothing_factor)
-      end if
-
+      call prop_get(md_ptr, 'physics', 'surfTempSmoFac', surface_temperature_smoothing_factor)
       call prop_get(md_ptr, 'physics', 'Albedo', albedo)
       call prop_get(md_ptr, 'physics', 'Heat_eachstep', jaheat_eachstep)
-
-      call prop_get(md_ptr, 'physics', 'soilHeatBufferThickness', soil_heat_buffer_thickness, success)
-      if (.not. success) then
-         call prop_get(md_ptr, 'physics', 'Soiltempthick', soil_heat_buffer_thickness)
-      end if
+      call prop_get(md_ptr, 'physics', 'soilTempThick', soil_heat_buffer_thickness)
       if (soil_heat_buffer_thickness > 0.0_dp) then
          jaheat_eachstep = 1
       end if
 
       call prop_get(md_ptr, 'physics', 'Nudgetimeuni', Tnudgeuni)
-      call prop_get(md_ptr, 'physics', 'IniWithNudge', jainiwithnudge)
+      call prop_get(md_ptr, 'physics', 'iniWithNudge', jainiwithnudge)
 
       call prop_get(md_ptr, 'physics', 'Jadelvappos', only_positive_evaporation_fluxes)
       if (only_positive_evaporation_fluxes /= 0) then
@@ -1553,19 +1598,19 @@ contains
          call convert_air_sea_interaction_model_string_to_integer(tmpstr, ibuf)
 
          if (ibuf == -1) then
-            call mess(LEVEL_ERROR, 'Invalid entry for airSeaInteractionModel. Should be ''none'' or ''most''.')
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] airSeaInteractionModel''. Should be ''none'' or ''most''.')
          else
             air_sea_interaction_model = ibuf
          end if
       end if
 
       tmpstr = ''
-      call prop_get(md_ptr, 'meteo', 'stabilityFunction', tmpstr, success)
+      call prop_get(md_ptr, 'meteo', 'stabilityFunctions', tmpstr, success)
       if (success) then
          call convert_atmospheric_stability_function_string_to_integer(tmpstr, ibuf)
 
          if (ibuf == -1) then
-            call mess(LEVEL_ERROR, 'Invalid entry for stabilityFunction. Should be ''none'' or ''ecmwf''.')
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] stabilityFunctions''. Should be ''none'' or ''ecmwf''.')
          else
             atmospheric_stability_function = ibuf
          end if
@@ -1577,7 +1622,7 @@ contains
          call convert_free_convection_string_to_integer(tmpstr, ibuf)
 
          if (ibuf == -1) then
-            call mess(LEVEL_ERROR, 'Invalid entry for freeConvection. Should be ''off'' or ''on''.')
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] freeConvection''. Should be ''off'' or ''on''.')
          else
             free_convection = ibuf
          end if
@@ -1589,12 +1634,12 @@ contains
          call convert_salinity_dependent_evaporation_method_string_to_integer(tmpstr, ibuf)
 
          if (ibuf == -1) then
-            call mess(LEVEL_ERROR, 'Invalid entry for salinityDependentEvaporationMethod. Should be ''none'', ''constant'' or ''linear''.')
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] salinityDependentEvaporationMethod''. Should be ''none'', ''constant'' or ''linear''.')
          else
             salinity_dependent_evaporation_method = ibuf
 
             if (salinity_dependent_evaporation_method == SALINITY_DEPENDENT_EVAPORATION_LINEAR .and. jasal == 0) then
-               call mess(LEVEL_ERROR, 'salinityDependentEvaporationMethod is set to ''linear'' but Salinity is turned off in mdu.')
+               call mess(LEVEL_ERROR, 'Keyword ''[meteo] salinityDependentEvaporationMethod'' is set to ''linear'' but Salinity is turned off in mdu.')
             end if
          end if
       end if
@@ -1602,7 +1647,7 @@ contains
       call prop_get(md_ptr, 'meteo', 'QsatFactor', salinity_reduction_factor_saturation_humidity%scalar, success)
       if (success .and. salinity_dependent_evaporation_method == SALINITY_DEPENDENT_EVAPORATION_CONSTANT) then
          if (salinity_reduction_factor_saturation_humidity%scalar < 0 .or. salinity_reduction_factor_saturation_humidity%scalar > 1) then
-            call mess(LEVEL_ERROR, 'Invalid entry for QsatFactor. Should be inclusive between 0 and 1.')
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] QsatFactor''. Should be inclusive between 0 and 1.')
          end if
       end if
 
@@ -1611,7 +1656,7 @@ contains
       if (success) then
          call convert_rain_temperature_string_to_integer(tmpstr, ibuf)
          if (ibuf == -1) then
-            call mess(LEVEL_ERROR, 'Invalid entry for rainTemperature. Should be ''airTemperature'' or ''wetBulbTemperature''.')
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] rainTemperature''. Should be ''airTemperature'' or ''wetBulbTemperature''.')
          else
             rain_temperature_method = ibuf
          end if
@@ -1628,7 +1673,7 @@ contains
       call prop_get(md_ptr, 'meteo', 'longwaveEmissivity', longwave_emissivity, success)
       if (success) then
          if (longwave_emissivity < 0 .or. longwave_emissivity > 1) then
-            call mess(LEVEL_ERROR, 'Invalid entry for longwaveEmissivity. Should be inclusive between 0 and 1.')
+            call mess(LEVEL_ERROR, 'Invalid entry for keyword ''[meteo] longwaveEmissivity''. Should be inclusive between 0 and 1.')
          end if
       end if
 
@@ -1883,118 +1928,6 @@ contains
       !
       call prop_get(md_ptr, 'hydrology', 'InterceptionModel', interceptionmodel)
 
-! Time
-      call prop_get(md_ptr, 'Time', 'refDate', refdat)
-      read (refdat, *) irefdate
-      success = ymd2modified_jul(irefdate, refdate_mjd)
-      if (.not. success) then
-         call mess(LEVEL_ERROR, 'Something went wrong in conversion from refDate to Modified Julian Date')
-      end if
-      call prop_get(md_ptr, 'Time', 'tZone', Tzone)
-      call prop_get(md_ptr, 'Time', 'tUnit', md_tunit)
-      call prop_get(md_ptr, 'Time', 'tStart', tstart_user)
-      call prop_get(md_ptr, 'Time', 'tStop', tstop_user)
-      select case (md_tunit)
-      case ('D')
-         tfac = 3600.0_dp * 24.0_dp
-      case ('H')
-         tfac = 3600.0_dp
-      case ('M')
-         tfac = 60.0_dp
-      case default
-         tfac = 1.0_dp
-      end select
-      tstart_user = tstart_user * tfac
-      tstop_user = tstop_user * tfac
-
-      call setTUDUnitString()
-
-      call prop_get(md_ptr, 'Time', 'dtUser', dt_user)
-
-      ! Set default values if not specified in MDU
-      if (dt_user <= 0) then
-         dt_user = 300.0_dp
-         dt_max = 60.0_dp
-         autotimestep = AUTO_TIMESTEP_2D_OUT
-      end if
-
-      call prop_get(md_ptr, 'Time', 'dtNodal', dt_nodal)
-
-      call prop_get(md_ptr, 'Time', 'dtMax', dt_max)
-      if (dt_max > dt_user) then
-         dt_max = dt_user
-         write (msgbuf, '(a,f9.3)') 'dtMax should be <= dtUser. It has been reset to: ', dt_max
-         call msg_flush()
-      end if
-
-      ! ibuf = 1
-      call prop_get(md_ptr, 'Time', 'autoTimeStep', autotimestep, success)
-      call prop_get(md_ptr, 'Time', 'autoTimeStepDiff', jadum, success)
-      if (success .and. jadum /= 0) then
-         call mess(LEVEL_ERROR, 'autoTimeStepDiff not supported')
-      end if
-      call prop_get(md_ptr, 'Time', 'autoTimeStepVisc', ja_timestep_auto_visc, success)
-      if (success .and. ja_timestep_auto_visc /= 0) then
-         if (ja_timestep_auto_visc /= 1234) then
-!         hide feature
-            call mess(LEVEL_ERROR, 'autoTimeStepVisc not supported')
-         else
-            ja_timestep_auto_visc = 1
-         end if
-      end if
-
-      call prop_get(md_ptr, 'Time', 'autoTimeStepNoStruct', ja_timestep_nostruct, success)
-      call prop_get(md_ptr, 'Time', 'autoTimeStepNoQout', ja_timestep_noqout, success)
-
-      call prop_get(md_ptr, 'Time', 'dtFacMax', dt_fac_max)
-
-      call prop_get(md_ptr, 'Time', 'dtInit', dt_init)
-
-      call prop_get(md_ptr, 'Time', 'timeStepAnalysis', ja_time_step_analysis)
-
-      call prop_get(md_ptr, 'Time', 'startDateTime', start_date_time, success)
-      if (len_trim(start_date_time) > 0 .and. success) then
-         call datetimestring_to_seconds(start_date_time, refdat, tim, iostat)
-         if (iostat == 0) then
-            Tstart_user = tim
-         end if
-      end if
-
-      ! Set default tstart_tlfsmo_user after possible start_date_time
-      call prop_get(md_ptr, 'Time', 'tStartTlfsmo', tstart_tlfsmo_user, success)
-      if (success) then
-         tstart_tlfsmo_user = tstart_tlfsmo_user * tfac
-      else
-         tstart_tlfsmo_user = tstart_user
-      end if
-
-      call prop_get(md_ptr, 'Time', 'startDateTimeTlfsmo', start_date_time_tlfsmo, success)
-      if (len_trim(start_date_time_tlfsmo) > 0 .and. success) then
-         call datetimestring_to_seconds(start_date_time_tlfsmo, refdat, tim, iostat)
-         if (iostat == 0) then
-            tstart_tlfsmo_user = tim
-         end if
-      end if
-
-      if (tstart_tlfsmo_user > tstart_user) then
-         tstart_tlfsmo_user = tstart_user
-         call mess(LEVEL_WARN, 'tStartTlfsmo should be <= tStart. tStartTlfsmo has been reset to tStart.')
-      end if
-
-      call prop_get(md_ptr, 'Time', 'stopDateTime', stop_date_time, success)
-      if (len_trim(stop_date_time) > 0 .and. success) then
-         call datetimestring_to_seconds(stop_date_time, refdat, tim, iostat)
-         if (iostat == 0) then
-            Tstop_user = tim
-         end if
-      end if
-
-      ! Set update frequency for the time dependent roughness from frictFile.
-      call prop_get(md_ptr, 'Time', 'updateRoughnessInterval', dt_update_roughness, success)
-      if (success .and. dt_update_roughness < dt_User) then
-         ! NOTE: dt_update_roughness must at least be >= dt_max, but we'll enforce dt_user, because that makes more sense anyway.
-         call SetMessage(LEVEL_ERROR, 'The value of "updateRoughnessInterval" must be equal to or larger than the user time step.')
-      end if
       !
       ! TIDAL TURBINES: Insert calls to rdturbine and echoturbine here (use the structure_turbines variable defined in m_structures)
       !
@@ -3345,7 +3278,7 @@ contains
       end if
 
       if (writeall .or. minimum_depth_for_heat_and_evaporation_fluxes /= 0.001_dp) then
-         call prop_set(prop_ptr, 'numerics', 'minimumDepthForHeatAndEvaporationFluxes', minimum_depth_for_heat_and_evaporation_fluxes, 'Minimum water depth for heat flux and evaporation computations.')
+         call prop_set(prop_ptr, 'numerics', 'epshstem', minimum_depth_for_heat_and_evaporation_fluxes, 'Minimum water depth for heat flux and evaporation computations.')
       end if
 
       if (writeall .or. Zwsbtol /= 0.0_dp) then
@@ -3516,33 +3449,33 @@ contains
       call prop_set(prop_ptr, 'numerics', 'FlowSolver', trim(md_flow_solver), 'Flow solver.')
 
       ! Physics
-      call prop_set(prop_ptr, 'physics', 'uniformFrictionCoefficient2D', uniform_friction_coefficient_2D, 'Uniform friction coefficient [the unit depends on uniformFrictionType].')
-      call prop_set(prop_ptr, 'physics', 'uniformFrictionType', uniform_friction_type, 'Uniform friction type (0: Chezy, 1: Manning, 2: White-Colebrook, 3: White-Colebrook in WAQUA)')
-      call prop_set(prop_ptr, 'physics', 'uniformFrictionCoefficient1D', uniform_friction_coefficient_1D, 'Uniform friction coefficient in 1D links [the unit depends on uniformFrictionType].')
-      call prop_set(prop_ptr, 'physics', 'uniformFrictionCoefficient1D2D', uniform_friction_coefficient_1D2D, 'Uniform friction coefficient in 1D2D links [the unit depends on uniformFrictionType].')
-      call prop_set(prop_ptr, 'physics', 'uniformFrictionCoefficientLinear', uniform_friction_coefficient_linear, 'Uniform linear friction coefficient.')
+      call prop_set(prop_ptr, 'physics', 'unifFrictCoef', uniform_friction_coefficient_2D, 'Uniform friction coefficient [the unit depends on unifFrictType].')
+      call prop_set(prop_ptr, 'physics', 'unifFrictType', uniform_friction_type, 'Uniform friction type (0: Chezy, 1: Manning, 2: White-Colebrook, 3: White-Colebrook in WAQUA)')
+      call prop_set(prop_ptr, 'physics', 'unifFrictCoef1D', uniform_friction_coefficient_1D, 'Uniform friction coefficient in 1D links [the unit depends on unifFrictType].')
+      call prop_set(prop_ptr, 'physics', 'unifFrictCoef1D2D', uniform_friction_coefficient_1D2D, 'Uniform friction coefficient in 1D2D links [the unit depends on unifFrictType].')
+      call prop_set(prop_ptr, 'physics', 'unifFrictCoefLin', uniform_friction_coefficient_linear, 'Uniform linear friction coefficient.')
       if (writeall .or. uniform_friction_coefficient_groundlayer > 0) then
-         call prop_set(prop_ptr, 'physics', 'uniformFrictionCoefficientGroundlayer', uniform_friction_coefficient_groundlayer, 'Uniform ground layer friction coefficient for ocean models (m/s) (0: no friction)')
+         call prop_set(prop_ptr, 'physics', 'unifFrictCoef1DgrLay', uniform_friction_coefficient_groundlayer, 'Uniform ground layer friction coefficient for ocean models (m/s) (0: no friction)')
       end if
       if (writeall) then
          call prop_set(prop_ptr, 'physics', 'Umodlin', umodlin, 'Linear friction umod, for friction_type=4,5,6')
       end if
-      call prop_set(prop_ptr, 'physics', 'enableDynamicVegetationRoughness', dynamic_vegetation_roughness_enabled, 'Switch for dynamic vegetation roughness. Default 0.')
+      call prop_set(prop_ptr, 'physics', 'dynRoughVeg', dynamic_vegetation_roughness_enabled, 'Switch for dynamic vegetation roughness. Default 0.')
       call prop_set(prop_ptr, 'physics', 'dRoot', dynamic_vegetation_root_depth, 'Root depth (m)')
       call prop_set(prop_ptr, 'physics', 'dStem', dynamic_vegetation_stem_height, 'Stem height (m)')
       call prop_set(prop_ptr, 'physics', 'unifFrictCoefNoVeg', manning_friction_no_vegetation, 'Uniform friction (Manning) coefficient without vegetation (s/m^{1/3})')
       call prop_set(prop_ptr, 'physics', 'dynVegPol', md_dynvegpol, 'Area to apply dynamic vegetation roughness. If empty, no roughness update.')
 
-      call prop_set(prop_ptr, 'physics', 'uniformHorizontalEddyViscosity', uniform_horizontal_eddy_viscosity, 'Uniform horizontal eddy viscosity (m2/s)')
-      call prop_set(prop_ptr, 'physics', 'uniformHorizontalEddyDiffusivity', uniform_horizontal_eddy_diffusivity, 'Uniform horizontal eddy diffusivity (m2/s)')
+      call prop_set(prop_ptr, 'physics', 'vicouv', uniform_horizontal_eddy_viscosity, 'Uniform horizontal eddy viscosity (m2/s)')
+      call prop_set(prop_ptr, 'physics', 'dicouv', uniform_horizontal_eddy_diffusivity, 'Uniform horizontal eddy diffusivity (m2/s)')
       if (writeall .or. (kmx > 0)) then
-         call prop_set(prop_ptr, 'physics', 'backgroundVerticalEddyViscosity', background_vertical_eddy_viscosity%scalar, 'Uniform vertical eddy viscosity (m2/s)')
-         call prop_set(prop_ptr, 'physics', 'backgroundVerticalEddyDiffusivity', background_vertical_eddy_diffusivity%scalar, 'Uniform vertical eddy diffusivity (m2/s)')
+         call prop_set(prop_ptr, 'physics', 'vicoww', background_vertical_eddy_viscosity%scalar, 'Uniform vertical eddy viscosity (m2/s)')
+         call prop_set(prop_ptr, 'physics', 'dicoww', background_vertical_eddy_diffusivity%scalar, 'Uniform vertical eddy diffusivity (m2/s)')
 
          if (writeall .or. (minimum_vertical_eddy_viscosity_for_production > 0.0_dp)) then
-            call prop_set(prop_ptr, 'physics', 'minimumVerticalEddyViscosityForProduction', minimum_vertical_eddy_viscosity_for_production, 'Minimum visc in prod and buoyancy term (m2/s)')
+            call prop_set(prop_ptr, 'physics', 'vicwminb', minimum_vertical_eddy_viscosity_for_production, 'Minimum visc in prod and buoyancy term (m2/s)')
          end if
-         call prop_set(prop_ptr, 'physics', 'OzmidovLengthScale', ozmidov_length_scale, 'Ozmidov length scale (m), default=0.0, no contribution of internal waves to vertical diffusion')
+         call prop_set(prop_ptr, 'physics', 'xlOzmidov', ozmidov_length_scale, 'Ozmidov length scale (m), default=0.0, no contribution of internal waves to vertical diffusion')
          if (writeall .or. (comparereal(tke_min, MINIMUM_VALUE_K_EPS_TAU) /= 0)) then
             call prop_set(prop_ptr, 'physics', 'TKEMin', tke_min, 'Minimum turbulence kinetic energy (TKE) value in k-eps turbulence model')
          end if
@@ -3561,8 +3494,8 @@ contains
       call prop_set(prop_ptr, 'physics', 'tracerConcentrationMin', tracer_concentration_min, 'Lower limit of cell centre tracer concentration after transport timestep; default: no limit.')
       call prop_set(prop_ptr, 'physics', 'tracerConcentrationMax', tracer_concentration_max, 'Upper limit of cell centre tracer concentration after transport timestep; default: no limit.')
 
-      call prop_set(prop_ptr, 'physics', 'SmagorinskyCoefficient', smagorinsky_coefficient, '[-] Smagorinsky coefficient in horizontal turbulence, e.g. 0.15')
-      call prop_set(prop_ptr, 'physics', 'ElderCoefficient', elder_coefficient, '[m2/s] Elder viscosity contribution in horizontal turbulence.')
+      call prop_set(prop_ptr, 'physics', 'Smagorinsky', smagorinsky_coefficient, '[-] Smagorinsky coefficient in horizontal turbulence, e.g. 0.15')
+      call prop_set(prop_ptr, 'physics', 'Elder', elder_coefficient, '[m2/s] Elder viscosity contribution in horizontal turbulence.')
       call prop_set(prop_ptr, 'physics', 'irov', irov, '0=free slip, 1 = partial slip using wall_ks')
       call prop_set(prop_ptr, 'physics', 'wall_ks', wall_ks, 'Wall roughness type (0: free slip, 1: partial slip using wall_ks)')
       call prop_set(prop_ptr, 'physics', 'Rhomean', rhomean, 'Average water density (kg/m3)')
@@ -3627,10 +3560,10 @@ contains
                           'Enable salinity-dependent freezing point (0 = no, 1 = yes). tempMin should be below 0 degrees Celsius.')
          end if
          if (writeall .or. surface_temperature_smoothing_factor > 0.0_dp) then
-            call prop_set(prop_ptr, 'physics', 'surfaceTemperatureSmoothingFactor', surface_temperature_smoothing_factor, 'Horizontal smoothing factor for surface water in heatflux computations (range: [0,1]), 0=no smoothing')
+            call prop_set(prop_ptr, 'physics', 'surfTempSmoFac', surface_temperature_smoothing_factor, 'Horizontal smoothing factor for surface water in heatflux computations (range: [0,1]), 0=no smoothing')
          end if
          if (writeall .or. soil_heat_buffer_thickness /= 0.0_dp) then
-            call prop_set(prop_ptr, 'physics', 'soilHeatBufferThickness', soil_heat_buffer_thickness, 'Use soil temperature buffer if > 0, e.g. 0.2 (m)')
+            call prop_set(prop_ptr, 'physics', 'soilTempThick', soil_heat_buffer_thickness, 'Use soil temperature buffer if > 0, e.g. 0.2 (m)')
          end if
          if (writeall .or. jaheat_eachstep > 0) then
             call prop_set(prop_ptr, 'physics', 'Heat_eachstep', jaheat_eachstep, '1=heat each timestep, 0=heat each usertimestep')
@@ -3641,7 +3574,7 @@ contains
 
          if (writeall .or. janudge > 0 .or. jainiwithnudge > 0) then
             call prop_set(prop_ptr, 'physics', 'Nudgetimeuni', Tnudgeuni, 'Uniform nudge relaxation time')
-            call prop_set(prop_ptr, 'physics', 'IniWithNudge', jainiwithnudge, 'Initialize salinity and temperature with nudge variables')
+            call prop_set(prop_ptr, 'physics', 'iniWithNudge', jainiwithnudge, 'Initialize salinity and temperature with nudge variables')
          end if
 
       end if
@@ -3666,13 +3599,13 @@ contains
       call prop_set(prop_ptr, 'meteo', 'airSeaInteractionModel', trim(tmpstr), 'Air-sea interaction model (options: ''none'', ''MOST'' (Monin-Obukhov Similarity Theory)).')
 
       call convert_atmospheric_stability_function_integer_to_string(atmospheric_stability_function, tmpstr)
-      call prop_set(prop_ptr, 'meteo', 'stabilityFunction', trim(tmpstr), 'Atmospheric stability function (options: ''none'', ''ECMWF'').')
+      call prop_set(prop_ptr, 'meteo', 'stabilityFunctions', trim(tmpstr), 'Atmospheric stability function (options: ''none'', ''ECMWF'').')
 
       call convert_free_convection_integer_to_string(free_convection, tmpstr)
       call prop_set(prop_ptr, 'meteo', 'freeConvection', trim(tmpstr), 'Free convection switch (options: ''off'', ''on'').')
 
       call convert_salinity_dependent_evaporation_method_integer_to_string(salinity_dependent_evaporation_method, tmpstr)
-      call prop_set(prop_ptr, 'meteo', 'salinityDependentEvaporationMethod', trim(tmpstr), 'Salinity dependent evaporation method (options: ''off'', ''constant reduction factor'', ''salinity-dependent reduction factor'').')
+      call prop_set(prop_ptr, 'meteo', 'salinityDependentEvaporationMethod', trim(tmpstr), 'Salinity dependent evaporation method (options: ''none'', ''constant'', ''linear'').')
 
       if (salinity_dependent_evaporation_method == SALINITY_DEPENDENT_EVAPORATION_CONSTANT) then
          call prop_set(prop_ptr, 'meteo', 'QsatFactor', salinity_reduction_factor_saturation_humidity%scalar, 'Salinity reduction factor for saturation humidity in bulk formulae.')
