@@ -1985,27 +1985,6 @@ contains
          bctfiletype = BC_FTYPE_ASCII
       else if (index(trim(bctfilename)//'|', '.nc|') > 0) then ! NETCDF: nc-format
          bctfiletype = BC_FTYPE_NETCDF
-         ! ToDo, more generic approach to determine veriabel name from type of boundary
-         call str_lower(quantityname)
-         if (index(trim(bctfilename)//'|', '_his.nc|') > 0) then
-            ! History file
-            ! if (istarts_with(quantityname, 'tracerbnd')) then
-            !    quantityname = quantityname(10:len(quantityname))
-            ! end if
-            ! if (strcmpi(quantityname,'waterlevelbnd'           )) quantityname = 'waterlevel'
-            ! if (strcmpi(quantityname,'salinitybnd'             )) quantityname = 'salinity'
-            ! if (strcmpi(quantityname,'temperaturebnd'          )) quantityname = 'temperature'
-            ! if (strcmpi(quantityname,'uxuyadvectionvelocitybnd')) quantityname = 'x_velocity'
-         else
-            ! Old existing nc files 
-            ! if (strcmpi(quantityname,'waterlevelbnd'           )) quantityname = 'waterlevelbnd'
-            ! if (strcmpi(quantityname,'salinitybnd'             )) quantityname = 'so'
-            ! if (strcmpi(quantityname,'temperaturebnd'          )) quantityname = 'thetao'
-            ! if (strcmpi(quantityname,'uxuyadvectionvelocitybnd')) quantityname = 'ux'
-            ! Old existing nc files (temporary fix for Tom, durban)
-            ! if (strcmpi(quantityname,'so'                      )) quantityname = 'salinity'
-            ! if (strcmpi(quantityname,'thetao'                  )) quantityname = 'temperature'
-         end if
       else
          call set_ec_message("Forcing file ("//trim(bctfilename)//") should either have extension .nc (netcdf timeseries file) or .bc (ascii BC-file).")
          return

@@ -109,13 +109,7 @@ contains
        endif
        
        ! Find number of quantity, get dimension (2 or 3) and then decide TSERIES or TIM3D
-      nrVar = bc%ncvarndx(1)
-      !  do nrVar = 1, size(bc%ncptr%variable_names)
-      !     if (strcmpi(bc%ncptr%variable_names(nrVar),quantityName)) then
-      !       exit
-      !     end if
-      !  end do
-                              
+      nrVar = bc%ncvarndx(1)  
        if (bc%ncptr%variable_ndims(nrVar) == 2) then 
           bc%func = BC_FUNC_TSERIES
        end if
