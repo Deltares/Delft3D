@@ -3687,10 +3687,14 @@ contains
    contains
 
       subroutine define_restart_turbulence(name, dimids, varid, coordinates, long_name, units, standard_name)
-         character(len=*), intent(in) :: name, coordinates, long_name, units
-         integer, dimension(:), intent(in) :: dimids
-         integer, intent(out) :: varid
-         character(len=*), intent(in), optional :: standard_name
+         ! Arguments
+         character(len=*), intent(in) :: name !< Name of the turbulence restart field
+         character(len=*), intent(in) :: coordinates !< Coordinates of the turbulence restart field
+         character(len=*), intent(in) :: long_name !< Long name of the turbulence restart field
+         character(len=*), intent(in) :: units !< Units of the turbulence restart field
+         integer, dimension(:), intent(in) :: dimids !< Dimension IDs of the turbulence restart field
+         integer, intent(out) :: varid !< Variable ID of the turbulence restart field
+         character(len=*), intent(in), optional :: standard_name !< Standard name of the turbulence restart field
 
          ierr = nf90_def_var(irstfile, name, nf90_double, dimids, varid)
          call check_error(ierr, 'defining restart field '//trim(name), LEVEL_FATAL)
@@ -3709,10 +3713,19 @@ contains
       end subroutine define_restart_turbulence
 
       subroutine write_restart_turbulence(name, varid, location, values)
-         character(len=*), intent(in) :: name
-         integer, intent(in) :: varid, location
-         real(kind=dp), dimension(:), intent(in) :: values
-         integer :: column, column_count, bottom, top, layer_bottom, layer_count
+         ! Arguments
+         character(len=*), intent(in) :: name !< Name of the turbulence restart field
+         integer, intent(in) :: varid !< Variable ID of the turbulence restart field
+         integer, intent(in) :: location !< Location of the turbulence restart field
+         real(kind=dp), dimension(:), intent(in) :: values !< Values of the turbulence restart field
+
+         ! Local variables
+         integer :: column
+         integer :: column_count
+         integer :: bottom
+         integer :: top
+         integer :: layer_bottom
+         integer :: layer_count
 
          select case (location)
          case (UNC_LOC_W)
