@@ -2,6 +2,7 @@
 
 #include "ErrorHandling.h"
 
+#include <memory>
 #include <stdexcept>
 #include <thread>
 
@@ -165,6 +166,19 @@ namespace dflowfm_io_api::helpers::test
         EXPECT_EQ(exceptionToResult([&called]() { called = true; }), DFLOWFM_IO_RESULT_SUCCESS);
         EXPECT_TRUE(called);
         EXPECT_EQ(last_error, "previous error");
+    }
+
+    TEST_F(ErrorHandlingTest, ExceptionToResult_MoveOnlyCallback_Succeeds)
+    {
+        bool called = false;
+        auto callback = [value = std::make_unique<int>(42), &called]()
+        {
+            called = *value == 42;
+        };
+
+        EXPECT_EQ(exceptionToResult(callback), DFLOWFM_IO_RESULT_SUCCESS);
+        EXPECT_TRUE(called);
+        EXPECT_TRUE(last_error.empty());
     }
 
     TEST_F(ErrorHandlingTest, ExceptionToResult_StandardException_ReportsMessage)

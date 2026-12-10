@@ -4,7 +4,6 @@
 
 #include <cstdint>
 #include <exception>
-#include <functional>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -58,7 +57,8 @@ namespace dflowfm_io_api::helpers
         }
     } // namespace internal
 
-    inline dflowfm_io_result_t exceptionToResult(const std::function<void()>& func)
+    template<typename F>
+    dflowfm_io_result_t exceptionToResult(F&& func)
     {
         try
         {
