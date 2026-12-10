@@ -32,11 +32,9 @@ if (WIN32)
     message(STATUS "Setting linker properties in windows")
     target_link_directories(${library_name}
                             PRIVATE
-                            "${checkout_src_root}/third_party_open/pthreads/bin/x64"
                             "${mpi_library_path}")
 
     target_link_libraries(${library_name} PRIVATE
-                            "pthreadVC2.lib"
                             "${mpi_fortran_library}")
 
     # Set linker options

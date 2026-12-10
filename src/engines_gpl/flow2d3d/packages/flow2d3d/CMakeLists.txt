@@ -41,7 +41,6 @@ include_directories(${include_path}
                     ${dd_path}
                     ${dd_iterators_path}
                     ${dd_mapper_path}
-                    ${pthreads_path}
                     ${mpi_include_path}
                     ${version_include_dir}
                     ${flow2d3d_version_path})
@@ -140,12 +139,11 @@ if (WIN32)
     message(STATUS "Setting linker properties in windows")
     target_link_directories(${library_name}
                             PRIVATE
-                            "${mpi_library_path}"
-                            "${checkout_src_root}/third_party_open/pthreads/bin/x64")
+                            "${mpi_library_path}")
 
     target_link_libraries(${library_name}
+                            pthreads4w::pthreads4w
                             "${mpi_fortran_library}"
-                            "pthreadVC2.lib"
                             "wsock32.lib"
                             "netapi32.lib"
                             "comctl32.lib"

@@ -2,8 +2,7 @@ set(library_name rtc_plugin_c)
 
 # Include directories that are required as header references
 set(rtc_plugin_c_include_path ${CMAKE_CURRENT_SOURCE_DIR}/include)
-include_directories(${rtc_plugin_c_include_path}
-                    ${pthreads_path})
+include_directories(${rtc_plugin_c_include_path})
 
 # Set include path to have it accessible for other components
 set(public_include_path ${rtc_plugin_c_include_path})

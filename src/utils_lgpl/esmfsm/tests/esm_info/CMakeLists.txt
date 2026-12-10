@@ -31,47 +31,22 @@ set(oss_dependencies    deltares_common
                         esmfsm
                         esmfsm_c
                         esmfsm_version_number)
+
+# Explicitly link the libraries to the target or the compilation will fail as the linker cannot find the Fortran libs
+target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
 if(UNIX)
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
-    target_link_libraries(${executable_name} ${oss_dependencies}
-                                            Threads::Threads)
+    target_link_libraries(${executable_name} PRIVATE Threads::Threads)
     target_include_directories(${executable_name} 
                                PRIVATE  
                                ${esmfsm_include_path}
                                ${esm_include_path})
 endif(UNIX)
-if (WIN32)
-    target_include_directories(${executable_name} 
-                               PRIVATE  
-                               ${esmfsm_include_path}
-                               ${esm_include_path}
-                               "${checkout_src_root}/third_party_open/pthreads/include/x64")
-    target_link_directories(${executable_name}
-                            PRIVATE
-                            "${checkout_src_root}/third_party_open/pthreads/bin/x64")
-    target_link_libraries(${executable_name}    ${oss_dependencies}
-                                                "pthreadVC2.lib")
-
-
-    # Set linker options
-    message(STATUS "Setting target_link_options in windows")
-    target_link_options(${executable_name} PRIVATE ${nologo_flag})
-
-    if(CMAKE_Fortran_COMPILER_ID MATCHES "Intel")
-        target_link_options(${executable_name} PRIVATE "/LIBPATH: $(IFORT_COMPILER21)/compiler/lib/intel64;")
-    endif()
-endif(WIN32)
 # Set preprocessor definitions
-if(WIN32)
-    target_compile_definitions(${executable_name} PRIVATE "WIN32")
-endif(WIN32)
 if(UNIX)
     target_compile_definitions(${executable_name} PRIVATE "HAVE_CONFIG_H")
 endif(UNIX)
-
-# Explicitly link the libraries to the target or the compilation will fail as the linker cannot find the Fortran libs
-target_link_libraries(${executable_name} ${oss_dependencies})
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files}

@@ -43,8 +43,7 @@
 
 #include "stream.h"
 
-// The following definition is needed since VisualStudio2015 before including <pthread.h>:
-#define HAVE_STRUCT_TIMESPEC
+#include <atomic>
 
 // Network resolution includes
 #if defined(WIN32)
@@ -60,7 +59,6 @@
 #endif
 
 #include <errno.h>
-#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -83,7 +81,6 @@
 //  Static class members and Constants
 
 bool Stream::initialized = false;
-pthread_mutex_t Stream::mutex;
 
 enum
 {
@@ -650,34 +647,14 @@ void Stream::initialize(void)
         WSADATA wsaData;
         if (WSAStartup(wVersionRequested, &wsaData) != 0)
             error("Initialising Winsock 2 on Windows failed: %d", WSAGetLastError());
-#else
-        if (pthread_mutex_init(&Stream::mutex, NULL) != 0)
-            error("Pthreads error: Cannot create stream class mutex, errno=%d", errno);
 #endif
     }
 }
 
 int Stream::next_seqn(void)
 {
-    static int seqn = 101;
-
-#if defined(WIN32)
-    // nothing
-#else
-    if (pthread_mutex_lock(&Stream::mutex) != 0)
-        error("Pthreads error: Cannot lock stream class mutex, errno=%d", errno);
-#endif
-
-    int nextseqn = seqn++;
-
-#if defined(WIN32)
-    // nothing
-#else
-    if (pthread_mutex_unlock(&Stream::mutex) != 0)
-        error("Pthreads error: Cannot unlock stream class mutex, errno=%d", errno);
-#endif
-
-    return nextseqn;
+    static std::atomic<int> seqn{101};
+    return seqn++;
 }
 
 void Stream::trace(const char* const reason, ...)

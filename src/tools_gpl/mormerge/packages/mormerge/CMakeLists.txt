@@ -34,12 +34,7 @@ target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
 if (WIN32)
     # Set linker properties
     message(STATUS "Setting linker properties in windows")
-    target_link_directories(${executable_name}
-                            PRIVATE
-                            "${checkout_src_root}/third_party_open/pthreads/bin/x64")
-
     target_link_libraries(${executable_name} PRIVATE
-                            "pthreadVC2.lib"
                             "wsock32.lib"
                             "netapi32.lib"
                             "comctl32.lib"

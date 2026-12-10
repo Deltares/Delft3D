@@ -24,8 +24,7 @@ file(GLOB fsm_files ${src_path}/fsm/*.cpp)
 
 # Define library
 include_directories(${include_path}
-                    ${esmfsm_include_path}
-                    ${pthreads_path})
+                    ${esmfsm_include_path})
 set(library_name esmfsm_c)
 add_library(${library_name} ${esm_files}
                             ${fsm_files}
@@ -38,7 +37,10 @@ set(oss_dependencies    esmfsm_version_number)
 if(UNIX)
     target_compile_options(${library_name} PRIVATE ${cpp_compiler_flags})        
 endif(UNIX)
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE ${oss_dependencies})
+if(WIN32)
+    target_link_libraries(${library_name} PRIVATE pthreads4w::pthreads4w)
+endif(WIN32)
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${esm_files}

@@ -73,13 +73,6 @@ if(WIN32)
                 "$<TARGET_FILE_DIR:test_dflowfm_kernel_gtest>"
         )
     endforeach()
-
-    # Copy pthreads runtime dependency
-    add_custom_command(TARGET test_dflowfm_kernel_gtest PRE_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${checkout_src_root}/third_party_open/pthreads/bin/x64/msvcr100.dll"
-            "$<TARGET_FILE_DIR:test_dflowfm_kernel_gtest>"
-    )
 endif()
 
 set_target_properties(test_dflowfm_kernel_gtest PROPERTIES

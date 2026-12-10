@@ -79,20 +79,17 @@ if (WIN32)
                                 ${header_path}
                                 "${d_hydro_lib_path}/include"
                                 "${getopt_include_path}"
-                                "${mpi_include_path}"
-                                "${checkout_src_root}/third_party_open/pthreads/include/x64")
+                                "${mpi_include_path}")
 
     # Set the linker properties
     target_link_directories(${executable_name}
                             PRIVATE
                             "${getopt_library_path_win}"
-                            "${mpi_library_path}"
-                            "${checkout_src_root}/third_party_open/pthreads/bin/x64")
+                            "${mpi_library_path}")
 
     target_link_libraries(${executable_name} PRIVATE
                             ${oss_dependencies}
                             "${mpi_c_library}"
-                            "pthreadVC2.lib"
     )
 endif(WIN32)
 
@@ -112,4 +109,7 @@ endif(WIN32)
 message(STATUS "build_config ${build_config}")
 
 install(TARGETS ${executable_name} RUNTIME DESTINATION bin)
+if(WIN32)
+    install(FILES $<TARGET_RUNTIME_DLLS:${executable_name}> DESTINATION bin)
+endif(WIN32)
 install(FILES ${CMAKE_SOURCE_DIR}/../engines_gpl/d_hydro/scripts/create_config_xml.tcl DESTINATION bin)
