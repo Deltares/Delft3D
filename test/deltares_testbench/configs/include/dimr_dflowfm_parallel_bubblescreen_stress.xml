@@ -1,0 +1,2807 @@
+<testCases xmlns="http://schemas.deltares.nl/deltaresTestbench_v3">
+  <!--
+        TEMPORARY stress test for UNST-10620 (flaky e02_f017_c40_parallel_bubblescreens_simplebucket).
+        Each repetition needs its own path, because TestBench derives the input_work folder from it.
+        The .dvc files are copies of the original case, so they all refer to the same DVC data.
+    -->
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep001" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep001</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep002" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep002</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep003" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep003</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep004" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep004</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep005" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep005</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep006" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep006</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep007" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep007</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep008" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep008</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep009" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep009</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep010" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep010</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep011" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep011</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep012" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep012</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep013" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep013</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep014" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep014</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep015" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep015</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep016" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep016</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep017" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep017</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep018" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep018</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep019" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep019</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep020" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep020</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep021" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep021</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep022" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep022</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep023" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep023</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep024" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep024</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep025" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep025</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep026" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep026</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep027" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep027</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep028" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep028</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep029" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep029</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep030" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep030</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep031" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep031</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep032" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep032</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep033" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep033</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep034" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep034</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep035" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep035</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep036" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep036</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep037" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep037</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep038" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep038</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep039" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep039</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep040" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep040</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep041" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep041</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep042" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep042</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep043" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep043</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep044" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep044</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep045" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep045</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep046" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep046</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep047" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep047</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep048" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep048</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep049" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep049</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep050" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep050</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep051" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep051</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep052" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep052</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep053" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep053</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep054" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep054</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep055" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep055</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep056" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep056</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep057" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep057</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep058" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep058</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep059" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep059</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep060" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep060</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep061" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep061</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep062" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep062</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep063" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep063</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep064" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep064</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep065" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep065</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep066" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep066</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep067" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep067</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep068" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep068</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep069" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep069</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep070" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep070</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep071" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep071</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep072" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep072</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep073" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep073</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep074" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep074</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep075" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep075</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep076" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep076</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep077" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep077</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep078" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep078</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep079" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep079</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep080" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep080</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep081" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep081</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep082" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep082</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep083" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep083</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep084" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep084</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep085" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep085</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep086" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep086</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep087" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep087</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep088" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep088</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep089" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep089</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep090" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep090</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep091" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep091</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep092" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep092</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep093" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep093</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep094" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep094</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep095" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep095</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep096" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep096</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep097" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep097</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep098" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep098</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep099" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep099</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+    <testCase name="e02_f017_c40_parallel_bubblescreens_simplebucket_rep100" ref="dimr">
+        <path version="DVC">e02_dflowfm/f017_sources_sinks/c40_stress_bubblescreens/rep100</path>
+
+                <programs>
+          <program ref="dimr">
+             <arguments>
+                 <argument>-c 2 -m dimr_config.xml</argument>
+             </arguments>
+          </program>
+        </programs>
+        <checks>
+            <file name="output/SimpleBucket_0001_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_map.nc" type="netcdf">
+                <parameters>
+                    <parameter name="mesh2d_tem1" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+            <file name="output/SimpleBucket_0000_his.nc" type="netcdf">
+                <parameters>
+                    <parameter name="bubblescreen_air_discharge" toleranceAbsolute="0.0001" />
+                </parameters>
+            </file>
+        </checks>
+    </testCase>
+</testCases>
