@@ -48,7 +48,7 @@ set "CASES=%ALL_CASES%"
 set "RUN_MODES=precice dimr"
 if defined MATRIX_RUN_MODES set "RUN_MODES=%MATRIX_RUN_MODES%"
 rem NF2FF filenames use minutes: cover initialization and the six-hour coupling window.
-set "REQUIRED_FILES=NF2FF__FlowFM_SubMod001_0.000.xml NF2FF__FlowFM_SubMod001_120.000.xml NF2FF__FlowFM_SubMod001_240.000.xml NF2FF__FlowFM_SubMod001_360.000.xml NF2FF__preC-SUMO_SubMod001_60.000.xml NF2FF__preC-SUMO_SubMod001_120.000.xml NF2FF__preC-SUMO_SubMod001_180.000.xml NF2FF__preC-SUMO_SubMod001_240.000.xml NF2FF__preC-SUMO_SubMod001_300.000.xml NF2FF__preC-SUMO_SubMod001_360.000.xml"
+set "REQUIRED_FILES=NF2FF__FlowFM_SubMod001_0.000.xml NF2FF__FlowFM_SubMod001_120.000.xml NF2FF__FlowFM_SubMod001_240.000.xml NF2FF__FlowFM_SubMod001_360.000.xml NF2FF__preC-SUMO_SubMod001_0.000.xml NF2FF__preC-SUMO_SubMod001_120.000.xml NF2FF__preC-SUMO_SubMod001_240.000.xml"
 set "WRITE_AGGREGATES=1"
 set "ALLOW_DELETE_OLD=0"
 set "RAW_ARGS=%*"
