@@ -210,6 +210,8 @@ contains
       character(256), pointer :: flbdfh
       character(256), pointer :: flnmD50
       character(256), pointer :: flnmD90
+      character(256), pointer :: flnmD50_description
+      character(256), pointer :: flnmD90_description
       logical, pointer :: lfbedfrm
       logical, pointer :: lfbedfrmout
       logical, pointer :: lfbedfrmrou
@@ -290,6 +292,8 @@ contains
       seddia_from_bfm => bfmpar%seddia_from_bfm
       flnmD50 => bfmpar%flnmD50
       flnmD90 => bfmpar%flnmD90
+      flnmD50_description => bfmpar%flnmD50_description
+      flnmD90_description => bfmpar%flnmD90_description
       bedformheighttype => bfmpar%bedformheighttype
       bedformlengthtype => bfmpar%bedformlengthtype
       bedformL_H => bfmpar%bedformL_H
@@ -392,6 +396,8 @@ contains
                   return
                end if
             end if
+         else 
+            write (flnmD50_description, '(e20.4)') bedformD50(1)
          end if
          if (successD90) then
             if (.not. existD90) then
@@ -424,8 +430,10 @@ contains
                do i = 1, ndx
                   bedformD90(i) = 1.5_fp * bedformD50(i)
                end do
+               write (flnmD90_description, '(a)') '1.5 * BdfD50'
             else
                bedformD90(1) = 1.5_fp * bedformD50(1)
+               write (flnmD90_description, '(e20.4)') bedformD90(1)
             end if
          end if
       end if
@@ -453,22 +461,9 @@ contains
       end if
       !
       if (.not. stm_included .or. (stm_included .and. seddia_from_bfm)) then
-         txtput1 = 'Using characteristic sediment diameters'
-         write (mdia, '(a,a)') txtput1, ':'
-
-         txtput1 = '  D50 (m)'
-         if (existD50) then
-            write (mdia, '(a,a,a)') txtput1, ': ', trim(flnmD50)
-         else
-            write (mdia, '(a,a,e20.4)') txtput1, ':', bedformD50(1)
-         end if
-
-         txtput1 = '  D90 (m)'
-         if (existD90) then
-            write (mdia, '(a,a,a)') txtput1, ': ', trim(flnmD90)
-         else
-            write (mdia, '(a,a,e20.4)') txtput1, ':', bedformD90(1)
-         end if
+         write (mdia, '(a)') 'Using characteristic sediment diameters :'
+         write (mdia, '(a,a)') '  D50 (m) : ', trim(flnmD50_description)
+         write (mdia, '(a,a)') '  D90 (m) : ', trim(flnmD90_description)
       end if
       !
       if (lfbedfrm) then
@@ -930,5 +925,59 @@ contains
       write (mdia, *)
       !
    end subroutine fm_rdbedformpar
+
+   !> Parses bedform grain sizes from specified files
+   subroutine parse_bedform_grainsizes(flnmD50, flnmD90, griddim, bdfD50, bdfD90, flnmD50_description, flnmD90_description)
+      use precision, only: fp
+      use message_module, only: write_error
+      use m_depfil_stm
+      use grid_dimens_module
+      !
+      character(len=*), intent(in) :: flnmD50 ! Keyword for D50 file or constant value
+      character(len=*), intent(in) :: flnmD90 ! Keyword for D90 file or constant value
+      type(griddimtype), intent(in) :: griddim ! Grid dimension
+      real(fp), dimension(:), intent(inout) :: bdfD50 ! Array to store D50 values
+      real(fp), dimension(:), intent(inout) :: bdfD90 ! Array to store D90 values
+      character(len=*), intent(out) :: flnmD50_description ! Description of D50 source
+      character(len=*), intent(out) :: flnmD90_description ! Description of D90 source
+
+      ! Local variables
+      logical :: successD50 ! Flags indicating successful read of D50
+      logical :: successD90 ! Flags indicating successful read of D90
+      character(len=256) :: errmsg ! Error message buffer
+      real(fp), dimension(:), allocatable :: bedformD50 ! Temporary array for D50 values
+      real(fp), dimension(:), allocatable :: bedformD90 ! Temporary array for D90 values
+      
+      allocate(bedformD50(size(bdfD50)))
+      allocate(bedformD90(size(bdfD90)))
+
+      ! Initialize success flags
+      successD50 = .false.
+      successD90 = .false.
+
+      ! Read D50 and D90 from files
+      call depfil_stm_double(0, successD50, flnmD50, 'formatted  ', bedformD50, 1, 1, griddim)
+      call depfil_stm_double(0, successD90, flnmD90, 'formatted  ', bedformD90, 1, 1, griddim)
+
+      if (successD50) then
+         bdfD50 = bedformD50(1)
+         write (flnmD50_description, '(e20.4)') bdfD50
+      else
+         errmsg = 'Error reading D50 from file: '//flnmD50
+         call write_error(errmsg, unit=0)
+      end if
+
+      if (successD90) then
+         bdfD90 = bedformD90(1)
+         write (flnmD90_description, '(e20.4)') bdfD90
+      else
+         errmsg = 'Error reading D90 from file: '//flnmD90
+         call write_error(errmsg, unit=0)
+      end if
+
+      deallocate(bedformD50)
+      deallocate(bedformD90)
+
+   end subroutine parse_bedform_grainsizes
 
 end module m_bedform_io

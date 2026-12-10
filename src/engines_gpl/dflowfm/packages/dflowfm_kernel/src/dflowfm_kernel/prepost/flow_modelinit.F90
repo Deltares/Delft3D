@@ -86,7 +86,9 @@ contains
       use unstruc_files, only: mdia
       use unstruc_netcdf
       use MessageHandling
-      use m_flowparameters, only: jawave, jatrt, jacali, jasedtrails, modind, jaextrapbl, Corioadamsbashfordfac, flow_solver, FLOW_SOLVER_SRE, NOT_DEFINED
+      use m_flowparameters, only: jawave, jatrt, jacali, jasedtrails, modind, jaextrapbl, &
+                                  Corioadamsbashfordfac, flow_solver, FLOW_SOLVER_SRE, NOT_DEFINED, & 
+                                  map_write_settings
       use dfm_error
       use m_fm_wq_processes, only: jawaqproc, wq_processes_active
       use m_vegetation
@@ -96,7 +98,7 @@ contains
       use m_oned_functions
       use m_nearfield, only: reset_nearfieldData
       use m_alloc
-      use m_bedform
+      use m_bedform, only: bfm_included
       use m_fm_update_crosssections, only: fm_update_mor_width_area, fm_update_mor_width_mean_bedlevel
       use unstruc_netcdf_map_class
       use unstruc_caching
@@ -131,7 +133,6 @@ contains
       use m_tauwavefetch, only: tauwavefetch
       use m_fill_constituents, only: fill_constituents
       use precice_adapter_facade, only: precice_adapter_is_enabled, precice_adapter_get_builder, precice_adapter_builder_t
-      use m_flowparameters, only: map_write_settings
       use m_unc_flowgeom, only: build_flowgeom
       use m_unstruc_netcdf_data, only: flowgeom_map, flowgeom_full
       use m_unstruc_model_data, only: md_map_output_polyfile, md_mbafile
@@ -158,7 +159,7 @@ contains
       !OLD_FPE_FLAGS = FOR_SET_FPE (NEW_FPE_FLAGS)
       !
       iresult = DFM_GENERICERROR
-
+     
       call datum2(rundat2)
       L = len_trim(rundat2)
 
@@ -189,7 +190,7 @@ contains
       call reset_nearfieldData()
 
       call timstop(handle_extra(1)) ! End basic steps
-
+      
 ! JRE
       if (jawave == WAVE_SURFBEAT) then
          call timstrt('Surfbeat input init', handle_extra(2)) ! Wave input
@@ -207,14 +208,14 @@ contains
          end if
       end if
       call timstop(handle_extra(3)) ! End internal links
-
+      
       ! TODO: unc_wri_map_header
 
       call timstrt('Flow geometry       ', handle_extra(4)) ! Flow geometry
       call mess(LEVEL_INFO, 'Initializing flow model geometry...')
       if (jampi == 0) then
-         call flow_geominit(0) ! initialise flow geometry based upon present network, time independent
-         ! make directional wave grid for surfbeat model
+                  call flow_geominit(0) ! initialise flow geometry based upon present network, time independent
+                  ! make directional wave grid for surfbeat model
 
          call mess(LEVEL_INFO, 'Done initializing flow model geometry.')
 
@@ -224,8 +225,8 @@ contains
             goto 1234
          end if
       else
-         call flow_geominit(1) ! first phase only
-
+                  call flow_geominit(1) ! first phase only
+         
          if (Ndx > 0) then
             call mess(LEVEL_INFO, 'Start partitioning model...')
             if (jatimer == 1) then
@@ -233,7 +234,7 @@ contains
             end if
 
             call partition_init_1D2D(md_ident, iresult) ! 1D & 2D (hence the name, thanks to Herman for pointing this out)
-
+            
             if (jatimer == 1) then
                call stoptimer(IPARTINIT)
             end if
@@ -243,7 +244,7 @@ contains
                call update_geom(1) ! update geometry in ghost area
 
                call flow_geominit(2) ! second phase
-               call update_geom(2) ! update geometry in ghost area
+                              call update_geom(2) ! update geometry in ghost area
 
                call disable_invalid_ghostcells_with_wu() ! disable ghost cells that are not being synchronised by setting wu's to zero
 
@@ -262,7 +263,7 @@ contains
       iresult = set_model_boundingbox()
 
       call timstop(handle_extra(4)) ! End flow geometry
-
+      
       if (kmx > 0 .and. jasecflow > 0) then ! An error announcement (or warning, with correction to jasecflow to 0)
          jasecflow = 0
          call mess(LEVEL_WARN, 'Warning: Secondary Flow is not applicable in 3D computation !!')
@@ -286,8 +287,8 @@ contains
       end if
       ! 3D: flow_allocflow will set kmxn, kmxL and kmxc arrays
       call timstrt('Flow allocate arrays          ', handle_extra(37)) ! alloc flow
-      call flow_allocflow() ! allocate   flow arrays
-      call timstop(handle_extra(37)) ! end alloc flow
+            call flow_allocflow() ! allocate   flow arrays
+            call timstop(handle_extra(37)) ! end alloc flow
       !
       if (jawave > NO_WAVES) then
          call alloc9basicwavearrays()
@@ -295,9 +296,9 @@ contains
       if (jawave > 2) then
          call flow_waveinit()
       end if
-      ! Construct a default griddim struct for D3D subroutines, i.e. sedmor or trachytopes
+      ! Construct a default griddim struct for D3D subroutines, i.e. sedmor, trachytopes or bedforms
       call timstrt('Flow grid           ', handle_extra(7)) ! Flow griddim
-      if (len_trim(md_sedfile) > 0 .or. jatrt == 1) then
+      if (len_trim(md_sedfile) > 0 .or. jatrt == 1 .or. bfm_included) then
          call D3Dflow_dimensioninit()
       end if
       call timstop(handle_extra(7)) ! End flow griddim
@@ -307,7 +308,7 @@ contains
          call flow_bedforminit(1) ! bedforms stage 1: datastructure init
       end if
       call timstop(handle_extra(8)) ! End bed forms
-
+      
  !! flow1d -> dflowfm initialization
       call timstrt('1D roughness        ', handle_extra(9)) ! 1d roughness
       call set_1d_roughnesses()
@@ -316,8 +317,8 @@ contains
       ! need number of fractions for allocation of sed array
       call timstrt('Sediment transport and morphology init', handle_extra(10)) ! sedmor
       if (len_trim(md_sedfile) > 0) then
-         call flow_sedmorinit()
-      end if
+                  call flow_sedmorinit()
+               end if
       call timstop(handle_extra(10)) ! End sedmor
 
       call timstrt('Bed forms init (2)  ', handle_extra(11)) ! bedform
@@ -347,7 +348,7 @@ contains
 
       end if
       call timstop(handle_extra(12)) ! vertical administration
-
+      
       call timstrt('Net link tree 0     ', handle_extra(13)) ! netlink tree 0
       if ((jatrt == 1) .or. (jacali == 1)) then
          call netlink_tree(0)
@@ -356,8 +357,8 @@ contains
 
       call timstrt('Initialise trachytopes', handle_extra(14)) ! flow trachy init
       if (jatrt == 1) then
-         call flow_trachyinit() ! initialise the trachytopes module
-      end if
+                  call flow_trachyinit() ! initialise the trachytopes module
+               end if
       call timstop(handle_extra(14)) ! end flow trachy init
 
       call timstrt('Initialise Calibration', handle_extra(15)) ! calibration init
@@ -392,7 +393,7 @@ contains
 
       call timstrt('Transport init      ', handle_extra(19)) ! transport module
       call ini_transport()
-      call timstop(handle_extra(19)) ! end transport module
+            call timstop(handle_extra(19)) ! end transport module
 
       call timstrt('Observations init   ', handle_extra(21)) ! observations init
       call flow_obsinit() ! initialise stations and cross sections on flow grid + structure his (1st call required for call to flow_trachy_update)
@@ -400,7 +401,7 @@ contains
          call fill_geometry_arrays_crs()
       end if
       call timstop(handle_extra(21)) ! end observations init
-
+      
       call timstrt('Mass balance area init', handle_extra(22)) ! mass balance area init
       call read_and_initialize_mass_balance_area(md_mbafile)
       call timstop(handle_extra(22)) ! end mass balance area init
@@ -410,8 +411,8 @@ contains
       call timstop(handle_extra(84)) ! End ice
 
       call timstrt('Flow init           ', handle_extra(23)) ! flow init
-      iresult = flow_flowinit() ! initialise flow arrays and time dependent params for a given user time
-      if (iresult /= DFM_NOERR) then
+            iresult = flow_flowinit() ! initialise flow arrays and time dependent params for a given user time
+            if (iresult /= DFM_NOERR) then
          goto 1234
       end if
       call timstop(handle_extra(23)) ! end flow init
@@ -440,7 +441,7 @@ contains
          end if
       end if
       call timstop(handle_extra(18)) ! end waq processes init
-
+      
       call timstrt('MBA init            ', handle_extra(24)) ! MBA init
       if (ti_mba > 0) then
          call fill_constituents(1) ! mba_init assumes that the concentrations are in the constituents array ...
@@ -484,7 +485,7 @@ contains
       call timstrt('Structure parameters', handle_extra(29)) ! structure parameters
       call structure_parameters() ! initialize structure values, after flow_flowinit() so that initial water levels and discharges are already set.
       call timstop(handle_extra(29)) ! end structure parameters
-
+      
       ! Prepare for his/map/clm output via statistical_output module
       call flow_init_statistical_output_his(config_set_his, out_variable_set_his)
 
@@ -521,8 +522,8 @@ contains
             fvcoro_save = fvcoro
          end if
       end if !restart
-      call flow_initimestep(1, set_hu, use_u1, iresult) ! 1 also sets zws0
-      if (nfxw > 0) then
+            call flow_initimestep(1, set_hu, use_u1, iresult) ! 1 also sets zws0
+            if (nfxw > 0) then
          weirdte = weirdte_save
          deallocate (weirdte_save)
       end if
@@ -595,7 +596,7 @@ contains
 
       call mess(LEVEL_INFO, '**')
       call timstop(handle_extra(34)) ! end writeMDUFilepointer
-      flowgeom_full = build_flowgeom(map_write_settings%bnd)
+            flowgeom_full = build_flowgeom(map_write_settings%bnd)
       if (len_trim(md_map_output_polyfile) > 0) then
          allocate (flowgeom_map)
          flowgeom_map = build_flowgeom(map_write_settings%bnd, md_map_output_polyfile)
@@ -612,7 +613,7 @@ contains
          end if
       end if
       call timstop(handle_extra(35)) ! end write flowgeom ugrid
-
+      
       if (jasedtrails > 0) then
          call default_sedtrails_geom()
          call sedtrails_loadNetwork(md_sedtrailsfile, istat, 0)
@@ -628,7 +629,7 @@ contains
 
       call timstop(handle_extra(36)) ! End remainder
       call writesomeinitialoutput()
-
+      
       ! Geometry and initial data available, set up mesh(es) for precice adapter
       ! TODO: Move name and config to more appropropriate places (also get names from config)
       if (precice_adapter_is_enabled()) then

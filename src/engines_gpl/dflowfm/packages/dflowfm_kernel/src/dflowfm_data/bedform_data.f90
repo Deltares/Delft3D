@@ -45,6 +45,8 @@ module m_bedform_data
       character(256) :: flbdfh !< File specifying Bedform-height
       character(256) :: flnmD50 !< File specifying 50-percentile of sediment diameters
       character(256) :: flnmD90 !< File specifying 90-percentile of sediment diameters
+      character(256) :: flnmD50_description !< Description of the keyword specifying 50-percentile of sediment diameters
+      character(256) :: flnmD90_description !< Description of the keyword specifying 90-percentile of sediment diameters
 
       logical :: lfbedfrm !< Logical flag for bedform computation
       logical :: lfbedfrmout !< Logical flag for bedform output

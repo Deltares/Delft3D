@@ -99,6 +99,11 @@ subroutine corjet2flow(thick  ,kmax  ,dps   ,s0    ,disch_nf ,sour_nf , &
     n_diff         => gdp%gdnfl%n_diff
     q_diff         => gdp%gdnfl%q_diff
     const_diff     => gdp%gdnfl%const_diff
+
+    ! Initialize near-field discharge and source terms
+    disch_nf = 0.0_fp
+    sour_nf = 0.0_fp
+    
     !
     allocate (x_jet(1000), stat=ierror)
     allocate (y_jet(1000), stat=ierror)

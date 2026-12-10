@@ -580,7 +580,7 @@ contains
          call realloc(blup, lnx, keepExisting=.false., fill=dmiss, stat=ierr)
          call aerr('blup(lnx)', ierr, lnx)
       end if
-
+      
       if (allocated(ln2lne)) then
          deallocate (ln2lne, lne2ln)
       end if
@@ -761,7 +761,7 @@ contains
          nd(k)%ln = 0 ! set to zero for recount
          nd(k)%lnx = 0
       end do
-
+      
       do L = 1, lnx ! for all links, recount nr of links attached to a node
          k1 = ln(1, L)
          nd(k1)%lnx = nd(k1)%lnx + 1
@@ -773,7 +773,7 @@ contains
 
 ! sort flowlinks
       call sort_flowlinks_ccw()
-
+      
 ! start of second phase
 9002  continue
 
@@ -1124,7 +1124,7 @@ contains
 
       call allocatelinktocornerweights()
       call setlinktocornerweights()
-
+      
       do n = ndx2D + 1, ndxi
          call allocateandset1Dnodexyarrays(n) ! na  csu en snu
       end do
@@ -1312,7 +1312,7 @@ contains
 
       call allocatelinktocenterweights()
       call setlinktocenterweights()
-
+      
 !-------------------------------------------------- CELL CORNER RELATED -----------------------------------------------
 
       do L = lnx1D + 1, lnx ! for all links,
@@ -1332,7 +1332,7 @@ contains
             cn(k)%lnx = 0
          end if
       end do
-
+      
       do L = lnx1D + 1, lnx ! for all links,
          k3 = lncn(1, L)
          k4 = lncn(2, L)
@@ -1455,7 +1455,7 @@ contains
       end if
 
       if (nump > 0) then
-
+         
          mxban = 0
          do k = 1, ndx2D ! nump
             mxban = mxban + netcell(k)%n
@@ -1475,7 +1475,7 @@ contains
          allocate (nbanh(4, mxban), stat=ierr)
          call aerr('nbanh(4,mxban)', ierr, mxban)
          nbanh = 0
-
+         
          ka = 0 ! set netnode/flownode subarea array ban
          do k = 1, ndx2D ! nump
 
@@ -1526,7 +1526,7 @@ contains
          end do
 
          call sort_index(rr, nr)
-         do k = 1, mxban
+                  do k = 1, mxban
             ka = nr(k)
             nban(1, k) = nbanh(1, ka)
             nban(2, k) = nbanh(2, ka)
@@ -1542,7 +1542,7 @@ contains
          end do
 
          deallocate (banh, nbanh, rr, nr)
-
+         
       end if
 
       if (jaconveyance2D >= 1) then ! set link based bed skewness array aifu
@@ -1588,3 +1588,4 @@ contains
    end subroutine flow_geominit
 
 end module m_flow_geominit
+

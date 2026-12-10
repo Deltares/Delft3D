@@ -1439,8 +1439,6 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
     flsedprop_rqrd=> gdtrachy%gen%flsedprop_rqrd
     ntrt          => gdtrachy%gen%ntrt
     nodir          => gdtrachy%gen%nodir
-    !flnmD50       => gdbedformpar%flnmD50
-    !flnmD90       => gdbedformpar%flnmD90
 
     nmlb           => griddim%nmlb   
     nmub           => griddim%nmub   
