@@ -835,8 +835,6 @@ subroutine readmd(lunmd     ,lundia    ,lunscr    ,error     ,runid     ,runtxt 
              & kmax      ,itimtt    ,gdtrachy  , &
              & griddim   ,dryflc    ,gdp%mdfile_ptr,gdp%gdwaqpar%waqol     , &
              & gdp%d%ddbound ,tunit)
-    !call rdtrt(lundia    ,error     ,lftrto    ,dt        ,mmax      , &
-    !         & nmax      ,nmaxus    ,kmax      ,itimtt    ,gdp       )
     if (error) goto 9999
     !
     ! Read bedform characteristics

@@ -618,15 +618,12 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     integer                 :: nmaxddb
     integer                 :: nreal       ! Pointer to real array RCOUSR for UDF particle wind factor parameters 
     integer                 :: ifirst_dens ! Flag to initialize the water density array
-    integer                 :: nxx
     integer(pntrsize)       :: umor
     integer(pntrsize)       :: vmor
     logical                 :: sscomp
     logical                 :: success
     logical                 :: assoc_dxx
     character(8)            :: stage       ! First or second half time step 
-    real(fp), dimension(:,:), allocatable :: dxx
-    !real(fp), dimension(:), allocatable :: rhosol_tmp
     
     logical, parameter :: TRACHY_WAQ = .false. !do trachytopes from WAQ
 !
@@ -1141,18 +1138,6 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     nmaxddb = nmax + 2*gdp%d%ddbound
     assoc_dxx=associated(gdp%gderosed%dxx)
     
-    !if (assoc_dxx) then
-    !    nxx=SIZE(gdp%gderosed%dxx,2)
-    !    dxx=gdp%gderosed%dxx
-    !    rhosol_tmp=rhosol
-    !else
-    !    nxx=0
-    !    if (allocated(dxx)) then
-    !        deallocate(dxx)
-    !    endif
-    !    allocate(dxx(gdp%d%nmlb:gdp%d%nmub,nxx))
-    !    rhosol_tmp= 0.0
-    !endif
     
     !
     ! Domain decomposition:
@@ -2869,29 +2854,24 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
              call trtrou(lundia    ,kmax      ,nmmax   , &
                        & r(cfurou) ,rouflo    ,.false.   ,r(gvu)    , &
                        & r(hu)     ,i(kcu)    ,r(sig)    , &
-                       & r(z0urou) ,1         ,TRACHY_WAQ,gdtrachy  , & 
+                       & r(z0urou) ,1         ,TRACHY_WAQ,gdtrachy  , &
                        & r(umod)      ,.true.    ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & ! update_umag
-                       & rhow      ,ag        ,vonkar    ,vicmol    , & 
-                       & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
-                       & rksr      ,rksmr     ,rksd      ,error, & 
-                       & assoc_dxx ,nxx       ,lsedtot   ,dxx       ,gdp%gdmorpar%i50       ,gdp%gdmorpar%i90,       &
+                       & rhow      ,ag        ,vonkar    ,vicmol    , &
+                       & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, &
+                       & rksr      ,rksmr     ,rksd      ,error, &
+                       & assoc_dxx ,gdp%gdmorpar%nxx ,lsedtot   ,gdp%gderosed%dxx ,gdp%gdmorpar%i50       ,gdp%gdmorpar%i90,       &
                        & rhosol        )
           else
              call trtrou(lundia    ,kmax      ,nmmax   , &
                        & r(cfurou) ,rouflo    ,.false.   ,r(gvu)    , &
                        & r(hu)     ,i(kcu)    ,r(sig)    , &
-                       & r(z0urou) ,1         ,TRACHY_WAQ,gdtrachy  , & 
+                       & r(z0urou) ,1         ,TRACHY_WAQ,gdtrachy  , &
                        & r(umod)      ,.true.    ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & ! update_umag
-                       & rhow      ,ag        ,vonkar    ,vicmol    , & 
-                       & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
-                       & rksr      ,rksmr     ,rksd      ,error, & 
-                       & assoc_dxx ,nxx       ,lsedtot )
+                       & rhow      ,ag        ,vonkar    ,vicmol    , &
+                       & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, &
+                       & rksr      ,rksmr     ,rksd      ,error, &
+                       & assoc_dxx ,gdp%gdmorpar%nxx ,lsedtot )
           endif
-          
-          !call trtrou(lundia    ,nmax      ,mmax      ,nmaxus    ,kmax      , &
-          !          & r(cfurou) ,rouflo    ,.false.   ,r(guu)    ,r(gvu)    , &
-          !          & r(hu)     ,i(kcu)    ,r(u1)     ,r(v1)     ,r(sig)    , &
-          !          & r(z0urou) ,r(deltau) ,1         ,gdp       )
           call timer_stop(timer_trtrou, gdp)
        endif
        !
@@ -2931,28 +2911,24 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
              call trtrou(lundia    ,kmax      ,nmmax   , &
                        & r(cfvrou) ,rouflo    ,.false.   ,r(guv)    , &
                        & r(hv)     ,i(kcv)    ,r(sig)    , &
-                       & r(z0vrou) ,2         ,TRACHY_WAQ,gdtrachy  , & 
+                       & r(z0vrou) ,2         ,TRACHY_WAQ,gdtrachy  , &
                        & r(umod)      ,.true.    ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & ! update_umag
-                       & rhow      ,ag        ,vonkar    ,vicmol    , & 
-                       & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
-                       & rksr      ,rksmr     ,rksd      ,error, & 
-                       & assoc_dxx ,nxx       ,lsedtot   ,dxx       ,gdp%gdmorpar%i50       ,gdp%gdmorpar%i90,       &
+                       & rhow      ,ag        ,vonkar    ,vicmol    , &
+                       & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, &
+                       & rksr      ,rksmr     ,rksd      ,error, &
+                       & assoc_dxx ,gdp%gdmorpar%nxx ,lsedtot   ,gdp%gderosed%dxx ,gdp%gdmorpar%i50       ,gdp%gdmorpar%i90,       &
                        & rhosol        )
           else
              call trtrou(lundia    ,kmax      ,nmmax   , &
                        & r(cfvrou) ,rouflo    ,.false.   ,r(guv)    , &
                        & r(hv)     ,i(kcv)    ,r(sig)    , &
-                       & r(z0vrou) ,2         ,TRACHY_WAQ,gdtrachy  , & 
+                       & r(z0vrou) ,2         ,TRACHY_WAQ,gdtrachy  , &
                        & r(umod)      ,.true.    ,gdp%d%nmlb      ,gdp%d%nmub      ,gdp%d%nmlb     , gdp%d%nmub    , & ! update_umag
-                       & rhow      ,ag        ,vonkar    ,vicmol    , & 
-                       & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, & 
-                       & rksr      ,rksmr     ,rksd      ,error, & 
-                       & assoc_dxx ,nxx       ,lsedtot )
+                       & rhow      ,ag        ,vonkar    ,vicmol    , &
+                       & gdp%gdconst%eps       ,dryflc    ,spatial_bedform      ,bedformD50,bedformD90, &
+                       & rksr      ,rksmr     ,rksd      ,error, &
+                       & assoc_dxx ,gdp%gdmorpar%nxx ,lsedtot )
           endif
-          !call trtrou(lundia    ,nmax      ,mmax      ,nmaxus    ,kmax      , &
-          !          & r(cfvrou) ,rouflo    ,.false.   ,r(gvv)    ,r(guv)    , &
-          !          & r(hv)     ,i(kcv)    ,r(v1)     ,r(u1)     ,r(sig)    , &
-          !          & r(z0vrou) ,r(deltav) ,2         ,gdp       )
           if (itcomi > 0) then
              !
              ! Write roughness data to Communication file.

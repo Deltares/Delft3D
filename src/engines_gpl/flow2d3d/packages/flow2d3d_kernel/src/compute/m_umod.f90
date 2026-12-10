@@ -41,6 +41,10 @@ public compute_umod, find_cell_centre_index
 
 contains
     
+!> Computes the cell-centre velocity components (uuu, vvv) and magnitude (umod) that drive
+!! the trachytopes roughness. Each value averages the two velocity faces in its direction at
+!! the layer chosen by find_cell_centre_index. This replaces the four-face average of the
+!! Delft3D 4 trachytopes module, so the shared trachytopes module can be reused.
 subroutine compute_umod(nmmax , kmax , icx       , &
                       & kcs   , kfu  , kfv       , kcu    , kcv, &
                       & dps   , s1   , deltau    , deltav , &

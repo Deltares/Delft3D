@@ -63,8 +63,6 @@ subroutine dimrd(lunmd     ,lundia    ,error     ,runid     ,nrver     , &
     use globaldata
     use string_module
     !
-    use m_rdtrt, only: dimtrt
-    use trachytopes_data_module, only: trachy_type
     !
     implicit none
     !
@@ -110,8 +108,6 @@ subroutine dimrd(lunmd     ,lundia    ,error     ,runid     ,nrver     , &
     integer , pointer :: itis
     integer , pointer :: nh_level
     !
-    type(trachy_type)          , pointer :: gdtrachy
-    type(griddimtype)          , pointer :: griddim
 !
 ! Global variables
 !
@@ -229,8 +225,6 @@ subroutine dimrd(lunmd     ,lundia    ,error     ,runid     ,nrver     , &
     itis      => gdp%gdrdpara%itis
     nh_level  => gdp%gdnonhyd%nh_level
     !
-    gdtrachy  => gdp%gdtrachy
-    griddim   => gdp%griddim
     !
     ! initialize local parameters
     !
@@ -631,13 +625,6 @@ subroutine dimrd(lunmd     ,lundia    ,error     ,runid     ,nrver     , &
        call dimiwe(lunmd     ,lundia    ,error     ,nrrec     ,iweflg    , &
                  & kmxdt     ,kmax      ,npiwe     ,gdp       )
     endif
-    if (error) goto 9999
-    !
-    ! Read dimensions for trachytopes
-    !
-    call dimtrt(lundia   ,error     , gdtrachy   ,gdp%mdfile_ptr , &
-                & griddim)
-    !call dimtrt(lunmd     ,lundia    ,error     ,nrrec     ,gdp       )
     if (error) goto 9999
     !
     !  Read dimensions for barriers

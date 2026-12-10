@@ -192,7 +192,6 @@ module globaldata
        type (gd_stations) , pointer :: gdstations
        type (gd_tfzeta)   , pointer :: gdtfzeta
        type (gd_tmpfil)   , pointer :: gdtmpfil
-       !type (gd_trachy)   , pointer :: gdtrachy
        type (trachy_type)   , pointer :: gdtrachy
        type (gd_turcoe)   , pointer :: gdturcoe
        type (message_stack), pointer :: messages

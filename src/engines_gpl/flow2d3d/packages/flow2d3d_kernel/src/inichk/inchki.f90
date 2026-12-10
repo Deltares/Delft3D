@@ -44,7 +44,6 @@ subroutine inchki(lundia    ,error     ,runid     ,sferic    ,filrgf    , &
     use precision
     use globaldata
     use dfparall
-    use m_trtrou, only: chktrt
     use m_d3d_chktrt, only: d3d4_chktrt
     !
     implicit none
@@ -466,13 +465,6 @@ subroutine inchki(lundia    ,error     ,runid     ,sferic    ,filrgf    , &
     if (lftrto) then
 
       call d3d4_chktrt(lundia    ,error     ,i(kcu)    ,i(kcv), gdp)
-      !call d3d4_chktrt(lundia    ,error     ,gdp%griddim   , & 
-      !           & gdp%gdtrachy  ,flnmD50   ,flnmD90   ,lfbedfrmrou, gdp%gdprocs%sedim, gdp%d%ddbound)
-
-       !call chktrt(lundia    ,error     ,nmax      ,mmax      ,nmaxus    , &
-       !          & i(kcu)    ,i(kcv)    ,gdp)
-       
-        
     endif
     if (error) goto 9999
     !

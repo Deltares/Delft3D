@@ -57,7 +57,6 @@ subroutine waq2flow(dps, mmax, nmaxus, kmax, lundia, mlb, mub, nlb, nub, gdp)
     real(fp), dimension(:)   , pointer :: vden2d
     integer                  , pointer :: nmmax
     
-    !type (gd_trachy)           , pointer :: gdtrachy
 !
 ! Local variables
 !

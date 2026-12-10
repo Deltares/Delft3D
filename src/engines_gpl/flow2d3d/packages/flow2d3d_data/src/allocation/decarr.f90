@@ -237,7 +237,7 @@ subroutine decarr(lunmd     ,lundia    ,error     ,runid     , &
     !
     call griddims(gdp)
     !
-    ! re-read trachytopes dimensions (`dimtrt` from the common trachytope module uses `griddim`).
+    ! read trachytopes dimensions; dimtrt needs griddim, so it must follow griddims
     !
     call dimtrt(lundia   ,error     , gdtrachy   ,gdp%mdfile_ptr , &
                 & griddim)
