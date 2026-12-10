@@ -1,5 +1,6 @@
 module m_netcdf_helpers
    use m_file_helpers, only: create_file
+   use m_message_helpers, only: t_abort_threshold_guard
    implicit none(type, external)
    private
    public create_netcdf_from_cdl
@@ -11,22 +12,25 @@ contains
    !! The `.nc` extension of the input filename is replaced with `.cdl` for the CDL file.
    !! Only a plain filename (ASCII letters, digits, underscores, hyphens and dots) is allowed: no directories.
    subroutine create_netcdf_from_cdl(nc_file, lines, success)
-      use, intrinsic :: iso_fortran_env, only: error_unit
+      use messagehandling, only: mess, LEVEL_ERROR, LEVEL_FATAL
 
       character(len=*), intent(in) :: nc_file !< Name of the netcdf file to generate. Must end in '.nc'
       character(len=*), dimension(:), intent(in) :: lines !< CDL file contents.
       logical, optional, intent(out) :: success !< Whether ncgen completed successfully.
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=:), allocatable :: cdl_file
       character(len=512) :: command_message
       integer :: command_status, exit_status
 
+      ! Report errors through MessageHandling, but let the caller decide what to do with `success`.
+      call abort_threshold%set(LEVEL_FATAL)
       if (present(success)) then
          success = .false.
       end if
       if (.not. is_plain_netcdf_filename(nc_file)) then
-         write (error_unit, '(2a)') "Expected a NetCDF fixture filename with a basename and the extension .nc, containing only "// &
-            "letters, digits, '_', '-' and '.': ", trim(nc_file)
+         call mess(LEVEL_ERROR, "Expected a NetCDF fixture filename with a basename and the extension .nc, containing only "// &
+                   "letters, digits, '_', '-' and '.': "//trim(nc_file))
          return
       end if
       cdl_file = nc_file(1:len_trim(nc_file) - len(NC_EXTENSION))//".cdl"
@@ -37,12 +41,12 @@ contains
          'ncgen -o "'//trim(nc_file)//'" "'//cdl_file//'"', &
          cmdstat=command_status, cmdmsg=command_message, exitstat=exit_status)
       if (command_status /= 0) then
-         write (error_unit, '(3a,i0,2a)') "Could not run ncgen for ", trim(nc_file), " (cmdstat=", command_status, "): ", &
-            trim(command_message)
+         call mess(LEVEL_ERROR, "Could not run ncgen for "//trim(nc_file)//": "//trim(command_message)// &
+                   " cmdstat =", command_status)
          return
       end if
       if (exit_status /= 0) then
-         write (error_unit, '(3a,i0)') "ncgen failed for ", trim(nc_file), " with exit status ", exit_status
+         call mess(LEVEL_ERROR, "ncgen failed for "//trim(nc_file)//" with exit status", exit_status)
          return
       end if
       if (present(success)) then
