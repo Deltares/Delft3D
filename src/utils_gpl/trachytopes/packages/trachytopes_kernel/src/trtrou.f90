@@ -32,6 +32,11 @@ module m_trtrou
 ! functions and subroutines
 !
 use precision, only: fp
+use trachytopes_data_module, only: TRACHY_CODE_VEG_BAPTIST_COMBINED_CHEZY, TRACHY_CODE_VEG_BAPTIST_LAMBDA, &
+    & TRACHY_CODE_VEG_STEMS_FOLIAGE_APPROX, TRACHY_CODE_VEG_STEMS_APPROX, TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER, &
+    & TRACHY_CODE_VEG_STEMS_ITER, TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN, TRACHY_CODE_VEG_STEMS_ITER_KARMAN, &
+    & TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN_BLOCKAGE, TRACHY_CODE_VAN_RIJN, TRACHY_CODE_STRUIKSMA, &
+    & TRACHY_CODE_BEDFORM_QUADRATIC, TRACHY_CODE_BEDFORM_LINEAR
 implicit none 
 
 private
@@ -89,7 +94,9 @@ pure logical function accumulates_lambda(code)
    integer, intent(in) :: code !< Trachytope formulation code.
 
    select case (code)
-   case (154, 155, 156, 158, 159, 160, 161, 162)
+   case (TRACHY_CODE_VEG_BAPTIST_LAMBDA, TRACHY_CODE_VEG_STEMS_FOLIAGE_APPROX, TRACHY_CODE_VEG_STEMS_APPROX, &
+      & TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER, TRACHY_CODE_VEG_STEMS_ITER, TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN, &
+      & TRACHY_CODE_VEG_STEMS_ITER_KARMAN, TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN_BLOCKAGE)
       accumulates_lambda = .true.
    case default
       accumulates_lambda = .false.
@@ -101,7 +108,10 @@ pure logical function uses_velocity(code)
    integer, intent(in) :: code !< Trachytope formulation code.
 
    select case (code)
-   case (103, 104, 153, 154, 155, 156, 158, 159, 160, 161, 162)
+   case (TRACHY_CODE_VAN_RIJN, TRACHY_CODE_STRUIKSMA, TRACHY_CODE_VEG_BAPTIST_COMBINED_CHEZY, &
+      & TRACHY_CODE_VEG_BAPTIST_LAMBDA, TRACHY_CODE_VEG_STEMS_FOLIAGE_APPROX, TRACHY_CODE_VEG_STEMS_APPROX, &
+      & TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER, TRACHY_CODE_VEG_STEMS_ITER, TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN, &
+      & TRACHY_CODE_VEG_STEMS_ITER_KARMAN, TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN_BLOCKAGE)
       uses_velocity = .true.
    case default
       uses_velocity = .false.
@@ -607,7 +617,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
           !
           ircod = ittdef(itrt, 2)
           !
-          if (ircod==2) then
+          if (ircod==TRACHY_CODE_COMBINED_AREAS) then
              !
              ! Combination of area roughnesses: expand
              !
@@ -650,43 +660,43 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
           rgh_geom = spec_rgh
           if (comparereal(fraccu,0.0_fp)==0) then
              cycle
-          elseif (ircod==1) then
+          elseif (ircod==TRACHY_CODE_WATER_FREE) then
              !
              ! Water free area
              !
              fracbu = fracbu + fraccu
-          elseif (ircod==2) then
+          elseif (ircod==TRACHY_CODE_COMBINED_AREAS) then
              !
              ! Combination of area roughnesses: parsed above
              ! So, the program should never come here.
              !
-          elseif (ircod==51) then
+          elseif (ircod==TRACHY_CODE_CONSTANT_WHITE_COLEBROOK) then
              !
              ! Constant White-Colebrook / Nikuradse value
              !
              kn_icode = rttdef(itrt, 1)
              rgh_geom = area_rgh
-          elseif (ircod==52) then
+          elseif (ircod==TRACHY_CODE_CONSTANT_CHEZY) then
              !
              ! Constant Chezy value
              !
              ch_icode = rttdef(itrt, 1)
              rgh_type = ch_type
              rgh_geom = area_rgh
-          elseif (ircod==53) then
+          elseif (ircod==TRACHY_CODE_CONSTANT_MANNING) then
              !
              ! Constant Manning value
              !
              ch_icode = (depth**(1.0_fp/6.0_fp))/rttdef(itrt, 1)
              rgh_type = ch_type
              rgh_geom = area_rgh
-          elseif (ircod==54) then
+          elseif (ircod==TRACHY_CODE_CONSTANT_Z0) then
              !
              ! Constant Z0 value
              !
              kn_icode = 30.0_fp*rttdef(itrt, 1)
              rgh_geom = area_rgh
-          elseif (ircod==61) then
+          elseif (ircod==TRACHY_CODE_EBB_FLOOD_WHITE_COLEBROOK) then
              !
              ! Ebb-flood constant White-Colebrook / Nikuradse value
              !
@@ -696,7 +706,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
                 kn_icode = rttdef(itrt, 2)
              end if 
              rgh_geom = area_rgh
-          elseif (ircod==62) then
+          elseif (ircod==TRACHY_CODE_EBB_FLOOD_CHEZY) then
              !
              ! Ebb-flood constant Chezy value
              !
@@ -707,7 +717,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
              end if
              rgh_type = ch_type
              rgh_geom = area_rgh
-          elseif (ircod==63) then
+          elseif (ircod==TRACHY_CODE_EBB_FLOOD_MANNING) then
              !
              ! Ebb-flood constant Manning value
              !
@@ -718,7 +728,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
              end if                 
              rgh_type = ch_type
              rgh_geom = area_rgh
-          elseif (ircod==64) then
+          elseif (ircod==TRACHY_CODE_EBB_FLOOD_Z0) then
              !
              ! Ebb-flood constant Z0 value
              !
@@ -728,7 +738,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
                  kn_icode = 30.0_fp*rttdef(itrt, 2)
              end if                  
              rgh_geom = area_rgh
-          elseif (ircod==101) then
+          elseif (ircod==TRACHY_CODE_VAN_RIJN_SIMPLIFIED) then
              !
              ! WAQUA roughness predictor
              !         (Van Rijn simplified)
@@ -738,14 +748,14 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
              rkmain   = alfam*depth**0.7_fp*(1.0_fp - exp( - betam*depth**( -0.3_fp)))
              kn_icode = max(rkmain, 0.00001_fp)
              rgh_geom = area_rgh
-          elseif (ircod==102) then
+          elseif (ircod==TRACHY_CODE_POWER_LAW) then
              !
              ! power law: C = A * H**B
              !
              ch_icode = rttdef(itrt, 1)*depth**rttdef(itrt, 2)
              rgh_type = ch_type
              rgh_geom = area_rgh
-          elseif (ircod==103) then
+          elseif (ircod==TRACHY_CODE_VAN_RIJN) then
              !
              ! Van Rijn roughness predictor
              !
@@ -785,7 +795,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
              t1       = 1.0_fp - exp(-25.0_fp*bfh/bfl)
              kn_icode = rkgrn + 1.1_fp*bfh*t1
              rgh_geom = area_rgh
-          elseif (ircod==104) then
+          elseif (ircod==TRACHY_CODE_STRUIKSMA) then
              !
              ! Struiksma roughness predictor
              !
@@ -836,27 +846,27 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
              ch_icode = rcmain
              rgh_type = ch_type
              rgh_geom = area_rgh
-          elseif (ircod==105) then
+          elseif (ircod==TRACHY_CODE_BEDFORM_QUADRATIC) then
              !
              ! Quadratic combination of bedform heights (Van Rijn 2004)
              !
              rkmain   = sqrt(rksru**2 + rksmru**2 + rksdu**2)
              kn_icode = min(rkmain,0.5_fp*depth)
              rgh_geom = area_rgh
-          elseif (ircod==106) then
+          elseif (ircod==TRACHY_CODE_BEDFORM_LINEAR) then
              !
              ! Linear addition of bedform heights
              !
              rkmain   = rksru + rksmru + rksdu
              kn_icode = min(rkmain,0.5_fp*depth)
              rgh_geom = area_rgh
-          elseif (ircod==151 .or. ircod==152) then
+          elseif (ircod==TRACHY_CODE_VEG_WAQUA_FIXED_DRAG .or. ircod==TRACHY_CODE_VEG_VAN_BARNEVELD) then
              !
              ! Vegetation roughness WAQUA / Van Barneveld
              !
              vheigh = rttdef(itrt, 1)
              densit = rttdef(itrt, 2)
-             if (ircod==152) then
+             if (ircod==TRACHY_CODE_VEG_VAN_BARNEVELD) then
                 drag = rttdef(itrt, 3)
                 kbed = rttdef(itrt, 4)
                 cbed = 18.0_fp*log10(12.0_fp*depth/kbed)
@@ -869,7 +879,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
                 !
                 ! For flow through vegetation only
                 !
-                if (ircod==152) then
+                if (ircod==TRACHY_CODE_VEG_VAN_BARNEVELD) then
                    rc0  = sqrt(1.0_fp/((drag*densit*depth)/(2.0_fp*ag)+1.0_fp/(cbed*cbed)))
                 else
                    rc0  = sqrt((2.0_fp*ag)/(drag*densit*depth))
@@ -878,7 +888,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
                 !
                 ! For flow through and over vegetation
                 !
-                if (ircod==152) then
+                if (ircod==TRACHY_CODE_VEG_VAN_BARNEVELD) then
                    uv0  = sqrt(vheigh/((drag*densit*vheigh)/(2.0_fp*ag)+1.0_fp/(cbed*cbed)))
                    !
                    alfa = 0.0227_fp*vheigh**0.7_fp
@@ -910,7 +920,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
                      & *((t5*log(t5/vz0)) - (a1*log(a1/vz0)) - (depth - vheigh)))
              endif
              !
-             if (ircod==152) then
+             if (ircod==TRACHY_CODE_VEG_VAN_BARNEVELD) then
                 ch_icode = rc0
                 rgh_type = ch_type
              else
@@ -921,7 +931,8 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
                 kn_icode = max(rktra, 0.50_fp)
              endif
              rgh_geom = area_rgh
-          elseif (ircod>=153 .and. ircod<=162 .and. ircod/=157) then
+          elseif (ircod>=TRACHY_CODE_VEG_BAPTIST_COMBINED_CHEZY .and. ircod<=TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN_BLOCKAGE .and. &
+                & ircod/=TRACHY_CODE_VEG_RESERVED) then
              call decode_vegetation_parameters(ircod, rttdef(itrt, :), waq_vegetation_data, depth, ag, &
                                                 vegetation_parameters, vegetation_error)
              if (vegetation_error) then
@@ -937,7 +948,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
              endif
              rgh_type = ch_type
              rgh_geom = area_rgh
-          elseif (ircod==201) then
+          elseif (ircod==TRACHY_CODE_HEDGE_WAQUA_DENSITY) then
              !
              ! Get coefficients for hedges
              !
@@ -963,7 +974,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
              !
              rgh_type = ch_type
              rgh_geom = line_rgh
-          elseif (ircod==202) then
+          elseif (ircod==TRACHY_CODE_HEDGE_WAQUA_DRAG) then
              !
              ! Get coefficients for hedges
              !
@@ -992,7 +1003,7 @@ subroutine trtrou(lundia    ,kmaxtrt    ,nmmax   , &
              !
              rgh_type = ch_type
              rgh_geom = line_rgh
-          elseif (ircod==251) then
+          elseif (ircod==TRACHY_CODE_TREES) then
              !
              ! Get coefficients for trees
              !
@@ -1097,7 +1108,7 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
    error = .false.
 
    select case (code)
-   case (153, 154)
+   case (TRACHY_CODE_VEG_BAPTIST_COMBINED_CHEZY, TRACHY_CODE_VEG_BAPTIST_LAMBDA)
       if (size(parameters) < 4) then
          error = .true.
          return
@@ -1106,7 +1117,8 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
       formulation%densit = parameters(2)
       formulation%drag = parameters(3)
       formulation%cbed = parameters(4)
-   case (155, 158, 160, 162)
+   case (TRACHY_CODE_VEG_STEMS_FOLIAGE_APPROX, TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER, &
+      & TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN, TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN_BLOCKAGE)
       if (size(parameters) < 10) then
          error = .true.
          return
@@ -1122,15 +1134,16 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
       formulation%expchifoliage = parameters(9)
       formulation%cbed = parameters(10)
       formulation%use_foliage = .true.
-      if (code /= 155) formulation%evaluation_mode = VEGETATION_ITERATE_VELOCITY
-      if (code == 160 .or. code == 162) then
+      if (code /= TRACHY_CODE_VEG_STEMS_FOLIAGE_APPROX) formulation%evaluation_mode = VEGETATION_ITERATE_VELOCITY
+      if (code == TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN .or. &
+         & code == TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN_BLOCKAGE) then
          if (size(parameters) < 11) then
             error = .true.
             return
          endif
          formulation%karman_alpha = parameters(11)
       endif
-      if (code == 162) then
+      if (code == TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN_BLOCKAGE) then
          if (size(parameters) < 13) then
             error = .true.
             return
@@ -1139,7 +1152,7 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
          formulation%blockage_power = parameters(13)
          formulation%apply_blockage = .true.
       endif
-   case (156, 159, 161)
+   case (TRACHY_CODE_VEG_STEMS_APPROX, TRACHY_CODE_VEG_STEMS_ITER, TRACHY_CODE_VEG_STEMS_ITER_KARMAN)
       if (size(parameters) < 6) then
          error = .true.
          return
@@ -1150,8 +1163,8 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
       formulation%uchistem = parameters(4)
       formulation%expchistem = parameters(5)
       formulation%cbed = parameters(6)
-      if (code /= 156) formulation%evaluation_mode = VEGETATION_ITERATE_VELOCITY
-      if (code == 161) then
+      if (code /= TRACHY_CODE_VEG_STEMS_APPROX) formulation%evaluation_mode = VEGETATION_ITERATE_VELOCITY
+      if (code == TRACHY_CODE_VEG_STEMS_ITER_KARMAN) then
          if (size(parameters) < 7) then
             error = .true.
             return
@@ -1177,7 +1190,7 @@ subroutine decode_vegetation_parameters(code, parameters, waq_vegetation_data, d
       ! Cbed_{153_as_in_154} = \frac{1}{\sqrt{\frac{1}{Cbed_{153}^{2}} +
       ! \frac{drag\,densit\,\min(vheigh, depth)}{2\,ag}}}
       ! $$
-      if (.not.error .and. code == 153) then
+      if (.not.error .and. code == TRACHY_CODE_VEG_BAPTIST_COMBINED_CHEZY) then
          cbed = 1.0_fp/sqrt(1.0_fp/(cbed**2) + drag*densit*min(vheigh, depth)/(2.0_fp*ag)) !cbed of 153 expressed as in 154
       endif
    end associate
@@ -1294,9 +1307,9 @@ subroutine compute_vegetation_phi(formulation, depth, stem_velocity, foliage_vel
       & blockage_factor => formulation%blockage_factor, blockage_power => formulation%blockage_power, &
       & vheigh => formulation%vheigh, code => formulation%code)
    ! 
-   if (code == 153) then
+   if (code == TRACHY_CODE_VEG_BAPTIST_COMBINED_CHEZY) then
       phi = 0.0_fp
-   elseif (code == 154) then
+   elseif (code == TRACHY_CODE_VEG_BAPTIST_LAMBDA) then
       !`densit` = $n_baptist$ [1/m]
       phi = drag*densit*min(vheigh, depth) 
    else
@@ -1693,10 +1706,10 @@ subroutine chktra(lundia    ,error     ,nmax      ,mmax      ,ittdef    , &
              !
              ! Check if grain sizes are required.
              !
-             if (ittdef(itd, 2)==103 .or. ittdef(itd, 2)==104) then
+             if (ittdef(itd, 2)==TRACHY_CODE_VAN_RIJN .or. ittdef(itd, 2)==TRACHY_CODE_STRUIKSMA) then
                 flsedprop_rqrd = .true.
              endif
-             if (ittdef(itd, 2)==105 .or. ittdef(itd, 2)==106) then
+             if (ittdef(itd, 2)==TRACHY_CODE_BEDFORM_QUADRATIC .or. ittdef(itd, 2)==TRACHY_CODE_BEDFORM_LINEAR) then
                 lfbedfrmrou = .true.
              endif
              lfound = .true.

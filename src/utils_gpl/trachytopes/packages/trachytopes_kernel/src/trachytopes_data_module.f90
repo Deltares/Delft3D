@@ -48,6 +48,40 @@ integer, parameter, public :: TRACHY_WATERLEVEL_TYPE  = 1
 integer, parameter, public :: TRACHY_DISCHARGE_TYPE   = 2
 integer, parameter, public :: MAXFLD = 15
 !
+! trachytope formulation codes, as given in the trachytope input files
+!
+integer, parameter, public :: TRACHY_CODE_WATER_FREE = 1 !< Water-free area, no roughness contribution.
+integer, parameter, public :: TRACHY_CODE_COMBINED_AREAS = 2 !< Combination of area roughnesses, expanded recursively.
+integer, parameter, public :: TRACHY_CODE_CONSTANT_WHITE_COLEBROOK = 51 !< Constant White-Colebrook / Nikuradse roughness.
+integer, parameter, public :: TRACHY_CODE_CONSTANT_CHEZY = 52 !< Constant Chezy roughness.
+integer, parameter, public :: TRACHY_CODE_CONSTANT_MANNING = 53 !< Constant Manning roughness.
+integer, parameter, public :: TRACHY_CODE_CONSTANT_Z0 = 54 !< Constant z0 roughness.
+integer, parameter, public :: TRACHY_CODE_EBB_FLOOD_WHITE_COLEBROOK = 61 !< Ebb-flood constant White-Colebrook / Nikuradse roughness.
+integer, parameter, public :: TRACHY_CODE_EBB_FLOOD_CHEZY = 62 !< Ebb-flood constant Chezy roughness.
+integer, parameter, public :: TRACHY_CODE_EBB_FLOOD_MANNING = 63 !< Ebb-flood constant Manning roughness.
+integer, parameter, public :: TRACHY_CODE_EBB_FLOOD_Z0 = 64 !< Ebb-flood constant z0 roughness.
+integer, parameter, public :: TRACHY_CODE_VAN_RIJN_SIMPLIFIED = 101 !< Simplified Van Rijn predictor (WAQUA).
+integer, parameter, public :: TRACHY_CODE_POWER_LAW = 102 !< Power law predictor.
+integer, parameter, public :: TRACHY_CODE_VAN_RIJN = 103 !< Van Rijn predictor.
+integer, parameter, public :: TRACHY_CODE_STRUIKSMA = 104 !< Struiksma predictor.
+integer, parameter, public :: TRACHY_CODE_BEDFORM_QUADRATIC = 105 !< Quadratic combination of bedform roughness heights.
+integer, parameter, public :: TRACHY_CODE_BEDFORM_LINEAR = 106 !< Linear superposition of bedform roughness heights.
+integer, parameter, public :: TRACHY_CODE_VEG_WAQUA_FIXED_DRAG = 151 !< WAQUA vegetation with fixed drag coefficient and no bed roughness.
+integer, parameter, public :: TRACHY_CODE_VEG_VAN_BARNEVELD = 152 !< Van Barneveld vegetation with drag and bed roughness length.
+integer, parameter, public :: TRACHY_CODE_VEG_BAPTIST_COMBINED_CHEZY = 153 !< Baptist vegetation, bed and stem resistance combined into one Chezy value.
+integer, parameter, public :: TRACHY_CODE_VEG_BAPTIST_LAMBDA = 154 !< Baptist vegetation, stem resistance added to lambda.
+integer, parameter, public :: TRACHY_CODE_VEG_STEMS_FOLIAGE_APPROX = 155 !< Stems and foliage, approximate (non-iterative) velocity.
+integer, parameter, public :: TRACHY_CODE_VEG_STEMS_APPROX = 156 !< Stems only, approximate (non-iterative) velocity.
+integer, parameter, public :: TRACHY_CODE_VEG_RESERVED = 157 !< Gap in the vegetation range; not a valid formulation.
+integer, parameter, public :: TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER = 158 !< Stems and foliage, iterative velocity.
+integer, parameter, public :: TRACHY_CODE_VEG_STEMS_ITER = 159 !< Stems only, iterative velocity.
+integer, parameter, public :: TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN = 160 !< Stems and foliage, iterative velocity, with Von Karman correction.
+integer, parameter, public :: TRACHY_CODE_VEG_STEMS_ITER_KARMAN = 161 !< Stems only, iterative velocity, with Von Karman correction.
+integer, parameter, public :: TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN_BLOCKAGE = 162 !< Stems and foliage, iterative velocity, with Von Karman correction and foliage blockage.
+integer, parameter, public :: TRACHY_CODE_HEDGE_WAQUA_DENSITY = 201 !< Hedges, WAQUA linear elements formulation without drag coefficient.
+integer, parameter, public :: TRACHY_CODE_HEDGE_WAQUA_DRAG = 202 !< Hedges, WAQUA linear elements formulation with drag coefficient.
+integer, parameter, public :: TRACHY_CODE_TREES = 251 !< Trees, WAQUA point elements formulation.
+!
 ! public data types
 !
 public trachy_type_gen
