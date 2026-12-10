@@ -130,7 +130,8 @@ contains
       use m_fm_wq_processes_sub, only: fm_wq_processes_ini_proc, fm_wq_processes_ini_sub, fm_wq_processes_step, WQ_RUNALL
       use m_tauwavefetch, only: tauwavefetch
       use m_fill_constituents, only: fill_constituents
-      use precice_adapter_facade, only: precice_adapter_is_enabled, precice_adapter_get_builder, precice_adapter_builder_t
+      use precice_adapter_facade, only: precice_adapter_is_enabled, precice_adapter_set_adapter, precice_adapter_interface_t
+      use fm_precice_adapter_builder, only: precice_adapter_builder_t
       use m_flowparameters, only: map_write_settings
       use m_unc_flowgeom, only: build_flowgeom
       use m_unstruc_netcdf_data, only: flowgeom_map, flowgeom_full
@@ -148,7 +149,8 @@ contains
       real(kind=dp), allocatable :: weirdte_save(:)
       real(kind=dp), allocatable :: ucxq_save(:), ucyq_save(:)
       real(kind=dp), allocatable :: fvcoro_save(:)
-      class(precice_adapter_builder_t), pointer :: fm_precice_adapter_builder
+      type(precice_adapter_builder_t) :: precice_adapter_builder
+      class(precice_adapter_interface_t), pointer :: precice_adapter
 
       !
       ! To raise floating-point invalid, divide-by-zero, and overflow exceptions:
@@ -629,19 +631,20 @@ contains
       call timstop(handle_extra(36)) ! End remainder
       call writesomeinitialoutput()
 
-      ! Geometry and initial data available, set up mesh(es) for precice adapter
+      ! Geometry and initial data available, set up mesh(es) for precice adapter and register the adapter at the facade
       ! TODO: Move name and config to more appropropriate places (also get names from config)
       if (precice_adapter_is_enabled()) then
-         fm_precice_adapter_builder => precice_adapter_get_builder()
-         call fm_precice_adapter_builder%set_name("fm")
-         call fm_precice_adapter_builder%set_config_file("../precice_config.xml")
-         call fm_precice_adapter_builder%set_cell_center_mesh_2d("fm_flow_cells", ndx, xz, yz)
-         call fm_precice_adapter_builder%set_cell_center_mesh_3d("fm_flow_cells_3d", ndx, kmx, xz, yz, zws)
-         call fm_precice_adapter_builder%set_sources_sinks_mesh_name("sources_sinks_nodes")
+         call precice_adapter_builder%set_name("fm")
+         call precice_adapter_builder%set_config_file("../precice_config.xml")
+         call precice_adapter_builder%set_cell_center_mesh_2d("fm_flow_cells", ndx, xz, yz)
+         call precice_adapter_builder%set_cell_center_mesh_3d("fm_flow_cells_3d", ndx, kmx, xz, yz, zws)
+         call precice_adapter_builder%set_sources_sinks_mesh_name("sources_sinks_nodes")
          if (jampi == 1) then
-            call fm_precice_adapter_builder%set_mpi_rank(my_rank, numranks)
-            call fm_precice_adapter_builder%set_mpi_communicator(DFM_COMM_DFMWORLD)
+            call precice_adapter_builder%set_mpi_rank(my_rank, numranks)
+            call precice_adapter_builder%set_mpi_communicator(DFM_COMM_DFMWORLD)
          end if
+         precice_adapter => precice_adapter_builder%build()
+         call precice_adapter_set_adapter(precice_adapter) ! The facade takes ownership of the precice_adapter.
       end if
 
       iresult = DFM_NOERR

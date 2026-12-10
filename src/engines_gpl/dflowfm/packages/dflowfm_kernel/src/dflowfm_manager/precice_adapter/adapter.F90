@@ -5,7 +5,7 @@
 !! `precice_adapter_interface_t` and provides routines to construct,
 !! initialize, update (advance) and finalize a preCICE coupling instance.
 !! It also contains utilities to publish model quantities to preCICE meshes.
-module precice_adapter
+module fm_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
    use m_source_sink, only: source_sinks, source_sink_all_discharges, FLOWCELL_SINK, FLOWCELL_SOURCE, SINK_SIDE, SOURCE_SIDE
    use precision, only: dp
@@ -240,7 +240,7 @@ contains
       use precice, only: precicef_get_max_time_step_size, precicef_advance, &
                          precicef_is_coupling_ongoing, precicef_is_time_window_complete, &
                          precicef_write_data, precicef_reset_mesh, precicef_set_vertices
-      use precice_adapter_utils, only: set_cell_center_mesh_zcoords
+      use fm_precice_adapter_utils, only: set_cell_center_mesh_zcoords
       use precision, only: dp
       use MessageHandling, only: mess, LEVEL_ERROR
       use m_flow, only: kmx, zws
@@ -367,7 +367,7 @@ contains
       use m_flowgeom, only: bl, ndx2d
       use m_turbulence, only: potential_density
       use m_transport, only: numconst, constituents
-      use precice_adapter_utils, only: pack_cell_center_mesh_data
+      use fm_precice_adapter_utils, only: pack_cell_center_mesh_data
 
       implicit none(type, external)
       class(precice_adapter_t), intent(in) :: self
@@ -701,4 +701,4 @@ contains
 
    end subroutine precice_adapter_add_to_fm_administration
 
-end module precice_adapter
+end module fm_precice_adapter

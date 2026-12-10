@@ -1,4 +1,4 @@
-module precice_adapter_utils
+module fm_precice_adapter_utils
    use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 contains
 
@@ -70,4 +70,4 @@ contains
       end do
    end subroutine pack_cell_center_mesh_data
 
-end module precice_adapter_utils
+end module fm_precice_adapter_utils

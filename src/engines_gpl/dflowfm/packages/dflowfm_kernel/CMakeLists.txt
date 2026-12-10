@@ -156,6 +156,7 @@ target_link_libraries(${library_name} PRIVATE
                       netCDF::netcdff
                       polypack
                       precicef
+                      precice_adapter
                       trachytopes_io
                       trachytopes_kernel
                       triangle::triangle

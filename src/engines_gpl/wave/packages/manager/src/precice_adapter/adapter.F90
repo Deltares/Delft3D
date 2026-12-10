@@ -7,7 +7,7 @@
 !! It is a stripped down copy of the D-Flow FM adapter: it contains no meshes
 !! and no reading or writing of model data yet.
 module wave_precice_adapter
-   use wave_precice_adapter_interface, only: precice_adapter_interface_t
+   use precice_adapter_interface, only: precice_adapter_interface_t
    use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 
    implicit none(type, external)

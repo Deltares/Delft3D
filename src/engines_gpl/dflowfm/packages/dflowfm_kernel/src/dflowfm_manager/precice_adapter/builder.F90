@@ -1,6 +1,6 @@
-module precice_adapter_builder
+module fm_precice_adapter_builder
    use precice_adapter_interface, only: precice_adapter_interface_t
-   use precice_adapter, only: precice_adapter_t
+   use fm_precice_adapter, only: precice_adapter_t
    use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 
    implicit none(type, external)
@@ -103,7 +103,7 @@ contains
 
    subroutine builder_set_cell_center_mesh_3d(self, cell_center_mesh_3d_name, count_2d_cells, count_layers, cell_center_mesh_coordinates_3d_x, cell_center_mesh_coordinates_3d_y, zws)
       use precision, only: dp
-      use precice_adapter_utils, only: set_cell_center_mesh_zcoords
+      use fm_precice_adapter_utils, only: set_cell_center_mesh_zcoords
 
       class(precice_adapter_builder_t), intent(inout) :: self
       character(len=*) :: cell_center_mesh_3d_name
@@ -156,4 +156,4 @@ contains
                                             self%cell_center_mesh_coordinates_3d, self%sources_sinks_mesh_name)
    end function builder_build
 
-end module precice_adapter_builder
+end module fm_precice_adapter_builder
