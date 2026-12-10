@@ -10,25 +10,31 @@ contains
    !$gtest
    subroutine test_netcdf_boundary_axis_order() bind(C)
       use netcdf
+      use m_ec_message, only: clear_ec_message, dump_ec_message_stack, MSG_TYPE_ERROR
       use m_ec_netcdf_timeseries, only: ecNetCDFInit, ecNetCDFScan, ecNetCDFGetTimeseriesValue
       use m_ec_parameters, only: BC_FUNC_TSERIES, BC_FUNC_TIM3D
-      use m_ec_typedefs, only: tEcBoundaryDimensionIndices, tEcNetCDF
+      use m_ec_typedefs, only: tEcTimeseriesDimensionIndices, tEcNetCDF
 
       character(len=*), parameter :: filename = 'test_netcdf_boundary_axis_order.nc'
       character(len=2), dimension(8), parameter :: names = ['ux', 'uy', 'p3', 'p4', 'p5', 'p6', 'w1', 'w2']
+      character(len=15), dimension(3), parameter :: invalid_names = [character(len=15) :: &
+         'missing_station', 'missing_time', 'missing_layer']
+      character(len=7), dimension(3), parameter :: missing_axes = [character(len=7) :: 'station', 'time', 'layer']
       integer, dimension(3, 8), parameter :: order = reshape([ &
          1, 2, 3, 1, 3, 2, 2, 1, 3, 2, 3, 1, 3, 1, 2, 3, 2, 1, 1, 2, 3, 2, 1, 3], [3, 8])
       type(tEcNetCDF), target :: dataset
       type(tEcNetCDF), pointer :: nc
-      integer :: ncid, station_var, time_var, z_var, text_dim, i, j, k, v, rank, location, status, unit, func
+      integer :: ncid, station_var, time_var, z_var, text_dim, i, j, k, v, rank, location, status, unit, func, invalid_var
       integer, dimension(3) :: dims, indices
       integer, dimension(8) :: varids
       integer, dimension(:), allocatable :: quantities
-      type(tEcBoundaryDimensionIndices), dimension(:), allocatable :: dimension_indices
+      type(tEcTimeseriesDimensionIndices), dimension(:), allocatable :: dimension_indices
       real(dp), dimension(:), allocatable :: buffer
       real(dp), dimension(1) :: time
       real(dp), dimension(4) :: values
       real(dp) :: base
+      logical :: found_diagnostic
+      character(len=32) :: message_status
 
       if (.not. ok(nf90_create(filename, NF90_CLOBBER, ncid))) return
       if (.not. ok(nf90_def_dim(ncid, 'node', 2, dims(1)))) return
@@ -45,6 +51,9 @@ contains
          rank = merge(3, 2, v <= 6)
          if (.not. ok(nf90_def_var(ncid, names(v), NF90_DOUBLE, dims(order(:rank, v)), varids(v)))) return
       end do
+      if (.not. ok(nf90_def_var(ncid, invalid_names(1), NF90_DOUBLE, dims(2:3), invalid_var))) return
+      if (.not. ok(nf90_def_var(ncid, invalid_names(2), NF90_DOUBLE, dims([1, 3]), invalid_var))) return
+      if (.not. ok(nf90_def_var(ncid, invalid_names(3), NF90_DOUBLE, [dims(:2), text_dim], invalid_var))) return
       if (.not. ok(nf90_enddef(ncid))) return
       if (.not. ok(nf90_put_var(ncid, station_var, ['s1', 's2']))) return
       if (.not. ok(nf90_put_var(ncid, time_var, [0.0_dp, 60.0_dp]))) return
@@ -80,6 +89,13 @@ contains
             call f90_expect_near(values(2), base + 2.0_dp, 0.0_dp, names(v))
          end if
       end do
+      do v = 1, size(invalid_names)
+         call clear_ec_message()
+         call f90_expect_false(ecNetCDFScan(nc, invalid_names(v), 's2', quantities, location, dimension_indices), invalid_names(v))
+         found_diagnostic = .false.
+         message_status = dump_ec_message_stack(MSG_TYPE_ERROR, capture_diagnostic)
+         call f90_expect_true(found_diagnostic, 'Expected missing '//trim(missing_axes(v))//' dimension diagnostic')
+      end do
       if (.not. ok(nf90_close(nc%ncid))) return
       open (newunit=unit, file=filename, status='old')
       close (unit, status='delete')
@@ -88,6 +104,14 @@ contains
          integer, intent(in) :: code
          ok = f90_assert_eq(code, NF90_NOERR, nf90_strerror(code))
       end function ok
+
+      subroutine capture_diagnostic(level, message)
+         integer, intent(in) :: level
+         character(len=*), intent(in) :: message
+         if (level == MSG_TYPE_ERROR .and. index(message, 'missing the '//trim(missing_axes(v))//' dimension') > 0) then
+            found_diagnostic = .true.
+         end if
+      end subroutine capture_diagnostic
    end subroutine test_netcdf_boundary_axis_order
 
    !$gtest

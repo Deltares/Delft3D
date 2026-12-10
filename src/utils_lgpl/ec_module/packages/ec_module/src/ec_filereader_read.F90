@@ -713,11 +713,11 @@ contains
       !
       success = .false.
       fieldPtr => null()
-      has_time = item%dimension_indices%time_index > 0
+      has_time = item%netcdf_var%dimension_indices%time_index > 0
       has_harmonics = allocated(fileReaderPtr%hframe%phases) ! a valid hframe will have allocated phases
 
       dmiss_nc = item%quantityPtr%fillvalue
-      varid = item%nc_varid
+      varid = item%netcdf_var%varid
       !
       !
       ! =============
@@ -787,9 +787,9 @@ contains
             fieldPtr%timesndx = timesndx
 
             ! Apply the scale factor and offset before returning from the scalar path.
-            if (item%factor /= 1.0_dp .or. item%offset /= 0.0_dp) then
+            if (item%netcdf_var%factor /= 1.0_hp .or. item%netcdf_var%offset /= 0.0_hp) then
                if (fieldPtr%arr1dPtr(1) /= item%quantityPtr%fillvalue) then
-                  fieldPtr%arr1dPtr(1) = fieldPtr%arr1dPtr(1) * item%factor + item%offset
+                  fieldPtr%arr1dPtr(1) = fieldPtr%arr1dPtr(1) * item%netcdf_var%factor + item%netcdf_var%offset
                end if
             end if
 
@@ -863,10 +863,10 @@ contains
       end if
 
       ! - Apply the scale factor and offset
-      if (item%factor /= 1.0_dp .or. item%offset /= 0.0_dp) then
+      if (item%netcdf_var%factor /= 1.0_hp .or. item%netcdf_var%offset /= 0.0_hp) then
          do i = 1, size(fieldPtr%arr1dPtr)
             if (fieldPtr%arr1dPtr(i) /= item%quantityPtr%fillvalue) then
-               fieldPtr%arr1dPtr(i) = fieldPtr%arr1dPtr(i) * item%factor + item%offset
+               fieldPtr%arr1dPtr(i) = fieldPtr%arr1dPtr(i) * item%netcdf_var%factor + item%netcdf_var%offset
             end if
          end do
       end if
@@ -875,18 +875,20 @@ contains
    end function ecNetcdfReadNextBlock
 
    !> Read a horizontal subset in X-fastest order, at the selected layer and time if present.
+   !! Returns a NetCDF status code.
    integer function read_netcdf_layer(filehandle, item, xy_start, xy_count, layer, timestep, data) result(status)
       use netcdf
-      integer, intent(in) :: filehandle, layer, timestep
-      type(tEcItem), intent(in) :: item
-      integer, dimension(2), intent(in) :: xy_start, xy_count
-      real(dp), dimension(:), intent(out) :: data
-      integer, dimension(item%nc_rank) :: start, counts
-      type(tEcDimensionIndices) :: indices
+      integer, intent(in) :: filehandle !< ID of the open NetCDF file.
+      type(tEcItem), intent(in) :: item !< Source item with the variable ID and layout.
+      integer, dimension(2), intent(in) :: xy_start, xy_count !< One-based starts and lengths in X/Y order.
+      integer, intent(in) :: layer, timestep !< One-based layer and time indices, ignored if absent.
+      real(dp), dimension(:), intent(out) :: data !< Flattened horizontal subset, with X varying fastest.
+      integer, dimension(item%netcdf_var%rank) :: start, counts
+      type(tEcNCDimensionIndices) :: indices
       real(dp), dimension(:, :), allocatable :: file_order
       integer :: row, ncol, nrow, istat
 
-      indices = item%dimension_indices
+      indices = item%netcdf_var%dimension_indices
       call netcdf_layer_selection(indices, xy_start, xy_count, layer, timestep, start, counts)
       ! If Y comes before X in NetCDF Fortran order, Y varies fastest. Reorder for the dense X-fastest output.
       if (indices%y_index > 0 .and. indices%y_index < indices%x_index) then
@@ -897,7 +899,7 @@ contains
             status = NF90_ENOMEM
             return
          end if
-         status = nf90_get_var(filehandle, item%nc_varid, file_order, start=start, count=counts)
+         status = nf90_get_var(filehandle, item%netcdf_var%varid, file_order, start=start, count=counts)
          if (status /= NF90_NOERR) then
             return
          end if
@@ -905,18 +907,17 @@ contains
             data((row - 1) * ncol + 1:row * ncol) = file_order(row, :)
          end do
       else
-         status = nf90_get_var(filehandle, item%nc_varid, data, start=start, count=counts)
+         status = nf90_get_var(filehandle, item%netcdf_var%varid, data, start=start, count=counts)
       end if
    end function read_netcdf_layer
 
-   !> Translate a horizontal subset and selected layer/time into NetCDF dimension order.
+   !> Build the start and count arguments for nf90_get_var or nf90_put_var in NetCDF Fortran dimension order.
    subroutine netcdf_layer_selection(indices, xy_start, xy_count, layer, timestep, start, counts)
-      type(tEcDimensionIndices), intent(in) :: indices !< Dimension positions in the variable.
+      type(tEcNCDimensionIndices), intent(in) :: indices !< Dimension positions in the variable.
       integer, dimension(2), intent(in) :: xy_start, xy_count !< Horizontal bounds in X/Y order.
       integer, intent(in) :: layer, timestep !< Selected layer and time record.
       integer, dimension(:), intent(out) :: start, counts !< Subset in file order.
 
-      ! Preserve the first slice on dimensions other than X, Y, Z and time.
       start = 1
       counts = 1
       if (indices%x_index > 0) then
@@ -2210,14 +2211,14 @@ contains
       character(len=:), allocatable :: standard_name
       character(len=64) :: stringBuffer
       integer :: block_ncol, block_nrow, col_stride, row_stride
-      integer, dimension(item%nc_rank) :: start, counts
-      type(tEcDimensionIndices) :: indices
+      integer, dimension(item%netcdf_var%rank) :: start, counts
+      type(tEcNCDimensionIndices) :: indices
       logical :: y_first
 
       ierror = 1
       allocate (character(len=0) :: standard_name)
 
-      indices = item%dimension_indices
+      indices = item%netcdf_var%dimension_indices
       y_first = indices%y_index > 0 .and. indices%y_index < indices%x_index
       Nreadrow = n_rows
 
@@ -2264,13 +2265,13 @@ contains
                block_ncol = mcolmax(j) - mcolmin(j) + 1
                block_nrow = nrowmax(j) - nrowmin + 1
                call netcdf_layer_selection(indices, [mcolmin(j), nrowmin], [block_ncol, block_nrow], k, timesndx, start, counts)
-               ierror = nf90_get_var(filehandle, item%nc_varid, data_block, start=start, count=counts)
+               ierror = nf90_get_var(filehandle, item%netcdf_var%varid, data_block, start=start, count=counts)
 
                if (ierror /= 0) then
                   standard_name = ''
-                  ierr = ncu_get_att(fileHandle, item%nc_varid, 'standard_name', standard_name)
+                  ierr = ncu_get_att(fileHandle, item%netcdf_var%varid, 'standard_name', standard_name)
                   if (ierr /= 0) then
-                     write (stringBuffer, *) 'varid = ', item%nc_varid
+                     write (stringBuffer, *) 'varid = ', item%netcdf_var%varid
                      call set_ec_message("Read error in read_data_sparse for "//trim(stringBuffer))
                   else
                      call set_ec_message("Read error in read_data_sparse for "//trim(standard_name))

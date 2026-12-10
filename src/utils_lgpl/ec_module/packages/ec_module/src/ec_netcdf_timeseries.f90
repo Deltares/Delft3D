@@ -398,13 +398,14 @@ contains
       character(len=*), intent(in) :: location
       integer, dimension(:), allocatable, intent(out) :: q_id
       integer, intent(out) :: l_id
-      type(tEcBoundaryDimensionIndices), dimension(:), allocatable, intent(out) :: dimension_indices !< Layout per component.
+      type(tEcTimeseriesDimensionIndices), dimension(:), allocatable, intent(out) :: dimension_indices !< Layout per component.
       integer, intent(out), optional :: vectormax
 
-      integer :: n_dims
+      integer :: rank, expected_rank
       integer :: ivar, iv
       integer :: ierr, vmax
       character(len=NF90_MAX_NAME) :: variable_name
+      character(len=:), allocatable :: variable_context
       character(len=30), dimension(:), allocatable :: elmnames
       integer, dimension(:), allocatable :: dimids
       character(len=NF90_MAX_NAME), dimension(:), allocatable :: ncstdnames !< list with standard names to be filled
@@ -452,28 +453,42 @@ contains
          vmax = size(elmnames)
       end if
       allocate (q_id(vmax), dimension_indices(vmax))
-      n_dims = ncptr%variable_ndims(ivar)
+      expected_rank = ncptr%variable_ndims(ivar)
       do iv = 1, vmax
          if (iv > 1) then
             ivar = find_candidates_in_targets(ncptr%variable_names, elmnames(iv:iv))
             if (ivar < 1) then
-               call set_ec_message("Missing boundary variable '"//trim(elmnames(iv))//"' in "//trim(ncptr%ncfilename)//".")
+               call set_ec_message("Missing timeseries variable '"//trim(elmnames(iv))//"' in "//trim(ncptr%ncfilename)//".")
                return
             end if
          end if
          ierr = ecSupportNCInquireVariable(ncptr%ncid, ivar, variable_name, dimids)
-         if (.not. ecSupportNetcdfCheckError(ierr, "inquiring boundary variable", ncptr%ncfilename)) then
+         if (.not. ecSupportNetcdfCheckError(ierr, "inquiring timeseries variable", ncptr%ncfilename)) then
             return
          end if
          q_id(iv) = ivar
-         dimension_indices(iv) = tEcBoundaryDimensionIndices(station_index=findloc(dimids, ncptr%tsiddimid, dim=1), &
-                                                             time_index=findloc(dimids, ncptr%timedimid, dim=1), &
-                                                             layer_index=findloc(dimids, ncptr%layerdimid, dim=1))
-         if (n_dims < 2 .or. n_dims > 3 .or. size(dimids) /= n_dims .or. &
-             dimension_indices(iv)%station_index == 0 .or. dimension_indices(iv)%time_index == 0 .or. &
-             ((n_dims == 3) .neqv. (dimension_indices(iv)%layer_index > 0))) then
-            call set_ec_message("Boundary variable '"//trim(variable_name)//"' in "//trim(ncptr%ncfilename)// &
-                                " must have station and time dimensions, plus a layer dimension for 3D data.")
+         dimension_indices(iv) = tEcTimeseriesDimensionIndices(station_index=findloc(dimids, ncptr%tsiddimid, dim=1), &
+                                                               time_index=findloc(dimids, ncptr%timedimid, dim=1), &
+                                                               layer_index=findloc(dimids, ncptr%layerdimid, dim=1))
+         rank = size(dimids)
+         variable_context = "Timeseries variable '"//trim(variable_name)//"' in '"//trim(ncptr%ncfilename)//"' "
+         if (dimension_indices(iv)%station_index == 0) then
+            call set_ec_message(variable_context//"is missing the station dimension.")
+            return
+         else if (dimension_indices(iv)%time_index == 0) then
+            call set_ec_message(variable_context//"is missing the time dimension.")
+            return
+         else if (rank < 2 .or. rank > 3) then
+            call set_ec_message(variable_context//"must have two or three dimensions.")
+            return
+         else if (rank == 3 .and. dimension_indices(iv)%layer_index == 0) then
+            call set_ec_message(variable_context//"has three dimensions but is missing the layer dimension.")
+            return
+         else if (rank == 2 .and. dimension_indices(iv)%layer_index > 0) then
+            call set_ec_message(variable_context//"has an unexpected layer dimension.")
+            return
+         else if (rank /= expected_rank) then
+            call set_ec_message(variable_context//"has an inconsistent rank definition.")
             return
          end if
       end do
@@ -486,13 +501,13 @@ contains
    end function ecNetCDFScan
 
    ! =======================================================================
-   !> Read a boundary timeseries value or profile using per-variable axis positions.
+   !> Read a NetCDF timeseries value or profile using per-variable axis positions.
    function ecNetCDFGetTimeseriesValue(ncptr, q_id, l_id, dimension_indices, timelevel, nctime, ncvalue, buffer, func) result(success)
       logical :: success
       type(tEcNetCDF), pointer, intent(inout) :: ncptr
       integer, dimension(:), intent(in) :: q_id
       integer, intent(in) :: l_id
-      type(tEcBoundaryDimensionIndices), dimension(:), intent(in) :: dimension_indices !< Layout per component.
+      type(tEcTimeseriesDimensionIndices), dimension(:), intent(in) :: dimension_indices !< Layout per component.
       integer, intent(in) :: timelevel
       real(dp), dimension(:), intent(out) :: nctime
       real(dp), dimension(:), intent(out) :: ncvalue
@@ -518,7 +533,7 @@ contains
             counts(dimension_indices(iv)%layer_index) = ncptr%nLayer
             ierr = nf90_get_var(ncptr%ncid, q_id(iv), buffer, start, counts)
          end if
-         if (.not. ecSupportNetcdfCheckError(ierr, "reading boundary variable", ncptr%ncfilename)) then
+         if (.not. ecSupportNetcdfCheckError(ierr, "reading timeseries variable", ncptr%ncfilename)) then
             return
          end if
          if (func == BC_FUNC_TIM3D) then

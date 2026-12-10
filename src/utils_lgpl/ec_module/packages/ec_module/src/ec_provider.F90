@@ -2715,7 +2715,7 @@ contains
       logical :: rotate_pole
       integer :: lon_varid, lon_dimid, lat_varid, lat_dimid
       integer :: data_rank, x_dim, y_dim
-      type(tEcDimensionIndices) :: dimension_indices
+      type(tEcNCDimensionIndices) :: dimension_indices
       integer :: grid_lon_varid, grid_lat_varid
       integer :: x_varid, x_dimid, y_varid, y_dimid, z_varid, z_dimid, nod_varid, nod_dimid
 
@@ -2780,8 +2780,7 @@ contains
       end if
 
       ! ------------------------------------------------------------------------------------------------
-      ! Inquiry of the dimids and the varids of lon/lat/time coordinate according to the CF-convention
-      ! Lateron we can match the dimids to the dimids of the variable
+      ! Find spatial coordinate variables and dimensions to match against the data variable.
 
       ! For now not sure yet if we need this call.
       if (.not. ecSupportNCFindCFCoordinates(fileReaderPtr%fileHandle, lon_varid, lon_dimid, lat_varid, lat_dimid, &
@@ -2851,7 +2850,7 @@ contains
             return
          end if
          data_rank = size(dimids)
-         dimension_indices = tEcDimensionIndices(z_index=findloc(dimids, z_dimid, dim=1), &
+         dimension_indices = tEcNCDimensionIndices(z_index=findloc(dimids, z_dimid, dim=1), &
                                                  time_index=findloc(dimids, fileReaderPtr%time_dimid, dim=1))
 
          fgd_id = -1
@@ -3275,11 +3274,11 @@ contains
             itemPtr => ecSupportFindItem(instancePtr, itemId)
          end if
          ! ===== finish initialization of Fields =====
-         itemPtr%nc_varid = idvar
-         itemPtr%nc_rank = data_rank
-         itemPtr%dimension_indices = dimension_indices
+         itemPtr%netcdf_var%varid = idvar
+         itemPtr%netcdf_var%rank = data_rank
+         itemPtr%netcdf_var%dimension_indices = dimension_indices
          if (.not. ecQuantityReadNetcdfAttributes(instancePtr, quantityId, fileReaderPtr%fileHandle, idvar, &
-                                                  itemPtr%factor, itemPtr%offset)) then
+                                                  itemPtr%netcdf_var%factor, itemPtr%netcdf_var%offset)) then
             return
          end if
          itemPtr%sourceT0FieldPtr%timesteps = ec_undef_hp

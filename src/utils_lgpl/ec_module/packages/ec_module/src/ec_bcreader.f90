@@ -106,10 +106,12 @@ contains
           return                                               ! quantityName-plilabel combination not found
        endif
 
-       if (bc%nc_dimension_indices(1)%layer_index == 0) then
-          bc%func = BC_FUNC_TSERIES
-       else
-          bc%func = BC_FUNC_TIM3D
+       if (bc%nc_dimension_indices(1)%time_index > 0) then
+         if (bc%nc_dimension_indices(1)%layer_index == 0) then
+            bc%func = BC_FUNC_TSERIES
+         else
+            bc%func = BC_FUNC_TIM3D
+         end if
        end if
        
        ! TODO:
