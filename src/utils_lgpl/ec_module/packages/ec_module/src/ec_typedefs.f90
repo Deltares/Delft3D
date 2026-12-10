@@ -98,7 +98,7 @@ module m_ec_typedefs
    !===========================================================================
 
    !> Positions of dimensions in a NetCDF variable; zero means absent.
-   !> The spatial reader uses X/Y/Z; for point samples, X indexes paired horizontal coordinates.
+   !> The spatial reader uses X/Y/Z; for point samples, X is the sample dimension index.
    !> The timeseries reader uses station for named locations and layer for vertical profiles.
    type :: tEcNCDimensionIndices
       integer :: x_index = 0
