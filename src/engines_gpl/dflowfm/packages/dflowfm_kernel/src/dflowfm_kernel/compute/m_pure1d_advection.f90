@@ -35,11 +35,6 @@
 !! advect_pure1d_sobek evaluates the advection term per link.
 module m_pure1d_advection
 
-   ! Comparison reference: M. Borsboom, "Junction advection", 2017-12-29,
-   ! junctionadvection.tex SVN 65523. Equation numbers below refer to that memo.
-   ! The junction scheme discussed there corresponds to jaPure1D >= 3;
-   ! the uc1D/u1Du path for options 1 and 2 is a separate FM formulation.
-
    implicit none
 
    private
@@ -165,7 +160,6 @@ contains
    end subroutine setuc1d
 
    !> Prepare junction fluxes for the SOBEK advection scheme (jaPure1D >= 3).
-   !!
    !! Per 1D node, it fills the half-link geometry (au1D, sar1D, wu1D, volu1D), the reconstructed
    !! node-end discharges (q1D), and the junction factors alpha_mom_1D and alpha_ene_1D that scale
    !! the reconstructed velocities of outflowing links to balance momentum and energy fluxes.
