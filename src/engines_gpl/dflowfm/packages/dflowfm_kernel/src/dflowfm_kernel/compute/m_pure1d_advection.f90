@@ -226,7 +226,7 @@ contains
    !!   In other words, 1D2D links are omitted in the netto discharge calculation, since they contribute to lateral flow rather than the net inflow.
    subroutine prepare_node_link_geometry(n, q_net_1d, surface_area)
       use m_flow, only: qa, s1, wu1D, au1D, sar1D, volu1D
-      use m_flowgeom, only: nd, dx, bob, kcu
+      use m_flowgeom, only: nd, dx, kcu, bl
       use m_get_prof_1D, only: getprof_1D
       use precision, only: dp
       implicit none
@@ -257,7 +257,7 @@ contains
             k = 1
          end if
 
-         h = max(0.0_dp, s1(n) - bob(k, La))
+         h = max(0.0_dp, s1(n) - bl(n))
          call getprof_1D(La, h, total_cs_area, total_width, japerim = 0, calcconv = 0, perim = perim)
          call getprof_1D(La, h, flow_cs_area, flow_width, japerim = 1, calcconv = 0, perim = perim)
          link_surface_area = total_width * half_link_length
@@ -299,7 +299,12 @@ contains
       outflow_momentum_flux = 0.0_dp
       inflow_energy_flux = 0.0_dp
       outflow_energy_flux = 0.0_dp
-      dzw_dt = q_net_1d / surface_area
+      if (surface_area > 0) then
+         dzw_dt = q_net_1d / surface_area
+      else 
+         dzw_dt = 0.0_dp
+      end if 
+      
       do LL = 1, nd(n)%lnx ! loop over all links connected to the node
          L = nd(n)%ln(LL) ! positive if link points to node, negative if links points from node
          La = abs(L)
@@ -455,14 +460,16 @@ contains
       ! instead. Eqs. (20) and (22) print Q/V for those velocities; Q/A is used
       ! here, consistent with velocity units and the memo's "flow speed" text.
       ! The same formulation is applied at both link ends.
-      if (q1d1 > 0.0_dp) then
+      u_mom = 0.0_dp
+      u_ene = 0.0_dp
+      if (q1d1 > 0.0_dp .and. au1d1 > 0.0_dp) then
          qv = q1d1 / max(1.0e-5_dp, volu1d)
          u_mom = alpha_mom1 * q1d1 / au1d1
          u_ene = alpha_ene1 * q1d1 / au1d1
          advel = advel - am * (u_mom - u1) * qv - (1.0_dp - am) * (u_ene**2 - u1**2) / (2.0_dp * dx)
       end if
 
-      if (q1d2 < 0.0_dp) then
+      if (q1d2 < 0.0_dp .and. au1d2 > 0.0_dp) then
          qv = q1d2 / max(1.0e-5_dp, volu1d)
          u_mom = alpha_mom2 * q1d2 / au1d2
          u_ene = alpha_ene2 * q1d2 / au1d2
