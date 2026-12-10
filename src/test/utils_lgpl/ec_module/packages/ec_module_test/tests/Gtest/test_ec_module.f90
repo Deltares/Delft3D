@@ -13,7 +13,7 @@ contains
       use m_ec_message, only: clear_ec_message, dump_ec_message_stack, MSG_TYPE_ERROR
       use m_ec_netcdf_timeseries, only: ecNetCDFInit, ecNetCDFScan, ecNetCDFGetTimeseriesValue
       use m_ec_parameters, only: BC_FUNC_TSERIES, BC_FUNC_TIM3D
-      use m_ec_typedefs, only: tEcTimeseriesDimensionIndices, tEcNetCDF
+      use m_ec_typedefs, only: tEcNCDimensionIndices, tEcNetCDF
 
       character(len=*), parameter :: filename = 'test_netcdf_boundary_axis_order.nc'
       character(len=2), dimension(8), parameter :: names = ['ux', 'uy', 'p3', 'p4', 'p5', 'p6', 'w1', 'w2']
@@ -28,7 +28,7 @@ contains
       integer, dimension(3) :: dims, indices
       integer, dimension(8) :: varids
       integer, dimension(:), allocatable :: quantities
-      type(tEcTimeseriesDimensionIndices), dimension(:), allocatable :: dimension_indices
+      type(tEcNCDimensionIndices), dimension(:), allocatable :: dimension_indices
       real(dp), dimension(:), allocatable :: buffer
       real(dp), dimension(1) :: time
       real(dp), dimension(4) :: values

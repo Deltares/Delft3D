@@ -398,7 +398,7 @@ contains
       character(len=*), intent(in) :: location
       integer, dimension(:), allocatable, intent(out) :: q_id
       integer, intent(out) :: l_id
-      type(tEcTimeseriesDimensionIndices), dimension(:), allocatable, intent(out) :: dimension_indices !< Layout per component.
+      type(tEcNCDimensionIndices), dimension(:), allocatable, intent(out) :: dimension_indices !< Layout per component.
       integer, intent(out), optional :: vectormax
 
       integer :: rank, expected_rank
@@ -467,9 +467,9 @@ contains
             return
          end if
          q_id(iv) = ivar
-         dimension_indices(iv) = tEcTimeseriesDimensionIndices(station_index=findloc(dimids, ncptr%tsiddimid, dim=1), &
-                                                               time_index=findloc(dimids, ncptr%timedimid, dim=1), &
-                                                               layer_index=findloc(dimids, ncptr%layerdimid, dim=1))
+         dimension_indices(iv) = tEcNCDimensionIndices(station_index=findloc(dimids, ncptr%tsiddimid, dim=1), &
+                                                      time_index=findloc(dimids, ncptr%timedimid, dim=1), &
+                                                      layer_index=findloc(dimids, ncptr%layerdimid, dim=1))
          rank = size(dimids)
          variable_context = "Timeseries variable '"//trim(variable_name)//"' in '"//trim(ncptr%ncfilename)//"' "
          if (dimension_indices(iv)%station_index == 0) then
@@ -507,7 +507,7 @@ contains
       type(tEcNetCDF), pointer, intent(inout) :: ncptr
       integer, dimension(:), intent(in) :: q_id
       integer, intent(in) :: l_id
-      type(tEcTimeseriesDimensionIndices), dimension(:), intent(in) :: dimension_indices !< Layout per component.
+      type(tEcNCDimensionIndices), dimension(:), intent(in) :: dimension_indices !< Layout per component.
       integer, intent(in) :: timelevel
       real(dp), dimension(:), intent(out) :: nctime
       real(dp), dimension(:), intent(out) :: ncvalue

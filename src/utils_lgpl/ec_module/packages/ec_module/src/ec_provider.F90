@@ -3274,11 +3274,11 @@ contains
             itemPtr => ecSupportFindItem(instancePtr, itemId)
          end if
          ! ===== finish initialization of Fields =====
-         itemPtr%netcdf_var%varid = idvar
-         itemPtr%netcdf_var%rank = data_rank
-         itemPtr%netcdf_var%dimension_indices = dimension_indices
+         itemPtr%nc_var_props%varid = idvar
+         itemPtr%nc_var_props%rank = data_rank
+         itemPtr%nc_var_props%dimension_indices = dimension_indices
          if (.not. ecQuantityReadNetcdfAttributes(instancePtr, quantityId, fileReaderPtr%fileHandle, idvar, &
-                                                  itemPtr%netcdf_var%factor, itemPtr%netcdf_var%offset)) then
+                                                  itemPtr%nc_var_props%factor, itemPtr%nc_var_props%offset)) then
             return
          end if
          itemPtr%sourceT0FieldPtr%timesteps = ec_undef_hp

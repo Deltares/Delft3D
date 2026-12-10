@@ -97,12 +97,17 @@ module m_ec_typedefs
 
    !===========================================================================
 
-   !> Positions of dimensions in a non-gridded NetCDF timeseries variable; zero means absent.
-   type :: tEcTimeseriesDimensionIndices
-      integer :: station_index = 0
+   !> Positions of dimensions in a NetCDF variable; zero means absent.
+   !> The spatial reader uses X/Y/Z; for point samples, X indexes paired horizontal coordinates.
+   !> The timeseries reader uses station for named locations and layer for vertical profiles.
+   type :: tEcNCDimensionIndices
+      integer :: x_index = 0
+      integer :: y_index = 0
+      integer :: z_index = 0
       integer :: time_index = 0
+      integer :: station_index = 0
       integer :: layer_index = 0
-   end type tEcTimeseriesDimensionIndices
+   end type tEcNCDimensionIndices
 
    type :: tEcBCBlock
       integer :: id !< unique BCBlock number, set by ecInstanceCreateBCBlock
@@ -134,7 +139,7 @@ module m_ec_typedefs
       integer, dimension(:), allocatable :: ncvarndx !< varid(s) in the associated netcdf for the requested quantity
       integer :: nclocndx = -1 !< index in the timeseries_id dimension for the requested location
       integer :: nctimndx = 1 !< record number to be read
-      type(tEcTimeseriesDimensionIndices), dimension(:), allocatable :: nc_dimension_indices !< Layout per NetCDF variable.
+      type(tEcNCDimensionIndices), dimension(:), allocatable :: nc_dimension_indices !< Layout per NetCDF variable.
       logical :: feof = .false. !< End-Of-File signal
       real(hp), dimension(:), allocatable :: buffer !< buffer for temporary storage in readers
       !
@@ -400,16 +405,6 @@ module m_ec_typedefs
 
    !===========================================================================
 
-   !> Dimension positions in a spatial NetCDF variable; zero means absent.
-   !> For point samples, X indexes stations with paired X/Y (or lon/lat) coordinates used for
-   !> spatial interpolation, rather than named locations selected by the timeseries reader.
-   type :: tEcNCDimensionIndices
-      integer :: x_index = 0
-      integer :: y_index = 0
-      integer :: z_index = 0
-      integer :: time_index = 0
-   end type tEcNCDimensionIndices
-
    !> Layout and packing metadata for a source NetCDF variable.
    type :: tEcNCVariableProperties
       integer :: varid = -1 !< Variable ID in the source file.
@@ -417,7 +412,7 @@ module m_ec_typedefs
       type(tEcNCDimensionIndices) :: dimension_indices !< Positions of dimension axes.
       real(hp) :: factor = 1.0_hp !< Scale applied to source values before adding the offset.
       real(hp) :: offset = 0.0_hp !< Offset added to scaled source values.
-   end type tEcNCVarProperties
+   end type tEcNCVariableProperties
 
    !>
    type tEcItem
@@ -425,7 +420,7 @@ module m_ec_typedefs
       integer :: role !< source or target Item, see itemType enumeration
       integer :: accessType !< file reader, file writer, data provider
       integer :: providerId = ec_undef_int !< identifier of the provider (usually a file reader)
-      type(tEcNCVarProperties) :: netcdf_var !< Source NetCDF variable metadata.
+      type(tEcNCVariableProperties) :: nc_var_props !< Source NetCDF variable metadata.
       type(tEcQuantity), pointer :: quantityPtr => null() !< Quantity, stored in tEcInstance%ecQuantitiesPtr
       type(tEcElementSet), pointer :: elementSetPtr => null() !< ElementSet, stored in tEcInstance%ecElementSetsPtr
       type(tEcField), pointer :: sourceT0FieldPtr => null() !< Field containing source data of second to last read data block.
