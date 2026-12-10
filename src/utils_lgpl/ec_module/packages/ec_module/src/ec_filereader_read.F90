@@ -878,11 +878,14 @@ contains
    !! Returns a NetCDF status code.
    integer function read_netcdf_layer(filehandle, item, xy_start, xy_count, layer, timestep, data) result(status)
       use netcdf
-      integer, intent(in) :: filehandle !< ID of the open NetCDF file.
+      integer, intent(in) :: filehandle !< Integer ID of the open NetCDF file.
       type(tEcItem), intent(in) :: item !< Source item with the variable ID and layout.
-      integer, dimension(2), intent(in) :: xy_start, xy_count !< One-based starts and lengths in X/Y order.
-      integer, intent(in) :: layer, timestep !< One-based layer and time indices, ignored if absent.
-      real(dp), dimension(:), intent(out) :: data !< Flattened horizontal subset, with X varying fastest.
+      integer, dimension(2), intent(in) :: xy_start !< Array containing the start indices of x and y.
+      integer, dimension(2), intent(in) :: xy_count  !< Array containing the counts of x and y.
+      integer, intent(in) :: layer !< Layer index to read
+      integer, intent(in) :: timestep !< Time index to read
+      real(dp), dimension(:), intent(out) :: data !< Flattened array to hold the read data in X-fastest order.
+      
       integer, dimension(item%nc_var_props%rank) :: start, counts
       type(tEcNCDimensionIndices) :: indices
       real(dp), dimension(:, :), allocatable :: file_order
