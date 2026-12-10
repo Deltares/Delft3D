@@ -35,6 +35,11 @@
 !! advect_pure1d_sobek evaluates the advection term per link.
 module m_pure1d_advection
 
+   ! Comparison reference: M. Borsboom, "Junction advection", 2017-12-29,
+   ! junctionadvection.tex SVN 65523. Equation numbers below refer to that memo.
+   ! The junction scheme discussed there corresponds to jaPure1D >= 3;
+   ! the uc1D/u1Du path for options 1 and 2 is a separate FM formulation.
+
    implicit none
 
    private
@@ -159,23 +164,24 @@ contains
       call prepare_1d_advection()
    end subroutine setuc1d
 
-   !> Prepare  junction fluxes for the SOBEK advection scheme (jaPure1D >= 3).
+   !> Prepare junction fluxes for the SOBEK advection scheme (jaPure1D >= 3).
+   !!
    !! Per 1D node, it fills the half-link geometry (au1D, sar1D, wu1D, volu1D), the reconstructed
    !! node-end discharges (q1D), and the junction factors alpha_mom_1D and alpha_ene_1D that scale
    !! the reconstructed velocities of outflowing links to balance momentum and energy fluxes.
    subroutine prepare_1d_advection()
-      use m_flow, only: jaJunction1D, qin, vol0_f, vol1_f, au, &
+      use m_flow, only: qin, vol0_f, vol1_f, au, &
                         q1D, au1D, sar1D, volu1D, alpha_mom_1D, alpha_ene_1D, lateral_correction, &
                         volume_change
-      use m_flowgeom, only: ndx2D, ndxi, nd, kcu, dx
+      use m_flowgeom, only: ndx2D, ndxi, nd, dx
       use m_flowparameters, only: eps3
       use m_flowtimes, only: dts, tstart_user, time1
       use precision, only: dp
       implicit none
 
-      integer :: L, LL, La, n, nx, ja1D
+      integer :: n, nx
 
-      real(kind=dp) :: q_net_in !< [m3/s] sum of inflowing Q minus sum of outflowing Q over links of node n
+      real(kind=dp) :: q_net_1d !< [m3/s] sum of inflowing Q minus sum of outflowing Q over links of node n
       real(kind=dp) :: inflow_momentum_flux !< [m4/s2] sum of Q*u over inflowing links of node n
       real(kind=dp) :: outflow_momentum_flux !< [m4/s2] sum of Q*u over outflowing links of node n (u = Q/A)
       real(kind=dp) :: inflow_energy_flux !< [m5/s3] sum of Q*u**2 over inflowing links of node n
@@ -195,26 +201,9 @@ contains
       do n = ndx2D + 1, ndxi
          nx = nd(n)%lnx
 
-         ! Temporary variable to check if all connected links are 1D
-         ! 1 if all links are 1D, 0 otherwise
-         ja1D = 1
-         do LL = 1, nx
-            L = nd(n)%ln(LL)
-            La = abs(L)
-            if (abs(kcu(La)) /= 1) then
-               ja1D = 0
-            end if
-         end do
-         if (ja1D == 0) then
-            cycle
-         end if
-         if (jaJunction1D == 0 .and. nx > 2) then
-            cycle
-         end if
+         call prepare_node_link_geometry(n, q_net_1d, surface_area)
 
-         call prepare_node_link_geometry(n, q_net_in, surface_area)
-
-         call prepare_node_fluxes(n, q_net_in, surface_area, inflow_momentum_flux, outflow_momentum_flux, &
+         call prepare_node_fluxes(n, q_net_1d, surface_area, inflow_momentum_flux, outflow_momentum_flux, &
                                   inflow_energy_flux, outflow_energy_flux)
 
          ! Sections 3.5.1-3.5.2 propose a small floor on the incoming flux
@@ -228,29 +217,38 @@ contains
 
    end subroutine prepare_1d_advection
 
-   !> Update the half-link geometry of all links connected to node n, and sum the net discharge and
-   !! surface area over those links. Fills wu1D, au1D and sar1D at the node end of each link, and adds
-   !! the half-link flow volume to volu1D.
-   subroutine prepare_node_link_geometry(n, q_net_in, surface_area)
+   !> Update the half-link geometry data of all links connected to node n: \n
+   !! * wu1D, \n
+   !! * au1D, \n
+   !! * sar1D, \n
+   !! * volu1D, \n
+   !! * The net discharge, q_net_1d, into the cell is computed as the sum of the discharges of the connected 1D links into the cell.
+   !!   In other words, 1D2D links are omitted in the netto discharge calculation, since they contribute to lateral flow rather than the net inflow.
+   subroutine prepare_node_link_geometry(n, q_net_1d, surface_area)
       use m_flow, only: qa, s1, wu1D, au1D, sar1D, volu1D
-      use m_flowgeom, only: nd, dx, bob
+      use m_flowgeom, only: nd, dx, kcu, bl
       use m_get_prof_1D, only: getprof_1D
       use precision, only: dp
       implicit none
 
       integer, intent(in) :: n !< Node index.
-      real(kind=dp), intent(out) :: q_net_in !< [m3/s] Net discharge into the node.
-      real(kind=dp), intent(out) :: surface_area !< [m2] Total surface area of the node.
-
+      real(kind=dp), intent(out) :: q_net_1d !< [m3/s] Net discharge into the node.
+      real(kind=dp), intent(out) :: surface_area !< [m2] Total surface area of the node, i.e. the sum of the half-link 
+                                                 !! surface areas of all connected 1d links. The storage area of storage nodes 
+                                                 !! and of 1D2D links is not included.
+       
       integer :: L, LL, La, k
       real(kind=dp) :: h, half_link_length, perim
       real(kind=dp) :: total_cs_area, total_width, flow_cs_area, flow_width, link_surface_area
 
-      q_net_in = 0.0_dp
+      q_net_1d = 0.0_dp
       surface_area = 0.0_dp
       do LL = 1, nd(n)%lnx
          L = nd(n)%ln(LL) ! positive if link points to node, negative if link points from node
          La = abs(L)
+         if (abs(kcu(La)) /= 1) then
+            cycle
+         end if
 
          half_link_length = 0.5_dp * dx(La)
          if (L > 0) then
@@ -259,7 +257,7 @@ contains
             k = 1
          end if
 
-         h = max(0.0_dp, s1(n) - bob(k, La))
+         h = max(0.0_dp, s1(n) - bl(n))
          call getprof_1D(La, h, total_cs_area, total_width, japerim = 0, calcconv = 0, perim = perim)
          call getprof_1D(La, h, flow_cs_area, flow_width, japerim = 1, calcconv = 0, perim = perim)
          link_surface_area = total_width * half_link_length
@@ -269,23 +267,24 @@ contains
 
          surface_area = surface_area + link_surface_area
          volu1D(La) = volu1D(La) + flow_cs_area * half_link_length
-         q_net_in = q_net_in + real(sign(1, L), kind=dp) * qa(La)
+         q_net_1d = q_net_1d + real(sign(1, L), kind=dp) * qa(La)
       end do
    end subroutine prepare_node_link_geometry
 
    !> Reconstruct the discharges at the node ends of the links connected to node n (q1D), and sum
    !! the incoming and outgoing momentum and energy fluxes at the node.
-   !! The net inflow is distributed over the links in proportion to their half-link surface area,
-   !! so that the reconstructed discharges satisfy mass conservation at the node.
-   subroutine prepare_node_fluxes(n, q_net_in, surface_area, inflow_momentum_flux, outflow_momentum_flux, &
+   !! The net inflow (= q_net_1d, calculated in prepare_node_link_geometry) is distributed over 
+   !! the links in proportion to their half-link surface area,
+   !! so that the reconstructed discharges satisfy mass conservation at the node (sum of inflows equals sum of outflows).
+   subroutine prepare_node_fluxes(n, q_net_1d, surface_area, inflow_momentum_flux, outflow_momentum_flux, &
                                   inflow_energy_flux, outflow_energy_flux)
       use m_flow, only: u1, qa, q1D, au1D, sar1D
-      use m_flowgeom, only: nd
+      use m_flowgeom, only: nd, kcu
       use precision, only: dp
       implicit none
 
       integer, intent(in) :: n !< Node index.
-      real(kind=dp), intent(in) :: q_net_in !< [m3/s] Net discharge into the node.
+      real(kind=dp), intent(in) :: q_net_1d !< [m3/s] Net discharge into the node.
       real(kind=dp), intent(in) :: surface_area !< [m2] Total surface area of the node.
       real(kind=dp), intent(out) :: inflow_momentum_flux !< [m4/s2] Incoming momentum flux.
       real(kind=dp), intent(out) :: outflow_momentum_flux !< [m4/s2] Outgoing momentum flux.
@@ -300,10 +299,18 @@ contains
       outflow_momentum_flux = 0.0_dp
       inflow_energy_flux = 0.0_dp
       outflow_energy_flux = 0.0_dp
-      dzw_dt = q_net_in / surface_area
+      if (surface_area > 0) then
+         dzw_dt = q_net_1d / surface_area
+      else 
+         dzw_dt = 0.0_dp
+      end if 
+      
       do LL = 1, nd(n)%lnx ! loop over all links connected to the node
          L = nd(n)%ln(LL) ! positive if link points to node, negative if links points from node
          La = abs(L)
+         if (abs(kcu(La)) /= 1) then
+            cycle
+         end if
 
          if (L > 0) then ! link points to node: reduce by the storage on the remainder of the link
             link_surface_area = sar1D(2, La)
@@ -334,11 +341,17 @@ contains
    end subroutine prepare_node_fluxes
 
    !> Compute the lateral and storage correction per link without modifying global state.
-   !! Per 1D node, the lateral inflow minus the storage gain is shared equally over the connected links
-   !! and divided by each link's flow volume au*dx. No correction is applied at time1 <= tstart_user.
+   !! Per 1D node, the variable lateral_flow contains the total discharge that does noet bear
+   !! momentum upon inflow and is calculated as the sum of:
+   !! 1. the lateral flow (=qin(n))
+   !! 2. minus the storage gain 
+   !! 3. plus the lateral flows over connected 1D2D links. 
+   !!
+   !! The resulting lateral flow is then divided over each link's flow volume au*dx to obtain the lateral correction.
    pure subroutine prepare_lateral_correction(ndx2D, ndxi, nd, qin, volume_change, vol1_f, vol0_f, &
                                               dts, time1, tstart_user, au, dx, eps3, lateral_correction)
-      use m_flowgeom, only: tnode
+      use m_flowgeom, only: tnode, kcu
+      use m_flow, only: qa
       use precision, only: dp
       implicit none
 
@@ -357,7 +370,7 @@ contains
       real(kind=dp), intent(in) :: eps3 !< [m2] Minimum flow area for a link to receive a correction.
       real(kind=dp), dimension(:), intent(out) :: lateral_correction !< [1/s] Lateral and storage correction per link.
 
-      integer :: L, LL, La, n, nx
+      integer :: L, LL, La, n, nx, n_1d_links
       real(kind=dp) :: lateral_flow !< [m3/s] lateral flow into the node
 
       lateral_correction = 0.0_dp
@@ -373,11 +386,24 @@ contains
             ! volume_change is the total volume of a cell. And is calculated in flow_f0isf1.
             ! vol1_f and vol0_f are flow volumes in a cell and these are up to date at the current time step.
             lateral_flow = lateral_flow - ((volume_change(n) - vol1_f(n) + vol0_f(n))) / dts
+            n_1d_links = 0
             do LL = 1, nx ! loop over all links of the upstream node
                L = nd(n)%ln(LL) ! positive if link points to node, negative if links points from node
                La = abs(L)
-               if (au(La) > eps3) then
-                  lateral_correction(La) = lateral_correction(La) + lateral_flow / (real(nx, kind=dp) * au(La) * dx(La))
+               if (abs(kcu(La)) == 1) then
+                  n_1d_links = n_1d_links + 1
+               else
+                  lateral_flow = lateral_flow + real(sign(1, L), kind=dp) * qa(La)
+               end if
+            end do
+            if (n_1d_links == 0) then
+               cycle
+            end if
+            do LL = 1, nx ! loop over all links of the upstream node
+               L = nd(n)%ln(LL) ! positive if link points to node, negative if links points from node
+               La = abs(L)
+               if (au(La) > eps3 .and. abs(kcu(La)) == 1) then
+                  lateral_correction(La) = lateral_correction(La) + lateral_flow / (real(n_1d_links, kind=dp) * au(La) * dx(La))
                end if
 
             end do
@@ -388,7 +414,7 @@ contains
 
    !> Compute the SOBEK-type 1D advection term for one link (jaPure1D >= 3).
    !! Only the upstream link end contributes. The momentum part transports the reconstructed upwind
-   !! velocity with Q/V; the energy part is ((u^U)**2 - u**2)/(2 dx), cf. eq. (27) of the junction
+   !! velocity with Q/Au; the energy part is ((u^U)**2 - u**2)/(2 dx), cf. eq. (27) of the junction
    !! advection memo. The weight am selects momentum (1), energy (0), or the area-ratio mix.
    pure subroutine advect_pure1d_sobek(jaPure1D, u1, au1d1, au1d2, q1d1, q1d2, volu1d, dx, alpha_mom1, alpha_ene1, &
                                        alpha_mom2, alpha_ene2, lateral_correction, advi, advel)
@@ -429,14 +455,21 @@ contains
          am = 1.0_dp
       end select
 
-      if (q1d1 > 0.0_dp) then
+      ! Eq. (16) mixes Q/V and averaged velocity/dx as transport rates.
+      ! Here both parts use Q/max(1e-5,volu1d), mixing reconstructed velocities
+      ! instead. Eqs. (20) and (22) print Q/V for those velocities; Q/A is used
+      ! here, consistent with velocity units and the memo's "flow speed" text.
+      ! The same formulation is applied at both link ends.
+      u_mom = 0.0_dp
+      u_ene = 0.0_dp
+      if (q1d1 > 0.0_dp .and. au1d1 > 0.0_dp) then
          qv = q1d1 / max(1.0e-5_dp, volu1d)
          u_mom = alpha_mom1 * q1d1 / au1d1
          u_ene = alpha_ene1 * q1d1 / au1d1
          advel = advel - am * (u_mom - u1) * qv - (1.0_dp - am) * (u_ene**2 - u1**2) / (2.0_dp * dx)
       end if
 
-      if (q1d2 < 0.0_dp) then
+      if (q1d2 < 0.0_dp .and. au1d2 > 0.0_dp) then
          qv = q1d2 / max(1.0e-5_dp, volu1d)
          u_mom = alpha_mom2 * q1d2 / au1d2
          u_ene = alpha_ene2 * q1d2 / au1d2
