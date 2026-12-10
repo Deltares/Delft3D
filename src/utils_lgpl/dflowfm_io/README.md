@@ -5,7 +5,7 @@ A unified library for reading, writing, validating, and migrating D-Flow Flexibl
 The library offers functionality for:
 
 - Reading files with built-in automatic migration to the latest file version.
-- Writing files with configurable formatting, comment preservation, and structure preservation.
+- Writing schema-defined files with property descriptions; original comments and unsupported sections or properties are currently not preserved.
 - Validating files with clear, consistent, and detailed messages.
 - Creating new files from scratch, initialized with sensible defaults.
 - Editing strongly typed data models, even when the resulting model is invalid.
