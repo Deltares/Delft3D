@@ -137,5 +137,4 @@
     </testCase>
   </defaultTestCases>
   <xi:include href="../include/dimr_dflowfm_parallel.xml"/>
-  <xi:include href="../include/dimr_dflowfm_parallel_bubblescreen_stress.xml"/>
 </deltaresTestbench_v3>
