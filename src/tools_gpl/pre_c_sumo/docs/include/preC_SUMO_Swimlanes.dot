@@ -41,29 +41,29 @@ digraph preCSUMOSwimlanes {
     start [label="construct preCICE\nparticipant", fillcolor="#FFE3D1", URL="\\ref pre_c_sumo::run()", tooltip="Construct the preCICE participant"];
     s0 [label="settings\nreadSettingsFile()", fillcolor="#FFE3D1", URL="\\ref pre_c_sumo::c_sumo::readSettingsFile", tooltip="Open readSettingsFile docs"];
     s1 [label="register sampling\nmeshes", fillcolor="#FFE3D1", tooltip="Register preC-SUMO sampling meshes"];
-    s2 [label="wait + read\ninitial NF2FF", fillcolor="#FFE3D1", URL="\\ref pre_c_sumo::c_sumo::waitForNF2FFFiles", tooltip="Read initial NF2FF data before participant initialization"];
-    s3 [label="convert initial result +\nregister source/sink mesh", fillcolor="#FFE3D1", URL="\\ref pre_c_sumo::convertCSumoToPrecice", tooltip="Set up source/sink mesh from initial NF2FF data"];
+    s3 [label="0 source/sink connections\nregister 1 placeholder vertex\nno initial NF2FF read", fillcolor="#FFE3D1", tooltip="Register the mesh without initial source/sink data"];
     s4 [label="requiresInitialData()?", shape=diamond, style=filled, fillcolor="#FFE3D1", URL="\\ref pre_c_sumo::run()", tooltip="Reject required outgoing initial data"];
     initial_error [label="report error and return", fillcolor="#FFE3D1"];
     initialize [label="initialize()", fillcolor="#FFE3D1", URL="\\ref pre_c_sumo::run()", tooltip="Initialize the preCICE participant"];
 
     ongoing [label="isCouplingOngoing()?", shape=diamond, style=filled, fillcolor="#FFF6E8"];
     finished [label="finished", fillcolor="#FFF6E8"];
-    timestep [label="getMaxTimeStepSize()", fillcolor="#FFF6E8"];
+    timestep [label="dt = getMaxTimeStepSize()\ncurrent_time_seconds += dt", fillcolor="#FFF6E8"];
     l0 [label="receiveFFData()", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo::precice::receiveFFData", tooltip="Open receiveFFData docs"];
     diffuser [label="next diffuser?", shape=diamond, style=filled, fillcolor="#FFF6E8"];
     convert_ff [label="convertPreciceToCSumo()", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo::convertPreciceToCSumo", tooltip="Convert preCICE data for one diffuser"];
-    l1 [label="FF2NFWriter::write()", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo_write_ff2nf", tooltip="Open FF2NFWriter::write docs"];
-    l2 [label="waitForNF2FFFiles()", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo::c_sumo::waitForNF2FFFiles", tooltip="Wait for complete NF2FF files"];
+    l1 [label="FF2NFWriter::write()\n(end-of-window timestamp)", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo_write_ff2nf", tooltip="Open FF2NFWriter::write docs"];
+    l2 [label="waitForNF2FFFiles()\n(matching end-of-window time)", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo::c_sumo::waitForNF2FFFiles", tooltip="Wait for complete NF2FF files"];
     l3 [label="readNF2FFFiles()", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo::c_sumo::readNF2FFFiles", tooltip="Open readNF2FFFiles docs"];
     l4 [label="convertCSumoToPrecice()", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo::convertCSumoToPrecice", tooltip="Open convertCSumoToPrecice docs"];
     window_complete [label="isTimeWindowComplete()?", shape=diamond, style=filled, fillcolor="#FFF6E8"];
     reset [label="reset + register\nsource/sink mesh", fillcolor="#FFF6E8", tooltip="Reset the mesh and register its updated vertices"];
+    skip [label="skip mesh reset\nand data write", fillcolor="#FFF6E8"];
     l5 [label="writeSourceSinkConnections()", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo_source_sink_connections_write_to_precice", tooltip="Open writeSourceSinkConnections docs"];
-    l6 [label="advance(dt)\nupdate current time", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo::run()", tooltip="Advance the participant and update the current time"];
+    l6 [label="advance(dt)", fillcolor="#FFF6E8", URL="\\ref pre_c_sumo::run()", tooltip="Advance the participant by the full available timestep"];
     lane_left [label="", shape=point, width=0.01, height=0.01, style=invis];
 
-    start -> s0 -> s1 -> s2 -> s3 -> s4;
+    start -> s0 -> s1 -> s3 -> s4;
     s4 -> initial_error [xlabel="yes"];
     s4 -> initialize [xlabel="no"];
     initialize -> ongoing;
@@ -77,7 +77,8 @@ digraph preCSUMOSwimlanes {
     l1 -> l2 [style=invis];
     l2 -> l3 -> l4 -> window_complete;
     window_complete -> reset [xlabel="yes"];
-    window_complete -> l5 [xlabel="no"];
+    window_complete -> skip [xlabel="no"];
+    skip -> l6;
     reset -> l5 -> l6;
     l6 -> ongoing [constraint=false, color="#666666"];
     lane_left -> l0 [style=invis, weight=120];
@@ -92,14 +93,12 @@ digraph preCSUMOSwimlanes {
     color="#1285F0";
     style="rounded";
 
-    c_initial [label="Initial NF2FF files\nfor startup", fillcolor="#DDEBFF", tooltip="Read before preCICE initialization"];
     c0 [label="FF2NF Files", fillcolor="#DDEBFF", tooltip="Produced by FF2NFWriter::write"];
     c1 [label="Near-field Calculation", fillcolor="#DDEBFF",  tooltip="External step consuming FF2NF and generating NF2FF files"];
     c2 [label="NF2FF Files", fillcolor="#DDEBFF", tooltip="Consumed by readNF2FFFiles"];
     c0 -> c1 -> c2;
   }
 
-  c_initial -> s2 [constraint=false, style=dashed];
   precice:e -> l0:w [constraint=false, xlabel="readData()"];
   reset:w -> precice:se [constraint=false, xlabel="mesh reset + registration"];
   l5:w -> precice:se [constraint=false, xlabel="writeData()"];
