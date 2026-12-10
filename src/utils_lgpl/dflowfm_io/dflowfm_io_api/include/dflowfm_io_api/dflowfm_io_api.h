@@ -1,11 +1,9 @@
-#ifndef DFLOWFM_IO_H
-#define DFLOWFM_IO_H
+#ifndef DFLOWFM_IO_API_H
+#define DFLOWFM_IO_API_H
 
 #include <dflowfm_io_api/dflowfm_io_api_export.h>
 
 #include <stdint.h>
-
-#define DFLOWFM_IO_API DFLOWFM_IO_EXPORT
 
 typedef int32_t dflowfm_io_result_t;
 #define DFLOWFM_IO_RESULT_SUCCESS 0
@@ -35,6 +33,14 @@ typedef struct mdu_issue_t
     mdu_severity_t severity;
     const char* message;
 } mdu_issue_t;
+
+/* Important considerations for using this api:
+ * 1. This api is not designed to be thread safe.
+ * 2. Always check the return value of each function call to handle errors appropriately. 
+ * 3. Use dflowfm_io_get_last_error() to retrieve detailed error messages when a function fails.
+ * 4. Return value pointers are guaranteed to be valid until the next call. Make copies if needed.
+ * 5. We do not guarantee the validity of return value pointers if a function fails.
+ */
 
 DFLOWFM_IO_API_EXPORT const char* dflowfm_io_get_last_error();
 
@@ -75,4 +81,4 @@ DFLOWFM_IO_API_EXPORT dflowfm_io_result_t mdu_get_issue_list(mdu_handle_t* handl
 }
 #endif
 
-#endif // DFLOWFM_IO_H
+#endif // DFLOWFM_IO_API_H
