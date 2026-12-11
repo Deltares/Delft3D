@@ -221,7 +221,7 @@ if (abs(kcs(nm)) == 1) then
    !
    nm_v1 = nm
    nm_v2 = ndm
-elseif (kcu(nm) + kcu(nmd) == 1) then
+elseif (abs(kcu(nm)) + abs(kcu(nmd)) == 1) then
    !
    ! Open boundary (kcs(nm)==2) in v-direction
    !
@@ -233,7 +233,7 @@ elseif (kcu(nm) + kcu(nmd) == 1) then
    !
    ! Set velocity in V direction.
    !
-   if (kcu(nm) == 1) then
+   if (abs(kcu(nm)) == 1) then
       !
       ! Open boundary at left-hand side
       !
@@ -252,7 +252,7 @@ else
    !
    ! Set velocity in U direction.
    !
-   if (kcv(nm) == 1) then
+   if (abs(kcv(nm)) == 1) then
       !
       ! Open boundary at lower side
       !
