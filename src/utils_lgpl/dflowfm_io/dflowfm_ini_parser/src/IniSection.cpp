@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <format>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
@@ -37,9 +38,10 @@ namespace ini
 
     IniProperty& IniSection::AddProperty(IniProperty property) { return properties.emplace_back(std::move(property)); }
 
-    void IniSection::AddProperties(const std::vector<IniProperty>& propertiesToAdd)
+    void IniSection::AddProperties(std::vector<IniProperty> propertiesToAdd)
     {
-        properties.insert(properties.end(), propertiesToAdd.begin(), propertiesToAdd.end());
+        properties.insert(properties.end(), std::make_move_iterator(propertiesToAdd.begin()),
+                          std::make_move_iterator(propertiesToAdd.end()));
     }
 
     bool IniSection::HasProperty(std::string_view key) const { return FindProperty(key) != nullptr; }
@@ -170,9 +172,10 @@ namespace ini
 
     void IniSection::AddComment(std::string comment) { comments.emplace_back(std::move(comment)); }
 
-    void IniSection::AddComments(const std::vector<std::string>& commentsToAdd)
+    void IniSection::AddComments(std::vector<std::string> commentsToAdd)
     {
-        comments.insert(comments.end(), commentsToAdd.begin(), commentsToAdd.end());
+        comments.insert(comments.end(), std::make_move_iterator(commentsToAdd.begin()),
+                        std::make_move_iterator(commentsToAdd.end()));
     }
 
     void IniSection::RemoveComment(std::string_view comment)

@@ -89,7 +89,7 @@ namespace ini
             }
 
             FinalizeCurrentProperty();
-            return iniData;
+            return std::move(iniData);
         }
 
         void ParsingContext::SetInvalidChars()
@@ -110,7 +110,7 @@ namespace ini
 
             currentLine.erase(std::remove(currentLine.begin(), currentLine.end(), '\0'), currentLine.end());
             std::replace(currentLine.begin(), currentLine.end(), '\t', ' ');
-            currentLine = trim(currentLine);
+            currentLine = trim(std::move(currentLine));
         }
 
         void ParsingContext::StripByteOrderMark()
@@ -255,7 +255,7 @@ namespace ini
             IniSection& section = iniData.AddSection(std::move(name));
 
             section.SetLineNumber(lineNumber);
-            section.AddComments(blockComments);
+            section.AddComments(std::move(blockComments));
 
             currentSection = &section;
 
@@ -373,7 +373,7 @@ namespace ini
                 }
                 valueStream << values[i];
             }
-            currentProperty->SetValue(trim(valueStream.str()));
+            currentProperty->SetValue(trim(std::move(valueStream).str()));
 
             std::ostringstream commentStream;
             for (std::size_t i = 0; i < inlineComments.size(); ++i)
@@ -384,7 +384,7 @@ namespace ini
                 }
                 commentStream << inlineComments[i];
             }
-            currentProperty->SetComment(trim(commentStream.str()));
+            currentProperty->SetComment(trim(std::move(commentStream).str()));
 
             values.clear();
             inlineComments.clear();

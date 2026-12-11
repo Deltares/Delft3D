@@ -48,7 +48,7 @@ namespace ini::conversion
                 oss << converter(values[i]);
             }
 
-            return oss.str();
+            return std::move(oss).str();
         }
 
         template <typename T, typename Converter>

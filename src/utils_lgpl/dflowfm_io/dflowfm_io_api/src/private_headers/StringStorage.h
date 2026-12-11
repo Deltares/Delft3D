@@ -13,8 +13,9 @@ namespace dflowfm_io_api::helpers
     public:
         [[nodiscard]] const char* clearAndStore(std::string str)
         {
-            uint64_t dummy_size = 0;
-            return *clearAndStore({std::move(str)}, dummy_size);
+            stored_strings.clear();
+            stored_strings.push_back(std::move(str));
+            return stored_strings.front().c_str();
         }
 
         [[nodiscard]] const char** clearAndStore(std::vector<std::string>&& strings, uint64_t& size_out)

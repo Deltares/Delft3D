@@ -71,8 +71,8 @@ namespace dflowfm_io
                 if (IsObsolete(propertySchema, propertySchema.default_value)) continue;
 
                 Value value = conversion::ValueFromString(propertySchema, propertySchema.default_value);
-                const std::string key = FormatKey(sectionSchema.name, propertySchema.key);
-                entries[key] = std::move(value);
+                std::string key = FormatKey(sectionSchema.name, propertySchema.key);
+                entries[std::move(key)] = std::move(value);
             }
         }
 

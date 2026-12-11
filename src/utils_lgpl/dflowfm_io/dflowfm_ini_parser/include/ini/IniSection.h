@@ -112,7 +112,7 @@ namespace ini
 
         /// @brief Adds a collection of properties to the section.
         /// @param propertiesToAdd The properties to add.
-        void AddProperties(const std::vector<IniProperty>& propertiesToAdd);
+        void AddProperties(std::vector<IniProperty> propertiesToAdd);
 
         /// @brief Returns whether the section contains a property with the specified key.
         /// @param key The key to search for (case-insensitive).
@@ -164,7 +164,7 @@ namespace ini
             }
 
             auto convertedValue = property->TryGetValue<T>();
-            return convertedValue.value_or(defaultValue);
+            return std::move(convertedValue).value_or(defaultValue);
         }
 
         /// @brief Gets the values of all properties with the specified key.
@@ -214,7 +214,7 @@ namespace ini
             }
 
             auto convertedValues = property->TryGetValues<T>(delimiter);
-            return convertedValues.value_or(std::vector<T>{});
+            return std::move(convertedValues).value_or(std::vector<T>{});
         }
 
         /// @brief Sets the value of the first property with the specified key, or adds a new
@@ -298,7 +298,7 @@ namespace ini
 
         /// @brief Adds a collection of comments to the section.
         /// @param commentsToAdd The comments to add.
-        void AddComments(const std::vector<std::string>& commentsToAdd);
+        void AddComments(std::vector<std::string> commentsToAdd);
 
         /// @brief Removes the specified comment from the section.
         /// @param comment The comment to remove.

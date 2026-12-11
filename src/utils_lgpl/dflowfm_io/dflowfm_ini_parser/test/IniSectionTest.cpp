@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ini/IniProperty.h"
@@ -1347,6 +1348,17 @@ namespace ini::test
         section.AddComments({"TestComment1", "TestComment2"});
 
         const std::vector<std::string> expected = {"TestComment1", "TestComment2"};
+        EXPECT_EQ(section.GetComments(), expected);
+    }
+
+    TEST(IniSectionTest, AddComments_ExistingComments_AppendsComments)
+    {
+        IniSection section("TestSection");
+        section.AddComment("TestComment1");
+
+        section.AddComments({"TestComment2", "TestComment3"});
+
+        const std::vector<std::string> expected = {"TestComment1", "TestComment2", "TestComment3"};
         EXPECT_EQ(section.GetComments(), expected);
     }
 

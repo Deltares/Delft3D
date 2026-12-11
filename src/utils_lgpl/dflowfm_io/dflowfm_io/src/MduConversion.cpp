@@ -102,7 +102,7 @@ namespace dflowfm_io::conversion
 
         std::string DateTimeToString(const PropertySchema& schema, const Value& value)
         {
-            auto dateTimeValue = std::get<std::optional<std::chrono::system_clock::time_point>>(value);
+            const auto& dateTimeValue = std::get<std::optional<std::chrono::system_clock::time_point>>(value);
             if (!dateTimeValue.has_value())
                 return std::string{};
 
@@ -111,7 +111,7 @@ namespace dflowfm_io::conversion
 
         std::string StringEnumToString(const PropertySchema& schema, const Value& value)
         {
-            auto enumValue = std::get<StringEnumValue>(value);
+            const auto& enumValue = std::get<StringEnumValue>(value);
             for (const auto& ev : schema.enum_values)
                 if (iequals(ev.value, enumValue.value)) return ev.value;
             ThrowInvalidEnumValue(schema, enumValue.value);
@@ -119,7 +119,7 @@ namespace dflowfm_io::conversion
 
         std::string IntEnumToString(const PropertySchema& schema, const Value& value)
         {
-            auto enumValue = std::get<IntEnumValue>(value);
+            const auto& enumValue = std::get<IntEnumValue>(value);
             auto valueStr = ini::conversion::ToString(enumValue.value);
             for (const auto& ev : schema.enum_values)
                 if (ev.value == valueStr) return valueStr;
@@ -152,7 +152,7 @@ namespace dflowfm_io::conversion
                 try
                 {
                     auto converted_value = ValueFromString(propertySchema, iniProperty->GetValue());
-                    mduData.setValue(key, converted_value);
+                    mduData.setValue(key, std::move(converted_value));
                 }
                 catch (const std::exception&)
                 {
@@ -189,7 +189,7 @@ namespace dflowfm_io::conversion
             }
         }
 
-        return std::move(iniData);
+        return iniData;
     }
 
     Value ValueFromString(const PropertySchema& schema, std::string_view raw)
