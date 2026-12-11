@@ -43,6 +43,7 @@ contains
 
    !> A complete single computational time step (init-perform-finalize).
    subroutine flow_single_timestep(key, iresult) ! do only 1 flow timestep
+      use m_solver_sequence, only: check_sequence_solver_new_period
       use m_flow_run_single_timestep, only: flow_run_single_timestep
       use m_flow_init_single_timestep, only: flow_init_single_timestep
       use m_flow_finalize_single_timestep, only: flow_finalize_single_timestep
@@ -50,6 +51,7 @@ contains
       use m_flow
       use m_flowgeom
       use m_flowtimes
+      use m_flowparameters, only: solver_sequence
       use unstruc_netcdf
       use m_xbeach_netcdf
       use m_timer
@@ -60,6 +62,11 @@ contains
       integer, intent(out) :: iresult !< Error status, DFM_NOERR==0 if successful.
 
       iresult = DFM_GENERICERROR
+
+      if (allocated(solver_sequence)) then
+         call check_sequence_solver_new_period(iresult)
+         if (iresult /= DFM_NOERR) return
+      end if
 
 !V: At this moment we are at time <t>. When using the regular solver (i.e., <flow_solver>=1),
 !the time step is advanced in <flow_run_single_timestep>. This means that the boundary conditions

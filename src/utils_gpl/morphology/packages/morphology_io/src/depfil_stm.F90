@@ -123,7 +123,8 @@ contains
          open (newunit=minp0, file=fildep, form=fmttmp, status='old', iostat=ios)
          if (ios /= 0) then
             write (*, *) 'Error opening file:', trim(fildep)
-            success = .false.
+            if (present(errmsg)) errmsg = 'Error opening file:'//trim(fildep)
+            error = .true.
             return
          end if
          success = ecSampleReadAll(minp0, fildep, xs, ys, zs, ns, kx)
@@ -282,6 +283,7 @@ contains
          open (newunit=minp0, file=fildep, form=fmttmp, status='old', iostat=ios)
          if (ios /= 0) then
             write (*, *) 'Error opening file:', trim(fildep)
+            if (present(errmsg)) errmsg = 'Error opening file:'//trim(fildep)
             error = .true.
             return
          end if
