@@ -56,7 +56,7 @@ contains
                         keepzlayeringatbed, kmxd, workx, work1, work0, worky, jasecflow, spirint, zwsbtol, czusf, czssf, spircrv, ht_xy, spirfy, &
                         spirucm, ht_xx, spirfx, spiratx, spiraty, jabarrieradvection, struclink, ducxdx, ducydy, ducxdy, ducydx, &
                         dsall, dteml, jatidep, jaselfal, tidep, limtypmom, tidef, s1init, jaselfalcorrectwlwithini, turbulent_kinetic_energy_wu_old, &
-                        turbulent_kinetic_energy_dissipation_rate_wu_old, vicwws, turbulent_kinetic_energy_wu, vicwwu, turbulent_kinetic_energy_dissipation_rate_wu, tke_min, eps_min, turbulent_kinetic_energy_ws, turbulent_kinetic_energy_dissipation_rate_ws, sum_inflowing_discharges_ws, sum_q_times_turbulent_kinetic_energy_ws, sum_q_times_turbulent_dissipation_ws, epsz0, z0ucur, &
+                        turbulent_kinetic_energy_dissipation_rate_wu_old, vicwws, turbulent_kinetic_energy_wu, vicwwu, turbulent_kinetic_energy_dissipation_rate_wu, tke_min, eps_min, turbulent_kinetic_energy_ws, turbulent_kinetic_energy_dissipation_rate_ws, sum_of_inflowing_discharges_ws, sum_of_discharge_times_turbulent_kinetic_energy_ws, sum_of_discharge_times_turbulent_dissipation_ws, epsz0, z0ucur, &
                         z0urou, taus, taubxu, taubu, cfuhi, frcu, ifrcutp, u0, u1, q1, qa, map_fixed_weir_energy_loss, v, ucxu, ucyu, hu, huvli, &
                         au, au_nostrucs, viu, vius, viclu, suu, advi, adve, plotlin, frcu_bkp, frcu_mor, jacali, uniform_friction_type, jafrculin, frculin, &
                         u_to_umain, q1_main, cfclval, cftrt, czs, jarhoxu, rhou, fu, czu, bb, ru, dd, STRETCH_UNI_OVER_EXP, &
@@ -920,12 +920,12 @@ contains
             call aerr('ustws(ndkx)', ierr, ndkx)
          end if
 
-         call realloc(sum_inflowing_discharges_ws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
-         call aerr('sum_inflowing_discharges_ws(ndkx)', ierr, ndkx)
-         call realloc(sum_q_times_turbulent_kinetic_energy_ws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
-         call aerr('sum_q_times_turbulent_kinetic_energy_ws(ndkx)', ierr, ndkx)
-         call realloc(sum_q_times_turbulent_dissipation_ws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
-         call aerr('sum_q_times_turbulent_dissipation_ws(ndkx)', ierr, ndkx)
+         call realloc(sum_of_inflowing_discharges_ws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
+         call aerr('sum_of_inflowing_discharges_ws(ndkx)', ierr, ndkx)
+         call realloc(sum_of_discharge_times_turbulent_kinetic_energy_ws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
+         call aerr('sum_of_discharge_times_turbulent_kinetic_energy_ws(ndkx)', ierr, ndkx)
+         call realloc(sum_of_discharge_times_turbulent_dissipation_ws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
+         call aerr('sum_of_discharge_times_turbulent_dissipation_ws(ndkx)', ierr, ndkx)
       end if
 
       call realloc(z0ucur, lnx, stat=ierr, fill=epsz0, keepExisting=.false.)

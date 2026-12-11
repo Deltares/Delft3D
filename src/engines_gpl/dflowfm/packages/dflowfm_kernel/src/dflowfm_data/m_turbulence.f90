@@ -121,12 +121,12 @@ module m_turbulence
    real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_dissipation_rate_ws_old !< [m2/s3] Old turbulent kinetic energy dissipation rate (epsilon) at vertical face center at layer interface. {size=ndkx}
    real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_dissipation_rate_ws !< [m2/s3] Turbulent kinetic energy dissipation rate (epsilon) at vertical face center at layer interface. {size=ndkx}
 
-   real(kind=dp), allocatable, dimension(:) :: sum_q_times_turbulent_kinetic_energy_ws !< [m5/s3] Sum of inflowing discharge times turbulent kinetic energy (k) at vertical face center at layer interface. {size=ndkx}
-   real(kind=dp), allocatable, dimension(:) :: sum_q_times_turbulent_dissipation_ws !< [m5/s4] Sum of inflowing discharge times turbulent dissipation (epsilon) at vertical face center at layer interface. {size=ndkx}
-   real(kind=dp), allocatable, dimension(:) :: sum_inflowing_discharges_ws !< [m3/s] Sum of inflowing discharges at vertical face center at layer interface. {size=ndkx}
+   real(kind=dp), allocatable, dimension(:) :: sum_of_discharge_times_turbulent_kinetic_energy_ws !< [m5/s3] Sum of inflowing discharge times turbulent kinetic energy (k) at vertical face center at layer interface. {size=ndkx}
+   real(kind=dp), allocatable, dimension(:) :: sum_of_discharge_times_turbulent_dissipation_ws !< [m5/s4] Sum of inflowing discharge times turbulent dissipation (epsilon) at vertical face center at layer interface. {size=ndkx}
+   real(kind=dp), allocatable, dimension(:) :: sum_of_inflowing_discharges_ws !< [m3/s] Sum of inflowing discharges at vertical face center at layer interface. {size=ndkx}
    
-   real(kind=dp), allocatable, dimension(:) :: ustbs ! ustb in cell centre (m/s) only iturbulencemodel=5
-   real(kind=dp), allocatable, dimension(:) :: ustws ! ustw in cell centre (m/s) only iturbulencemodel=5
+   real(kind=dp), allocatable, dimension(:) :: ustbs ! [m/s] Bed friction velocity at the cell centre (only used for iturbulencemodel=5)
+   real(kind=dp), allocatable, dimension(:) :: ustws ! [m/s] Water-surface friction velocity at the cell centre (only used for iturbulencemodel=5)
 
    integer, allocatable :: ln0(:, :) !< links in transport trimmed to minimum of ktop,ktop0 for z-layers
 

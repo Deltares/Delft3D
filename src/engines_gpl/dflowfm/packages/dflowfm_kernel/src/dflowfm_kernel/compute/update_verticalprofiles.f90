@@ -49,8 +49,8 @@ contains
       use m_flow, only: iturbulencemodel, kmx, iadvec, javau, hu, lbot, ltop, ustb, cfuhi, advi, jawave, jawavestokes, flow_without_waves, adve, u1, &
                         a1, vicwwu, VON_KARMAN, c2e, ndkx, turbulent_advection_scheme, turbulent_kinetic_energy_ws, turbulent_kinetic_energy_ws_old, &
                         turbulent_kinetic_energy_dissipation_rate_ws, turbulent_kinetic_energy_dissipation_rate_ws_old, turbulent_kinetic_energy_wu, turbulent_kinetic_energy_wu_old, &
-                        turbulent_kinetic_energy_dissipation_rate_wu, turbulent_kinetic_energy_dissipation_rate_wu_old, sum_q_times_turbulent_kinetic_energy_ws, ktop, kbot, &
-                        sum_q_times_turbulent_dissipation_ws, sum_inflowing_discharges_ws, q1, &
+                        turbulent_kinetic_energy_dissipation_rate_wu, turbulent_kinetic_energy_dissipation_rate_wu_old, sum_of_discharge_times_turbulent_kinetic_energy_ws, ktop, kbot, &
+                        sum_of_discharge_times_turbulent_dissipation_ws, sum_of_inflowing_discharges_ws, q1, &
                         EPS4, trsh_u1lb, ustw, zws, ak, bk, ck, dk, hs, epshu, ucx, ucy, qw, kmxn, VISKIN, &
                         jarichardsononoutput, sigrho, javeg, dke, rnveg, diaveg, jacdvegsp, cdvegsp, cdveg, clveg, r3, ek, tke_min, kmxl, &
                         c1e, c1t, c2t, C9OF1, EPS6, eps_min, jalogprofkepsbndin, dmiss, jamodelspecific, eddyviscositybedfacmax, &
@@ -407,7 +407,7 @@ contains
 
                   if (turbulent_advection_scheme >= 3) then
                      call add_flow_link_turbulence_advection(LL, Lb, Lt, womegu, dzw, &
-                                                            sum_q_times_turbulent_kinetic_energy_ws, ak, bk, ck, dk)
+                                                            sum_of_discharge_times_turbulent_kinetic_energy_ws, ak, bk, ck, dk)
                   end if
                end if
 
@@ -594,7 +594,7 @@ contains
 
                if (turbulent_advection_scheme >= 3) then
                   call add_flow_link_turbulence_advection(LL, Lb, Lt, womegu, dzw, &
-                                                         sum_q_times_turbulent_dissipation_ws, ak, bk, ck, dk)
+                                                         sum_of_discharge_times_turbulent_dissipation_ws, ak, bk, ck, dk)
                end if
 
                if (javeg > 0) then ! in turbulence model
@@ -813,7 +813,7 @@ contains
 
                   if (turbulent_advection_scheme >= 3) then
                      call add_cell_center_turbulence_advection(kb, kt, a1(kk), womegu, dzws, &
-                                                               sum_q_times_turbulent_kinetic_energy_ws, ak, bk, ck, dk)
+                                                               sum_of_discharge_times_turbulent_kinetic_energy_ws, ak, bk, ck, dk)
                   end if
                end if
 
@@ -882,7 +882,7 @@ contains
 
                if (turbulent_advection_scheme >= 3) then
                   call add_cell_center_turbulence_advection(kb, kt, a1(kk), womegu, dzws, &
-                                                            sum_q_times_turbulent_dissipation_ws, ak, bk, ck, dk)
+                                                            sum_of_discharge_times_turbulent_dissipation_ws, ak, bk, ck, dk)
                end if
 
                call solve_turbulence_profile(turbulent_kinetic_energy_dissipation_rate_ws, kb0, kt, kb + kmxn(kk) - 1, eps_min)
@@ -964,9 +964,9 @@ contains
             call update_ghosts(ITYPE_Sall3D, 1, Ndkx, turbulent_kinetic_energy_dissipation_rate_ws, ierror)
          end if
 
-         sum_q_times_turbulent_kinetic_energy_ws = 0.0_dp
-         sum_q_times_turbulent_dissipation_ws = 0.0_dp
-         sum_inflowing_discharges_ws = 0.0_dp
+         sum_of_discharge_times_turbulent_kinetic_energy_ws = 0.0_dp
+         sum_of_discharge_times_turbulent_dissipation_ws = 0.0_dp
+         sum_of_inflowing_discharges_ws = 0.0_dp
 
          do link = 1, lnx
             call getLbotLtop(link, bottom, top)
@@ -976,17 +976,17 @@ contains
                discharge_at_layer_interface = 0.5_dp * (q1(layer) + q1(layer + 1))
 
                if (discharge_at_layer_interface > 0) then
-                  sum_q_times_turbulent_kinetic_energy_ws(cell2) = sum_q_times_turbulent_kinetic_energy_ws(cell2) &
+                  sum_of_discharge_times_turbulent_kinetic_energy_ws(cell2) = sum_of_discharge_times_turbulent_kinetic_energy_ws(cell2) &
                      + discharge_at_layer_interface * turbulent_kinetic_energy_ws(cell1)
-                  sum_q_times_turbulent_dissipation_ws(cell2) = sum_q_times_turbulent_dissipation_ws(cell2) &
+                  sum_of_discharge_times_turbulent_dissipation_ws(cell2) = sum_of_discharge_times_turbulent_dissipation_ws(cell2) &
                      + discharge_at_layer_interface * turbulent_kinetic_energy_dissipation_rate_ws(cell1)
-                  sum_inflowing_discharges_ws(cell2) = sum_inflowing_discharges_ws(cell2) + discharge_at_layer_interface
+                  sum_of_inflowing_discharges_ws(cell2) = sum_of_inflowing_discharges_ws(cell2) + discharge_at_layer_interface
                else if (discharge_at_layer_interface < 0) then
-                  sum_q_times_turbulent_kinetic_energy_ws(cell1) = sum_q_times_turbulent_kinetic_energy_ws(cell1) &
+                  sum_of_discharge_times_turbulent_kinetic_energy_ws(cell1) = sum_of_discharge_times_turbulent_kinetic_energy_ws(cell1) &
                      - discharge_at_layer_interface * turbulent_kinetic_energy_ws(cell2)
-                  sum_q_times_turbulent_dissipation_ws(cell1) = sum_q_times_turbulent_dissipation_ws(cell1) &
+                  sum_of_discharge_times_turbulent_dissipation_ws(cell1) = sum_of_discharge_times_turbulent_dissipation_ws(cell1) &
                      - discharge_at_layer_interface * turbulent_kinetic_energy_dissipation_rate_ws(cell2)
-                  sum_inflowing_discharges_ws(cell1) = sum_inflowing_discharges_ws(cell1) - discharge_at_layer_interface
+                  sum_of_inflowing_discharges_ws(cell1) = sum_of_inflowing_discharges_ws(cell1) - discharge_at_layer_interface
                end if
             end do
          end do
@@ -1058,7 +1058,7 @@ contains
    !> Add implicit vertical and explicit horizontal advection to a flow-link turbulence equation.
    pure subroutine add_flow_link_turbulence_advection(flow_link, bottom_layer, top_layer, omega, interface_spacing, &
                                                       sum_q_times_quantity, lower, diagonal, upper, rhs)
-      use m_flow, only: a1, q1, sum_inflowing_discharges_ws, turbulent_advection_scheme, vol1
+      use m_flow, only: a1, q1, sum_of_inflowing_discharges_ws, turbulent_advection_scheme, vol1
       use m_flowgeom, only: acL, ln
 
       integer, intent(in) :: flow_link !< Index of the whole flow link.
@@ -1106,14 +1106,14 @@ contains
             end if
             volki = 1.0_dp / (interface_spacing(k) * arLL)
             rhs(k) = rhs(k) + sum_q_times_quantity(kup) * volki
-            diagonal(k) = diagonal(k) + sum_inflowing_discharges_ws(kup) * volki
+            diagonal(k) = diagonal(k) + sum_of_inflowing_discharges_ws(kup) * volki
          else if (turbulent_advection_scheme == 4) then
             k1 = ln(1, L)
             k2 = ln(2, L)
             volki = (ac1 * (vol1(k1) + vol1(k1 + 1)) + ac2 * (vol1(k2) + vol1(k2 + 1))) * 0.5_dp
             volki = 1.0_dp / volki
             rhs(k) = rhs(k) + (ac1 * sum_q_times_quantity(k1) + ac2 * sum_q_times_quantity(k2)) * volki
-            diagonal(k) = diagonal(k) + (ac1 * sum_inflowing_discharges_ws(k1) + ac2 * sum_inflowing_discharges_ws(k2)) * volki
+            diagonal(k) = diagonal(k) + (ac1 * sum_of_inflowing_discharges_ws(k1) + ac2 * sum_of_inflowing_discharges_ws(k2)) * volki
          end if
       end do
    end subroutine add_flow_link_turbulence_advection
@@ -1121,7 +1121,7 @@ contains
    !> Add implicit vertical and explicit horizontal advection to a cell-center turbulence equation.
    pure subroutine add_cell_center_turbulence_advection(bottom_layer, top_layer, cell_area, omega, interface_spacing, &
                                                         sum_q_times_quantity, lower, diagonal, upper, rhs)
-      use m_flow, only: sum_inflowing_discharges_ws
+      use m_flow, only: sum_of_inflowing_discharges_ws
 
       integer, intent(in) :: bottom_layer !< Index of the lowest cell layer.
       integer, intent(in) :: top_layer !< Index of the highest cell layer.
@@ -1154,7 +1154,7 @@ contains
          end if
          inverse_volume = 1.0_dp / (interface_spacing(k) * cell_area)
          rhs(k) = rhs(k) + sum_q_times_quantity(L) * inverse_volume
-         diagonal(k) = diagonal(k) + sum_inflowing_discharges_ws(L) * inverse_volume
+         diagonal(k) = diagonal(k) + sum_of_inflowing_discharges_ws(L) * inverse_volume
       end do
    end subroutine add_cell_center_turbulence_advection
 
