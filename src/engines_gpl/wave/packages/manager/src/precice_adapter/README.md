@@ -1,10 +1,10 @@
 # D-Waves preCICE adapter
 
-Stripped-down copy of the [D-Flow FM preCICE adapter](../../../../../dflowfm/packages/dflowfm_kernel/src/dflowfm_manager/precice_adapter/README.md).
-All engine-specific code (meshes, source/sink handling, reading and writing of model data, FM restart check)
-has been removed. What remains is the builder / adapter pair and the preCICE participant lifecycle
+Stripped-down implementation based on the [D-Flow FM preCICE adapter](../../../../../dflowfm/packages/dflowfm_kernel/src/dflowfm_manager/precice_adapter/README.md).
+All engine-specific code (meshes, source/sink handling, reading and writing of model data, and the FM restart check)
+has been removed. What remains is the builder/adapter pair and the preCICE participant lifecycle
 (`initialize`, `update`, `finalize`). The generic parts (adapter interface and facade) live in the
-[shared library](../../../../../../utils_lgpl/precice_adapter/src).
+[shared library](../../../../../../utils_lgpl/precice_adapter).
 
 - [builder.F90](builder.F90): concrete builder (participant name, config file and MPI settings) that builds the adapter.
 - [adapter.F90](adapter.F90): concrete adapter calling the preCICE Fortran API.

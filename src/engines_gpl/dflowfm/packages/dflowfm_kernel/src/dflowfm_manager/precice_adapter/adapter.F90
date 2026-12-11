@@ -61,7 +61,7 @@ module fm_precice_adapter
       type(quantity_t) :: wave_force = quantity_t(standard_name="wave_force", is_active=.false.)
       ! sbxwav/sbywav (vector, no STD name)
       type(quantity_t) :: wave_forcing_term_in_water_body = quantity_t(standard_name="wave_forcing_term_in_water_body", is_active=.false.)
-      ! mxwav/myway (vector, no STD name)
+      ! mxwav/mywav (vector, no STD name)
       type(quantity_t) :: wave_mass_flux = quantity_t(standard_name="wave_mass_flux", is_active=.false.)
       ! uorbwav (no STD name)
       type(quantity_t) :: wave_orbital_velocity = quantity_t(standard_name="wave_orbital_velocity", is_active=.false.)

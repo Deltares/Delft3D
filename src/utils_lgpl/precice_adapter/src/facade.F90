@@ -34,8 +34,9 @@ contains
 
       if (associated(adapter_instance)) then
          call mess(LEVEL_FATAL, "The preCICE adapter is already registered and cannot be replaced.")
+      else
+         adapter_instance => adapter
       end if
-      adapter_instance => adapter
    end subroutine precice_adapter_set_adapter
 
    !> Get the registered adapter. Reports a fatal error if no adapter has been registered.
@@ -44,9 +45,9 @@ contains
 
       if (.not. associated(adapter_instance)) then
          call mess(LEVEL_FATAL, "The preCICE adapter is requested before it is registered.")
+      else
+         adapter => adapter_instance
       end if
-
-      adapter => adapter_instance
    end function precice_adapter_get_adapter
 
 end module precice_adapter_facade

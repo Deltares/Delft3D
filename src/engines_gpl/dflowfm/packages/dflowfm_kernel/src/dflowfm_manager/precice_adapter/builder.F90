@@ -77,9 +77,8 @@ contains
    end subroutine builder_set_mpi_communicator
 
    subroutine builder_set_cell_center_mesh_2d(self, cell_center_mesh_name, cell_center_mesh_size, cell_center_mesh_coordinates_2d_x, cell_center_mesh_coordinates_2d_y)
-      use precision, only: dp
       class(precice_adapter_builder_t), intent(inout) :: self
-      character(len=*) :: cell_center_mesh_name
+      character(kind=c_char, len=*), intent(in) :: cell_center_mesh_name
       integer(kind=c_int), intent(in) :: cell_center_mesh_size
       real(kind=c_double), dimension(:), intent(in) :: cell_center_mesh_coordinates_2d_x
       real(kind=c_double), dimension(:), intent(in) :: cell_center_mesh_coordinates_2d_y
@@ -102,11 +101,10 @@ contains
    end subroutine builder_set_cell_center_mesh_2d
 
    subroutine builder_set_cell_center_mesh_3d(self, cell_center_mesh_3d_name, count_2d_cells, count_layers, cell_center_mesh_coordinates_3d_x, cell_center_mesh_coordinates_3d_y, zws)
-      use precision, only: dp
       use fm_precice_adapter_utils, only: set_cell_center_mesh_zcoords
 
       class(precice_adapter_builder_t), intent(inout) :: self
-      character(len=*) :: cell_center_mesh_3d_name
+      character(kind=c_char, len=*), intent(in) :: cell_center_mesh_3d_name
       integer(kind=c_int), intent(in) :: count_2d_cells
       integer(kind=c_int), intent(in) :: count_layers
       real(kind=c_double), dimension(:), intent(in) :: cell_center_mesh_coordinates_3d_x
@@ -138,9 +136,8 @@ contains
    end subroutine builder_set_cell_center_mesh_3d
 
    subroutine builder_set_sources_sinks_mesh_name(self, sources_sinks_mesh_name)
-      use precision, only: dp
       class(precice_adapter_builder_t), intent(inout) :: self
-      character(len=*) :: sources_sinks_mesh_name
+      character(kind=c_char, len=*), intent(in) :: sources_sinks_mesh_name
 
       self%sources_sinks_mesh_name = sources_sinks_mesh_name
 
