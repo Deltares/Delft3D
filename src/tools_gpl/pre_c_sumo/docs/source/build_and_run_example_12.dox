@@ -39,6 +39,34 @@ That example contains the configuration and launch scripts for both coupled work
 - <a href="https://github.com/Deltares/Delft3D/blob/main/examples/dflowfm/12_dflowfm_pre_C_SUMO/run.bat">run.bat</a> / <a href="https://github.com/Deltares/Delft3D/blob/main/examples/dflowfm/12_dflowfm_pre_C_SUMO/run.sh">run.sh</a> for the preCICE workflow,
 - <a href="https://github.com/Deltares/Delft3D/blob/main/examples/dflowfm/12_dflowfm_pre_C_SUMO/run_parallel.bat">run_parallel.bat</a> / <a href="https://github.com/Deltares/Delft3D/blob/main/examples/dflowfm/12_dflowfm_pre_C_SUMO/run_parallel.sh">run_parallel.sh</a> for the parallel variant.
 
+\subsection example_12_exchange_timing Exchange timing and prepared NF2FF files
+
+The preCICE configuration uses parallel-explicit coupling with
+<code>time-window-size value="3600"</code> and <code>max-time value="21600"</code>.
+This one-hour window replaces the former 7200-second window to match the intended
+timing of the DIMR comparison; the DIMR coupling interval remains 7200 seconds.
+
+Only FM-to-preC-SUMO exchanges have <code>initialize="true"</code>.
+preC-SUMO starts with zero source/sink connections, registers one placeholder
+mesh vertex, and rejects configurations requiring outgoing initial data.
+No NF2FF file is read at time zero and no initial source/sink data is written.
+
+preC-SUMO increments its runtime clock before each file exchange, so prepared
+NF2FF responses are required at 60, 120, 180, 240, 300, and 360 minutes.
+For the example's single diffuser, provide these files under <code>cosumo/NF2FF</code>:
+- <code>NF2FF__preC-SUMO_SubMod001_60.000.xml</code>
+- <code>NF2FF__preC-SUMO_SubMod001_120.000.xml</code>
+- <code>NF2FF__preC-SUMO_SubMod001_180.000.xml</code>
+- <code>NF2FF__preC-SUMO_SubMod001_240.000.xml</code>
+- <code>NF2FF__preC-SUMO_SubMod001_300.000.xml</code>
+- <code>NF2FF__preC-SUMO_SubMod001_360.000.xml</code>
+
+The filename time is in minutes, formatted with three decimal places; the runtime
+clock and preCICE window size are in seconds. FF2NF files use the same time suffixes.
+These file exchanges occur every iteration even when
+<code>isTimeWindowComplete()</code> returns false before <code>advance()</code>;
+in that case preC-SUMO skips both source/sink mesh reset and data writing.
+
 \section run_nf2ff_matrix_wrapper_windows Windows NF2FF matrix wrapper script
 
 For Windows test-matrix runs, Example 12 also provides
