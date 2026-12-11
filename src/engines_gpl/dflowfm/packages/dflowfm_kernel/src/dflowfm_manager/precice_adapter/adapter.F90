@@ -5,7 +5,7 @@
 !! `precice_adapter_interface_t` and provides routines to construct,
 !! initialize, update (advance) and finalize a preCICE coupling instance.
 !! It also contains utilities to publish model quantities to preCICE meshes.
-module precice_adapter
+module fm_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
    use m_source_sink, only: source_sinks, source_sink_all_discharges, FLOWCELL_SINK, FLOWCELL_SOURCE, SINK_SIDE, SOURCE_SIDE
    use precision, only: dp
@@ -61,7 +61,7 @@ module precice_adapter
       type(quantity_t) :: wave_force = quantity_t(standard_name="wave_force", is_active=.false.)
       ! sbxwav/sbywav (vector, no STD name)
       type(quantity_t) :: wave_forcing_term_in_water_body = quantity_t(standard_name="wave_forcing_term_in_water_body", is_active=.false.)
-      ! mxwav/myway (vector, no STD name)
+      ! mxwav/mywav (vector, no STD name)
       type(quantity_t) :: wave_mass_flux = quantity_t(standard_name="wave_mass_flux", is_active=.false.)
       ! uorbwav (no STD name)
       type(quantity_t) :: wave_orbital_velocity = quantity_t(standard_name="wave_orbital_velocity", is_active=.false.)
@@ -83,6 +83,7 @@ module precice_adapter
       integer(kind=c_int), dimension(:), allocatable :: vertex_ids_3d
       integer(kind=c_int), dimension(:), allocatable :: vertex_ids_sources_sinks
       logical :: is_communicator_set = .false.
+      logical :: participant_created = .false.
       integer(kind=c_int) :: communicator
       integer(kind=c_int) :: my_rank = 0_c_int
       integer(kind=c_int) :: number_of_ranks = 1_c_int
@@ -175,7 +176,7 @@ contains
    !> Initialize the preCICE adapter and preCICE participant.
    !! Creates the preCICE participant (with or without communicator), registers mesh vertices,
    !! produces initial data if required, and calls preCICE initialize.
-   subroutine precice_adapter_initialize(self)
+   subroutine precice_adapter_initialize(self, success)
       use precice, only: precicef_set_vertices, precicef_initialize, &
                          precicef_create_with_communicator, precicef_create, &
                          precicef_requires_initial_data, precicef_get_mesh_dimensions, &
@@ -184,10 +185,12 @@ contains
       use m_unstruc_model_data, only: md_restartfile
       implicit none(type, external)
       class(precice_adapter_t), intent(inout) :: self
+      logical, intent(out) :: success !< Whether adapter initialization completed successfully.
 
       integer(kind=c_int) :: is_initial_data_required = 0_c_int
       integer(kind=c_int) :: sources_sinks_mesh_dims = 0_c_int
 
+      success = .false.
       if (len_trim(md_restartfile) > 0) then
          call mess(LEVEL_ERROR, 'Restarting with the preCICE adapter is not yet implemented.')
          return
@@ -201,6 +204,7 @@ contains
          call precicef_create(self%name, self%config_file, self%my_rank, self%number_of_ranks, &
                               len(self%name), len(self%config_file))
       end if
+      self%participant_created = .true.
 
       allocate (self%vertex_ids_2d(self%mesh_2d_size))
       allocate (self%vertex_ids_3d(self%mesh_3d_size))
@@ -227,6 +231,7 @@ contains
       call precice_adapter_read_wave_data(self, 0.0_dp)
       call precice_adapter_add_to_fm_administration(self)
       self%summed_time_progress = 0.0_dp
+      success = .true.
    end subroutine precice_adapter_initialize
 
    !===========================================================================
@@ -240,7 +245,7 @@ contains
       use precice, only: precicef_get_max_time_step_size, precicef_advance, &
                          precicef_is_coupling_ongoing, precicef_is_time_window_complete, &
                          precicef_write_data, precicef_reset_mesh, precicef_set_vertices
-      use precice_adapter_utils, only: set_cell_center_mesh_zcoords
+      use fm_precice_adapter_utils, only: set_cell_center_mesh_zcoords
       use precision, only: dp
       use MessageHandling, only: mess, LEVEL_ERROR
       use m_flow, only: kmx, zws
@@ -298,9 +303,10 @@ contains
       class(precice_adapter_t), intent(inout) :: self
 
       call precice_adapter_deallocate_read_arrays(self)
-      if (loc(self) >= 0) continue ! Suppress unused error.
-
-      call precicef_finalize()
+      if (self%participant_created) then
+         call precicef_finalize()
+         self%participant_created = .false.
+      end if
    end subroutine precice_adapter_finalize
 
    !===========================================================================
@@ -367,7 +373,7 @@ contains
       use m_flowgeom, only: bl, ndx2d
       use m_turbulence, only: potential_density
       use m_transport, only: numconst, constituents
-      use precice_adapter_utils, only: pack_cell_center_mesh_data
+      use fm_precice_adapter_utils, only: pack_cell_center_mesh_data
 
       implicit none(type, external)
       class(precice_adapter_t), intent(in) :: self
@@ -701,4 +707,4 @@ contains
 
    end subroutine precice_adapter_add_to_fm_administration
 
-end module precice_adapter
+end module fm_precice_adapter
