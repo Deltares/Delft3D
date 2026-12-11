@@ -8,6 +8,7 @@ module test_init_spatial_fields_integration
    use m_cell_geometry, only: xz, yz, ndx
    use m_flowgeom, only: kcs, ndxi
    use m_file_helpers, only: create_file
+   use m_netcdf_helpers, only: create_netcdf_from_cdl
    use precision_basics, only: dp
    use messagehandling, only: LEVEL_FATAL
    use tree_data_types, only: tree_data
@@ -20,6 +21,7 @@ module test_init_spatial_fields_integration
    character(len=*), parameter :: EXT_FILENAME = "test_spatial.ext"
    character(len=*), parameter :: BC_FILENAME = "test_rain.bc"
    character(len=*), parameter :: BASE_DIR = "."
+   integer, parameter :: CDL_LEN = 100 !< Length of the lines of CDL in the NetCDF fixtures.
    integer, parameter :: NUM_SCALAR_METEO_CASES = 16
    character(len=32), dimension(NUM_SCALAR_METEO_CASES), parameter :: SCALAR_METEO_QUANTITIES = [character(len=32) :: &
                                                                                                  'airdensity', 'airpressure', 'airtemperature', 'cloudiness', 'dewpoint', 'humidity', &
@@ -89,23 +91,29 @@ contains
    end subroutine setup_minimal_grid_with_points
 
    subroutine create_scalar_netcdf(file_name)
-      use netcdf
-
       character(len=*), intent(in) :: file_name
-      integer :: ncid, time_dimid, time_varid, ssrd_varid
 
-      call check_netcdf(nf90_create(file_name, NF90_CLOBBER, ncid))
-      call check_netcdf(nf90_def_dim(ncid, 'time', 2, time_dimid))
-      call check_netcdf(nf90_def_var(ncid, 'time', NF90_DOUBLE, [time_dimid], time_varid))
-      call check_netcdf(nf90_put_att(ncid, time_varid, 'standard_name', 'time'))
-      call check_netcdf(nf90_put_att(ncid, time_varid, 'units', 'seconds since 2000-01-01 00:00:00'))
-      call check_netcdf(nf90_def_var(ncid, 'ssrd', NF90_DOUBLE, [time_dimid], ssrd_varid))
-      call check_netcdf(nf90_put_att(ncid, ssrd_varid, 'standard_name', 'surface_downwelling_shortwave_flux_in_air'))
-      call check_netcdf(nf90_put_att(ncid, ssrd_varid, 'units', 'W m-2'))
-      call check_netcdf(nf90_enddef(ncid))
-      call check_netcdf(nf90_put_var(ncid, time_varid, [0.0_dp, 100.0_dp]))
-      call check_netcdf(nf90_put_var(ncid, ssrd_varid, [100.0_dp, 300.0_dp]))
-      call check_netcdf(nf90_close(ncid))
+      logical :: success
+
+      call create_netcdf_from_cdl( &
+         file_name, &
+         [character(len=CDL_LEN) :: &
+            'netcdf scalar_timeseries {', &
+            'dimensions:', &
+            '    time = 2 ;', &
+            'variables:', &
+            '    double time(time) ;', &
+            '        time:standard_name = "time" ;', &
+            '        time:units = "seconds since 2000-01-01 00:00:00" ;', &
+            '    double ssrd(time) ;', &
+            '        ssrd:standard_name = "surface_downwelling_shortwave_flux_in_air" ;', &
+            '        ssrd:units = "W m-2" ;', &
+            'data:', &
+            '    time = 0, 100 ;', &
+            '    ssrd = 100, 300 ;', &
+            '}' &
+         ], success)
+      call f90_expect_true(success, 'Could not create the NetCDF fixture '//file_name)
    end subroutine create_scalar_netcdf
 
    !> Create a gridded field with one or two snapshots, or no time axis, for initialization tests.
@@ -169,7 +177,13 @@ contains
       character(len=*), intent(in) :: file_name
       logical, intent(in) :: has_time
       integer, intent(in) :: num_snapshots
-      integer, intent(out) :: ncid, x_dimid, y_dimid, time_dimid, x_varid, y_varid, time_varid
+      integer, intent(out) :: ncid
+      integer, intent(out) :: x_dimid
+      integer, intent(out) :: y_dimid
+      integer, intent(out) :: time_dimid
+      integer, intent(out) :: x_varid
+      integer, intent(out) :: y_varid
+      integer, intent(out) :: time_varid
 
       call check_netcdf(nf90_create(file_name, NF90_CLOBBER, ncid))
       call check_netcdf(nf90_def_dim(ncid, 'x', 2, x_dimid))
@@ -195,7 +209,11 @@ contains
    subroutine write_initial_grid_coordinates(ncid, x_varid, y_varid, time_varid, num_snapshots)
       use netcdf
 
-      integer, intent(in) :: ncid, x_varid, y_varid, time_varid, num_snapshots
+      integer, intent(in) :: ncid
+      integer, intent(in) :: x_varid
+      integer, intent(in) :: y_varid
+      integer, intent(in) :: time_varid
+      integer, intent(in) :: num_snapshots
       real(dp), dimension(2), parameter :: TIMES = [0.0_dp, 100.0_dp]
 
       call check_netcdf(nf90_put_var(ncid, x_varid, [-1.0_dp, 1.0_dp]))
@@ -205,113 +223,48 @@ contains
       end if
    end subroutine write_initial_grid_coordinates
 
-   subroutine create_layered_salinity_netcdf(file_name, with_time, snapshot_count, axis_order)
-      use netcdf
-
+   logical function create_layered_salinity_netcdf(file_name, snapshot_count, field_dimensions, field_values) result(success)
       character(len=*), intent(in) :: file_name
-      logical, intent(in) :: with_time
       integer, intent(in) :: snapshot_count
-      integer, dimension(:), intent(in), optional :: axis_order !< File order of X, Y, depth, time, member (slots 1 to 5).
-      integer :: ncid, x_varid, y_varid, time_varid, depth_varid, field_varid
-      integer :: i, j, k, t, member, member_count
-      integer, dimension(5) :: dimids, indices
-      integer, dimension(:), allocatable :: order
-      real(dp) :: value
+      character(len=*), intent(in) :: field_dimensions
+      character(len=*), intent(in) :: field_values
+      character(len=:), dimension(:), allocatable :: cdl
+      character(len=16) :: time_dimension
+      integer :: line_length
+      logical :: generated
 
-      call define_initial_grid(file_name, with_time, snapshot_count, ncid, &
-                               dimids(1), dimids(2), dimids(4), x_varid, y_varid, time_varid)
-      call check_netcdf(nf90_def_dim(ncid, 'depth', 2, dimids(3)))
-      call check_netcdf(nf90_def_var(ncid, 'depth', NF90_DOUBLE, [dimids(3)], depth_varid))
-      call check_netcdf(nf90_put_att(ncid, depth_varid, 'standard_name', 'depth'))
-      call check_netcdf(nf90_put_att(ncid, depth_varid, 'axis', 'Z'))
-      call check_netcdf(nf90_put_att(ncid, depth_varid, 'positive', 'down'))
-      call check_netcdf(nf90_put_att(ncid, depth_varid, 'units', 'm'))
-      if (present(axis_order)) then
-         order = axis_order
-      else if (with_time) then
-         order = [1, 2, 3, 4]
-      else
-         order = [1, 2, 3]
+      line_length = max(CDL_LEN, len('Field = ;') + len(field_values))
+      cdl = [character(len=line_length) :: 'netcdf layered_salinity {', 'dimensions:', 'x = 2;', 'y = 2;', 'depth = 2;']
+      if (snapshot_count > 0) then
+         write (time_dimension, '(a,i0,a)') 'time = ', snapshot_count, ';'
+         cdl = [character(len=line_length) :: cdl, time_dimension]
       end if
-      member_count = 1
-      if (any(order == 5)) then
-         member_count = 2
-         call check_netcdf(nf90_def_dim(ncid, 'member', member_count, dimids(5)))
+      if (index(field_dimensions, 'member') > 0) then
+         cdl = [character(len=line_length) :: cdl, 'member = 2;']
       end if
-      call check_netcdf(nf90_def_var(ncid, 'Field', NF90_DOUBLE, dimids(order), field_varid))
-      call check_netcdf(nf90_put_att(ncid, field_varid, 'units', 'm'))
-      call check_netcdf(nf90_put_att(ncid, field_varid, 'coordinates', 'x y'))
-      call check_netcdf(nf90_enddef(ncid))
-      call write_initial_grid_coordinates(ncid, x_varid, y_varid, time_varid, snapshot_count)
-      call check_netcdf(nf90_put_var(ncid, depth_varid, [3.0_dp, 1.0_dp]))
-      do member = 1, member_count
-         do t = 1, merge(snapshot_count, 1, with_time)
-            do k = 1, 2
-               do j = 1, 2
-                  do i = 1, 2
-                     indices = [i, j, k, t, member]
-                     value = 1.0_dp + 2 * (i - 1) + 4 * (j - 1) + 20 * (2 - k) + 10 * (t - 1) + 100 * (member - 1)
-                     call check_netcdf(nf90_put_var(ncid, field_varid, value, start=indices(order)))
-                  end do
-               end do
-            end do
-         end do
-      end do
-      call check_netcdf(nf90_close(ncid))
-   end subroutine create_layered_salinity_netcdf
+      cdl = [character(len=line_length) :: cdl, 'variables:', &
+             'double x(x);', 'x:standard_name = "projection_x_coordinate";', 'x:units = "m";', &
+             'double y(y);', 'y:standard_name = "projection_y_coordinate";', 'y:units = "m";', &
+             'double depth(depth);', 'depth:standard_name = "depth";', 'depth:axis = "Z";', &
+             'depth:positive = "down";', 'depth:units = "m";']
+      if (snapshot_count > 0) then
+         cdl = [character(len=line_length) :: cdl, 'double time(time);', 'time:standard_name = "time";', &
+                'time:units = "seconds since 2000-01-01 00:00:00";']
+      end if
+      cdl = [character(len=line_length) :: cdl, 'double Field('//field_dimensions//');', &
+             'Field:units = "m";', 'Field:coordinates = "x y";', &
+             'data:', 'x = -1, 1;', 'y = -1, 1;', 'depth = 3, 1;']
+      select case (snapshot_count)
+      case (1)
+         cdl = [character(len=line_length) :: cdl, 'time = 0;']
+      case (2)
+         cdl = [character(len=line_length) :: cdl, 'time = 0, 100;']
+      end select
+      cdl = [character(len=line_length) :: cdl, 'Field = '//field_values//';', '}']
 
-   subroutine create_netcdf_timeseries_with_coordinates(file_name)
-      use netcdf
-
-      character(len=*), intent(in) :: file_name
-      integer :: ncid, time_dimid, time_varid, x_varid, y_varid, ssrd_varid
-
-      call check_netcdf(nf90_create(file_name, NF90_CLOBBER, ncid))
-      call check_netcdf(nf90_def_dim(ncid, 'time', 2, time_dimid))
-      call check_netcdf(nf90_def_var(ncid, 'time', NF90_DOUBLE, [time_dimid], time_varid))
-      call check_netcdf(nf90_put_att(ncid, time_varid, 'standard_name', 'time'))
-      call check_netcdf(nf90_put_att(ncid, time_varid, 'units', 'seconds since 2000-01-01 00:00:00'))
-      call check_netcdf(nf90_def_var(ncid, 'x', NF90_DOUBLE, [time_dimid], x_varid))
-      call check_netcdf(nf90_put_att(ncid, x_varid, 'standard_name', 'projection_x_coordinate'))
-      call check_netcdf(nf90_def_var(ncid, 'y', NF90_DOUBLE, [time_dimid], y_varid))
-      call check_netcdf(nf90_put_att(ncid, y_varid, 'standard_name', 'projection_y_coordinate'))
-      call check_netcdf(nf90_def_var(ncid, 'ssrd', NF90_DOUBLE, [time_dimid], ssrd_varid))
-      call check_netcdf(nf90_put_att(ncid, ssrd_varid, 'standard_name', 'surface_downwelling_shortwave_flux_in_air'))
-      call check_netcdf(nf90_put_att(ncid, ssrd_varid, 'units', 'W m-2'))
-      call check_netcdf(nf90_put_att(ncid, ssrd_varid, 'coordinates', 'x y'))
-      call check_netcdf(nf90_enddef(ncid))
-      call check_netcdf(nf90_put_var(ncid, time_varid, [0.0_dp, 100.0_dp]))
-      call check_netcdf(nf90_put_var(ncid, x_varid, [1.0_dp, 2.0_dp]))
-      call check_netcdf(nf90_put_var(ncid, y_varid, [3.0_dp, 4.0_dp]))
-      call check_netcdf(nf90_put_var(ncid, ssrd_varid, [100.0_dp, 300.0_dp]))
-      call check_netcdf(nf90_close(ncid))
-   end subroutine create_netcdf_timeseries_with_coordinates
-
-   subroutine create_windxy_netcdf(file_name)
-      use netcdf
-
-      character(len=*), intent(in) :: file_name
-      integer :: ncid, time_dimid, time_varid, u10_varid, v10_varid
-      real(dp), parameter :: FILL_VALUE = -999.0_dp
-
-      call check_netcdf(nf90_create(file_name, NF90_CLOBBER, ncid))
-      call check_netcdf(nf90_def_dim(ncid, 'time', 3, time_dimid))
-      call check_netcdf(nf90_def_var(ncid, 'time', NF90_DOUBLE, [time_dimid], time_varid))
-      call check_netcdf(nf90_put_att(ncid, time_varid, 'standard_name', 'time'))
-      call check_netcdf(nf90_put_att(ncid, time_varid, 'units', 'seconds since 2000-01-01 00:00:00'))
-      call check_netcdf(nf90_def_var(ncid, 'u10', NF90_DOUBLE, [time_dimid], u10_varid))
-      call check_netcdf(nf90_put_att(ncid, u10_varid, 'standard_name', 'eastward_wind'))
-      call check_netcdf(nf90_put_att(ncid, u10_varid, 'units', 'm s-1'))
-      call check_netcdf(nf90_def_var(ncid, 'v10', NF90_DOUBLE, [time_dimid], v10_varid))
-      call check_netcdf(nf90_put_att(ncid, v10_varid, 'standard_name', 'northward_wind'))
-      call check_netcdf(nf90_put_att(ncid, v10_varid, 'units', 'm s-1'))
-      call check_netcdf(nf90_put_att(ncid, v10_varid, '_FillValue', FILL_VALUE))
-      call check_netcdf(nf90_enddef(ncid))
-      call check_netcdf(nf90_put_var(ncid, time_varid, [0.0_dp, 100.0_dp, 200.0_dp]))
-      call check_netcdf(nf90_put_var(ncid, u10_varid, [2.0_dp, 6.0_dp, 10.0_dp]))
-      call check_netcdf(nf90_put_var(ncid, v10_varid, [-4.0_dp, FILL_VALUE, 4.0_dp]))
-      call check_netcdf(nf90_close(ncid))
-   end subroutine create_windxy_netcdf
+      call create_netcdf_from_cdl(file_name, cdl, generated)
+      success = f90_assert_true(generated, 'Could not create the NetCDF fixture '//file_name)
+   end function create_layered_salinity_netcdf
 
    subroutine check_netcdf(status)
       use netcdf, only: NF90_NOERR, nf90_strerror
@@ -320,6 +273,70 @@ contains
 
       if (status /= NF90_NOERR) error stop nf90_strerror(status)
    end subroutine check_netcdf
+
+   subroutine create_netcdf_timeseries_with_coordinates(file_name)
+      character(len=*), intent(in) :: file_name
+
+      logical :: success
+
+      call create_netcdf_from_cdl( &
+         file_name, &
+         [character(len=CDL_LEN) :: &
+            'netcdf located_timeseries {', &
+            'dimensions:', &
+            '    time = 2 ;', &
+            'variables:', &
+            '    double time(time) ;', &
+            '        time:standard_name = "time" ;', &
+            '        time:units = "seconds since 2000-01-01 00:00:00" ;', &
+            '    double x(time) ;', &
+            '        x:standard_name = "projection_x_coordinate" ;', &
+            '    double y(time) ;', &
+            '        y:standard_name = "projection_y_coordinate" ;', &
+            '    double ssrd(time) ;', &
+            '        ssrd:standard_name = "surface_downwelling_shortwave_flux_in_air" ;', &
+            '        ssrd:units = "W m-2" ;', &
+            '        ssrd:coordinates = "x y" ;', &
+            'data:', &
+            '    time = 0, 100 ;', &
+            '    x = 1, 2 ;', &
+            '    y = 3, 4 ;', &
+            '    ssrd = 100, 300 ;', &
+            '}' &
+         ], success)
+      call f90_expect_true(success, 'Could not create the NetCDF fixture '//file_name)
+   end subroutine create_netcdf_timeseries_with_coordinates
+
+   subroutine create_windxy_netcdf(file_name)
+      character(len=*), intent(in) :: file_name
+
+      logical :: success
+
+      call create_netcdf_from_cdl( &
+         file_name, &
+         [character(len=CDL_LEN) :: &
+            'netcdf windxy {', &
+            'dimensions:', &
+            '    time = 3 ;', &
+            'variables:', &
+            '    double time(time) ;', &
+            '        time:standard_name = "time" ;', &
+            '        time:units = "seconds since 2000-01-01 00:00:00" ;', &
+            '    double u10(time) ;', &
+            '        u10:standard_name = "eastward_wind" ;', &
+            '        u10:units = "m s-1" ;', &
+            '    double v10(time) ;', &
+            '        v10:standard_name = "northward_wind" ;', &
+            '        v10:units = "m s-1" ;', &
+            '        v10:_FillValue = -999. ;', &
+            'data:', &
+            '    time = 0, 100, 200 ;', &
+            '    u10 = 2, 6, 10 ;', &
+            '    v10 = -4, -999, 4 ;', &
+            '}' &
+         ], success)
+      call f90_expect_true(success, 'Could not create the NetCDF fixture '//file_name)
+   end subroutine create_windxy_netcdf
 
    !$gtest
    subroutine test_polygon_preserves_uncovered_values() bind(C)
@@ -2582,33 +2599,41 @@ contains
       call teardown_minimal_grid()
    end subroutine test_initial_salinity_netcdf_interpolates_at_start
 
+   ! CDL lists dimensions in the reverse of the NetCDF Fortran API order.
    !$gtest
    subroutine test_initial_3d_salinity_two_timestamps() bind(C)
-      call run_initial_3d_salinity_case('two_timestamps', .true., 2, 9.0_dp)
+      call run_initial_3d_salinity_case('two_timestamps', 2, 'time, depth, y, x', &
+                                       '21, 23, 25, 27, 1, 3, 5, 7, 31, 33, 35, 37, 11, 13, 15, 17', 9.0_dp)
    end subroutine test_initial_3d_salinity_two_timestamps
 
    !$gtest
    subroutine test_initial_3d_salinity_one_timestamp() bind(C)
-      call run_initial_3d_salinity_case('one_timestamp', .true., 1, 4.0_dp)
+      call run_initial_3d_salinity_case('one_timestamp', 1, 'time, depth, y, x', '21, 23, 25, 27, 1, 3, 5, 7', 4.0_dp)
    end subroutine test_initial_3d_salinity_one_timestamp
 
    !$gtest
    subroutine test_initial_3d_salinity_timeless() bind(C)
-      call run_initial_3d_salinity_case('timeless', .false., 1, 4.0_dp)
+      call run_initial_3d_salinity_case('timeless', 0, 'depth, y, x', '21, 23, 25, 27, 1, 3, 5, 7', 4.0_dp)
    end subroutine test_initial_3d_salinity_timeless
 
    !$gtest
    subroutine test_initial_3d_salinity_permuted_axes() bind(C)
-      call run_initial_3d_salinity_case('permuted_time', .true., 2, 9.5_dp, axis_order=[4, 2, 3, 1])
-      call run_initial_3d_salinity_case('permuted_timeless', .false., 1, 4.5_dp, axis_order=[3, 2, 1])
+      call run_initial_3d_salinity_case('permuted_time', 2, 'x, depth, y, time', &
+                                       '21, 31, 25, 35, 1, 11, 5, 15, 23, 33, 27, 37, 3, 13, 7, 17', &
+                                       9.5_dp, sample_x=0.5_dp)
+      call run_initial_3d_salinity_case('permuted_timeless', 0, 'x, y, depth', &
+                                       '21, 1, 25, 5, 23, 3, 27, 7', 4.5_dp, sample_x=0.5_dp)
    end subroutine test_initial_3d_salinity_permuted_axes
 
    !$gtest
    subroutine test_initial_3d_salinity_uses_first_extra_slice() bind(C)
-      call run_initial_3d_salinity_case('extra_axis', .true., 2, 9.5_dp, axis_order=[4, 2, 5, 3, 1])
+      call run_initial_3d_salinity_case('extra_axis', 2, 'x, depth, member, y, time', &
+                                       '21, 31, 25, 35, 121, 131, 125, 135, 1, 11, 5, 15, 101, 111, 105, 115, '// &
+                                       '23, 33, 27, 37, 123, 133, 127, 137, 3, 13, 7, 17, 103, 113, 107, 117', &
+                                       9.5_dp, sample_x=0.5_dp)
    end subroutine test_initial_3d_salinity_uses_first_extra_slice
 
-   subroutine run_initial_3d_salinity_case(case_name, with_time, snapshot_count, expected_surface, axis_order)
+   subroutine run_initial_3d_salinity_case(case_name, snapshot_count, field_dimensions, field_values, expected_surface, sample_x)
       use m_flow, only: sa1, kmx, ndkx, kbot, ktop, zws, zcs, layertype, LAYTP_SIGMA
       use m_flowparameters, only: jasal
       use m_flowtimes, only: irefdate, tzone, tstart_user
@@ -2618,10 +2643,11 @@ contains
 
       type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), intent(in) :: case_name
-      logical, intent(in) :: with_time
       integer, intent(in) :: snapshot_count
+      character(len=*), intent(in) :: field_dimensions
+      character(len=*), intent(in) :: field_values
       real(dp), intent(in) :: expected_surface
-      integer, dimension(:), intent(in), optional :: axis_order
+      real(dp), intent(in), optional :: sample_x
 
       character(len=64) :: nc_file, ext_file
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2630,14 +2656,20 @@ contains
       integer :: saved_jasal
       character(len=1024) :: ec_message
 
+      nc_file = 'test_initial_3d_salinity_'//case_name//'.nc'
+      ext_file = 'test_initial_3d_salinity_'//case_name//'.ext'
+      if (.not. create_layered_salinity_netcdf(trim(nc_file), snapshot_count, field_dimensions, field_values)) then
+         return
+      end if
+
       saved_kmx = kmx
       saved_ndkx = ndkx
       saved_layertype = layertype
       saved_jasal = jasal
       call setup_minimal_grid()
-      if (present(axis_order)) then
+      if (present(sample_x)) then
          ! An off-centre point distinguishes X and Y in the interpolated result.
-         xz(1) = 0.5_dp
+         xz(1) = sample_x
       end if
       kmx = 2
       ndkx = 3
@@ -2655,10 +2687,7 @@ contains
       tstart_user = 50.0_dp
       jsferic = 0
       call abort_threshold%set(LEVEL_FATAL)
-      write (nc_file, '(a,a,a)') 'test_initial_3d_salinity_', trim(case_name), '.nc'
-      write (ext_file, '(a,a,a)') 'test_initial_3d_salinity_', trim(case_name), '.ext'
       call initialize_ec_module()
-      call create_layered_salinity_netcdf(trim(nc_file), with_time, snapshot_count, axis_order)
       call create_file(trim(ext_file), [ &
                        '[Spatial]', &
                        '    quantity            = initialSalinity', &
