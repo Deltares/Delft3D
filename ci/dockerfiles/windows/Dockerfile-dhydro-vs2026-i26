@@ -2,9 +2,11 @@ FROM containers.deltares.nl/mcr-proxy/windows/server:ltsc2025
 
 SHELL ["powershell", "-Command", "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'Continue'; $verbosePreference='Continue';"]
 
-# Enable long paths and disable visual studio's channel updates.
+# Enable long paths and disable visual studio's updates.
 RUN reg add "HKLM\SYSTEM\CurrentControlSet\Control\FileSystem" /v "LongPathsEnabled" /t REG_DWORD /d 1 /f; \
-    reg add "HKLM\SOFTWARE\Policies\Microsoft\VisualStudio\Setup" /v "ChannelUpdateDisabled" /t REG_DWORD /d 1 /f
+    reg add "HKLM\SOFTWARE\Policies\Microsoft\VisualStudio\Setup" /v "ChannelUpdateDisabled" /t REG_DWORD /d 1 /f; \
+    reg add "HKLM\SOFTWARE\Policies\Microsoft\VisualStudio\Setup" /v "BackgroundDownloadDisabled" /t REG_DWORD /d 1 /f; \
+    reg add "HKLM\SOFTWARE\Policies\Microsoft\VisualStudio\Setup" /v "AdministratorUpdatesOptOut" /t REG_DWORD /d 1 /f
 
 RUN $installer = 'C:\vs_Community.exe'; \
     $installPath = 'C:\Program Files\Microsoft Visual Studio\18\Community'; \
