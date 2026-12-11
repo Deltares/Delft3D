@@ -595,8 +595,8 @@ contains
          OPTION(38) = 'Timestep if jaautotimestep == 2  ( s   )'
          OPTION(39) = 'bottom slope (bl2-bl1)/dx        (     )'
          OPTION(40) = 'IFRCUTP friction type            (     )'
-         OPTION(41) = 'turbulent_kinetic_energy_wu_old                          (m2/s2)'
-         OPTION(42) = 'turbulent_dissipation_wu_old                          (1/s  )'
+         OPTION(41) = 'turbulent_kinetic_energy_wu_old  (m2/s2)'
+         OPTION(42) = 'turbulent_kinetic_energy_dissipation_rate_wu_old (m2/s3)'
          OPTION(43) = 'vicwwu                           (m2/s )'
          OPTION(44) = 'ustb                             (     )'
          if (jawind > 0) then

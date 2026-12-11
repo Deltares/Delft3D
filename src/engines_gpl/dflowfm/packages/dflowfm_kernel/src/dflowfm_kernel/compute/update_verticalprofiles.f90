@@ -48,8 +48,8 @@ contains
       use m_doaddksources, only: doaddksources
       use m_flow, only: iturbulencemodel, kmx, iadvec, javau, hu, lbot, ltop, ustb, cfuhi, advi, jawave, jawavestokes, flow_without_waves, adve, u1, &
                         a1, vicwwu, VON_KARMAN, c2e, ndkx, turbulent_advection_scheme, turbulent_kinetic_energy_ws, turbulent_kinetic_energy_ws_old, &
-                        turbulent_dissipation_ws, turbulent_dissipation_ws_old, turbulent_kinetic_energy_wu, turbulent_kinetic_energy_wu_old, &
-                        turbulent_dissipation_wu, turbulent_dissipation_wu_old, sum_q_times_turbulent_kinetic_energy_ws, ktop, kbot, &
+                        turbulent_kinetic_energy_dissipation_rate_ws, turbulent_kinetic_energy_dissipation_rate_ws_old, turbulent_kinetic_energy_wu, turbulent_kinetic_energy_wu_old, &
+                        turbulent_kinetic_energy_dissipation_rate_wu, turbulent_kinetic_energy_dissipation_rate_wu_old, sum_q_times_turbulent_kinetic_energy_ws, ktop, kbot, &
                         sum_q_times_turbulent_dissipation_ws, sum_inflowing_discharges_ws, q1, &
                         EPS4, trsh_u1lb, ustw, zws, ak, bk, ck, dk, hs, epshu, ucx, ucy, qw, kmxn, VISKIN, &
                         jarichardsononoutput, sigrho, javeg, dke, rnveg, diaveg, jacdvegsp, cdvegsp, cdveg, clveg, r3, ek, tke_min, kmxl, &
@@ -200,7 +200,7 @@ contains
          call calculate_drhodz(zws, drhodz)
 
          call links_to_centers(turbulent_kinetic_energy_ws, turbulent_kinetic_energy_wu)
-         call links_to_centers(turbulent_dissipation_ws, turbulent_dissipation_wu)
+         call links_to_centers(turbulent_kinetic_energy_dissipation_rate_ws, turbulent_kinetic_energy_dissipation_rate_wu)
 
          if (turbulent_advection_scheme > 0) then
             call prepare_horizontal_advection()
@@ -245,7 +245,7 @@ contains
                turbulent_kinetic_energy_at_top = ustw(LL)**2 / sqrt(CMUKEP) ! only wind+ship contribution
 
                turbulent_kinetic_energy_wu_old(Lb0:Lt) = turbulent_kinetic_energy_wu(Lb0:Lt)
-               turbulent_dissipation_wu_old(Lb0:Lt) = turbulent_dissipation_wu(Lb0:Lt)
+               turbulent_kinetic_energy_dissipation_rate_wu_old(Lb0:Lt) = turbulent_kinetic_energy_dissipation_rate_wu(Lb0:Lt)
 
                ak(0:kxL) = 0.0_dp ! Matrix initialisation TKE
                bk(0:kxL) = dt_inverse
@@ -352,11 +352,11 @@ contains
                   sourtu = max(vicwwu(L), minimum_vertical_eddy_viscosity_for_production) * dijdij(k)
 
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
-                     sinktu = turbulent_dissipation_wu_old(L) / turbulent_kinetic_energy_wu_old(L)
+                     sinktu = turbulent_kinetic_energy_dissipation_rate_wu_old(L) / turbulent_kinetic_energy_wu_old(L)
                      bk(k) = bk(k) + sinktu * 2.0_dp
                      dk(k) = dk(k) + sinktu * turbulent_kinetic_energy_wu_old(L) + sourtu ! m2/s3
                   else if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
-                     sinktu = 1.0_dp / turbulent_dissipation_wu_old(L)
+                     sinktu = 1.0_dp / turbulent_kinetic_energy_dissipation_rate_wu_old(L)
                      bk(k) = bk(k) + sinktu
                      dk(k) = dk(k) + sourtu
                   end if
@@ -443,7 +443,7 @@ contains
                               ap1 = 1.0 - diav * diav * rnv * pi * 0.25 ! Free area
                               xlveg = Clveg * sqrt(ap1 / rnv) ! typical length between plants
                               tauinv = c2e * sqrt(CMUKEP) * (wk / xlveg**2)**r3
-                              teps = turbulent_dissipation_wu_old(L)
+                              teps = turbulent_kinetic_energy_dissipation_rate_wu_old(L)
                               tkin = turbulent_kinetic_energy_wu_old(L)
                               if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
                                  tauinf = c2e * teps / tkin !
@@ -456,7 +456,7 @@ contains
                               if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
                                  wke = wk * tauinv
                               else if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
-                                 wke = wk * (1.0_dp - turbulent_dissipation_wu(L) * tauinv) * turbulent_dissipation_wu(L) / turbulent_kinetic_energy_wu(L)
+                                 wke = wk * (1.0_dp - turbulent_kinetic_energy_dissipation_rate_wu(L) * tauinv) * turbulent_kinetic_energy_dissipation_rate_wu(L) / turbulent_kinetic_energy_wu(L)
                               end if
                               if (L < Lt) then
                                  alf = 0.5_dp * dzu(k) / dzw(k)
@@ -481,11 +481,11 @@ contains
                ak(0:kxL) = 0.0_dp ! Matrix initialization eps, tau
                bk(0:kxL) = dt_inverse
                ck(0:kxL) = 0.0_dp
-               dk(0:kxL) = dt_inverse * turbulent_dissipation_wu_old(Lb0:Lt)
+               dk(0:kxL) = dt_inverse * turbulent_kinetic_energy_dissipation_rate_wu_old(Lb0:Lt)
                ! Theta-weighted vertical diffusion on interior interfaces.
 
                if (tur_time_int_factor > 0) then
-                  call apply_horizontal_coupling(turbulent_dissipation_wu_old, turbulent_dissipation_ws)
+                  call apply_horizontal_coupling(turbulent_kinetic_energy_dissipation_rate_wu_old, turbulent_kinetic_energy_dissipation_rate_ws)
                end if
 
                interface_diffusivity = VISKIN + 0.5_dp * (vicwwu(Lb0) + vicwwu(Lb)) * SIGMA_TURBULENT_DISSIPATION_INVERSE
@@ -495,7 +495,7 @@ contains
                   k = L - Lb + 1
                   ku = k + 1
 
-                  call add_vertical_diffusion(dzu(k), dzu(ku), dzw(k), vicwwu(L:Lu), turbulent_dissipation_wu_old(L - 1:Lu), &
+                  call add_vertical_diffusion(dzu(k), dzu(ku), dzw(k), vicwwu(L:Lu), turbulent_kinetic_energy_dissipation_rate_wu_old(L - 1:Lu), &
                                               SIGMA_TURBULENT_DISSIPATION_INVERSE, interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
@@ -510,34 +510,34 @@ contains
                      sourtu = c1e * CMUKEP * turbulent_kinetic_energy_wu_old(L) * dijdij(k)
                      ! Add wave dissipation production term
                      if (jawave /= NO_WAVES .and. jawavebreakerturbulence > WAVE_BREAKER_TURB_OFF) then
-                        sourtu = sourtu + pkwav(k) * c1e * turbulent_dissipation_wu_old(L) / max(turbulent_kinetic_energy_wu_old(L), 1.0e-7_dp)
+                        sourtu = sourtu + pkwav(k) * c1e * turbulent_kinetic_energy_dissipation_rate_wu_old(L) / max(turbulent_kinetic_energy_wu_old(L), 1.0e-7_dp)
                      end if
 
-                     sinktu = c2e * turbulent_dissipation_wu_old(L) / turbulent_kinetic_energy_wu(L)
+                     sinktu = c2e * turbulent_kinetic_energy_dissipation_rate_wu_old(L) / turbulent_kinetic_energy_wu(L)
 
                      !c Addition of production and of dissipation to matrix ;                               epsilon
                      !c observe implicit treatment by Newton linearization.
 
                      bk(k) = bk(k) + sinktu * 2.0_dp
-                     dk(k) = dk(k) + sinktu * turbulent_dissipation_wu_old(L) + sourtu
+                     dk(k) = dk(k) + sinktu * turbulent_kinetic_energy_dissipation_rate_wu_old(L) + sourtu
 
                   else if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
 
                      if (bruva(k) < 0.0_dp) then ! instable
-                        bk(k) = bk(k) + c3t_unstable * bruva(k) * turbulent_dissipation_wu_old(L)
+                        bk(k) = bk(k) + c3t_unstable * bruva(k) * turbulent_kinetic_energy_dissipation_rate_wu_old(L)
                      else if (bruva(k) > 0.0_dp) then ! stable
-                        bk(k) = bk(k) + c3t_stable * bruva(k) * turbulent_dissipation_wu_old(L)
+                        bk(k) = bk(k) + c3t_stable * bruva(k) * turbulent_kinetic_energy_dissipation_rate_wu_old(L)
                      end if
 
-                     bk(k) = bk(k) - c1t * dijdij(k) * turbulent_dissipation_wu_old(L)
+                     bk(k) = bk(k) - c1t * dijdij(k) * turbulent_kinetic_energy_dissipation_rate_wu_old(L)
                      dk(k) = dk(k) - c2t
 
-                     gradd = 0.5_dp * (turbulent_kinetic_energy_wu_old(L - 1) + turbulent_kinetic_energy_wu_old(L)) * (turbulent_dissipation_wu_old(L) - turbulent_dissipation_wu_old(L - 1)) / dzu(k) ! The D_tt-term:
-                     gradu = 0.5_dp * (turbulent_kinetic_energy_wu_old(Lu) + turbulent_kinetic_energy_wu_old(L)) * (turbulent_dissipation_wu_old(Lu) - turbulent_dissipation_wu_old(L)) / dzu(ku)
+                     gradd = 0.5_dp * (turbulent_kinetic_energy_wu_old(L - 1) + turbulent_kinetic_energy_wu_old(L)) * (turbulent_kinetic_energy_dissipation_rate_wu_old(L) - turbulent_kinetic_energy_dissipation_rate_wu_old(L - 1)) / dzu(k) ! The D_tt-term:
+                     gradu = 0.5_dp * (turbulent_kinetic_energy_wu_old(Lu) + turbulent_kinetic_energy_wu_old(L)) * (turbulent_kinetic_energy_dissipation_rate_wu_old(Lu) - turbulent_kinetic_energy_dissipation_rate_wu_old(L)) / dzu(ku)
                      gradt = gradd + gradu
 
-                     gradd = 0.5_dp * (turbulent_dissipation_wu_old(L - 1) + turbulent_dissipation_wu_old(L)) * (turbulent_kinetic_energy_wu_old(L) - turbulent_kinetic_energy_wu_old(L - 1)) / dzu(k) ! The D_kt-term:
-                     gradu = 0.5_dp * (turbulent_dissipation_wu_old(Lu) + turbulent_dissipation_wu_old(L)) * (turbulent_kinetic_energy_wu_old(Lu) - turbulent_kinetic_energy_wu_old(L)) / dzu(ku)
+                     gradd = 0.5_dp * (turbulent_kinetic_energy_dissipation_rate_wu_old(L - 1) + turbulent_kinetic_energy_dissipation_rate_wu_old(L)) * (turbulent_kinetic_energy_wu_old(L) - turbulent_kinetic_energy_wu_old(L - 1)) / dzu(k) ! The D_kt-term:
+                     gradu = 0.5_dp * (turbulent_kinetic_energy_dissipation_rate_wu_old(Lu) + turbulent_kinetic_energy_dissipation_rate_wu_old(L)) * (turbulent_kinetic_energy_wu_old(Lu) - turbulent_kinetic_energy_wu_old(L)) / dzu(ku)
                      gradk = gradd + gradu
                      grad = gradk - gradt ! D_kt - D_tt
 
@@ -604,7 +604,7 @@ contains
                   end do
                end if
 
-               call solve_turbulence_profile(turbulent_dissipation_wu, Lb0, Lt, Lb + kmxL(LL) - 1, eps_min)
+               call solve_turbulence_profile(turbulent_kinetic_energy_dissipation_rate_wu, Lb0, Lt, Lb + kmxL(LL) - 1, eps_min)
 
                if ((t_spinup_turb_log_prof > 0.0_dp .and. Time1 < tstart_tlfsmo_user + t_spinup_turb_log_prof) .or. &
                    (jaLogprofkepsbndin == 1 .and. LL > lnxi .and. u1(LL) >= 0.0_dp) .or. &
@@ -629,10 +629,10 @@ contains
                         vicwww = zz * max(0.001_dp, ustb(LL)) * VON_KARMAN
                         eps = CMUKEP * tke * tke / vicwww
                         turbulent_kinetic_energy_wu(L) = tke * (1.0_dp - alfaT) + alfaT * turbulent_kinetic_energy_wu(L)
-                        turbulent_dissipation_wu(L) = eps * (1.0_dp - alfaT) + alfaT * turbulent_dissipation_wu(L)
+                        turbulent_kinetic_energy_dissipation_rate_wu(L) = eps * (1.0_dp - alfaT) + alfaT * turbulent_kinetic_energy_dissipation_rate_wu(L)
                      end do
-                     turbulent_dissipation_at_bottom = turbulent_dissipation_wu(Lb) + dzu(1) * abs(ustb(LL))**3 / (VON_KARMAN * hdzb * hdzb)
-                     turbulent_dissipation_at_top = turbulent_dissipation_wu(Lt - 1) - 4.0_dp * abs(ustw(LL))**3 / (VON_KARMAN * dzu(Lt - Lb + 1))
+                     turbulent_dissipation_at_bottom = turbulent_kinetic_energy_dissipation_rate_wu(Lb) + dzu(1) * abs(ustb(LL))**3 / (VON_KARMAN * hdzb * hdzb)
+                     turbulent_dissipation_at_top = turbulent_kinetic_energy_dissipation_rate_wu(Lt - 1) - 4.0_dp * abs(ustw(LL))**3 / (VON_KARMAN * dzu(Lt - Lb + 1))
                      if (jawave /= NO_WAVES .and. jawavebreakerturbulence > WAVE_BREAKER_TURB_OFF) then
                         turbulent_dissipation_at_top = turbulent_dissipation_at_top - dzu(Lt - Lb + 1) * pkwmag / (hrmsLL * fwavpendep)
                      end if
@@ -641,23 +641,23 @@ contains
                      tke = max(tke_min, turbulent_kinetic_energy_at_top)
                      turbulent_kinetic_energy_wu(Lt) = tke * (1.0_dp - alfaT) + alfaT * turbulent_kinetic_energy_wu(Lt)
                      eps = turbulent_dissipation_at_top / (hu(Lt) - hu(Lt - 1))
-                     turbulent_dissipation_wu(Lt) = eps * (1.0_dp - alfaT) + alfaT * turbulent_dissipation_wu(Lt)
+                     turbulent_kinetic_energy_dissipation_rate_wu(Lt) = eps * (1.0_dp - alfaT) + alfaT * turbulent_kinetic_energy_dissipation_rate_wu(Lt)
                      tke = max(tke_min, turbulent_kinetic_energy_at_bottom)
                      turbulent_kinetic_energy_wu(Lb - 1) = tke * (1.0_dp - alfaT) + alfaT * turbulent_kinetic_energy_wu(Lb - 1)
                      eps = turbulent_dissipation_at_bottom / (hu(Lb) - hu(Lb - 1))
-                     turbulent_dissipation_wu(Lb - 1) = eps * (1.0_dp - alfaT) + alfaT * turbulent_dissipation_wu(Lb - 1)
+                     turbulent_kinetic_energy_dissipation_rate_wu(Lb - 1) = eps * (1.0_dp - alfaT) + alfaT * turbulent_kinetic_energy_dissipation_rate_wu(Lb - 1)
                   end if
                end if
 
                if (jamodelspecific == 1) then
-                  call update_turkin_modelspecific(LL) ! will update turbulent_kinetic_energy_wu and turbulent_dissipation_wu for all layers of flow link LL.
+                  call update_turkin_modelspecific(LL) ! will update turbulent_kinetic_energy_wu and turbulent_kinetic_energy_dissipation_rate_wu for all layers of flow link LL.
                end if
 
                vicwmax = 0.1_dp * hu(LL) ! 0.009UH, Elder, uavmax=
                if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
-                  vicwwu(Lb0:Lt) = min(vicwmax, CMUKEP * turbulent_kinetic_energy_wu(Lb0:Lt) * turbulent_kinetic_energy_wu(Lb0:Lt) / turbulent_dissipation_wu(Lb0:Lt))
+                  vicwwu(Lb0:Lt) = min(vicwmax, CMUKEP * turbulent_kinetic_energy_wu(Lb0:Lt) * turbulent_kinetic_energy_wu(Lb0:Lt) / turbulent_kinetic_energy_dissipation_rate_wu(Lb0:Lt))
                else if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
-                  vicwwu(Lb0:Lt) = min(vicwmax, CMUKEP * turbulent_kinetic_energy_wu(Lb0:Lt) * turbulent_dissipation_wu(Lb0:Lt))
+                  vicwwu(Lb0:Lt) = min(vicwmax, CMUKEP * turbulent_kinetic_energy_wu(Lb0:Lt) * turbulent_kinetic_energy_dissipation_rate_wu(Lb0:Lt))
                end if
 
                if (jawave == NO_WAVES .or. jawavebreakerturbulence == WAVE_BREAKER_TURB_OFF) then
@@ -669,14 +669,14 @@ contains
 
             else ! dry
 
-               turbulent_dissipation_wu(Lb0:Lb + kmxL(LL) - 1) = eps_min
+               turbulent_kinetic_energy_dissipation_rate_wu(Lb0:Lb + kmxL(LL) - 1) = eps_min
                turbulent_kinetic_energy_wu(Lb0:Lb + kmxL(LL) - 1) = tke_min
 
             end if ! if (hu(L) > 0) then
          end do ! links loop
 
          turbulent_kinetic_energy_wu_old = turbulent_kinetic_energy_wu
-         turbulent_dissipation_wu_old = turbulent_dissipation_wu
+         turbulent_kinetic_energy_dissipation_rate_wu_old = turbulent_kinetic_energy_dissipation_rate_wu
 
       case (TURBULENCE_MODEL_KEPS_CELL_CENTERS)
 
@@ -717,7 +717,7 @@ contains
             kb0 = kb - 1 ! bed interface index
 
             turbulent_kinetic_energy_ws_old(kb0:kt) = turbulent_kinetic_energy_ws(kb0:kt)
-            turbulent_dissipation_ws_old(kb0:kt) = turbulent_dissipation_ws(kb0:kt)
+            turbulent_kinetic_energy_dissipation_rate_ws_old(kb0:kt) = turbulent_kinetic_energy_dissipation_rate_ws(kb0:kt)
 
             if (hs(kk) > epshu) then
                kxL = kt - kb + 1 ! nr of layers
@@ -785,7 +785,7 @@ contains
                   end if
 
                   sourtu = max(vicwws(L), minimum_vertical_eddy_viscosity_for_production) * dijdij(k)
-                  sinktu = turbulent_dissipation_ws_old(L) / turbulent_kinetic_energy_ws_old(L)
+                  sinktu = turbulent_kinetic_energy_dissipation_rate_ws_old(L) / turbulent_kinetic_energy_ws_old(L)
                   bk(k) = bk(k) + sinktu * 2.0_dp
                   dk(k) = dk(k) + sinktu * turbulent_kinetic_energy_ws_old(L) + sourtu ! m2/s3
 
@@ -824,7 +824,7 @@ contains
                ak(0:kxL) = 0.0_dp ! Matrix initialization eps, tau, Cellcenters
                bk(0:kxL) = dt_inverse
                ck(0:kxL) = 0.0_dp
-               dk(0:kxL) = dt_inverse * turbulent_dissipation_ws_old(kb0:kt)
+               dk(0:kxL) = dt_inverse * turbulent_kinetic_energy_dissipation_rate_ws_old(kb0:kt)
                ! Vertical diffusion; Neumann condition on surface;
                ! Dirichlet condition on bed ; teta method:
 
@@ -833,7 +833,7 @@ contains
                   Lu = L + 1
 
                   k = L - kb + 1
-                  call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L:Lu), turbulent_dissipation_ws_old(L - 1:Lu), &
+                  call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L:Lu), turbulent_kinetic_energy_dissipation_rate_ws_old(L - 1:Lu), &
                                               SIGMA_TURBULENT_DISSIPATION_INVERSE, interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
                   !c Source and sink terms                                                                epsilon
@@ -847,13 +847,13 @@ contains
 
                   sourtu = c1e * CMUKEP * turbulent_kinetic_energy_ws_old(L) * dijdij(k)
 
-                  sinktu = c2e * turbulent_dissipation_ws_old(L) / turbulent_kinetic_energy_ws(L) ! yoeri has here : /turbulent_kinetic_energy_wu_old(L)
+                  sinktu = c2e * turbulent_kinetic_energy_dissipation_rate_ws_old(L) / turbulent_kinetic_energy_ws(L) ! yoeri has here : /turbulent_kinetic_energy_wu_old(L)
 
                   !c Addition of production and of dissipation to matrix ;                               epsilon
                   !c observe implicit treatment by Newton linearization.
 
                   bk(k) = bk(k) + sinktu * 2.0_dp
-                  dk(k) = dk(k) + sinktu * turbulent_dissipation_ws_old(L) + sourtu
+                  dk(k) = dk(k) + sinktu * turbulent_kinetic_energy_dissipation_rate_ws_old(L) + sourtu
 
                end do
 
@@ -885,17 +885,17 @@ contains
                                                             sum_q_times_turbulent_dissipation_ws, ak, bk, ck, dk)
                end if
 
-               call solve_turbulence_profile(turbulent_dissipation_ws, kb0, kt, kb + kmxn(kk) - 1, eps_min)
+               call solve_turbulence_profile(turbulent_kinetic_energy_dissipation_rate_ws, kb0, kt, kb + kmxn(kk) - 1, eps_min)
 
                vicwmax = 0.1_dp * hs(kk) ! 0.009UH, Elder, uavmax=
-               vicwws(kb0:kt) = min(vicwmax, CMUKEP * turbulent_kinetic_energy_ws(kb0:kt) * turbulent_kinetic_energy_ws(kb0:kt) / turbulent_dissipation_ws(kb0:kt))
+               vicwws(kb0:kt) = min(vicwmax, CMUKEP * turbulent_kinetic_energy_ws(kb0:kt) * turbulent_kinetic_energy_ws(kb0:kt) / turbulent_kinetic_energy_dissipation_rate_ws(kb0:kt))
 
                vicwws(kt) = min(vicwws(kt), vicwws(kt - 1) * Eddyviscositysurfacmax)
                vicwws(kb0) = min(vicwws(kb0), vicwws(kb) * Eddyviscositybedfacmax)
 
             else ! dry
 
-               turbulent_dissipation_ws(kb0:kb + kmxn(kk) - 1) = eps_min
+               turbulent_kinetic_energy_dissipation_rate_ws(kb0:kb + kmxn(kk) - 1) = eps_min
                turbulent_kinetic_energy_ws(kb0:kb + kmxn(kk) - 1) = tke_min
 
             end if ! if (hs(kk) > epshu) then
@@ -921,16 +921,16 @@ contains
 
                vicwwu(L) = ac1 * vicwws(k1) + ac2 * vicwws(k2)
                turbulent_kinetic_energy_wu(L) = ac1 * turbulent_kinetic_energy_ws(k1) + ac2 * turbulent_kinetic_energy_ws(k2) ! for now for postprocessing
-               turbulent_dissipation_wu(L) = ac1 * turbulent_dissipation_ws(k1) + ac2 * turbulent_dissipation_ws(k2) ! for now for postprocessing
+               turbulent_kinetic_energy_dissipation_rate_wu(L) = ac1 * turbulent_kinetic_energy_dissipation_rate_ws(k1) + ac2 * turbulent_kinetic_energy_dissipation_rate_ws(k2) ! for now for postprocessing
             end do
             k1 = ln(1, Lt)
             k2 = ln(2, Lt) ! for now for postprocessing
             turbulent_kinetic_energy_wu(Lt) = ac1 * turbulent_kinetic_energy_ws(k1) + ac2 * turbulent_kinetic_energy_ws(k2) ! for now for postprocessing
-            turbulent_dissipation_wu(Lt) = ac1 * turbulent_dissipation_ws(k1) + ac2 * turbulent_dissipation_ws(k2) ! for now for postprocessing
+            turbulent_kinetic_energy_dissipation_rate_wu(Lt) = ac1 * turbulent_kinetic_energy_dissipation_rate_ws(k1) + ac2 * turbulent_kinetic_energy_dissipation_rate_ws(k2) ! for now for postprocessing
             k1 = ln(1, Lb) - 1
             k2 = ln(2, Lb) - 1 ! for now for postprocessing
             turbulent_kinetic_energy_wu(Lb0) = ac1 * turbulent_kinetic_energy_ws(k1) + ac2 * turbulent_kinetic_energy_ws(k2) ! for now for postprocessing
-            turbulent_dissipation_wu(Lb0) = ac1 * turbulent_dissipation_ws(k1) + ac2 * turbulent_dissipation_ws(k2) ! for now for postprocessing
+            turbulent_kinetic_energy_dissipation_rate_wu(Lb0) = ac1 * turbulent_kinetic_energy_dissipation_rate_ws(k1) + ac2 * turbulent_kinetic_energy_dissipation_rate_ws(k2) ! for now for postprocessing
 
             do L = Lb, Lt ! vertical omega velocity at layer interface u point
                dzu(L - Lb + 1) = max(eps4, hu(L) - hu(L - 1))
@@ -961,7 +961,7 @@ contains
 
          if (jampi == 1) then
             call update_ghosts(ITYPE_Sall3D, 1, Ndkx, turbulent_kinetic_energy_ws, ierror)
-            call update_ghosts(ITYPE_Sall3D, 1, Ndkx, turbulent_dissipation_ws, ierror)
+            call update_ghosts(ITYPE_Sall3D, 1, Ndkx, turbulent_kinetic_energy_dissipation_rate_ws, ierror)
          end if
 
          sum_q_times_turbulent_kinetic_energy_ws = 0.0_dp
@@ -979,13 +979,13 @@ contains
                   sum_q_times_turbulent_kinetic_energy_ws(cell2) = sum_q_times_turbulent_kinetic_energy_ws(cell2) &
                      + discharge_at_layer_interface * turbulent_kinetic_energy_ws(cell1)
                   sum_q_times_turbulent_dissipation_ws(cell2) = sum_q_times_turbulent_dissipation_ws(cell2) &
-                     + discharge_at_layer_interface * turbulent_dissipation_ws(cell1)
+                     + discharge_at_layer_interface * turbulent_kinetic_energy_dissipation_rate_ws(cell1)
                   sum_inflowing_discharges_ws(cell2) = sum_inflowing_discharges_ws(cell2) + discharge_at_layer_interface
                else if (discharge_at_layer_interface < 0) then
                   sum_q_times_turbulent_kinetic_energy_ws(cell1) = sum_q_times_turbulent_kinetic_energy_ws(cell1) &
                      - discharge_at_layer_interface * turbulent_kinetic_energy_ws(cell2)
                   sum_q_times_turbulent_dissipation_ws(cell1) = sum_q_times_turbulent_dissipation_ws(cell1) &
-                     - discharge_at_layer_interface * turbulent_dissipation_ws(cell2)
+                     - discharge_at_layer_interface * turbulent_kinetic_energy_dissipation_rate_ws(cell2)
                   sum_inflowing_discharges_ws(cell1) = sum_inflowing_discharges_ws(cell1) - discharge_at_layer_interface
                end if
             end do

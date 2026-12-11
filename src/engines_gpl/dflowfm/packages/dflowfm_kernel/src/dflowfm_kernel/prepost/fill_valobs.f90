@@ -88,7 +88,7 @@ contains
       use m_get_link1, only: getlink1
       use m_fm_wq_processes, only: kbx, wqbot, waqoutputs
       use m_xbeach_data, only: R
-      use m_turbulence, only: vicwwu_total, vicwws_total, difwws_total, SIGRHO, turbulent_kinetic_energy_wu, turbulent_dissipation_wu, turbulent_kinetic_energy_ws, turbulent_dissipation_ws
+      use m_turbulence, only: vicwwu_total, vicwws_total, difwws_total, SIGRHO, turbulent_kinetic_energy_wu, turbulent_kinetic_energy_dissipation_rate_wu, turbulent_kinetic_energy_ws, turbulent_kinetic_energy_dissipation_rate_ws
       use m_physcoef, only: background_vertical_eddy_viscosity
       use fm_statistical_output, only: model_is_3d
       use m_links_to_centers, only: links_to_centers
@@ -663,7 +663,7 @@ contains
                   klay = kk - kb + nlayb + 1
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS .and. his_write_settings%tur > 0) then
                      valobs(i, IPNT_TKIN + klay - 1) = turbulent_kinetic_energy_ws(kk)
-                     valobs(i, IPNT_TEPS + klay - 1) = turbulent_dissipation_ws(kk)
+                     valobs(i, IPNT_TEPS + klay - 1) = turbulent_kinetic_energy_dissipation_rate_ws(kk)
                   end if
                   ! Taken care of by interpolate_horizontal
 !                  valobs(i, IPNT_ZWS + klay - 1) = zws(kk)
@@ -707,7 +707,7 @@ contains
                      end if
                      if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU]) .and. his_write_settings%tur > 0) then
                         valobs(i, IPNT_TKIN + klay - 1) = turbulent_kinetic_energy_wu(L)
-                        valobs(i, IPNT_TEPS + klay - 1) = turbulent_dissipation_wu(L)
+                        valobs(i, IPNT_TEPS + klay - 1) = turbulent_kinetic_energy_dissipation_rate_wu(L)
                      end if
                      if (idensform > 0 .and. jaRichardsononoutput > 0) then
                         valobs(i, IPNT_RICH + klay - 1) = rich(L)

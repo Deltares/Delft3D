@@ -56,7 +56,7 @@ contains
       use m_flow, only: iturbulencemodel, TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KEPS_CELL_CENTERS, kmx, zws, ucxq, ucyq, ucz, s1, z0urou, ucx_mor, ucy_mor
       use m_flowparameters, only: jasal, temperature_model, TEMPERATURE_MODEL_NONE, epshs, epsz0
       use m_transport, only: constituents, isalt, itemp, ised1
-      use m_turbulence, only: turbulent_kinetic_energy_ws, turbulent_dissipation_ws, rhowat
+      use m_turbulence, only: turbulent_kinetic_energy_ws, turbulent_kinetic_energy_dissipation_rate_ws, rhowat
       use sediment_basics_module, only: SEDTYP_CLAY
       use morphology_data_module
       use message_module, only: write_error
@@ -226,7 +226,7 @@ contains
                   tur_k = -999.0_dp
                end if
                if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
-                  tur_eps = turbulent_dissipation_ws(kk)
+                  tur_eps = turbulent_kinetic_energy_dissipation_rate_ws(kk)
                else
                   tur_eps = -999.0_dp
                end if

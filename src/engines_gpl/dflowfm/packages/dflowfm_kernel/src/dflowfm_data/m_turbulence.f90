@@ -83,8 +83,8 @@ module m_turbulence
 
    real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_wu_old ! [m2/s2] Old turbulent kinetic energy (k) at horizontal flow links at layer interface. {size=lnkx}
    real(kind=dp), allocatable, dimension(:), target :: turbulent_kinetic_energy_wu !< [m2/s2] Turbulent kinetic energy (k) at horizontal flow links at layer interface. {size=lnkx}
-   real(kind=dp), allocatable, dimension(:) :: turbulent_dissipation_wu_old ! [m2/s3] Old turbulent dissipation (epsilon) at horizontal flow links at layer interface. {size=lnkx}
-   real(kind=dp), allocatable, dimension(:) :: turbulent_dissipation_wu ! [m2/s3] Turbulent dissipation (epsilon) at horizontal flow links at layer interface. {size=lnkx}
+   real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_dissipation_rate_wu_old ! [m2/s3] Old turbulent kinetic energy dissipation rate (epsilon) at horizontal flow links at layer interface. {size=lnkx}
+   real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_dissipation_rate_wu ! [m2/s3] Turbulent kinetic energy dissipation rate (epsilon) at horizontal flow links at layer interface. {size=lnkx}
 
    real(kind=dp), allocatable, dimension(:) :: vius !< [m2/s] Flowlink-averaged horizontal viscosity (viu) at s-point
    real(kind=dp), allocatable, dimension(:) :: vicwwu !< [m2/s] Vertical eddy viscosity at layer interface at u point
@@ -118,8 +118,8 @@ module m_turbulence
 
    real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_ws_old !< [m2/s2] Old turbulent kinetic energy (k) at vertical face center at layer interface. {size=ndkx}
    real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_ws !< [m2/s2] Turbulent kinetic energy (k) at vertical face center at layer interface. {size=ndkx}
-   real(kind=dp), allocatable, dimension(:) :: turbulent_dissipation_ws_old !< [m2/s3] Old turbulent dissipation (epsilon) at vertical face center at layer interface. {size=ndkx}
-   real(kind=dp), allocatable, dimension(:) :: turbulent_dissipation_ws !< [m2/s3] Turbulent dissipation (epsilon) at vertical face center at layer interface. {size=ndkx}
+   real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_dissipation_rate_ws_old !< [m2/s3] Old turbulent kinetic energy dissipation rate (epsilon) at vertical face center at layer interface. {size=ndkx}
+   real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_dissipation_rate_ws !< [m2/s3] Turbulent kinetic energy dissipation rate (epsilon) at vertical face center at layer interface. {size=ndkx}
 
    real(kind=dp), allocatable, dimension(:) :: sum_q_times_turbulent_kinetic_energy_ws !< [m5/s3] Sum of inflowing discharge times turbulent kinetic energy (k) at vertical face center at layer interface. {size=ndkx}
    real(kind=dp), allocatable, dimension(:) :: sum_q_times_turbulent_dissipation_ws !< [m5/s4] Sum of inflowing discharge times turbulent dissipation (epsilon) at vertical face center at layer interface. {size=ndkx}

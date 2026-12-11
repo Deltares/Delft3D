@@ -1394,12 +1394,12 @@ contains
    subroutine unc_write_rst_filepointer(irstfile, tim)
       use precision, only: dp
       use messagehandling, only: LEVEL_FATAL
-      use m_turbulence, only: turbulent_kinetic_energy_ws, turbulent_dissipation_ws, vicwws
+      use m_turbulence, only: turbulent_kinetic_energy_ws, turbulent_kinetic_energy_dissipation_rate_ws, vicwws
       use m_flow, only: jarstbnd, ndxbnd_own, kmx, threttim, jasal, nbnds, temperature_model, TEMPERATURE_MODEL_NONE, &
                         bndsf, numtracers, nbndtr, dmiss, corioadamsbashfordfac, iturbulencemodel, ncdamsg, ifixedweirscheme, his_write_settings, map_write_settings, &
                         jawave, jasecflow, intmiss, s1, s0, no_waves, flow_without_waves, jawaveswartdelwaq, TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, &
                         TURBULENCE_MODEL_KEPS_CELL_CENTERS, taus, czs, spirint, work1, ucx, ucy, ucz, ucxq, ucyq, work0, ww1, u1, u0, q1, hu, &
-                        fvcoro, vicwwu, turbulent_dissipation_wu, turbulent_kinetic_energy_wu, qw, qa, sqi, squ, map_fixed_weir_energy_loss, sa1, tem1, thtbnds, thzbnds, kmxd, &
+                        fvcoro, vicwwu, turbulent_kinetic_energy_dissipation_rate_wu, turbulent_kinetic_energy_wu, qw, qa, sqi, squ, map_fixed_weir_energy_loss, sa1, tem1, thtbnds, thzbnds, kmxd, &
                         thtbndtm, thzbndtm, thtbndsd, thzbndsd, bndsf, bndtr, ibnd_own, nbndtm, nbndsd, numfracs, nbndsf
       use m_fm_icecover, only: ice_area_fraction, ice_thickness, ice_pressure, ice_temperature, snow_thickness, snow_temperature, ja_icecover, ICECOVER_NONE, ICECOVER_SEMTNER
       use m_waveconst, only: WAVE_SURFBEAT
@@ -2922,13 +2922,13 @@ contains
 
          if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
             call write_restart_layer_interfaces('vicwwu', id_vicwwu, UNC_LOC_WU, vicwwu)
-            call write_restart_layer_interfaces('tureps1', id_tureps1, UNC_LOC_WU, turbulent_dissipation_wu)
+            call write_restart_layer_interfaces('tureps1', id_tureps1, UNC_LOC_WU, turbulent_kinetic_energy_dissipation_rate_wu)
             call write_restart_layer_interfaces('turkin1', id_turbulent_kinetic_energy_wu, UNC_LOC_WU, turbulent_kinetic_energy_wu)
          else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
             call write_restart_layer_interfaces(cell_turbulence_restart_names(1), id_cell_turbulence(1), UNC_LOC_W, &
                                           turbulent_kinetic_energy_ws)
             call write_restart_layer_interfaces(cell_turbulence_restart_names(2), id_cell_turbulence(2), UNC_LOC_W, &
-                                          turbulent_dissipation_ws)
+                                          turbulent_kinetic_energy_dissipation_rate_ws)
             call write_restart_layer_interfaces(cell_turbulence_restart_names(3), id_cell_turbulence(3), UNC_LOC_W, vicwws)
          end if
 
@@ -3991,7 +3991,7 @@ contains
       use messagehandling, only: err_flush
       use m_nudge, only: nudge_rate, nudge_temperature, nudge_salinity
       use m_turbulence, only: in_situ_density, potential_density, vicwws_total, difwws_total, &
-                              turbulent_kinetic_energy_ws, turbulent_dissipation_ws
+                              turbulent_kinetic_energy_ws, turbulent_kinetic_energy_dissipation_rate_ws
       use m_source_sink, only: source_sinks
       use m_flowgeom_interpolate, only: link_to_node_vector
       use m_links_to_centers, only: links_to_centers
@@ -5684,10 +5684,10 @@ contains
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwws, UNC_LOC_W, vicwws, jabndnd=jabndnd_)
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwws_total, UNC_LOC_W, vicwws_total, jabndnd=jabndnd_)
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_difwws_total, UNC_LOC_W, difwws_total, jabndnd=jabndnd_)
-            ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tureps1, UNC_LOC_WU, turbulent_dissipation_wu, jabndnd=jabndnd_)
+            ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tureps1, UNC_LOC_WU, turbulent_kinetic_energy_dissipation_rate_wu, jabndnd=jabndnd_)
             if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
                ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_kinetic_energy_ws, UNC_LOC_W, turbulent_kinetic_energy_ws, jabndnd=jabndnd_)
-               ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_dissipation_ws, UNC_LOC_W, turbulent_dissipation_ws, jabndnd=jabndnd_)
+               ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_dissipation_ws, UNC_LOC_W, turbulent_kinetic_energy_dissipation_rate_ws, jabndnd=jabndnd_)
             end if
          end if
       end if
@@ -9119,7 +9119,7 @@ contains
                   call getLbotLtopmax(LL, Lb, Ltx)
                   call getlayerindicesLmax(LL, nlaybL, nrlayLx)
                   do L = Lb - 1, Ltx
-                     work0(L - Lb + nlaybL, LL) = turbulent_dissipation_wu(L)
+                     work0(L - Lb + nlaybL, LL) = turbulent_kinetic_energy_dissipation_rate_wu(L)
                   end do
                end do
                ierr = nf90_put_var(imapfile, id_tureps1(iid), work0(0:kmx, 1:lnx), start=[1, 1, itim], count=[kmx + 1, lnx, 1])
@@ -12851,7 +12851,7 @@ contains
             call readyy('Reading map data', 0.76_dp)
 
             ! tureps1
-            ierr = get_var_and_shift(imapfile, 'tureps1', turbulent_dissipation_wu, tmpvar1, UNC_LOC_WU, kmx, Lstart, um%lnx_own, it_read, &
+            ierr = get_var_and_shift(imapfile, 'tureps1', turbulent_kinetic_energy_dissipation_rate_wu, tmpvar1, UNC_LOC_WU, kmx, Lstart, um%lnx_own, it_read, &
                                      um%jamergedmap, um%ilink_own, um%ilink_merge)
             call check_error(ierr, 'tureps1')
             call readyy('Reading map data', 0.77_dp)
@@ -12864,7 +12864,7 @@ contains
 
             ! ghost
             if (um%jafillghost == 1) then
-               ierr = get_var_and_shift(imapfile, 'tureps1', turbulent_dissipation_wu, tmpvar1, UNC_LOC_WU, kmx, Lstart, um%lnx_ghost, it_read, &
+               ierr = get_var_and_shift(imapfile, 'tureps1', turbulent_kinetic_energy_dissipation_rate_wu, tmpvar1, UNC_LOC_WU, kmx, Lstart, um%lnx_ghost, it_read, &
                                         um%jamergedmap, um%ilink_ghost, um%ilinkghost_merge)
                call check_error(ierr, 'tureps1_ghost_cells')
                ierr = get_var_and_shift(imapfile, 'turkin1', turbulent_kinetic_energy_wu, tmpvar1, UNC_LOC_WU, kmx, Lstart, um%lnx_ghost, it_read, &
@@ -12900,14 +12900,14 @@ contains
                   end if
                end if
 
-               ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(2), turbulent_dissipation_ws, tmpvar1, UNC_LOC_W, &
+               ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(2), turbulent_kinetic_energy_dissipation_rate_ws, tmpvar1, UNC_LOC_W, &
                                         kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
                call check_error(ierr, cell_turbulence_restart_names(2))
                if (ierr /= nf90_noerr) then
                   goto 999
                end if
                if (um%jafillghost == 1) then
-                  ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(2), turbulent_dissipation_ws, tmpvar1, UNC_LOC_W, &
+                  ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(2), turbulent_kinetic_energy_dissipation_rate_ws, tmpvar1, UNC_LOC_W, &
                                            kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
                   call check_error(ierr, trim(cell_turbulence_restart_names(2))//'_ghost_cells')
                   if (ierr /= nf90_noerr) then
