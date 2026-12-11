@@ -703,18 +703,6 @@ contains
          goto 1234
       end if
 
-      if (ec_filetype == provFile_samples) then
-         if (.not. connect_sample_source_to_targets(connectionId, elementSetId, sample_field_id, &
-                                                    targetItemPtr1, targetItemPtr2, targetItemPtr3, targetItemPtr4)) then
-            goto 1234
-         end if
-         if (present(tgt_item1) .and. associated(targetItemPtr1)) then
-            tgt_item1 = targetItemPtr1
-         end if
-         ec_addtimespacerelation = .true.
-         return
-      end if
-
       ! determine the source item's name
       ! note 1: this can be determined (and be improved) when creating the file reader
       ! note 2: the source item's name is set in the select case switch below. In some cases
@@ -730,6 +718,12 @@ contains
       sourceItemId_3 = 0
       sourceItemId_4 = 0
       source_connection_created = .false.
+
+      if (ec_filetype == provFile_samples) then
+         if (.not. create_sample_source_item(elementSetId, sample_field_id, sourceItemId)) then
+            goto 1234
+         end if
+      end if
 
       selector = str_tolower(trim(target_name))
       if (ec_filetype == provFile_datavalue .and. .not. associated(targetItemPtr2)) then
@@ -966,7 +960,9 @@ contains
          source_connection_created = .true.
       case ('windxy')
          ! special case: m:n converter, (for now) handle here in case switch
-         if (ec_filetype == provFile_unimagdir) then
+         if (ec_filetype == provFile_samples) then
+            success = .true.
+         else if (ec_filetype == provFile_unimagdir) then
             sourceItemId = ecFindItemInFileReader(ecInstancePtr, fileReaderId, 'uniform_item')
             success = (sourceItemId /= ec_undef_int)
             if (.not. success) then
@@ -1470,44 +1466,47 @@ contains
 
       if (.not. source_connection_created) then
          block
-            integer :: num_generic_source_items, idIdx
-            integer, allocatable :: sourceItemIds(:)
+            integer :: idIdx
+            integer, dimension(:), allocatable :: sourceItemIds
 
-            fileReaderPtr => ecFindFileReader(ecInstancePtr, fileReaderId)
-            if (.not. associated(fileReaderPtr)) then
-               call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot use generic source connection for quantity '''//trim(target_name)//'''; file reader is unavailable.')
-               goto 1234
-            end if
-
-            num_generic_source_items = fileReaderPtr%nitems
-            if (num_generic_source_items < 1) then
-               call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot use generic source connection for quantity '''//trim(target_name)//'''; provider created no source items.')
-               goto 1234
-            end if
             if (.not. associated(targetItemPtr1)) then
                call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Generic source connection for quantity '''//trim(target_name)//''' has no target item.')
                goto 1234
             end if
-
             if (associated(targetItemPtr2) .or. associated(targetItemPtr3) .or. associated(targetItemPtr4)) then
                call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Generic source connection supports one target item only; quantity '''//trim(target_name)//''' requires special handling.')
                goto 1234
             end if
 
-            ! Use the first provider item to identify the logical source quantity,
-            ! then retain all matching items for nested source data.
-            sourceItemName = fileReaderPtr%items(1)%ptr%quantityPtr%name
-            sourceItemIds = ecFindItemsInFileReader(ecInstancePtr, fileReaderId, sourceItemName)
-            if (size(sourceItemIds) == 0) then
-               call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Generic source connection found no matching source items for quantity '''//trim(target_name)//'''.')
-               goto 1234
+            if (ec_filetype == provFile_samples) then
+               sourceItemIds = [sourceItemId]
+            else
+               fileReaderPtr => ecFindFileReader(ecInstancePtr, fileReaderId)
+               if (.not. associated(fileReaderPtr)) then
+                  call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot use generic source connection for quantity '''//trim(target_name)//'''; file reader is unavailable.')
+                  goto 1234
+               end if
+               if (fileReaderPtr%nitems < 1) then
+                  call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot use generic source connection for quantity '''//trim(target_name)//'''; provider created no source items.')
+                  goto 1234
+               end if
+               ! Use the first provider item to identify the logical source quantity,
+               ! then retain all matching items for nested source data.
+               sourceItemName = fileReaderPtr%items(1)%ptr%quantityPtr%name
+               sourceItemIds = ecFindItemsInFileReader(ecInstancePtr, fileReaderId, sourceItemName)
+               if (size(sourceItemIds) == 0) then
+                  call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Generic source connection found no matching source items for quantity '''//trim(target_name)//'''.')
+                  goto 1234
+               end if
             end if
 
             success = .true.
             do idIdx = 1, size(sourceItemIds)
                sourceItemId = sourceItemIds(idIdx)
                success = ecAddConnectionSourceItem(ecInstancePtr, connectionId, sourceItemId)
-               if (.not. success) exit
+               if (.not. success) then
+                  exit
+               end if
             end do
             if (success) then
                success = ecAddConnectionTargetItem(ecInstancePtr, connectionId, targetItemPtr1)
@@ -1567,24 +1566,19 @@ contains
 
    end function ec_addtimespacerelation
 
-   !> Create a constant memory-backed EC source item for a pre-interpolated sample field and wire it to target items.
-   function connect_sample_source_to_targets(connection_id, element_set_id, sample_field_id, &
-                                             target_item1, target_item2, target_item3, target_item4) result(success)
+   !> Create a constant memory-backed EC source item for a pre-interpolated sample field.
+   function create_sample_source_item(element_set_id, sample_field_id, source_item_id) result(success)
       use m_ec_quantity, only: ecQuantitySetTimeint
 
-      integer, intent(in) :: connection_id !< EC connection ID.
       integer, intent(in) :: element_set_id !< Target element set ID shared with the pre-interpolated sample source item.
       integer, intent(in) :: sample_field_id !< EC field ID containing the pre-interpolated sample values.
-      integer, pointer, intent(in) :: target_item1 !< Optional first target item ID.
-      integer, pointer, intent(in) :: target_item2 !< Optional second target item ID.
-      integer, pointer, intent(in) :: target_item3 !< Optional third target item ID.
-      integer, pointer, intent(in) :: target_item4 !< Optional fourth target item ID.
-      logical :: success !< .true. if the source item and target connections were registered.
+      integer, intent(out) :: source_item_id !< Created EC source item ID.
+      logical :: success !< .true. if the source item was registered.
 
-      integer :: sample_quantity_id, source_item_id, i
-      integer, dimension(4) :: sample_target_items
+      integer :: sample_quantity_id
 
       success = .false.
+      source_item_id = ec_undef_int
       ! Samples are already on the target grid and do not need a file reader or time interpolation.
       sample_quantity_id = ecCreateQuantity(ecInstancePtr)
       if (.not. ecSetQuantity(ecInstancePtr, sample_quantity_id, name='samples_item', vectormax=1)) then
@@ -1610,36 +1604,8 @@ contains
       if (.not. ecSetItemSourceT0Field(ecInstancePtr, source_item_id, sample_field_id)) then
          return
       end if
-      if (.not. ecAddConnectionSourceItem(ecInstancePtr, connection_id, source_item_id)) then
-         return
-      end if
-
-      sample_target_items = ec_undef_int
-      if (associated(target_item1)) then
-         sample_target_items(1) = target_item1
-      end if
-      if (associated(target_item2)) then
-         sample_target_items(2) = target_item2
-      end if
-      if (associated(target_item3)) then
-         sample_target_items(3) = target_item3
-      end if
-      if (associated(target_item4)) then
-         sample_target_items(4) = target_item4
-      end if
-      do i = 1, size(sample_target_items)
-         if (sample_target_items(i) == ec_undef_int) then
-            cycle
-         end if
-         if (.not. ecAddConnectionTargetItem(ecInstancePtr, connection_id, sample_target_items(i))) then
-            return
-         end if
-         if (.not. ecAddItemConnection(ecInstancePtr, sample_target_items(i), connection_id)) then
-            return
-         end if
-      end do
 
       success = .true.
-   end function connect_sample_source_to_targets
+   end function create_sample_source_item
 
 end submodule m_ec_addtimespacerelation
