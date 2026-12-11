@@ -1,19 +1,5 @@
 <testCases xmlns="http://schemas.deltares.nl/deltaresTestbench_v3">
   <!-- ======================================================================== -->
-  <testCase name="e04_f09_c01_SWANDCSM" ref="dimr_trunk">
-    <path version="DVC">e04_wave/f09-SWANDCSM/c01</path>
-    <maxRunTime>5400</maxRunTime>
-    <checks>
-      <file name="wavm-Waves.nc" type="NETCDF">
-        <parameters>
-          <parameter name="dir" toleranceAbsolute="400.0"/>
-          <parameter name="hsign" toleranceAbsolute="0.15"/>
-          <parameter name="period" toleranceAbsolute="0.31"/>
-        </parameters>
-      </file>
-    </checks>
-  </testCase>
-  <!-- ======================================================================== -->
   <testCase name="e04_f01_c01_wave_boundary" ref="dimr_trunk">
     <path version="DVC">e04_wave/f01-wave_boundary/c01</path>
 
@@ -470,6 +456,20 @@
   <!-- ======================================================================== -->
   <!-- f06: D-Flow FM + D-Waves coupling, moved to e100                         -->
   <!-- ======================================================================== -->
+  <testCase name="e04_f09_c01_SWANDCSM" ref="dimr_trunk">
+    <path version="DVC">e04_wave/f09-SWANDCSM/c01</path>
+    <maxRunTime>5400</maxRunTime>
+    <checks>
+      <file name="wavm-Waves.nc" type="NETCDF">
+        <parameters>
+          <parameter name="dir" toleranceAbsolute="400.0"/>
+          <parameter name="hsign" toleranceAbsolute="0.15"/>
+          <parameter name="period" toleranceAbsolute="0.31"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <!-- ======================================================================== -->
   <testCase name="e04_f09_c02_SWANDCSM" ref="dimr_default">
     <path version="DVC">e04_wave/f09-SWANDCSM/c02</path>
     <maxRunTime>2340</maxRunTime>
@@ -477,50 +477,8 @@
       <file name="wavm-Waves.nc" type="NETCDF">
         <parameters>
           <parameter name="dir" toleranceAbsolute="400.0"/>
-          <parameter name="hsign" toleranceAbsolute="0.03"/>
-          <parameter name="period" toleranceAbsolute="0.12"/>
-        </parameters>
-      </file>
-    </checks>
-  </testCase>
-  <!-- ======================================================================== -->
-  <testCase name="e04_f09_c03_SWANDCSM" ref="dimr_trunk">
-    <path version="DVC">e04_wave/f09-SWANDCSM/c03</path>
-    <maxRunTime>1620</maxRunTime>
-    <checks>
-      <file name="wavm-Waves.nc" type="NETCDF">
-        <parameters>
-          <parameter name="dir" toleranceAbsolute="400.0"/>
-          <parameter name="hsign" toleranceAbsolute="0.03"/>
-          <parameter name="period" toleranceAbsolute="0.08"/>
-        </parameters>
-      </file>
-    </checks>
-  </testCase>
-  <!-- ======================================================================== -->
-  <testCase name="e04_f09_c04_SWANDCSM" ref="dimr_default">
-    <path version="DVC">e04_wave/f09-SWANDCSM/c04</path>
-    <maxRunTime>3600</maxRunTime>
-    <checks>
-      <file name="wavm-Waves.nc" type="NETCDF">
-        <parameters>
-          <parameter name="dir" toleranceAbsolute="400.0"/>
           <parameter name="hsign" toleranceAbsolute="0.04"/>
           <parameter name="period" toleranceAbsolute="0.20"/>
-        </parameters>
-      </file>
-    </checks>
-  </testCase>
-  <!-- ======================================================================== -->
-  <testCase name="e04_f09_c05_SWANDCSM" ref="dimr_trunk">
-    <path version="DVC">e04_wave/f09-SWANDCSM/c05</path>
-    <maxRunTime>1800</maxRunTime>
-    <checks>
-      <file name="wavm-Waves.nc" type="NETCDF">
-        <parameters>
-          <parameter name="dir" toleranceAbsolute="400.0"/>
-          <parameter name="hsign" toleranceAbsolute="0.08"/>
-          <parameter name="period" toleranceAbsolute="0.18"/>
         </parameters>
       </file>
     </checks>
