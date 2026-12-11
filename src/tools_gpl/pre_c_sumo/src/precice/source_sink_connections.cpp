@@ -9,8 +9,8 @@ namespace pre_c_sumo::precice
 {
     void SourceSinkConnections::add_entry(double sink_x, double sink_y, double sink_z_bottom, double sink_z_top,
                                           double source_x, double source_y, double source_z_bottom, double source_z_top,
-                                          double discharge, double momentum_magnitude_weighted,
-                                          double momentum_direction, std::vector<double> constituents)
+                                          double discharge, double velocity_magnitude,
+                                          double velocity_direction, std::vector<double> constituents)
     {
         data_.sink_x_vector.push_back(sink_x);
         data_.sink_y_vector.push_back(sink_y);
@@ -21,8 +21,8 @@ namespace pre_c_sumo::precice
         data_.source_z_bottom_vector.push_back(source_z_bottom);
         data_.source_z_top_vector.push_back(source_z_top);
         data_.discharge_vector.push_back(discharge);
-        data_.momentum_magnitude_weighted_vector.push_back(momentum_magnitude_weighted);
-        data_.momentum_direction_vector.push_back(momentum_direction);
+        data_.velocity_magnitude_vector.push_back(velocity_magnitude);
+        data_.velocity_direction_vector.push_back(velocity_direction);
         for (std::size_t constituent_index = 0; constituent_index < max_number_of_constituents; constituent_index++)
         {
             if (constituent_index < constituents.size())
@@ -47,8 +47,8 @@ namespace pre_c_sumo::precice
         data_.source_z_bottom_vector.clear();
         data_.source_z_top_vector.clear();
         data_.discharge_vector.clear();
-        data_.momentum_magnitude_weighted_vector.clear();
-        data_.momentum_direction_vector.clear();
+        data_.velocity_magnitude_vector.clear();
+        data_.velocity_direction_vector.clear();
         for (auto& constituents : data_.constituents_vectors)
         {
             constituents.clear();

@@ -8,7 +8,6 @@
 
   <profiling mode="fundamental" flush-every="50" directory="." synchronize="false"/>
 
-  <data:scalar name="sea_floor_depth_below_sea_surface" />
   <data:scalar name="sea_surface_height" />
   <data:scalar name="sea_floor_depth_below_geoid" />
   <data:scalar name="sea_water_potential_density" />
@@ -24,7 +23,6 @@
 
 <!-- FM side -->
   <mesh name="fm_flow_cells" dimensions="2">
-    <use-data name="sea_floor_depth_below_sea_surface" />
     <use-data name="sea_surface_height" />
     <use-data name="sea_floor_depth_below_geoid" />
     <use-data name="wave_significant_height_vector_from_direction" />
@@ -39,7 +37,6 @@
 
 <!-- D-Waves side -->
   <mesh name="dwaves_2d_nodes" dimensions="2">
-    <use-data name="sea_floor_depth_below_sea_surface" />
     <use-data name="sea_surface_height" />
     <use-data name="sea_floor_depth_below_geoid" />
     <use-data name="wave_significant_height_vector_from_direction" />
@@ -89,7 +86,6 @@
     <time-window-size value="7200"/>
     <max-time value="21600" />
     <participants first="fm" second="dwaves" />
-    <exchange data="sea_floor_depth_below_sea_surface" mesh="fm_flow_cells" from="fm" to="dwaves" initialize="true" />
     <exchange data="sea_surface_height" mesh="fm_flow_cells" from="fm" to="dwaves" initialize="true" />
     <exchange data="wave_significant_height_vector_from_direction" from="dwaves" to="fm"/>
     <exchange data="wave_period" from="dwaves" to="fm"/>

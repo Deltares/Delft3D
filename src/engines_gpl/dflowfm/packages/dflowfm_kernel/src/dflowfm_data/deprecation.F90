@@ -13,7 +13,7 @@ module m_deprecation
       character(len=255) :: chapter !< chapter name
       character(len=255) :: key !< keyword name
       integer :: deprecation_level !< whether the keyword is OBSOLETE (error) or DEPRECATED (warning)
-      character(len=255) :: additional_information !< additional information about the keyword
+      character(len=512) :: additional_information !< additional information about the keyword
    end type
 
    type, public :: deprecated_keyword_set
