@@ -443,10 +443,10 @@ contains
       if (.not. f90_assert_true(allocated(standard_names))) then
          return
       end if
-      if (.not. f90_assert_eq(size(variable_names), 1)) then
+      if (.not. f90_assert_eq(size(variable_names), 2)) then
          return
       end if
-      if (.not. f90_assert_eq(size(standard_names), 1)) then
+      if (.not. f90_assert_eq(size(standard_names), 2)) then
          return
       end if
       call f90_expect_streq(cstr(variable_names(1)), cstr('waterlevel'))
