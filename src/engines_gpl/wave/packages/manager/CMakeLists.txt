@@ -6,6 +6,8 @@ set(src_path src)
 
 # Gather source files
 get_fortran_source_files(${src_path} source_files)
+get_fortran_source_files(${src_path}/precice_adapter precice_adapter_source_files)
+list(APPEND source_files ${precice_adapter_source_files})
 
 # Define library
 set(library_name wave_manager)
@@ -18,7 +20,8 @@ set(oss_dependencies    wave_data
                         deltares_common
                         ec_module
                         wave_io
-                        wave_kernel) 
+                        wave_kernel
+                        precicef)
 
 target_link_libraries(${library_name} ${oss_dependencies})
 
@@ -27,3 +30,5 @@ include_directories(${mpi_module_path})
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})
 set_target_properties (${library_name} PROPERTIES FOLDER engines_gpl/wave)
+
+add_subdirectory(test)

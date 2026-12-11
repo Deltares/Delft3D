@@ -64,7 +64,6 @@ contains
       integer(kind=c_int), intent(in) :: my_rank
       integer(kind=c_int), intent(in) :: number_of_ranks
 
-      self%is_communicator_set = .true.
       self%my_rank = my_rank
       self%number_of_ranks = number_of_ranks
    end subroutine builder_set_mpi_rank
