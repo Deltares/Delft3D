@@ -99,6 +99,7 @@ contains
          call XMISAR(YS, NSMAX)
          call MISAR(ZS, NSMAX)
          K = 0
+         NS = 0
       else
          call RESTORESAM()
          K = NS
@@ -138,7 +139,6 @@ contains
 !        en we lezen meteen de nrow ncol regel, maar checken die regel niet
          read (MSAM, '(A)', end=30) REC
       else
-
          if (JFLOW == 3) then
             read (REC, *, ERR=40) NUM, XX, YY, ZZ
          else if (NKOL == 4) then

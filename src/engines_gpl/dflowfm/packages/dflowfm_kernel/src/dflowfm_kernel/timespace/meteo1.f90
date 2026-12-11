@@ -3238,7 +3238,7 @@ contains
       use kdtree2Factory
       use m_samples
       use m_netw
-      use m_flowgeom, only: ln2lne, Ln, Lnx, Wu1Duni
+      use m_flowgeom, only: ln2lne, Ln, Wu1Duni
       use m_partitioninfo
       use unstruc_netcdf
       use fm_external_forcings_data, only: qid
@@ -3328,6 +3328,9 @@ contains
 
       if (filetype /= ncflow .and. filetype /= arcinfo .and. filetype /= geotiff) then
          call oldfil(minp0, filename)
+         if (minp0 == 0) then
+            return
+         end if
       end if
 
       !if (filetype == 1dfield) then
@@ -3412,6 +3415,12 @@ contains
          case default
 
             call reasam(minp0, 0)
+            if (filetype == SAMPLES .and. ns == 0) then
+               msgbuf = 'No valid samples found in '''//trim(filename)//'''.'
+               call delsam(-1)
+               call err_flush()
+               return
+            end if
 
          end select
 
@@ -3438,26 +3447,26 @@ contains
             percentileminmax_store = percentileminmax
             nummin_store = nummin
 
-            if (transformcoef(4) /= DMISS) then
+            if (comparereal(transformcoef(4), dmiss) /= 0) then
                iav = int(transformcoef(4))
             end if
 
-            if (transformcoef(5) /= DMISS) then
+            if (comparereal(transformcoef(5), dmiss) /= 0) then
                rcel = transformcoef(5)
             end if
 
-            if (transformcoef(7) /= DMISS) then
+            if (comparereal(transformcoef(7), dmiss) /= 0) then
                percentileminmax = transformcoef(7)
             end if
 
-            if (transformcoef(8) /= DMISS) then
+            if (comparereal(transformcoef(8), dmiss) /= 0) then
                nummin = int(transformcoef(8))
             end if
 
             if (iprimpos == UNC_LOC_U) then ! primitime position = velocitypoint, cellfacemid
                n6 = 4
-               allocate (xx(n6, lnx), yy(n6, lnx), nnn(lnx))
-               do L = 1, lnx
+               allocate (xx(n6, nx), yy(n6, nx), nnn(nx))
+               do L = 1, nx
                   xx(1, L) = xzw(ln(1, L))
                   yy(1, L) = yzw(ln(1, L))
                   xx(3, L) = xzw(ln(2, L))
@@ -3487,6 +3496,7 @@ contains
             else if (iprimpos == UNC_LOC_CN) then ! primitime position = netnode, cell corner
                n6 = 3 * maxval(nmk) ! 2: safe upper bound , 3 : even safer!
                allocate (xx(n6, numk), yy(n6, numk), nnn(numk), xxx(n6), yyy(n6))
+               nnn = 0
 
                do k = 1, numk
                   if (jakc == 1) then
@@ -3505,6 +3515,16 @@ contains
                end do
 
                deallocate (xxx, yyy)
+            else
+               iav = iav_store
+               rcel = rcel_store
+               percentileminmax = percentileminmax_store
+               nummin = nummin_store
+               write (msgbuf, '(3a,i0)') 'Cannot build averaging polygons for file ''', trim(filename), &
+                  ''': unsupported target location ', iprimpos
+               call warn_flush()
+               call delsam(-1)
+               return
             end if
 
             if (jakdtree == 1) then
@@ -3653,7 +3673,7 @@ contains
          call restorepol()
 
       else if (filetype == arcinfo) then ! arcinfo bilinear todo
-      else if (filetype == triangulation) then ! triangulation    todo
+      else if (filetype == SAMPLES) then ! samples, not yet supported for integer targets
       end if
       success = .true.
    end function timespaceinitialfield_int
@@ -3833,7 +3853,7 @@ module m_meteo
                                                       dtnodal, quiet, varname, varname2, data_value, targetMaskSelect, &
                                                       tgt_data1, tgt_data2, tgt_data3, tgt_data4, &
                                                       tgt_item1, tgt_item2, tgt_item3, tgt_item4, &
-                                                      multuni1, multuni2, multuni3, multuni4)
+                                                      multuni1, multuni2, multuni3, multuni4, source_data)
          character(len=*), intent(in) :: name !< Name for the target Quantity, possibly compounded with a tracer name.
          real(hp), dimension(:), intent(in) :: x !< Array of x-coordinates for the target ElementSet.
          real(hp), dimension(:), intent(in) :: y !< Array of y-coordinates for the target ElementSet.
@@ -3870,6 +3890,7 @@ module m_meteo
          integer, optional, intent(inout), target :: multuni2 !< multiple uni item ID 2
          integer, optional, intent(inout), target :: multuni3 !< item ID 3
          integer, optional, intent(inout), target :: multuni4 !< item ID 4
+         real(hp), dimension(:), optional, intent(in) :: source_data !< Pre-interpolated scalar source on the target grid, with coverage indicated by mask.
       end function ec_addtimespacerelation
    end interface
 
@@ -4042,7 +4063,7 @@ contains
          ec_filetype = provFile_spiderweb
       case (CURVI) ! 6
          ec_filetype = provFile_curvi
-      case (TRIANGULATION) ! 7
+      case (SAMPLES) ! 7
          ec_filetype = provFile_samples
       case (TRIANGULATIONMAGDIR) ! 8
          ec_filetype = provFile_triangulationmagdir

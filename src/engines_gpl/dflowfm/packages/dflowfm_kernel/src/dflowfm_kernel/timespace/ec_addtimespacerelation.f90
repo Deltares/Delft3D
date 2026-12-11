@@ -39,10 +39,12 @@ contains
                                                    dtnodal, quiet, varname, varname2, data_value, targetMaskSelect, &
                                                    tgt_data1, tgt_data2, tgt_data3, tgt_data4, &
                                                    tgt_item1, tgt_item2, tgt_item3, tgt_item4, &
-                                                   multuni1, multuni2, multuni3, multuni4)
+                                                   multuni1, multuni2, multuni3, multuni4, source_data)
       use m_fm_wq_processes_sub, only: get_waqinputname
       use m_ec_module, only: ecFindFileReader, ec_filetype_to_conv_type ! TODO: Refactor this private data access (UNST-703).
+      use m_ec_field, only: ecFieldCreate1dArray
       use m_ec_filereader_read, only: ecParseARCinfoMask
+      use m_ec_support, only: ecSupportFindField
       use m_flowparameters, only: jawave
       use m_sferic, only: jsferic
       use m_missing, only: dmiss
@@ -94,6 +96,7 @@ contains
       integer, optional, intent(inout), target :: multuni2 !< multiple uni item ID 2
       integer, optional, intent(inout), target :: multuni3 !< item ID 3
       integer, optional, intent(inout), target :: multuni4 !< item ID 4
+      real(kind=dp), dimension(:), optional, intent(in) :: source_data !< Pre-interpolated scalar source on the target grid, with coverage indicated by mask.
       !
       integer :: ec_filetype !< EC-module's enumeration.
       integer :: ec_convtype !< EC-module's convType_ enumeration.
@@ -127,6 +130,8 @@ contains
       real(kind=dp), dimension(:), pointer :: dataPtr3 => null() !< Pointer to FM's optional third 1D data array (e.g. in case of spiderweb)
       real(kind=dp), dimension(:), pointer :: dataPtr4 => null() !< Pointer to FM's optional fourth 1D data array (e.g. in case of hacs)
       type(tEcFileReader), pointer :: fileReaderPtr => null() !<
+      type(tEcField), pointer :: sample_field
+      integer :: sample_field_id
 
       logical :: success
       logical :: quiet_
@@ -168,6 +173,9 @@ contains
          return
       end if
       call method_fm_to_ec(method, ec_method)
+      if (ec_filetype == provFile_samples .and. method == METHOD_AVERAGING) then
+         ec_method = interpolate_averaging
+      end if
       if (ec_method == interpolate_unknown) then
          write (msgbuf, '(a,i0,a)') 'm_meteo::ec_addtimespacerelation: Unsupported method ''', method, &
             ''' for quantity '''//trim(name)//''' and file '''//trim(filename)//'''.'
@@ -196,10 +204,33 @@ contains
       call clear_ec_message()
 
       ! ============================================================
-      ! If BC-Type file, create filereader and source items here
+      ! Store the prepared source or create the file reader and source items.
       ! ============================================================
       location = filename
-      if (ec_filetype == provFile_bc) then
+      if (present(source_data) .and. ec_filetype /= provFile_samples) then
+         call set_ec_message('Pre-interpolated source data is only supported for sample forcing.')
+         goto 1234
+      end if
+      if (ec_filetype == provFile_samples) then
+         if (vectormax /= 1 .or. present(z) .or. present(targetIndex)) then
+            call set_ec_message('Sample forcing requires a single scalar value per horizontal target point.')
+            goto 1234
+         end if
+         if (.not. present(source_data)) then
+            call set_ec_message('Sample forcing requires pre-interpolated source data.')
+            goto 1234
+         end if
+         if (size(source_data) /= ndx) then
+            call set_ec_message('Sample source data must match the number of target points.')
+            goto 1234
+         end if
+         sample_field_id = ecCreateField(ecInstancePtr)
+         if (.not. ecFieldCreate1dArray(ecInstancePtr, sample_field_id, ndx)) then
+            goto 1234
+         end if
+         sample_field => ecSupportFindField(ecInstancePtr, sample_field_id)
+         sample_field%arr1d = source_data
+      else if (ec_filetype == provFile_bc) then
          ! NOTE: In .bc files, the quantity name must include a tracer/sedfrac/waq function/constituent name, so use original name:
          if (.not. ecCreateInitializeBCFileReader(ecInstancePtr, forcingfile, location, name, &
                                                   refdate_mjd, tzone, ec_second, fileReaderId)) then
@@ -688,6 +719,12 @@ contains
       sourceItemId_4 = 0
       source_connection_created = .false.
 
+      if (ec_filetype == provFile_samples) then
+         if (.not. create_sample_source_item(elementSetId, sample_field_id, sourceItemId)) then
+            goto 1234
+         end if
+      end if
+
       selector = str_tolower(trim(target_name))
       if (ec_filetype == provFile_datavalue .and. .not. associated(targetItemPtr2)) then
          ! Skip special handling in case a `data_value` is applied to a scalar target.
@@ -923,7 +960,9 @@ contains
          source_connection_created = .true.
       case ('windxy')
          ! special case: m:n converter, (for now) handle here in case switch
-         if (ec_filetype == provFile_unimagdir) then
+         if (ec_filetype == provFile_samples) then
+            success = .true.
+         else if (ec_filetype == provFile_unimagdir) then
             sourceItemId = ecFindItemInFileReader(ecInstancePtr, fileReaderId, 'uniform_item')
             success = (sourceItemId /= ec_undef_int)
             if (.not. success) then
@@ -1427,44 +1466,47 @@ contains
 
       if (.not. source_connection_created) then
          block
-            integer :: num_generic_source_items, idIdx
-            integer, allocatable :: sourceItemIds(:)
+            integer :: idIdx
+            integer, dimension(:), allocatable :: sourceItemIds
 
-            fileReaderPtr => ecFindFileReader(ecInstancePtr, fileReaderId)
-            if (.not. associated(fileReaderPtr)) then
-               call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot use generic source connection for quantity '''//trim(target_name)//'''; file reader is unavailable.')
-               goto 1234
-            end if
-
-            num_generic_source_items = fileReaderPtr%nitems
-            if (num_generic_source_items < 1) then
-               call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot use generic source connection for quantity '''//trim(target_name)//'''; provider created no source items.')
-               goto 1234
-            end if
             if (.not. associated(targetItemPtr1)) then
                call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Generic source connection for quantity '''//trim(target_name)//''' has no target item.')
                goto 1234
             end if
-
             if (associated(targetItemPtr2) .or. associated(targetItemPtr3) .or. associated(targetItemPtr4)) then
                call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Generic source connection supports one target item only; quantity '''//trim(target_name)//''' requires special handling.')
                goto 1234
             end if
 
-            ! Use the first provider item to identify the logical source quantity,
-            ! then retain all matching items for nested source data.
-            sourceItemName = fileReaderPtr%items(1)%ptr%quantityPtr%name
-            sourceItemIds = ecFindItemsInFileReader(ecInstancePtr, fileReaderId, sourceItemName)
-            if (size(sourceItemIds) == 0) then
-               call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Generic source connection found no matching source items for quantity '''//trim(target_name)//'''.')
-               goto 1234
+            if (ec_filetype == provFile_samples) then
+               sourceItemIds = [sourceItemId]
+            else
+               fileReaderPtr => ecFindFileReader(ecInstancePtr, fileReaderId)
+               if (.not. associated(fileReaderPtr)) then
+                  call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot use generic source connection for quantity '''//trim(target_name)//'''; file reader is unavailable.')
+                  goto 1234
+               end if
+               if (fileReaderPtr%nitems < 1) then
+                  call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot use generic source connection for quantity '''//trim(target_name)//'''; provider created no source items.')
+                  goto 1234
+               end if
+               ! Use the first provider item to identify the logical source quantity,
+               ! then retain all matching items for nested source data.
+               sourceItemName = fileReaderPtr%items(1)%ptr%quantityPtr%name
+               sourceItemIds = ecFindItemsInFileReader(ecInstancePtr, fileReaderId, sourceItemName)
+               if (size(sourceItemIds) == 0) then
+                  call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Generic source connection found no matching source items for quantity '''//trim(target_name)//'''.')
+                  goto 1234
+               end if
             end if
 
             success = .true.
             do idIdx = 1, size(sourceItemIds)
                sourceItemId = sourceItemIds(idIdx)
                success = ecAddConnectionSourceItem(ecInstancePtr, connectionId, sourceItemId)
-               if (.not. success) exit
+               if (.not. success) then
+                  exit
+               end if
             end do
             if (success) then
                success = ecAddConnectionTargetItem(ecInstancePtr, connectionId, targetItemPtr1)
@@ -1523,5 +1565,47 @@ contains
       end if
 
    end function ec_addtimespacerelation
+
+   !> Create a constant memory-backed EC source item for a pre-interpolated sample field.
+   function create_sample_source_item(element_set_id, sample_field_id, source_item_id) result(success)
+      use m_ec_quantity, only: ecQuantitySetTimeint
+
+      integer, intent(in) :: element_set_id !< Target element set ID shared with the pre-interpolated sample source item.
+      integer, intent(in) :: sample_field_id !< EC field ID containing the pre-interpolated sample values.
+      integer, intent(out) :: source_item_id !< Created EC source item ID.
+      logical :: success !< .true. if the source item was registered.
+
+      integer :: sample_quantity_id
+
+      success = .false.
+      source_item_id = ec_undef_int
+      ! Samples are already on the target grid and do not need a file reader or time interpolation.
+      sample_quantity_id = ecCreateQuantity(ecInstancePtr)
+      if (.not. ecSetQuantity(ecInstancePtr, sample_quantity_id, name='samples_item', vectormax=1)) then
+         return
+      end if
+      if (.not. ecQuantitySetTimeint(ecInstancePtr, sample_quantity_id, timeint_lin, constant=.true.)) then
+         return
+      end if
+
+      source_item_id = ecCreateItem(ecInstancePtr)
+      if (.not. ecSetItemRole(ecInstancePtr, source_item_id, itemType_source)) then
+         return
+      end if
+      if (.not. ecSetItemType(ecInstancePtr, source_item_id, accessType_memory)) then
+         return
+      end if
+      if (.not. ecSetItemQuantity(ecInstancePtr, source_item_id, sample_quantity_id)) then
+         return
+      end if
+      if (.not. ecSetItemElementSet(ecInstancePtr, source_item_id, element_set_id)) then
+         return
+      end if
+      if (.not. ecSetItemSourceT0Field(ecInstancePtr, source_item_id, sample_field_id)) then
+         return
+      end if
+
+      success = .true.
+   end function create_sample_source_item
 
 end submodule m_ec_addtimespacerelation
