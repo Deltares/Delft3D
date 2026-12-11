@@ -56,27 +56,7 @@ namespace pre_c_sumo
         }
 
         double current_time_seconds = 0.0;
-        if (!c_sumo::waitForNF2FFFiles(csumo_settings.value(), current_time_seconds))
-        {
-            std::println(stderr, "Error: Timeout on waiting for NF2FF data for time = {} seconds",
-                         current_time_seconds);
-            return -1;
-        }
-        const auto initial_nf2ff_readers = c_sumo::readNF2FFFiles(csumo_settings.value(), current_time_seconds);
-        if (!initial_nf2ff_readers.has_value())
-        {
-            std::println(stderr, "Error: Unable to read initial NF2FF data: {}", initial_nf2ff_readers.error().message);
-            return -1;
-        }
-        auto initial_result = convertCSumoToPrecice(csumo_settings->diffusers, *initial_nf2ff_readers, csumo_3d_mesh);
-
-        if (!initial_result.has_value())
-        {
-            std::println(stderr, "Error: Unable to convert initial NF2FF data: {}", initial_result.error().message);
-            return -1;
-        }
-
-        precice::SourceSinkConnections initial_source_sink_connections = initial_result.value();
+        precice::SourceSinkConnections initial_source_sink_connections{};
 
         // Set sources/sinks mesh
         precice::SourceSinkConnectionsMesh source_sink_connections_mesh{"sources_sinks_nodes"};
@@ -96,6 +76,7 @@ namespace pre_c_sumo
         while (participant.isCouplingOngoing())
         {
             double coupling_time_step = participant.getMaxTimeStepSize();
+            current_time_seconds += coupling_time_step;
 
             precice::receiveFFData(participant, csumo_2d_mesh, csumo_3d_mesh, coupling_time_step);
             for (std::size_t index = 0; index < csumo_settings->diffusers.size(); ++index)
@@ -147,6 +128,14 @@ namespace pre_c_sumo
                                             source_sink_connections_mesh.precice_ids);
                 std::println("Reset sources/sinks mesh to {} vertices.",
                              source_sink_connections.get_number_of_entries());
+                auto write_result = precice::writeSourceSinkConnections(participant, source_sink_connections_mesh,
+                                                                        source_sink_connections);
+                if (!write_result.has_value())
+                {
+                    std::println(stderr, "Error: Unable to write sources/sinks data at time {} s: {}",
+                                 current_time_seconds, write_result.error().message);
+                    return -1;
+                }
             }
             else
             {
@@ -155,18 +144,7 @@ namespace pre_c_sumo
                              source_sink_connections_mesh.precice_ids.size());
             }
 
-            auto write_result =
-                precice::writeSourceSinkConnections(participant, source_sink_connections_mesh, source_sink_connections);
-
-            if (!write_result.has_value())
-            {
-                std::println(stderr, "Error: Unable to write sources/sinks data at time {} s: {}", current_time_seconds,
-                             write_result.error().message);
-                return -1;
-            }
-
             participant.advance(coupling_time_step);
-            current_time_seconds += coupling_time_step;
         }
         std::println("preC-SUMO finished.");
         return 0;
