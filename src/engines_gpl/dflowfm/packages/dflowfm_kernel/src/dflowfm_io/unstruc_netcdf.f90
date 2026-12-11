@@ -71,21 +71,13 @@ module unstruc_netcdf
               t_unc_netelem_ids, unc_def_net_elem, unc_write_net_elem, &
               unc_def_idomain, unc_def_iglobal, fill_netlink_geometry, &
               open_files_, open_datasets_, nopen_files_, unc_read_merged_map, t_unc_merged, &
-              read_mesh2d_face_z, face_z_stdname, cell_turbulence_restart_names, define_restart_variable, &
-              write_restart_variable, check_restart_write, &
-              write_restart_real_scalar, write_restart_real_1d, write_restart_real_2d, write_restart_real_3d, &
-              write_restart_int_1d, write_restart_int_2d, write_restart_int_3d, write_restart_text
+              read_mesh2d_face_z, face_z_stdname, cell_turbulence_restart_names, define_restart_variable
 
    character(len=8), dimension(3), parameter :: cell_turbulence_restart_names = ['turkinws', 'turepsws', 'vicwws  ']
 
    interface unc_put_var_rst
       module procedure unc_put_var_rst_dble
    end interface unc_put_var_rst
-
-   interface write_restart_variable
-      module procedure write_restart_real_scalar, write_restart_real_1d, write_restart_real_2d, write_restart_real_3d
-      module procedure write_restart_int_1d, write_restart_int_2d, write_restart_int_3d, write_restart_text
-   end interface write_restart_variable
 
    interface unc_put_att
       module procedure unc_put_att_int
@@ -3717,6 +3709,7 @@ contains
          integer :: top
          integer :: layer_bottom
          integer :: layer_count
+         integer :: status
 
          select case (location)
          case (UNC_LOC_W)
@@ -3739,118 +3732,12 @@ contains
             end if
             work0(layer_bottom - 1:layer_bottom + top - bottom, column) = values(bottom - 1:top)
          end do
-         call write_restart_variable(irstfile, varid, work0(0:kmx, 1:column_count), &
-                                     start=[1, 1, itim], count=[kmx + 1, column_count, 1])
+         status = nf90_put_var(irstfile, varid, work0(0:kmx, 1:column_count), &
+                               start=[1, 1, itim], count=[kmx + 1, column_count, 1])
+         call check_error(status, 'writing restart variable '//trim(name), LEVEL_FATAL)
       end subroutine write_restart_layer_interfaces
 
    end subroutine unc_write_rst_filepointer
-
-   subroutine write_restart_real_scalar(ncid, varid, values, start)
-      ! Arguments
-      integer, intent(in) :: ncid !< NetCDF file ID
-      integer, intent(in) :: varid !< NetCDF variable ID
-      real(kind=dp), intent(in) :: values !< Value(s) to write
-      integer, dimension(:), intent(in), optional :: start !< Start indices for writing
-
-      call check_restart_write(nf90_put_var(ncid, varid, values, start=start), ncid, varid)
-   end subroutine write_restart_real_scalar
-
-   subroutine write_restart_real_1d(ncid, varid, values, start, count)
-      ! Arguments
-      integer, intent(in) :: ncid !< NetCDF file ID
-      integer, intent(in) :: varid !< NetCDF variable ID
-      real(kind=dp), dimension(:), intent(in) :: values !< Value(s) to write
-      integer, dimension(:), intent(in), optional :: start !< Start indices for writing
-      integer, dimension(:), intent(in), optional :: count !< Count of values to write
-
-      call check_restart_write(nf90_put_var(ncid, varid, values, start=start, count=count), ncid, varid)
-   end subroutine write_restart_real_1d
-
-   subroutine write_restart_real_2d(ncid, varid, values, start, count)
-      ! Arguments
-      integer, intent(in) :: ncid !< NetCDF file ID
-      integer, intent(in) :: varid !< NetCDF variable ID
-      real(kind=dp), dimension(:, :), intent(in) :: values !< Value(s) to write
-      integer, dimension(:), intent(in), optional :: start !< Start indices for writing
-      integer, dimension(:), intent(in), optional :: count !< Count of values to write
-
-      call check_restart_write(nf90_put_var(ncid, varid, values, start=start, count=count), ncid, varid)
-   end subroutine write_restart_real_2d
-
-   subroutine write_restart_real_3d(ncid, varid, values, start, count)
-      ! Arguments
-      integer, intent(in) :: ncid !< NetCDF file ID
-      integer, intent(in) :: varid !< NetCDF variable ID
-      real(kind=dp), dimension(:, :, :), intent(in) :: values !< Value(s) to write
-      integer, dimension(:), intent(in), optional :: start !< Start indices for writing
-      integer, dimension(:), intent(in), optional :: count !< Count of values to write
-
-      call check_restart_write(nf90_put_var(ncid, varid, values, start=start, count=count), ncid, varid)
-   end subroutine write_restart_real_3d
-
-   subroutine write_restart_int_1d(ncid, varid, values, start, count)
-      ! Arguments
-      integer, intent(in) :: ncid !< NetCDF file ID
-      integer, intent(in) :: varid !< NetCDF variable ID
-      integer, dimension(:), intent(in) :: values !< Value(s) to write
-      integer, dimension(:), intent(in), optional :: start !< Start indices for writing
-      integer, dimension(:), intent(in), optional :: count !< Count of values to write
-
-      call check_restart_write(nf90_put_var(ncid, varid, values, start=start, count=count), ncid, varid)
-   end subroutine write_restart_int_1d
-
-   subroutine write_restart_int_2d(ncid, varid, values, start, count)
-      ! Arguments
-      integer, intent(in) :: ncid !< NetCDF file ID
-      integer, intent(in) :: varid !< NetCDF variable ID
-      integer, dimension(:, :), intent(in) :: values !< Value(s) to write
-      integer, dimension(:), intent(in), optional :: start !< Start indices for writing
-      integer, dimension(:), intent(in), optional :: count !< Count of values to write
-
-      call check_restart_write(nf90_put_var(ncid, varid, values, start=start, count=count), ncid, varid)
-   end subroutine write_restart_int_2d
-
-   subroutine write_restart_int_3d(ncid, varid, values, start, count)
-      ! Arguments
-      integer, intent(in) :: ncid !< NetCDF file ID
-      integer, intent(in) :: varid !< NetCDF variable ID
-      integer, dimension(:, :, :), intent(in) :: values !< Value(s) to write
-      integer, dimension(:), intent(in), optional :: start !< Start indices for writing
-      integer, dimension(:), intent(in), optional :: count !< Count of values to write
-
-      call check_restart_write(nf90_put_var(ncid, varid, values, start=start, count=count), ncid, varid)
-   end subroutine write_restart_int_3d
-
-   subroutine write_restart_text(ncid, varid, values, start, count)
-      ! Arguments
-      integer, intent(in) :: ncid !< NetCDF file ID
-      integer, intent(in) :: varid !< NetCDF variable ID
-      character(len=*), intent(in) :: values !< Value(s) to write
-      integer, dimension(:), intent(in), optional :: start !< Start indices for writing
-      integer, dimension(:), intent(in), optional :: count !< Count of values to write
-
-      call check_restart_write(nf90_put_var(ncid, varid, values, start=start, count=count), ncid, varid)
-   end subroutine write_restart_text
-
-   subroutine check_restart_write(status, ncid, varid)
-      use messagehandling, only: LEVEL_FATAL
-
-      ! Arguments
-      integer, intent(in) :: status !< Status of the write operation
-      integer, intent(in) :: ncid !< NetCDF file ID
-      integer, intent(in) :: varid !< NetCDF variable ID
-      character(len=nf90_max_name) :: name !< Variable name
-      character(len=32) :: id_text !< Variable ID as text
-
-      if (status /= nf90_noerr) then
-         if (nf90_inquire_variable(ncid, varid, name=name) == nf90_noerr) then
-            call check_error(status, 'writing restart variable '//trim(name), LEVEL_FATAL)
-         else
-            write (id_text, '(i0)') varid
-            call check_error(status, 'writing restart variable with ID '//trim(id_text), LEVEL_FATAL)
-         end if
-      end if
-   end subroutine check_restart_write
 
    subroutine define_restart_variable(ncid, name, xtype, dimids, varid, coordinates, standard_name, long_name, units, fill_value)
       use messagehandling, only: LEVEL_FATAL
