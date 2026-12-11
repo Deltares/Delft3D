@@ -315,7 +315,7 @@ goto 999
    call deallocate_if_allocated(infiles)
    call deallocate_if_allocated(outfiles)
    if (exit_code /= 0) then
-      stop 1
+      stop exit_code
    end if
 !!-----------------------------------------------------------------------------------------------------------------------------------
 end program dfmoutput
