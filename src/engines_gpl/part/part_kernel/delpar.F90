@@ -196,10 +196,8 @@ contains
         oil2dh = oil .and. layt == 1
         oil3d = oil .and. layt  > 1
 
-        ! deflection angle for coriolis effect.(3d oil module only)
-        if (oil3d) then
-            defang = const(noconsp)
-        else
+        ! Deflection angle for Coriolis effect (3D oil module only), read by rdpart
+        if (.not. oil3d) then
             defang = 0.0
         end if
         !3d

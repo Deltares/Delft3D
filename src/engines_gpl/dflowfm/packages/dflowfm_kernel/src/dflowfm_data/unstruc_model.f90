@@ -1064,6 +1064,10 @@ contains
       call prop_get(md_ptr, 'numerics', 'Horadvtypzlayer', jahazlayer)
 
       call prop_get(md_ptr, 'numerics', 'Pure1D', jaPure1D)
+      if (jaPure1D > 5) then
+         call mess(LEVEL_ERROR, 'jaPure1D value greater than 5 is not supported.')
+      end if
+      
       call prop_get(md_ptr, 'numerics', 'Junction1D', jaJunction1D)
 
       call prop_get(md_ptr, 'numerics', 'Zlayercenterbedvel', jaZlayercenterbedvel)
@@ -1431,7 +1435,7 @@ contains
       end if
 
       call prop_get(md_ptr, 'physics', 'Nudgetimeuni', Tnudgeuni)
-      call prop_get(md_ptr, 'physics', 'IniWithNudge', jainiwithnudge)
+      call prop_get(md_ptr, 'physics', 'iniWithNudge', jainiwithnudge)
 
       call prop_get(md_ptr, 'physics', 'Jadelvappos', only_positive_evaporation_fluxes)
       if (only_positive_evaporation_fluxes /= 0) then
@@ -2642,7 +2646,7 @@ contains
             )
          if (ierror /= DFM_NOERR) then
             istat = ierror
-         end if
+         end if                              
       end if
 
       ! calculate derived coefficients taking into account data from MDU file
@@ -3570,7 +3574,7 @@ contains
 
          if (writeall .or. janudge > 0 .or. jainiwithnudge > 0) then
             call prop_set(prop_ptr, 'physics', 'Nudgetimeuni', Tnudgeuni, 'Uniform nudge relaxation time')
-            call prop_set(prop_ptr, 'physics', 'IniWithNudge', jainiwithnudge, 'Initialize salinity and temperature with nudge variables')
+            call prop_set(prop_ptr, 'physics', 'iniWithNudge', jainiwithnudge, 'Initialize salinity and temperature with nudge variables')
          end if
 
       end if
