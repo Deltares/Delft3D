@@ -92,12 +92,7 @@ contains
       lfdxx = .false. !< Logical for sediment diameters  of trachytopes computation (not used yet)
       update_umag = .false. !< Logical for updating cell-centred velocity magnitude in trachytopes computation
       trachy_resistance = .false. !< Logical for additional resistance term in momentum equation
-      !spatial_bedform = .false.   !< Logical for inclusion of spatially varying dune properties in trachytopes computation (not used yet)
-      !lsedtot = 1                 !< number of sediment fractions in trachytopes computation
-      !i50 = 1                     !< index of sediment percentile in trachytopes computation
-      !i90 = 2                     !< index of sediment percentile in trachytopes computation
       itimtt = 1 !< update frequency (multiple of dt_user, default = 1 --> every dt_user timestep)
-      !nxx = 2                     !< dimension of sediment percentiles in trachytopes computation
 
    end subroutine default_trachy
 

@@ -357,8 +357,8 @@ contains
 
       call timstrt('Initialise trachytopes', handle_extra(14)) ! flow trachy init
       if (jatrt == 1) then
-                  call flow_trachyinit() ! initialise the trachytopes module
-               end if
+         call flow_trachyinit() ! initialise the trachytopes module
+      end if
       call timstop(handle_extra(14)) ! end flow trachy init
 
       call timstrt('Initialise Calibration', handle_extra(15)) ! calibration init

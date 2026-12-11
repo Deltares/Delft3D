@@ -1373,7 +1373,7 @@ subroutine update_rttdef(rttdef, total, crs_obs, table_q_zs, rttdef_q_zs, cross,
 end subroutine update_rttdef
 
 subroutine chktrt(lundia    ,error     ,griddim   , & 
-                & gdtrachy  ,flnmD50   ,flnmD90   ,lfbedfrmrou, sedim, ddbval)
+                & gdtrachy  ,flnmD50_description, flnmD90_description, lfbedfrmrou, sedim, ddbval)
 !!--description-----------------------------------------------------------------
 ! - Checks if trachytope definitions are valid and
 ! if used trachytopes are available in trachytope
@@ -1415,8 +1415,8 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
 !    integer, dimension(gdp%d%nlb:gdp%d%nub, gdp%d%mlb:gdp%d%mub), intent(in)  :: kcv
 !    integer, dimension(griddim%nmlb:griddim%nmub)               , intent(in)  :: kcv
     logical                                                                   :: error
-    character(256)                                              , intent(in)  :: flnmD50
-    character(256)                                              , intent(in)  :: flnmD90
+    character(256)                                              , intent(in)  :: flnmD50_description  
+    character(256)                                              , intent(in)  :: flnmD90_description
     logical                                                     , intent(in)  :: lfbedfrmrou
     logical                                                                   :: sedim
 !
@@ -1522,8 +1522,8 @@ subroutine chktrt(lundia    ,error     ,griddim   , &
           ! Use BedformD50 and BedformD90
           !
           call mess(LEVEL_INFO, 'Alluvial roughness predictor uses the following sediment properties')
-          call mess(LEVEL_INFO,  'D50 (keyword BdfD50) :', trim(flnmD50))
-          call mess(LEVEL_INFO,  'D90 (keyword BdfD90) :', trim(flnmD90))
+          call mess(LEVEL_INFO,  'D50 (keyword BdfD50) :', trim(flnmD50_description))
+          call mess(LEVEL_INFO,  'D90 (keyword BdfD90) :', trim(flnmD90_description))
        endif
        !
     endif

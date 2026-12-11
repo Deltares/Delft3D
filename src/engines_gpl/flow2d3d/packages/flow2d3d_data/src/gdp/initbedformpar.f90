@@ -125,6 +125,7 @@ subroutine initbedformpar(gdp)
     lfbdfmor    = .false.
     lfbedfrmADV = .true.    
     lfbedfrmCFL = .false.    
+    spatial_bedform = .false.
     !
     bedformheighttype = 0
     bedformlengthtype = 0
