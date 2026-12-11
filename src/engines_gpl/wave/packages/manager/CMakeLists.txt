@@ -22,7 +22,7 @@ set(oss_dependencies    wave_data
                         wave_io
                         wave_kernel
                         precicef
-                        precice_adapter)
+                        precice_adapter_common)
 
 target_link_libraries(${library_name} ${oss_dependencies})
 

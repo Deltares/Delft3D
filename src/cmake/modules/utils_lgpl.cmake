@@ -57,7 +57,7 @@ set(waq_hyd_data_module ${utils_lgpl_path}/waq_hyd_data)
 set(d_hydro_lib_module ${utils_lgpl_path}/d_hydro_lib/packages/d_hydro_lib)
 
 # preCICE adapter (code shared by all preCICE adapters)
-set(precice_adapter_module ${utils_lgpl_path}/precice_adapter)
+set(precice_adapter_common_module ${utils_lgpl_path}/precice_adapter_common)
 
 # Tests
 set(test_deltares_common_module test/utils_lgpl/deltares_common/packages/test_deltares_common)

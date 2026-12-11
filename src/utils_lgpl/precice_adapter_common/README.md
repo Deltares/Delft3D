@@ -1,6 +1,7 @@
 # preCICE adapter library
 
-Generic parts of the preCICE adapters. Each engine adds a concrete builder and a concrete adapter.
+The `precice_adapter_common` library contains the generic parts of the preCICE adapters.
+Each engine adds a concrete builder and a concrete adapter.
 
 ```text
 engine code

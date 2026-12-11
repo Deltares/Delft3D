@@ -81,8 +81,8 @@ if (NOT TARGET precicef)
 endif()
 
 # preCICE adapter (generic parts of all preCICE adapters)
-if (NOT TARGET precice_adapter)
-    add_subdirectory(${checkout_src_root}/${precice_adapter_module} precice_adapter)
+if (NOT TARGET precice_adapter_common)
+    add_subdirectory(${checkout_src_root}/${precice_adapter_common_module} precice_adapter_common)
 endif()
 
 # Dflowfm modules

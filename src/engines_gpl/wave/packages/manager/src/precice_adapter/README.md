@@ -4,7 +4,7 @@ Stripped-down implementation based on the [D-Flow FM preCICE adapter](../../../.
 All engine-specific code (meshes, source/sink handling, reading and writing of model data, and the FM restart check)
 has been removed. What remains is the builder/adapter pair and the preCICE participant lifecycle
 (`initialize`, `update`, `finalize`). The generic parts (adapter interface and facade) live in the
-[shared library](../../../../../../utils_lgpl/precice_adapter).
+[shared library](../../../../../../utils_lgpl/precice_adapter_common).
 
 - [builder.F90](builder.F90): concrete builder (participant name, config file and MPI settings) that builds the adapter.
 - [adapter.F90](adapter.F90): concrete adapter calling the preCICE Fortran API.
