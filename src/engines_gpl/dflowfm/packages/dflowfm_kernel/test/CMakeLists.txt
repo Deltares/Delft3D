@@ -1,6 +1,19 @@
 if(TARGET GDAL::GDAL)
     set(geotiff_test_source src/test_bilinear_geotiff.f90)
 endif()
+
+if(UNIX)
+    # Some tests invoke `ncgen`. Make sure it's on the PATH and its shared libraries can be found.
+    # On Windows, `ncgen.exe` and its DLLs are copied next to the test executable instead.
+    cmake_path(GET NETCDF_NCGEN_PATH PARENT_PATH ncgen_bin_dir)
+    set(ncgen_lib_dirs "$<JOIN:$<REMOVE_DUPLICATES:$<TARGET_PROPERTY:netCDF::netcdf,INTERFACE_LINK_DIRECTORIES>>,:>")
+    set(ncgen_test_properties
+        PROPERTIES
+            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${ncgen_bin_dir}"
+            ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:${ncgen_lib_dirs}"
+    )
+endif()
+
 set_source_files_properties(src/test_dflowfm_version.F90 PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")
 add_fortran_gtest(test_dflowfm_kernel_gtest
     TEST_TEARDOWN reset_dflowfm_after_test
@@ -52,6 +65,7 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
         src/test_temporal_statistics.f90
     LIBRARIES dflowfm_kernel test_helpers netCDF::netcdff
     VISUAL_STUDIO_PATH engines_gpl/dflowfm/test
+    ${ncgen_test_properties}
 )
 add_subdirectory(helpers)
 
@@ -73,6 +87,14 @@ if(WIN32)
                 "$<TARGET_FILE_DIR:test_dflowfm_kernel_gtest>"
         )
     endforeach()
+
+    # Copy `ncgen` next to the test executable. This ensures that the Visual Studio test explorer can
+    # find `ncgen` as well. `ncgen`'s required DLLs should already be in the dflowfm test folder.
+    add_custom_command(TARGET test_dflowfm_kernel_gtest PRE_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${NETCDF_NCGEN_PATH}"
+            "$<TARGET_FILE_DIR:test_dflowfm_kernel_gtest>"
+    )
 
     # Copy pthreads runtime dependency
     add_custom_command(TARGET test_dflowfm_kernel_gtest PRE_BUILD
