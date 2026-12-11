@@ -86,7 +86,7 @@ get_fortran_source_files(${src_path}/to_thirdparty to_thirdparty)
 find_package(Python COMPONENTS Interpreter REQUIRED)
 
 set(bmi_scripts "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts")
-set(bmi_include "$${CMAKE_CURRENT_SOURCE_DIR}/../dflowfm_lib/include")
+set(bmi_include "${CMAKE_CURRENT_SOURCE_DIR}/../dflowfm_lib/include")
 set(bmi_templates "${CMAKE_CURRENT_SOURCE_DIR}/../dflowfm_lib/templates")
 set(fortran_dir "${CMAKE_CURRENT_SOURCE_DIR}/${src_path}")
 
@@ -101,6 +101,8 @@ set(bmi_outputs
     bmi_set_var_slice.inc
     bmi_set_var.inc
 )
+list(TRANSFORM bmi_outputs REPLACE "[.]inc$" ".f90" OUTPUT_VARIABLE bmi_template_files)
+list(TRANSFORM bmi_template_files PREPEND "${bmi_templates}/")
 list(TRANSFORM bmi_outputs PREPEND "${bmi_include}/")
 
 set(fortranfiles
@@ -134,10 +136,10 @@ add_custom_command(
     DEPENDS
         "${bmi_scripts}/template/generate.py"
         ${fortranfiles}
-        "${bmi_templates}/"
+        ${bmi_template_files}
     VERBATIM
 )
-add_custom_target(generate_bmi DEPENDS ${bmi_outputs})
+add_custom_target(generate_bmi ALL DEPENDS ${bmi_outputs})
 
 # --- Generated unc_put_var_map ---
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/unc_put_var_map.cmake)
