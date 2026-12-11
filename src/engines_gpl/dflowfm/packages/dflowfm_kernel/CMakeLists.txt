@@ -118,6 +118,11 @@ set(library_source_list     ${fortran_version_files}
 
 add_library(${library_name} ${library_source_list} ${unc_put_var_map_output})
 
+set(mdu_file_spec "${checkout_root}/file_specs/specifications/dflowfm/mdu.json")
+target_sources(${library_name} PRIVATE "${mdu_file_spec}")
+set_source_files_properties("${mdu_file_spec}" PROPERTIES HEADER_FILE_ONLY TRUE)
+source_group("file_specs" FILES "${mdu_file_spec}")
+
 add_dependencies(${library_name} generate_unc_put_var_map)
 
 target_link_libraries(${library_name} PRIVATE
