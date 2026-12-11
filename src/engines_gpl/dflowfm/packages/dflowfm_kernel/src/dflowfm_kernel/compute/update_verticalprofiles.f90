@@ -66,7 +66,7 @@ contains
       use m_sferic, only: pi
       use m_get_Lbot_Ltop, only: getlbotltop
       use m_links_to_centers, only: links_to_centers
-      use m_turbulence, only: CMUKEP, drhodz, brunt_vaisala_coefficient, rich, richs, c3e_stable, c3e_unstable, SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, SIGMA_TURBULENT_DISSIPATION_INVERSE, cde, &
+      use m_turbulence, only: CMUKEP, drhodz, brunt_vaisala_coefficient, rich, richs, c3e_stable, c3e_unstable, SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, SIGMA_TURBULENT_KINETIC_ENERGY_DISSIPATION_RATE_INVERSE, cde, &
                   c3t_stable, c3t_unstable, ustbs, ustws
       use m_tridag, only: tridag
       use m_model_specific, only: update_turkin_modelspecific
@@ -488,7 +488,7 @@ contains
                   call apply_horizontal_coupling(turbulent_kinetic_energy_dissipation_rate_wu_old, turbulent_kinetic_energy_dissipation_rate_ws)
                end if
 
-               interface_diffusivity = VISKIN + 0.5_dp * (vicwwu(Lb0) + vicwwu(Lb)) * SIGMA_TURBULENT_DISSIPATION_INVERSE
+               interface_diffusivity = VISKIN + 0.5_dp * (vicwwu(Lb0) + vicwwu(Lb)) * SIGMA_TURBULENT_KINETIC_ENERGY_DISSIPATION_RATE_INVERSE
                do L = Lb, Lt - 1
                   Lu = L + 1
 
@@ -496,7 +496,7 @@ contains
                   ku = k + 1
 
                   call add_vertical_diffusion(dzu(k), dzu(ku), dzw(k), vicwwu(L:Lu), turbulent_kinetic_energy_dissipation_rate_wu_old(L - 1:Lu), &
-                                              SIGMA_TURBULENT_DISSIPATION_INVERSE, interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
+                                              SIGMA_TURBULENT_KINETIC_ENERGY_DISSIPATION_RATE_INVERSE, interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
 
@@ -541,7 +541,7 @@ contains
                      gradk = gradd + gradu
                      grad = gradk - gradt ! D_kt - D_tt
 
-                     grad = -grad * SIGMA_TURBULENT_DISSIPATION_INVERSE * CMUKEP ! This is positive advection, dc/dt + wdc/dz
+                     grad = -grad * SIGMA_TURBULENT_KINETIC_ENERGY_DISSIPATION_RATE_INVERSE * CMUKEP ! This is positive advection, dc/dt + wdc/dz
                      grad = grad / dzw(k) ! dzw is receiving volume
                      if (grad > 0.0_dp) then
                         bk(k) = bk(k) + grad
@@ -828,13 +828,13 @@ contains
                ! Vertical diffusion; Neumann condition on surface;
                ! Dirichlet condition on bed ; teta method:
 
-               interface_diffusivity = VISKIN + 0.5_dp * (vicwws(kb0) + vicwws(kb)) * SIGMA_TURBULENT_DISSIPATION_INVERSE
+               interface_diffusivity = VISKIN + 0.5_dp * (vicwws(kb0) + vicwws(kb)) * SIGMA_TURBULENT_KINETIC_ENERGY_DISSIPATION_RATE_INVERSE
                do L = kb, kt - 1
                   Lu = L + 1
 
                   k = L - kb + 1
                   call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L:Lu), turbulent_kinetic_energy_dissipation_rate_ws_old(L - 1:Lu), &
-                                              SIGMA_TURBULENT_DISSIPATION_INVERSE, interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
+                                              SIGMA_TURBULENT_KINETIC_ENERGY_DISSIPATION_RATE_INVERSE, interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
                   !c Source and sink terms                                                                epsilon
                   if (bruva(k) < 0.0_dp) then ! instable, increase rhs
