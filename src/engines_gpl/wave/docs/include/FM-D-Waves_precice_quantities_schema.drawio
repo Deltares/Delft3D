@@ -1,0 +1,481 @@
+<mxfile host="Electron">
+  <diagram name="FM - preCICE - D-Waves" id="fm-precice-dwaves">
+    <mxGraphModel dx="2049" dy="1393" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1250" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ww25PdPuwhAp86mu7orv-89" parent="1" style="rounded=1;arcSize=5;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="786" width="310" x="49" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="fm" parent="1" style="rounded=1;arcSize=5;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="786" width="310" x="20" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write" parent="fm" style="rounded=1;arcSize=4;html=0;fillColor=#ffffff;strokeColor=#bfdbfe;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="238" width="290" x="10" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_title" parent="fm_write" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=13;fontStyle=1;" value="WRITE to D-Waves" vertex="1">
+          <mxGeometry height="30" width="290" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_bed" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_flowgeom::bl" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_level" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_flow::s1" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_velocity" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_flow::ucx, ucy, ucz" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_wind" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="Average of wx, wy (FM flow links) on flow nodes" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_veg_density" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_vegetation::rnveg" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_veg_diameter" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_vegetation::diaveg" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_veg_height" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_vegetation::stemheight" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_bed_mesh" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_level_mesh" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_velocity_mesh" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_veg_density_mesh" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_veg_diameter_mesh" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_write_veg_height_mesh" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="JV-sINg_wneq3rfzAFLE-89" parent="fm_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_title" parent="fm" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=18;fontStyle=1;" value="D-Flow FM" vertex="1">
+          <mxGeometry height="34" width="310" y="3" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read" parent="fm" style="rounded=1;arcSize=4;html=0;fillColor=#ffffff;strokeColor=#bfdbfe;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="462" width="290" x="10" y="304" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_title" parent="fm_read" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=13;fontStyle=1;" value="READ from D-Waves" vertex="1">
+          <mxGeometry height="30" width="290" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_hs" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="-" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_dir" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::phiwav (COM)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_dirvec" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::hwavcom, phiwav" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_period" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::twavcom" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="254" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_force" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::sxwav, sywav" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="282" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_body" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::sbxwav, sbywav" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_mass" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::mxwav, mywav" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="338" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_diss2" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::dsurf" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="394" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_diss3" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::dwcap" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="422" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_ubot" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::uorbwav" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="366" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_rtp" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::twavcom (COM option)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_hrms" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::hwavcom (COM / PoC)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_tp" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::twavcom (COM / PoC)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_pdir" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::phiwav (In PoC, not in COM)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_tps" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="m_waves::twavcom (COM option)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_hs_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#ffffff;strokeColor=#333333;" value="" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_dir_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_dirvec_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_period_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="254" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_force_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="282" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_body_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_mass_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="338" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_diss2_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="394" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_diss3_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="422" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_ubot_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="366" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_rtp_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_hrms_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_tp_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_pdir_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_read_tps_mesh" parent="fm_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#c4b5fd;strokeColor=#333333;" value="FN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=22;fontStyle=1;" value="D-Flow FM - preCICE - D-Waves: quantity mapping" vertex="1">
+          <mxGeometry height="35" width="1780" x="60" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="pc" parent="1" style="rounded=1;arcSize=5;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#7c3aed;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="786" width="800" x="430" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_title" parent="pc" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=18;fontStyle=1;" value="preCICE" vertex="1">
+          <mxGeometry height="34" width="800" y="3" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_read" parent="pc" style="rounded=1;arcSize=4;html=0;fillColor=#ffffff;strokeColor=#ddd6fe;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="238" width="780" x="10" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_read_title" parent="pc_read" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=13;fontStyle=1;" value="READ from FM / forward to D-Waves" vertex="1">
+          <mxGeometry height="30" width="780" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_read_bed" parent="pc_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="sea_floor_depth_below_geoid" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_read_level" parent="pc_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="sea_surface_height" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_read_velocity" parent="pc_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#fde68a;strokeColor=#333333;" value="flow_velocity_3d" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_read_wind" parent="pc_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#fde68a;strokeColor=#333333;" value="windx, windy / x_wind, y_wind" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_read_veg_density" parent="pc_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="rnveg / -" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_read_veg_diameter" parent="pc_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="diaveg / -" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_read_veg_height" parent="pc_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="veg_stemheight / -" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write" parent="pc" style="rounded=1;arcSize=4;html=0;fillColor=#ffffff;strokeColor=#ddd6fe;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="462" width="780" x="10" y="304" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_title" parent="pc_write" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=13;fontStyle=1;" value="WRITE to FM / received from D-Waves" vertex="1">
+          <mxGeometry height="30" width="780" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_hs" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#6b7280;fillColor=#dbeafe;strokeColor=#333333;" value="hsign / sea_surface_wave_significant_height" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_dir" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="dir / -" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_dirvec" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#6b7280;fillColor=#fde68a;strokeColor=#333333;" value="wave_significant_height_vector_from_direction" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_period" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#6b7280;fillColor=#dbeafe;strokeColor=#333333;" value="sea_surface_wave_period" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="254" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_force" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#fde68a;strokeColor=#333333;" value="wave_force" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="282" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_body" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#fde68a;strokeColor=#333333;" value="wave_forcing_term_in_water_body" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_mass" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#fde68a;strokeColor=#333333;" value="wave_mass_flux" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="338" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_diss2" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="wave_dissipation_surface_breaking" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="394" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_diss3" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="wave_dissipation_whitecapping" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="422" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_ubot" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="wave_orbital_velocity" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="366" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_rtp" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#6b7280;fillColor=#dbeafe;strokeColor=#333333;" value="rtp / -" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_hrms" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="hrms / -" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_tp" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="tp / -" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_pdir" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#6b7280;fillColor=#dbeafe;strokeColor=#333333;" value="pdir / -" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="pc_write_tps" parent="pc_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#dbeafe;strokeColor=#333333;" value="tps / -" vertex="1">
+          <mxGeometry height="28" width="764" x="8" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="wave" parent="1" style="rounded=1;arcSize=5;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#15803d;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="786" width="310" x="1330" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_title" parent="wave" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=18;fontStyle=1;" value="D-Waves / SWAN" vertex="1">
+          <mxGeometry height="34" width="310" y="3" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read" parent="wave" style="rounded=1;arcSize=4;html=0;fillColor=#ffffff;strokeColor=#bbf7d0;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="238" width="290" x="10" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_title" parent="wave_read" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=13;fontStyle=1;" value="READ from FM" vertex="1">
+          <mxGeometry height="30" width="290" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_bed" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sif%dps" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_level" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sif%s1" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_velocity" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sif%u1, v1" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_wind" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sif%windu, windv" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_veg_density" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sif%veg" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_veg_diameter" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sif%diaveg" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_veg_height" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sif%veg_stemheight" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_bed_mesh" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_level_mesh" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_velocity_mesh" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_wind_mesh" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_veg_density_mesh" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_veg_diameter_mesh" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_read_veg_height_mesh" parent="wave_read" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write" parent="wave" style="rounded=1;arcSize=4;html=0;fillColor=#ffffff;strokeColor=#bbf7d0;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="462" width="290" x="10" y="304" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_title" parent="wave_write" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=13;fontStyle=1;" value="WRITE to FM" vertex="1">
+          <mxGeometry height="30" width="290" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_hs" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%hs" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_dir" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%dir" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_dirvec" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%dirc, dirs (hs + dir vector)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_period" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%period" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="254" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_force" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%fx, fy (see note)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="282" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_body" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="wsbodyu, wsbodyv (derive on SN)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_mass" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="mass flux x, y (derive on SN)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="338" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_diss2" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%dissip(:,:,2)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="394" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_diss3" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%dissip(:,:,3)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="422" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_ubot" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%ubot" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="366" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_rtp" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%rtp" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_hrms" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="hrms (derive from sof%hs)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_tp" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="tp (derive from sof%period)" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_pdir" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%pdir" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_tps" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%tps" vertex="1">
+          <mxGeometry height="28" width="242" x="40" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_hs_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_dir_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="86" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_dirvec_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="114" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_period_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="254" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_force_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="282" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_body_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_mass_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="338" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_diss2_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="394" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_diss3_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="422" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_ubot_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="366" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_rtp_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_hrms_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_tp_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_pdir_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="142" as="geometry" />
+        </mxCell>
+        <mxCell id="wave_write_tps_mesh" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontStyle=1;fillColor=#67e8f9;strokeColor=#333333;" value="SN" vertex="1">
+          <mxGeometry height="28" width="32" x="8" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="fm_to_pc" edge="1" parent="1" style="endArrow=classic;endFill=1;html=0;strokeColor=#2563eb;strokeWidth=4;fontSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="332" y="206" as="sourcePoint" />
+            <mxPoint x="428" y="206" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pc_to_wave" edge="1" parent="1" style="endArrow=classic;endFill=1;html=0;strokeColor=#2563eb;strokeWidth=4;fontSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1232" y="206" as="sourcePoint" />
+            <mxPoint x="1328" y="206" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wave_to_pc" edge="1" parent="1" style="endArrow=classic;endFill=1;html=0;strokeColor=#15803d;strokeWidth=5;fontSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1328" y="624" as="sourcePoint" />
+            <mxPoint x="1232" y="624" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pc_to_fm" edge="1" parent="1" style="endArrow=classic;endFill=1;html=0;strokeColor=#15803d;strokeWidth=4;fontSize=10;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="428" y="624" as="sourcePoint" />
+            <mxPoint x="332" y="624" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="key_title" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=14;fontStyle=1;" value="Key: quantity type and mesh" vertex="1">
+          <mxGeometry height="28" width="800" x="430" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="key_0" parent="1" style="rounded=0;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fillColor=#dbeafe;strokeColor=#333333;" value="Scalar quantity" vertex="1">
+          <mxGeometry height="28" width="400" x="430" y="908" as="geometry" />
+        </mxCell>
+        <mxCell id="key_1" parent="1" style="rounded=0;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fillColor=#fde68a;strokeColor=#333333;" value="Vector quantity (components)" vertex="1">
+          <mxGeometry height="28" width="400" x="830" y="908" as="geometry" />
+        </mxCell>
+        <mxCell id="key_3" parent="1" style="rounded=0;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fillColor=#ffffff;strokeColor=#333333;" value="NetCDF / CF candidate labels; - means CF name unverified" vertex="1">
+          <mxGeometry height="28" width="800" x="430" y="936" as="geometry" />
+        </mxCell>
+        <mxCell id="key_4" parent="1" style="rounded=0;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fillColor=#c4b5fd;strokeColor=#333333;" value="FN: FM flow nodes (2D / 3D)" vertex="1">
+          <mxGeometry height="28" width="267" x="430" y="964" as="geometry" />
+        </mxCell>
+        <mxCell id="notes" parent="1" style="shape=note;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=10;fontFamily=Arial;fontSize=15;fillColor=#fff7ed;strokeColor=#728096;fontStyle=0" value="- FM twavcom receives one COM period: tp by default, or tps or rtp when selected; the Wave COM writer does not define rtp.&#xa;- The current FM preCICE adapter reads sea_surface_wave_period directly into twavcom; COM tp is derived from mean period with a conversion factor, so they are not automatically equivalent.&#xa;- Fill colour shows quantity type, not COM support: blue is scalar and yellow is vector; candidate vectors are not configured adapter IDs.&#xa;- sof%dirc = hs*cos(dir), dirs = hs*sin(dir), with Cartesian direction in degrees towards wave travel.&#xa;  COM maps hs separately from dirc/dirs and computes hrms=hs/sqrt(2); mapping vector magnitude can differ from separately mapped hs.&#xa;  height/direction and period semantics need synchronisation on both sides.&#xa;- Directional CF names depend on from/to convention and orientation; wind CF names require grid alignment.&#xa;- FM writes windx/windy to COM when wind is active. In COM write, the value is calculated at flow nodes by taking simple average, and not weighted interpolation (evdn for usntructured grid)&#xa;- Vegetation COM exchange is optional&#xa;- Bed sign requires conversion; " vertex="1">
+          <mxGeometry height="200" width="1620" x="20" y="1002" as="geometry" />
+        </mxCell>
+        <mxCell id="MVXodiZ0CG2c973C5439-6" edge="1" parent="1" style="endArrow=classic;endFill=1;html=0;strokeColor=#15803d;strokeWidth=5;fontSize=10;dashed=1;entryX=0;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1640" y="300.2" as="sourcePoint" />
+            <mxPoint x="1720" y="377.5" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="MVXodiZ0CG2c973C5439-7" edge="1" parent="1" source="MVXodiZ0CG2c973C5439-11" style="endArrow=classic;endFill=1;html=0;strokeColor=#15803d;strokeWidth=5;fontSize=10;dashed=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;exitX=0.004;exitY=0.982;exitDx=0;exitDy=0;exitPerimeter=0;" target="wave" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1720" y="458.3000000000002" as="sourcePoint" />
+            <mxPoint x="1820" y="580.8" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="MVXodiZ0CG2c973C5439-9" edge="1" parent="1" source="MVXodiZ0CG2c973C5439-11" style="endArrow=classic;endFill=1;html=0;strokeColor=#6F0000;strokeWidth=5;fontSize=10;dashed=1;entryX=-0.01;entryY=0.843;entryDx=0;entryDy=0;entryPerimeter=0;fillColor=#a20025;exitX=0.985;exitY=0.932;exitDx=0;exitDy=0;exitPerimeter=0;" target="ww25PdPuwhAp86mu7orv-45" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1810" y="476.2" as="sourcePoint" />
+            <mxPoint x="1890" y="554" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="MVXodiZ0CG2c973C5439-10" edge="1" parent="1" source="ww25PdPuwhAp86mu7orv-45" style="endArrow=classic;endFill=1;html=0;strokeColor=#6F0000;strokeWidth=5;fontSize=10;dashed=1;fillColor=#a20025;exitX=0.004;exitY=0.335;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.828;entryY=0.107;entryDx=0;entryDy=0;entryPerimeter=0;" target="MVXodiZ0CG2c973C5439-11" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1780" y="610" as="sourcePoint" />
+            <mxPoint x="1790" y="380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="MVXodiZ0CG2c973C5439-11" parent="1" style="html=1;verticalLabelPosition=bottom;align=center;labelBackgroundColor=#ffffff;verticalAlign=top;strokeWidth=2;shadow=0;dashed=0;shape=mxgraph.ios7.icons.document;labelPerimeter=1;fillColor=none;fontColor=#000000;strokeColor=#6F0000;" value="ASCII File" vertex="1">
+          <mxGeometry height="100" width="90" x="1720" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="ww25PdPuwhAp86mu7orv-45" parent="1" style="rounded=1;arcSize=5;whiteSpace=wrap;html=0;fillColor=none;strokeColor=#A50040;strokeWidth=3;fontColor=#ffffff;" value="" vertex="1">
+          <mxGeometry height="552" width="310" x="1880" y="83" as="geometry" />
+        </mxCell>
+        <mxCell id="ww25PdPuwhAp86mu7orv-46" parent="ww25PdPuwhAp86mu7orv-45" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=18;fontStyle=1;" value="SWAN" vertex="1">
+          <mxGeometry height="15.358428805237315" width="310" y="1.3551554828150572" as="geometry" />
+        </mxCell>
+        <mxCell id="key_mesh_fl" parent="1" style="rounded=0;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;strokeColor=#333333;fillColor=#fdba74;" value="FL: FM flow links" vertex="1">
+          <mxGeometry height="28" width="266" x="697" y="964" as="geometry" />
+        </mxCell>
+        <mxCell id="key_mesh_sn" parent="1" style="rounded=0;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;strokeColor=#333333;fillColor=#67e8f9;" value="SN: SWAN grid nodes (2D)" vertex="1">
+          <mxGeometry height="28" width="267" x="963" y="964" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
