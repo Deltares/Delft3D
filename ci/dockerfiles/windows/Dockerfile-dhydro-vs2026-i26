@@ -40,10 +40,10 @@ RUN Start-Process -FilePath "C:\intel-oneapi-toolkit-2026.1.0.191_offline.exe" -
 RUN Remove-Item C:\*.exe
 
 # Install CMake
-ADD cmake-4.4.0-windows-x86_64.msi C:\\cmake-4.4.0-windows-x86_64.msi
-RUN Start-Process msiexec -Wait -ArgumentList '/i C:\\cmake-4.4.0-windows-x86_64.msi /qn'
+ADD cmake-4.5.1-windows-x86_64.msi C:\\cmake-4.5.1-windows-x86_64.msi
+RUN Start-Process msiexec -Wait -ArgumentList '/i C:\\cmake-4.5.1-windows-x86_64.msi /qn'
 RUN setx /M PATH $($Env:PATH + ';C:\\Program Files\\CMake\\bin')
-RUN Remove-Item C:\\cmake-4.4.0-windows-x86_64.msi
+RUN Remove-Item C:\\cmake-4.5.1-windows-x86_64.msi
 
 ENV ONEAPI_ROOT="C:\\Program Files (x86)\\Intel\\oneAPI\\"
 ENV VS2026INSTALLDIR="C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\"
