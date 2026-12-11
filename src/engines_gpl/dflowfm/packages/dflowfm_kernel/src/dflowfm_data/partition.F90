@@ -3617,19 +3617,6 @@ contains
             call mess(LEVEL_WARN, 'reduce_kobs: observation station '//trim(namobs(i))//' was not snapped to a valid flownode on any partition.')
          end if
       end do
-
-      if (allocated(dist)) then
-         deallocate (dist)
-      end if
-      if (allocated(dist_all)) then
-         deallocate (dist_all)
-      end if
-      if (allocated(x_cell)) then
-         deallocate (x_cell, y_cell)
-      end if
-      if (allocated(x_cell_all)) then
-         deallocate (x_cell_all, y_cell_all)
-      end if
 #endif
    end subroutine reduce_kobs
 
