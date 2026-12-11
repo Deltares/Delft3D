@@ -1,14 +1,17 @@
 module precice_adapter_facade
    use precice_adapter_interface, only: precice_adapter_interface_t
-   use MessageHandling, only: mess, LEVEL_FATAL
+   use MessageHandling, only: mess, LEVEL_DEBUG, LEVEL_FATAL
+   use precision, only: dp
 
    implicit none(type, external)
 
    private
    public :: precice_adapter_enable
    public :: precice_adapter_is_enabled
-   public :: precice_adapter_set_adapter
-   public :: precice_adapter_get_adapter
+   public :: precice_adapter_register
+   public :: precice_adapter_initialize
+   public :: precice_adapter_update
+   public :: precice_adapter_finalize
    public :: precice_adapter_interface_t
 
    logical :: is_enabled = .false. !< Whether the preCICE adapter is enabled.
@@ -27,27 +30,64 @@ contains
       enabled = is_enabled
    end function precice_adapter_is_enabled
 
-   !> Register the concrete adapter of the engine. The adapter can only be registered once.
-   !! The facade takes ownership of the adapter (no copy is made). Registering a second adapter is a fatal error.
-   subroutine precice_adapter_set_adapter(adapter)
+   !> Register the concrete adapter of the engine.
+   !! The facade takes ownership of the adapter (no copy is made). Registering another adapter before finalization is a fatal error.
+   subroutine precice_adapter_register(adapter)
       class(precice_adapter_interface_t), pointer, intent(in) :: adapter !< Allocated concrete adapter of the engine.
 
       if (associated(adapter_instance)) then
          call mess(LEVEL_FATAL, "The preCICE adapter is already registered and cannot be replaced.")
-      else
-         adapter_instance => adapter
+         return
       end if
-   end subroutine precice_adapter_set_adapter
 
-   !> Get the registered adapter. Reports a fatal error if no adapter has been registered.
-   function precice_adapter_get_adapter() result(adapter)
-      class(precice_adapter_interface_t), pointer :: adapter !< The registered adapter.
+      adapter_instance => adapter
+   end subroutine precice_adapter_register
+
+   !> Initialize the registered adapter if coupling is enabled.
+   subroutine precice_adapter_initialize()
+      if (.not. is_enabled) then
+         return
+      end if
 
       if (.not. associated(adapter_instance)) then
-         call mess(LEVEL_FATAL, "The preCICE adapter is requested before it is registered.")
-      else
-         adapter => adapter_instance
+         call mess(LEVEL_FATAL, "The preCICE adapter cannot be initialized before it is registered.")
+         return
       end if
-   end function precice_adapter_get_adapter
+
+      call adapter_instance%initialize()
+   end subroutine precice_adapter_initialize
+
+   !> Update the registered adapter for one engine time step if coupling is enabled.
+   subroutine precice_adapter_update(timestep)
+      real(kind=dp), intent(in) :: timestep !< Engine time step [s].
+
+      if (.not. is_enabled) then
+         return
+      end if
+
+      if (.not. associated(adapter_instance)) then
+         call mess(LEVEL_FATAL, "The preCICE adapter cannot be updated before it is registered.")
+         return
+      end if
+
+      call mess(LEVEL_DEBUG, "Updating preCICE adapter.")
+      call adapter_instance%update(timestep)
+   end subroutine precice_adapter_update
+
+   !> Finalize and deallocate the registered, initialized adapter if coupling is enabled.
+   !! All other pointers to the adapter become invalid. The enabled flag is unchanged.
+   subroutine precice_adapter_finalize()
+      if (.not. is_enabled) then
+         return
+      end if
+
+      if (.not. associated(adapter_instance)) then
+         call mess(LEVEL_FATAL, "The preCICE adapter cannot be finalized before it is registered.")
+         return
+      end if
+
+      call adapter_instance%finalize()
+      deallocate (adapter_instance)
+   end subroutine precice_adapter_finalize
 
 end module precice_adapter_facade

@@ -130,7 +130,7 @@ contains
       use m_fm_wq_processes_sub, only: fm_wq_processes_ini_proc, fm_wq_processes_ini_sub, fm_wq_processes_step, WQ_RUNALL
       use m_tauwavefetch, only: tauwavefetch
       use m_fill_constituents, only: fill_constituents
-      use precice_adapter_facade, only: precice_adapter_is_enabled, precice_adapter_set_adapter, precice_adapter_interface_t
+      use precice_adapter_facade, only: precice_adapter_is_enabled, precice_adapter_register, precice_adapter_interface_t
       use fm_precice_adapter_builder, only: precice_adapter_builder_t
       use m_flowparameters, only: map_write_settings
       use m_unc_flowgeom, only: build_flowgeom
@@ -644,7 +644,7 @@ contains
             call precice_adapter_builder%set_mpi_communicator(DFM_COMM_DFMWORLD)
          end if
          precice_adapter => precice_adapter_builder%build()
-         call precice_adapter_set_adapter(precice_adapter) ! The facade takes ownership of the precice_adapter.
+         call precice_adapter_register(precice_adapter) ! The facade takes ownership of the precice_adapter.
       end if
 
       iresult = DFM_NOERR
