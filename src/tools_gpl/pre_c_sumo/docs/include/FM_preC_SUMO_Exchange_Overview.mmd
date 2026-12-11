@@ -8,16 +8,16 @@ sequenceDiagram
         Note over FM,S: INITIALIZATION - parallel-explicit coupling
         FM->>P: Register FM 2D and 3D meshes
         FM->>P: Set access bounding box for shared source/sink mesh
-        S->>P: Register sampling meshes and source/sink mesh (one placeholder vertex)
+        S->>P: Register sampling meshes and source/sink mesh
         FM->>P: writeData(initial FM fields)
-        Note over S: Zero connections, no initial NF2FF read or outgoing data write
+        Note over S: Initial outgoing data is disabled
         par FM initialization
             FM->>P: initialize()
         and preC-SUMO initialization
             S->>P: initialize()
         end
         FM->>P: Read received source/sink mesh and readData(relative time = 0)
-        Note over FM: Default zero discharge, no initial coupled transfer
+        Note over FM: Install initial response, received mesh may be empty
     end
 
     rect rgba(63, 185, 80, 0.12)
@@ -37,19 +37,18 @@ sequenceDiagram
                 FM->>P: writeData(FM fields at tn+1)
             and preC-SUMO prepares one response for the window
                 S->>P: windowDt = getMaxTimeStepSize()
-                Note over S: current_time_seconds += windowDt before file exchange, no subcycling
+                Note over S: Full window dt, no internal timestep or subcycling
                 S->>P: readData(FM fields, relative time = windowDt)
                 Note over S: First read follows initialize and uses initialized FM fields
-                Note over S: FF2NF and NF2FF use end-of-window time, filename suffix in minutes
                 Note over S: Prepare connected source/sink data using the FM fields just read
                 S->>P: isTimeWindowComplete()
                 alt isTimeWindowComplete() returns true
                     S->>P: resetMesh(sources_sinks_nodes)
                     S->>P: setMeshVertices(updated source/sink mesh)
-                    S->>P: writeData(connected source/sink dataset)
                 else Returns false
-                    Note over S: Skip both mesh reset and source/sink data write
+                    Note over S: Keep registered mesh and continue exchange
                 end
+                S->>P: writeData(connected source/sink dataset)
             end
 
             par FM completes the coupling window

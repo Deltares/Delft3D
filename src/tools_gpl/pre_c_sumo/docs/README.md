@@ -60,21 +60,6 @@ For the official Doxygen user guide, see: https://www.doxygen.nl/manual/starting
 - Use the detailed swimlane diagram when you need the operational call flow and timing details.
 - Refresh the generated HTML after changing diagrams or Doxygen pages.
 
-## Startup and exchange timing
-
-preC-SUMO starts with zero source/sink connections, without reading initial NF2FF
-files. The mesh helper registers one placeholder vertex at (0, 0) for this empty
-connection set; no initial source/sink data is written. Initialize only the
-FM-to-preC-SUMO exchanges; requiring initial data in the other direction is a
-configuration error.
-
-Each iteration increments the runtime clock before exchanging FF2NF/NF2FF files,
-so filenames use the end-of-window time in minutes with three decimal places.
-Example 12 uses 3600-second windows and needs NF2FF responses at 60, 120, 180,
-240, 300, and 360 minutes, not at time zero. Source/sink mesh reset and data
-writing both require `isTimeWindowComplete()` to return true before `advance()`;
-otherwise both are skipped.
-
 ## Related documentation
 
 - [clang-format and clang-tidy setup](include/clang-format-and-tidy.md) — editor configuration for formatting and static analysis

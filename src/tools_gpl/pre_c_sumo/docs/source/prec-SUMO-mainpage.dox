@@ -28,13 +28,9 @@ The coupling between D-Flow FM and C-SUMO is handled using preCICE. The D-FlowFM
 The preC-SUMO executable is a wrapper that interacts with preCICE, writes FF2NF files that are consumed by the C-SUMO application, and reads the resulting NF2FF files, which are then sent to FM using preCICE.
 
 Initialize the FM-to-preC-SUMO exchanges, not the exchanges sent by preC-SUMO.
-Before preCICE initialization, preC-SUMO registers its sampling meshes and creates an empty
-source/sink connection set. \c SourceSinkConnectionsMesh::setVertexCount registers one placeholder
-vertex at (0, 0) for this zero-entry set so that \c sources_sinks_nodes can be registered.
-The placeholder is not a converted source/sink connection, and no initial data is written on it.
-preC-SUMO neither reads NF2FF files nor converts near-field results at time zero;
-no initial NF2FF files are required.
-Configurations requiring initial data from preC-SUMO are rejected:
+Before preCICE initialization, preC-SUMO waits for and reads the initial NF2FF files, converts their
+results to determine the initial source/sink mesh, and registers that mesh. It does not send this
+initial conversion as coupling data. Configurations requiring initial data from preC-SUMO are rejected:
 NF2FF responses can depend on incoming FM values, especially when converting excess constituents to
 absolute values, and those FM values are available only after preCICE initialization.
 
@@ -51,26 +47,16 @@ The system overview above shows the participating components. The runtime workfl
 
 FM reads and installs source/sink data at relative time zero immediately after preCICE initialization,
 before computing its first interval. This supports partners providing initial forcing without
-partner-specific logic. With preC-SUMO's initially empty connection set and uninitialized return
-exchanges, default zero discharge means no initial coupled water or constituent transfer.
+partner-specific logic. With preC-SUMO return exchanges not initialized, default zero discharge
+means no initial coupled water or constituent transfer.
 
 At subsequent coupling boundaries, FM redefines its 3D mesh when permitted, writes its fields,
 and advances preCICE before reading and installing the response for the next FM interval.
 The response read refreshes the received source/sink mesh size and vertex IDs to account for remeshing.
 Reading and installing before the exchange would apply the previous response for an extra interval.
 
-For each preCICE window, preC-SUMO obtains the available timestep and increments
-\c current_time_seconds before reading FM fields. It writes FF2NF files and waits for matching NF2FF
-files using this end-of-window time, then converts the results to source/sink connections.
-Both the mesh reset/registration and the source/sink data write are inside the
-\c isTimeWindowComplete() condition, evaluated before \c advance(). If it returns false, both
-operations are skipped; the converted result is not written on the existing mesh.
-The participant then advances by the full available window in either case.
-
-Exchange filenames express time in minutes with three decimal places, although the runtime clock
-is in seconds. With a 3600-second window starting at zero, the first FF2NF/NF2FF filename suffix
-is \c 60.000.xml, not \c 0.000.xml. See \ref example_12_exchange_timing for the example schedule.
-
+For each preCICE window, preC-SUMO reads the FM fields, writes FF2NF files, waits for the corresponding
+NF2FF files, converts the results, writes source/sink data, and advances by the full available window.
 With parallel-explicit coupling, preC-SUMO still computes its response using previously exchanged
 FM fields. The ordering above avoids an additional application delay; it does not provide
 same-boundary FM-to-preC-SUMO-to-FM feedback. Serial coupling with remeshing is tracked in
