@@ -1,5 +1,4 @@
 add_executable(test_fbctools_bmi test_fbctools_bmi.cpp)
-target_compile_features(test_fbctools_bmi PRIVATE cxx_std_17)
 target_link_libraries(test_fbctools_bmi PRIVATE FBCTools_BMI Boost::filesystem GTest::gtest_main)
 target_compile_definitions(test_fbctools_bmi PRIVATE
     FBC_TEST_EXAMPLE_DIR="${checkout_root}/examples/dflowfm/10_dflowfm_sequential_drtc_dwaves/rtc")

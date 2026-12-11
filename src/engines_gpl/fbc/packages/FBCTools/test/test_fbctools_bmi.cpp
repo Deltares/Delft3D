@@ -55,7 +55,7 @@ protected:
     fs::path directory;
 
 private:
-    static void BMI_CALLCONV recordMessage(BMI::Level level, const char* text) { messages.emplace_back(level, text); }
+    static void recordMessage(BMI::Level level, const char* text) { messages.emplace_back(level, text); }
 
     inline static std::vector<std::pair<BMI::Level, std::string>> messages;
 };

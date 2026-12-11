@@ -27,6 +27,7 @@
 #include <sstream>
 #include <fstream>
 #include <limits>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -177,7 +178,7 @@ void initializeRtc(const char* moduleDir)
 
     // Allocate value cache
     // Search for the highest index; just using size(IDMap) does not always work.
-    auto IDMap = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap();
+    std::map<std::string, int> IDMap = newRuntime->getTimeSeriesModel()->getTimeSeriesTensor()->getScalarIDMap();
     int cacheSize = 0;
     for (auto it = IDMap.begin(); it != IDMap.end(); it++)
     {

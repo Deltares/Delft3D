@@ -2382,7 +2382,7 @@ void Dimr::connectLibs(void)
         }
         if (component.type == COMP_TYPE_FLOW1D)
         {
-            double level = (double)this->logLevel;
+            double level = static_cast<double>(this->logLevel);
             component.dllSetVar("debugLevel", &level);
         }
 
@@ -2629,7 +2629,7 @@ void Dimr::char_to_ints(const char* line, int** iarr, int* count)
     }
 }
 //------------------------------------------------------------------------------
-void BMI_CALLCONV Dimr::_log(Level level, const char* msg)
+void Dimr::_log(Level level, const char* msg)
 {
     Dimr* thisDimr = GetInstance();
     thisDimr->log->Write(level, thisDimr->my_rank, "%s", msg);
