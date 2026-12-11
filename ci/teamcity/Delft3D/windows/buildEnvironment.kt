@@ -37,14 +37,6 @@ object WindowsBuildEnvironment : BuildType({
 
     steps {
         powerShell {
-            name = "Initialize build parameters"
-            platform = PowerShellStep.Platform.x64
-            scriptMode = script {
-                val script = File(DslContext.baseDir, "windows/scripts/buildEnvironmentSetParams.ps1")
-                content = Util.readScript(script)
-            }
-        }
-        powerShell {
             name = "Get tooling from network share"
             platform = PowerShellStep.Platform.x64
             workingDir = "ci/dockerfiles/windows"
