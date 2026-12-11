@@ -1191,73 +1191,101 @@ contains
 
    !$gtest
    subroutine test_windxy_scalar_netcdf_override_and_multiply() bind(C)
-      call check_windxy_netcdf_factor('datavalue')
-   end subroutine test_windxy_scalar_netcdf_override_and_multiply
+      character(len=*), parameter :: PREFIX = 'test_windxy_factor_datavalue'
+      character(len=*), parameter :: FACTOR_EXT_FILE = PREFIX//'_multiply.ext'
 
-   !$gtest
-   subroutine test_windxy_netcdf_and_sample_triangulation() bind(C)
-      call check_windxy_netcdf_factor('triangulation')
-   end subroutine test_windxy_netcdf_and_sample_triangulation
-
-   !$gtest
-   subroutine test_windxy_netcdf_and_sample_averaging() bind(C)
-      call check_windxy_netcdf_factor('averaging')
-   end subroutine test_windxy_netcdf_and_sample_averaging
-
-   subroutine check_windxy_netcdf_factor(factor_type)
-      use dfm_error, only: DFM_NOERR
-      use fm_external_forcings, only: init_new
-      use m_meteo, only: ecInstancePtr, ec_gettimespacevalue_by_itemID, initialize_ec_module, item_windxy_x
-      use m_sferic, only: jsferic
-      use m_wind, only: jawind, wx, wy
-      use m_flow, only: wdsu, wdsu_x, wdsu_y
-      use m_flowgeom, only: lnx, xu, yu, ln, ln2lne
-      use m_netw, only: xzw, yzw, xk, yk, kn
-      use m_flowtimes, only: irefdate, tunit, tzone, tstart_user
-      use m_unstruc_model_data, only: extfile_new_list
-
-      character(len=*), intent(in) :: factor_type !< datavalue, or the sample interpolation method.
-      type(t_abort_threshold_guard) :: abort_threshold
-      character(len=*), parameter :: PREFIX = 'test_windxy_factor_'
-      character(len=:), allocatable :: nc_file, ext_file, factor_ext_file, sample_file
-      logical :: success
-      integer :: iresult, i
-      real(dp), dimension(3) :: factors
-
-      nc_file = PREFIX//factor_type//'.nc'
-      ext_file = PREFIX//factor_type//'.ext'
-      factor_ext_file = PREFIX//factor_type//'_multiply.ext'
-      sample_file = PREFIX//factor_type//'.xyz'
-
-      call create_windxy_netcdf(NC_FILE)
-      call create_file(EXT_FILE, [ &
-                       '[Spatial]', &
-                       '    quantity        = windxy', &
-                       '    forcingFile     = '//NC_FILE, &
-                       '    forcingFileType = netcdf', &
-                       '    operand         = override'])
-      if (factor_type == 'datavalue') then
-         factors = 0.5_dp
-         call create_file(FACTOR_EXT_FILE, [ &
+      call create_file(FACTOR_EXT_FILE, [ &
                        '[Spatial]', &
                        '    quantity        = windxy', &
                        '    forcingFileType = datavalue', &
                        '    dataValue       = 0.5', &
                        '    operand         = multiply'])
-      else
-         factors = [0.5_dp, 0.75_dp, 1.0_dp]
-         call create_file(sample_file, [character(len=32) :: &
-                          '0 0 0.5', '-0.25 -0.5 0.5', '0.25 -0.5 0.5', '0 0.5 0.5', &
-                          '10 0 0.75', '9.75 -0.5 0.75', '10.25 -0.5 0.75', '10 0.5 0.75'])
-         call create_file(FACTOR_EXT_FILE, [character(len=128) :: &
-                          '[Spatial]', &
-                          '    quantity            = windxy', &
-                          '    forcingFileType     = sample', &
-                          '    forcingFile         = '//sample_file, &
-                          '    interpolationMethod = '//factor_type, &
-                          '    averagingNumMin     = 1', &
-                          '    operand             = multiply'])
-      end if
+      call setup_windxy_netcdf_factor(PREFIX)
+      call check_windxy_netcdf_factor(PREFIX//'.ext', FACTOR_EXT_FILE, [0.5_dp, 0.5_dp, 0.5_dp])
+      call teardown_windxy_factor_grid()
+   end subroutine test_windxy_scalar_netcdf_override_and_multiply
+
+   !$gtest
+   subroutine test_windxy_netcdf_and_sample_triangulation() bind(C)
+      character(len=*), parameter :: PREFIX = 'test_windxy_factor_triangulation'
+      character(len=*), parameter :: FACTOR_EXT_FILE = PREFIX//'_multiply.ext'
+
+      call create_windxy_sample_factor(PREFIX//'.xyz', FACTOR_EXT_FILE, 'triangulation')
+      call setup_windxy_netcdf_factor(PREFIX)
+      call check_windxy_netcdf_factor(PREFIX//'.ext', FACTOR_EXT_FILE, [0.5_dp, 0.75_dp, 1.0_dp])
+      call teardown_windxy_factor_grid()
+   end subroutine test_windxy_netcdf_and_sample_triangulation
+
+   !$gtest
+   subroutine test_windxy_netcdf_and_sample_averaging() bind(C)
+      use m_flowgeom, only: lnx, xu, ln, ln2lne
+      use m_netw, only: xzw, yzw, xk, yk, kn
+
+      character(len=*), parameter :: PREFIX = 'test_windxy_factor_averaging'
+      character(len=*), parameter :: FACTOR_EXT_FILE = PREFIX//'_multiply.ext'
+      integer :: i
+
+      call create_windxy_sample_factor(PREFIX//'.xyz', FACTOR_EXT_FILE, 'averaging')
+      call setup_windxy_netcdf_factor(PREFIX)
+
+      ! Each flow link has a diamond averaging stencil, with its adjacent cell centres to the left and right.
+      call realloc(ln, [2, lnx], keepExisting=.false.)
+      call realloc(ln2lne, lnx, keepExisting=.false.)
+      call realloc(kn, [3, lnx], keepExisting=.false.)
+      call realloc(xzw, 2 * lnx, keepExisting=.false.)
+      call realloc(yzw, 2 * lnx, fill=0.0_dp, keepExisting=.false.)
+      call realloc(xk, 2 * lnx, keepExisting=.false.)
+      call realloc(yk, 2 * lnx, keepExisting=.false.)
+      do i = 1, lnx
+         ln(:, i) = [2 * i - 1, 2 * i]
+         ln2lne(i) = i
+         kn(:, i) = [2 * i - 1, 2 * i, 2]
+         xzw(2*i-1:2*i) = xu(i) + [-2.0_dp, 2.0_dp]
+         xk(2*i-1:2*i) = xu(i)
+         yk(2*i-1:2*i) = [-2.0_dp, 2.0_dp]
+      end do
+
+      call check_windxy_netcdf_factor(PREFIX//'.ext', FACTOR_EXT_FILE, [0.5_dp, 0.75_dp, 1.0_dp])
+      call deallocate_if_allocated(ln)
+      call deallocate_if_allocated(ln2lne)
+      call deallocate_if_allocated(kn)
+      call deallocate_if_allocated(xzw)
+      call deallocate_if_allocated(yzw)
+      call deallocate_if_allocated(xk)
+      call deallocate_if_allocated(yk)
+      call teardown_windxy_factor_grid()
+   end subroutine test_windxy_netcdf_and_sample_averaging
+
+   subroutine create_windxy_sample_factor(sample_file, factor_ext_file, method)
+      character(len=*), intent(in) :: sample_file, factor_ext_file, method
+
+      call create_file(sample_file, [character(len=32) :: &
+                       '0 0 0.5', '-0.25 -0.5 0.5', '0.25 -0.5 0.5', '0 0.5 0.5', &
+                       '10 0 0.75', '9.75 -0.5 0.75', '10.25 -0.5 0.75', '10 0.5 0.75'])
+      call create_file(factor_ext_file, [character(len=128) :: &
+                       '[Spatial]', &
+                       '    quantity            = windxy', &
+                       '    forcingFileType     = sample', &
+                       '    forcingFile         = '//sample_file, &
+                       '    interpolationMethod = '//method, &
+                       '    averagingNumMin     = 1', &
+                       '    operand             = multiply'])
+   end subroutine create_windxy_sample_factor
+
+   subroutine setup_windxy_netcdf_factor(prefix)
+      use m_wind, only: wx, wy
+      use m_flow, only: wdsu, wdsu_x, wdsu_y
+      use m_flowgeom, only: lnx, xu, yu
+
+      character(len=*), intent(in) :: prefix
+
+      call create_windxy_netcdf(prefix//'.nc')
+      call create_file(prefix//'.ext', [ &
+                       '[Spatial]', &
+                       '    quantity        = windxy', &
+                       '    forcingFile     = '//prefix//'.nc', &
+                       '    forcingFileType = netcdf', &
+                       '    operand         = override'])
 
       call deallocate_if_allocated(wx)
       call deallocate_if_allocated(wy)
@@ -1269,24 +1297,24 @@ contains
       call realloc(xu, lnx, keepExisting=.false.)
       call realloc(yu, lnx, fill=0.0_dp, keepExisting=.false.)
       xu = [0.0_dp, 10.0_dp, 20.0_dp]
-      if (factor_type == 'averaging') then
-         ! Each flow link has a diamond averaging stencil, with its adjacent cell centres to the left and right.
-         call realloc(ln, [2, lnx], keepExisting=.false.)
-         call realloc(ln2lne, lnx, keepExisting=.false.)
-         call realloc(kn, [3, lnx], keepExisting=.false.)
-         call realloc(xzw, 2 * lnx, keepExisting=.false.)
-         call realloc(yzw, 2 * lnx, fill=0.0_dp, keepExisting=.false.)
-         call realloc(xk, 2 * lnx, keepExisting=.false.)
-         call realloc(yk, 2 * lnx, keepExisting=.false.)
-         do i = 1, lnx
-            ln(:, i) = [2 * i - 1, 2 * i]
-            ln2lne(i) = i
-            kn(:, i) = [2 * i - 1, 2 * i, 2]
-            xzw(2*i-1:2*i) = xu(i) + [-2.0_dp, 2.0_dp]
-            xk(2*i-1:2*i) = xu(i)
-            yk(2*i-1:2*i) = [-2.0_dp, 2.0_dp]
-         end do
-      end if
+   end subroutine setup_windxy_netcdf_factor
+
+   subroutine check_windxy_netcdf_factor(ext_file, factor_ext_file, factors)
+      use dfm_error, only: DFM_NOERR
+      use fm_external_forcings, only: init_new
+      use m_meteo, only: ecInstancePtr, ec_gettimespacevalue_by_itemID, initialize_ec_module, item_windxy_x
+      use m_sferic, only: jsferic
+      use m_wind, only: wx, wy
+      use m_flowgeom, only: lnx
+      use m_flowtimes, only: irefdate, tunit, tzone, tstart_user
+      use m_unstruc_model_data, only: extfile_new_list
+
+      character(len=*), intent(in) :: ext_file, factor_ext_file
+      real(dp), dimension(:), intent(in) :: factors
+      type(t_abort_threshold_guard) :: abort_threshold
+      logical :: success
+      integer :: iresult, i
+
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
@@ -1315,15 +1343,12 @@ contains
          call f90_expect_near(wy(i), -4.0_dp * factors(i), 1.0e-6_dp, 'wind y should use the local factor at t=50')
       end do
 
-      if (factor_type == 'averaging') then
-         call deallocate_if_allocated(ln)
-         call deallocate_if_allocated(ln2lne)
-         call deallocate_if_allocated(kn)
-         call deallocate_if_allocated(xzw)
-         call deallocate_if_allocated(yzw)
-         call deallocate_if_allocated(xk)
-         call deallocate_if_allocated(yk)
-      end if
+   end subroutine check_windxy_netcdf_factor
+
+   subroutine teardown_windxy_factor_grid()
+      use m_wind, only: jawind, wx, wy
+      use m_flow, only: wdsu, wdsu_x, wdsu_y
+      use m_flowgeom, only: lnx, xu, yu
 
       jawind = 0
       lnx = 0
@@ -1335,7 +1360,7 @@ contains
       call deallocate_if_allocated(wdsu_x)
       call deallocate_if_allocated(wdsu_y)
       call teardown_minimal_grid()
-   end subroutine check_windxy_netcdf_factor
+   end subroutine teardown_windxy_factor_grid
 
    !$gtest
    subroutine test_scalar_netcdf_target_index_updates_complete_coordinate() bind(C)
