@@ -6231,14 +6231,15 @@ contains
       end if
    end subroutine logical_and_across_partitions
 
-!> Given a list of local flow cell indices, returns a list of local flow cell numbers at their global position in the global union,
-! and -1 for the cells that lie on the other partitions.
+   !> Given a list of local flow cell indices, returns a list of local flow cell numbers at their global position in the global union,
+   !! and -1 for the cells that lie on the other partitions.
+   !! Only internal flow cells are supported: the global numbering covers 1..nglobal_s, boundary nodes (global number > nglobal_s) are excluded.
    function reduce_cells(local_cells, ndx) result(global_cells)
 #ifdef HAVE_MPI
       use mpi
 #endif
 
-      integer, dimension(:), intent(in) :: local_cells !< Local flow cell indices found on this partition
+      integer, dimension(:), intent(in) :: local_cells !< Local internal flow cell indices found on this partition
       integer, intent(in) :: ndx !< number of flow cells (internal + boundary), should match ndx in m_flowgeom
       integer, dimension(:), allocatable :: global_cells !< Local flow cell indices of the global union
       integer, dimension(:), allocatable :: global_cellmask, ilocal_s
@@ -6264,7 +6265,8 @@ contains
       allocate (ilocal_s(nglobal_s))
       ilocal_s = -1
       do k = 1, ndx
-         if (iglobal_s(k) > 0) then
+         ! Skip boundary nodes: their global numbers (Ndxi_glob + n) exceed nglobal_s, the size of ilocal_s.
+         if (iglobal_s(k) > 0 .and. iglobal_s(k) <= nglobal_s) then
             ilocal_s(iglobal_s(k)) = k
          end if
       end do
