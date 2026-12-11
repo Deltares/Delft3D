@@ -21,6 +21,7 @@ module wave_precice_adapter
       character(kind=c_char, len=:), allocatable :: config_file
       character(kind=c_char, len=:), allocatable :: name
       logical :: is_communicator_set = .false.
+      logical :: participant_created = .false.
       integer(kind=c_int) :: communicator
       integer(kind=c_int) :: my_rank = 0_c_int
       integer(kind=c_int) :: number_of_ranks = 1_c_int
@@ -66,10 +67,11 @@ contains
    !===========================================================================
    !> Initialize the preCICE adapter and preCICE participant.
    !! Creates the preCICE participant (with or without communicator) and calls preCICE initialize.
-   subroutine precice_adapter_initialize(self)
+   subroutine precice_adapter_initialize(self, success)
       use precice, only: precicef_initialize, precicef_create_with_communicator, precicef_create
       implicit none(type, external)
       class(precice_adapter_t), intent(inout) :: self
+      logical, intent(out) :: success !< Whether adapter initialization completed successfully.
 
       if (self%is_communicator_set) then
          call precicef_create_with_communicator(self%name, self%config_file, self%my_rank, &
@@ -79,8 +81,10 @@ contains
          call precicef_create(self%name, self%config_file, self%my_rank, self%number_of_ranks, &
                               len(self%name), len(self%config_file))
       end if
+      self%participant_created = .true.
 
       call precicef_initialize()
+      success = .true.
    end subroutine precice_adapter_initialize
 
    !===========================================================================
@@ -114,9 +118,10 @@ contains
       implicit none(type, external)
       class(precice_adapter_t), intent(inout) :: self
 
-      if (loc(self) >= 0) continue ! Suppress unused error.
-
-      call precicef_finalize()
+      if (self%participant_created) then
+         call precicef_finalize()
+         self%participant_created = .false.
+      end if
    end subroutine precice_adapter_finalize
 
 end module wave_precice_adapter

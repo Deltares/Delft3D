@@ -338,7 +338,7 @@ contains
       !call update_statistical_output(out_variable_set_map%configs,dts)
       !call update_statistical_output(out_variable_set_clm%configs,dts)
 
-      call precice_adapter_initialize()
+      call precice_adapter_initialize(iresult, DFM_MODELNOTINITIALIZED)
 
       call mess(LEVEL_INFO, 'Writing initial output to file(s)...')
       inner_timerhandle = 0

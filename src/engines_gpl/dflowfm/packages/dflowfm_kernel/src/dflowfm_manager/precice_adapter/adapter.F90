@@ -83,6 +83,7 @@ module fm_precice_adapter
       integer(kind=c_int), dimension(:), allocatable :: vertex_ids_3d
       integer(kind=c_int), dimension(:), allocatable :: vertex_ids_sources_sinks
       logical :: is_communicator_set = .false.
+      logical :: participant_created = .false.
       integer(kind=c_int) :: communicator
       integer(kind=c_int) :: my_rank = 0_c_int
       integer(kind=c_int) :: number_of_ranks = 1_c_int
@@ -175,7 +176,7 @@ contains
    !> Initialize the preCICE adapter and preCICE participant.
    !! Creates the preCICE participant (with or without communicator), registers mesh vertices,
    !! produces initial data if required, and calls preCICE initialize.
-   subroutine precice_adapter_initialize(self)
+   subroutine precice_adapter_initialize(self, success)
       use precice, only: precicef_set_vertices, precicef_initialize, &
                          precicef_create_with_communicator, precicef_create, &
                          precicef_requires_initial_data, precicef_get_mesh_dimensions, &
@@ -184,10 +185,12 @@ contains
       use m_unstruc_model_data, only: md_restartfile
       implicit none(type, external)
       class(precice_adapter_t), intent(inout) :: self
+      logical, intent(out) :: success !< Whether adapter initialization completed successfully.
 
       integer(kind=c_int) :: is_initial_data_required = 0_c_int
       integer(kind=c_int) :: sources_sinks_mesh_dims = 0_c_int
 
+      success = .false.
       if (len_trim(md_restartfile) > 0) then
          call mess(LEVEL_ERROR, 'Restarting with the preCICE adapter is not yet implemented.')
          return
@@ -201,6 +204,7 @@ contains
          call precicef_create(self%name, self%config_file, self%my_rank, self%number_of_ranks, &
                               len(self%name), len(self%config_file))
       end if
+      self%participant_created = .true.
 
       allocate (self%vertex_ids_2d(self%mesh_2d_size))
       allocate (self%vertex_ids_3d(self%mesh_3d_size))
@@ -227,6 +231,7 @@ contains
       call precice_adapter_read_wave_data(self, 0.0_dp)
       call precice_adapter_add_to_fm_administration(self)
       self%summed_time_progress = 0.0_dp
+      success = .true.
    end subroutine precice_adapter_initialize
 
    !===========================================================================
@@ -298,9 +303,10 @@ contains
       class(precice_adapter_t), intent(inout) :: self
 
       call precice_adapter_deallocate_read_arrays(self)
-      if (loc(self) >= 0) continue ! Suppress unused error.
-
-      call precicef_finalize()
+      if (self%participant_created) then
+         call precicef_finalize()
+         self%participant_created = .false.
+      end if
    end subroutine precice_adapter_finalize
 
    !===========================================================================

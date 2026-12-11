@@ -9,6 +9,29 @@ module m_test_precice_adapter
    implicit none
 contains
 
+   !$gtest
+   !> Restart initialization must fail without creating or finalizing a preCICE participant.
+   subroutine test_precice_restart_initialization_failure() bind(C)
+      use fm_precice_adapter, only: precice_adapter_t
+      use m_unstruc_model_data, only: md_restartfile
+      use MessageHandling, only: SetMessageHandling, mess_level_count, LEVEL_ERROR, LEVEL_FATAL
+
+      type(precice_adapter_t) :: adapter
+      character(len=len(md_restartfile)) :: saved_restartfile
+      logical :: success
+
+      saved_restartfile = md_restartfile
+      md_restartfile = 'restart.nc'
+      call SetMessageHandling(write2screen=.false., reset_counters=.true.)
+      call adapter%initialize(success)
+      call f90_expect_false(success, "Restart initialization must fail")
+      call f90_expect_eq(mess_level_count(LEVEL_ERROR), 1, "Restart initialization must report the error")
+      call adapter%finalize()
+      call adapter%finalize()
+      call f90_expect_eq(mess_level_count(LEVEL_FATAL), 0, "Cleanup must not report a fatal error")
+      md_restartfile = saved_restartfile
+   end subroutine test_precice_restart_initialization_failure
+
    ! Helper function copied from m_test_getprof_1d
    ! TODO: move to helper module?
    subroutine disable_timers_logging_and_mpi()

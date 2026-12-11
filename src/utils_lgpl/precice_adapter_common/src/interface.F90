@@ -17,11 +17,12 @@ module precice_adapter_interface
 
    abstract interface
       !> Create and initialize the preCICE participant.
-      subroutine initialize_interface(self)
+      subroutine initialize_interface(self, success)
          import precice_adapter_interface_t
          implicit none(type, external)
 
          class(precice_adapter_interface_t), intent(inout) :: self
+         logical, intent(out) :: success !< Whether adapter initialization completed successfully.
       end subroutine initialize_interface
 
       !> Advance the coupling by one engine time step.
