@@ -1001,10 +1001,8 @@ contains
    !> Register an EC time-space relation for a spatial field.
    !! BCASCII uses the forcing-file argument; other file types use a variable name or data value.
    function add_timespace_field_relation(quantity, target_x, target_y, mask, vector_max, forcing_file, &
-                                         forcing_file_type, filetype, method, oper, variable_name, data_value, ec_item, target_data, &
-                                         target_location, averaging_input) result(res)
+                                         forcing_file_type, filetype, method, oper, variable_name, data_value, ec_item, target_data) result(res)
       use m_meteo, only: ec_addtimespacerelation
-      use timespace_parameters, only: t_averaging_input
       use string_module, only: str_tolower
 
       character(len=*), intent(in) :: quantity !< Quantity identifier for the EC item.
@@ -1021,24 +1019,19 @@ contains
       integer, intent(in) :: oper !< Operand applied to the forcing values.
       integer, intent(inout) :: ec_item !< EC item identifier, set when the relation is registered.
       real(dp), dimension(:), pointer, intent(inout) :: target_data !< Target array associated with the EC relation.
-      integer, optional, intent(in) :: target_location !< FM mesh location of the target coordinates.
-      type(t_averaging_input), optional, intent(in) :: averaging_input !< Averaging settings for sample forcing.
       logical :: res !< .true. if the EC relation was registered successfully.
 
       select case (trim(str_tolower(forcing_file_type)))
       case ('bcascii')
          res = ec_addtimespacerelation(quantity, target_x, target_y, mask, vector_max, 'global', filetype, &
-                                       method, oper, forcingfile=forcing_file, tgt_item1=ec_item, tgt_data1=target_data, &
-                                       target_location=target_location, averaging_input=averaging_input)
+                                       method, oper, forcingfile=forcing_file, tgt_item1=ec_item, tgt_data1=target_data)
       case default
          if (len_trim(variable_name) > 0) then
             res = ec_addtimespacerelation(quantity, target_x, target_y, mask, vector_max, forcing_file, filetype, &
-                                          method, oper, varname=variable_name, tgt_item1=ec_item, tgt_data1=target_data, &
-                                          target_location=target_location, averaging_input=averaging_input)
+                                          method, oper, varname=variable_name, tgt_item1=ec_item, tgt_data1=target_data)
          else
             res = ec_addtimespacerelation(quantity, target_x, target_y, mask, vector_max, forcing_file, filetype, &
-                                          method, oper, data_value=data_value, tgt_item1=ec_item, tgt_data1=target_data, &
-                                          target_location=target_location, averaging_input=averaging_input)
+                                          method, oper, data_value=data_value, tgt_item1=ec_item, tgt_data1=target_data)
          end if
       end select
    end function add_timespace_field_relation
@@ -1147,14 +1140,14 @@ contains
       use tree_data_types, only: tree_data
       use fm_location_types, only: parse_spatial_location_type, UNC_LOC_S, UNC_LOC_U, UNC_LOC_3DV, UNC_LOC_S3D, &
                        SPATIAL_LOCATION_1D, SPATIAL_LOCATION_2D, SPATIAL_LOCATION_ALL, TARGET_LAYER_ALL_3D
-      use m_meteo, only: ec_gettimespacevalue_by_itemID, ecInstancePtr, fm_ext_force_name_to_ec_item
+      use m_meteo, only: ec_addtimespacerelation, ec_gettimespacevalue_by_itemID, ecInstancePtr, fm_ext_force_name_to_ec_item
       use m_flowtimes, only: irefdate, tzone, tunit, tstart_user
       use m_ec_parameters, only: ec_undef_int
-      use timespace_parameters, only: WEIGHTFACTORS, FIELD1D, DATAVALUE, NCGRID
+      use timespace_parameters, only: WEIGHTFACTORS, FIELD1D, DATAVALUE, NCGRID, SAMPLES, METHOD_AVERAGING
       use properties, only: prop_get
       use m_alloc, only: realloc, reallocP
       use m_spatial_field, only: t_spatial_field_input, read_spatial_field_block, validate_spatial_field_input, &
-                                 t_averaging_input, read_averaging_input, averaging_params_to_transformcoef
+                                 averaging_params_to_transformcoef
       use unstruc_inifields, only: resolve_parameter_target, resolve_initial_target, process_hydrological_quantities, resolve_constituent_target, resolve_integer_target, &
                                    initialfield2Dto3D_dbl_slice, apply_waqbot_target_layer
       use fm_external_forcings_data, only: NTRANSFORMCOEF
@@ -1165,7 +1158,7 @@ contains
       use m_heatfluxes, only: secchi_depth_is_time_varying
       use timespace_parameters, only: OPERAND_OVERRIDE
       use m_flowgeom_mask, only: construct_mask
-      use precision_basics, only: comparereal
+      use precision_basics, only: equal
 
       type(tree_data), pointer, intent(in) :: block_ptr !< Tree node for the field block.
       character(len=*), intent(in) :: base_dir !< Base directory used to resolve relative paths.
@@ -1176,6 +1169,8 @@ contains
 
       ! Local variables
       integer, dimension(:), allocatable :: mask
+      real(dp), dimension(:), allocatable :: source_data
+      real(dp), dimension(NTRANSFORMCOEF) :: transformcoef
       integer :: target_location_type
       integer :: target_num_points
       real(kind=dp), dimension(:), pointer :: target_x
@@ -1288,15 +1283,17 @@ contains
 
          call init_spatial_extrapolation(input%max_search_radius, jsferic)
 
+         transformcoef = dmiss
+         if (method == METHOD_AVERAGING) then
+            call averaging_params_to_transformcoef(input%averaging_input, transformcoef)
+         end if
+
          if (is_static_field) then
             if (target_location_type == UNC_LOC_3DV) then ! vertical profiles are special
                call setinitialverticalprofile(quantity, target_data, size(target_data), forcing_file)
                res = .true.
             else ! normal spatial field
                block
-                  real(dp) :: transformcoef(NTRANSFORMCOEF)
-                  transformcoef = -999.0_dp
-                  call averaging_params_to_transformcoef(input%averaging_input, transformcoef)
                   ! ugly extra reading for value, tracerfallvelocity and tracerdecaytime. Can be moved to t_spatial_field_input once transformcoef is eliminated
                   call prop_get(block_ptr, '', 'value', transformcoef(1))
                   call prop_get(block_ptr, '', 'tracerFallVelocity', transformcoef(2))
@@ -1369,14 +1366,21 @@ contains
             if (res .and. associated(mapped_item1)) then
                mapped_item1 = ec_undef_int
             end if
-         else
-            if (target_location_type == UNC_LOC_S3D) then
+         else ! not a static field, needs a time space relation
+            if (filetype == SAMPLES) then
+               call realloc(source_data, target_num_points, fill=dmiss)
+               res = timespaceinitialfield(target_x, target_y, source_data, target_num_points, forcing_file, &
+                                           filetype, method, OPERAND_OVERRIDE, transformcoef, target_location_type, mask)
+               where (equal(source_data, dmiss)) mask = 0
+               res = ec_addtimespacerelation(quantity, target_x, target_y, mask, kx, forcing_file, filetype, &
+                                             method, oper, tgt_item1=ec_item, tgt_data1=target_data, source_data=source_data)
+            else if (target_location_type == UNC_LOC_S3D) then
                res = add_timespace_3D_field_relation(quantity, target_x, target_y, mask, kx, forcing_file, &
                                                      filetype, method, oper, variable_name, ec_item)
             else
                res = add_timespace_field_relation(quantity, target_x, target_y, mask, kx, forcing_file, &
                                                   forcing_file_type, filetype, method, oper, variable_name, &
-                                                  input%data_value, ec_item, target_data, target_location_type, input%averaging_input)
+                                                  input%data_value, ec_item, target_data)
             end if
          end if
 

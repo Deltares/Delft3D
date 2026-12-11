@@ -1538,10 +1538,8 @@ contains
    end function ecSampleReadAll_from_fileReader
 
    !> Reads a sample file (*.xyz) given an already opened logical unit number, into allocatable arrays.
-   !! At each exact (x, y) location, keep the first valid record in file order.
    function ecSampleReadAll_from_lun(msam, filename, xs, ys, zs, nSamples, kx) result(success)
-      use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_quiet_nan, ieee_value
-      use, intrinsic :: iso_fortran_env, only: iostat_end
+      use ieee_arithmetic, only: ieee_is_nan
 
       logical :: success !< function status
       integer, intent(inout) :: msam !< logical unit number (to already opened file)
@@ -1553,115 +1551,61 @@ contains
       integer, intent(out) :: kx !< number of vector components in each sample value (1 for scalars)
 
       real(dp) :: xx, yy, zz
-      real(dp), parameter :: XYZ_MISSING = -999.0_dp
+      real(dp) :: dmiss_dflt = -999_dp ! Use default missing value for this 'old' sample file type
+      real(dp) :: xymis_dflt = -999_dp !
       character(len=:), allocatable :: rec
       character(len=MAXIMUM_EC_MESSAGE_LENGTH) :: tex
-      integer :: istat, line_number, capacity
-      real(dp) :: unset_value
+      integer :: istat
 
-      success = .false.
+      success = .true.
+
       nSamples = 0
-      line_number = 0
-      capacity = 0
-      kx = 1
-      unset_value = ieee_value(0.0_dp, ieee_quiet_nan)
-      rewind (msam, iostat=istat)
-      if (istat /= 0) then
-         call set_ec_message("Could not rewind sample file '"//trim(filename)//"'.")
-         return
-      end if
-      do
-         call GetLine(msam, rec, istat)
-         if (istat == iostat_end) then
-            call remove_duplicate_xyz_samples(xs, ys, zs, nSamples)
-            call realloc(xs, nSamples)
-            call realloc(ys, nSamples)
-            call realloc(zs, [kx, nSamples])
-            success = .true.
-            return
-         end if
-         line_number = line_number + 1
-         if (istat /= 0) then
-            exit
-         end if
-         istat = verify(rec, ' '//achar(9))
-         if (istat == 0) then
-            cycle
-         end if
-         if (scan(rec(istat:istat), '*#!') /= 0) then
-            cycle
-         end if
-         xx = unset_value
-         yy = unset_value
-         zz = unset_value
-         read (rec, *, iostat=istat) xx, yy, zz
-         if (istat /= 0) then
-            exit
-         end if
-         if (.not. all(ieee_is_finite([xx, yy, zz]))) then
-            cycle
-         end if
-         if (any([comparereal(xx, XYZ_MISSING), comparereal(yy, XYZ_MISSING), &
-                  comparereal(zz, XYZ_MISSING), comparereal(zz, 999.999_dp)] == 0)) then
-            cycle
-         end if
-         if (nSamples == capacity) then
-            capacity = max(256, 2 * capacity)
-            call realloc(xs, capacity)
-            call realloc(ys, capacity)
-            call realloc(zs, [kx, capacity])
-         end if
+
+      rewind (msam)
+11    read (msam, *, end=31)
+      nSamples = nSamples + 1
+      goto 11
+31    continue
+      kx = 1 ! TODO: AvD: scan and support vector_max > 1
+      call realloc(xs, nSamples, keepExisting=.false.)
+      call realloc(ys, nSamples, keepExisting=.false.)
+      call realloc(zs, (/kx, nSamples/), keepExisting=.false.)
+
+      rewind (msam)
+! TODO: this reader does not yet have all functionality that reasam() in dflowfm kernel has (comments *, PHAROS filetype, ...)
+      nSamples = 0
+10    continue
+      call GetLine(msam, rec, istat)
+      if (istat /= 0) goto 30
+      read (rec, *, end=40, err=40) xx, yy, zz
+
+      if (xx /= xymis_dflt .and. yy /= xymis_dflt .and. &
+          zz /= dmiss_dflt .and. zz /= 999.999_dp .and. &
+          .not. (ieee_is_nan(xx) .or. ieee_is_nan(yy) .or. ieee_is_nan(zz))) then
          nSamples = nSamples + 1
          xs(nSamples) = xx
          ys(nSamples) = yy
-         zs(1, nSamples) = zz
-      end do
-      write (tex, '(3a,i0,a)') "Invalid XYZ sample record in '", trim(filename), "' at line ", line_number, "."
-      call set_ec_message(trim(tex))
-   end function ecSampleReadAll_from_lun
-
-   subroutine remove_duplicate_xyz_samples(xs, ys, zs, nSamples)
-      use stdlib_sorting, only: sort_index, int_size
-
-      real(dp), dimension(:), allocatable, intent(inout) :: xs, ys
-      real(dp), dimension(:, :), allocatable, intent(inout) :: zs
-      integer, intent(inout) :: nSamples
-
-      real(dp), dimension(:), allocatable :: sorted_coordinate
-      integer(int_size), dimension(:), allocatable :: y_order, x_order
-      logical, dimension(:), allocatable :: duplicate
-      integer :: i, previous, current, kept
-
-      if (nSamples < 2) then
-         return
+         zs(kx, nSamples) = zz
       end if
+      goto 10
 
-      allocate (y_order(nSamples), x_order(nSamples), duplicate(nSamples))
-      duplicate = .false.
-      ! Stable sorts group exact coordinate pairs without changing which record came first.
-      sorted_coordinate = ys(1:nSamples)
-      call sort_index(sorted_coordinate, y_order)
-      sorted_coordinate = xs(y_order)
-      call sort_index(sorted_coordinate, x_order)
-      previous = y_order(x_order(1))
-      do i = 2, nSamples
-         current = y_order(x_order(i))
-         duplicate(current) = xs(current) == xs(previous) .and. ys(current) == ys(previous)
-         previous = current
-      end do
+40    continue
+      success = .false.
+      write (tex, '(a,a,a,i0,a)') "ERROR: ec_filereader_read::ecSampleReadAll: read error in file '", trim(filename), "' on line ", nSamples + 1, "."
+      call set_ec_message(trim(tex))
+      return
 
-      kept = 0
-      do i = 1, nSamples
-         if (duplicate(i)) then
-            cycle
-         end if
-         kept = kept + 1
-         xs(kept) = xs(i)
-         ys(kept) = ys(i)
-         zs(:, kept) = zs(:, i)
-      end do
-      nSamples = kept
-   end subroutine remove_duplicate_xyz_samples
+30    continue
+!        ! TODO: Sample cleaning below not necessary in EC module?
+!        write(tex,'(i10)') ns
+!        call readyy('sorting '//trim(tex)//' samples points',0d0)
+!        if (ns .gt. 1) then
+!           call tidysamples(xs,ys,zs,ipsam,ns,mxsam,mysam)
+!           call get_samples_boundingbox()
+!           ipstat = ipstat_ok
+!        end if
+      return
+   end function ecSampleReadAll_from_lun
 
 !!==============================================================================
 !

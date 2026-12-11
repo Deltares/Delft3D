@@ -39,10 +39,12 @@ contains
                                                    dtnodal, quiet, varname, varname2, data_value, targetMaskSelect, &
                                                    tgt_data1, tgt_data2, tgt_data3, tgt_data4, &
                                                    tgt_item1, tgt_item2, tgt_item3, tgt_item4, &
-                                                   multuni1, multuni2, multuni3, multuni4, target_location, averaging_input)
+                                                   multuni1, multuni2, multuni3, multuni4, source_data)
       use m_fm_wq_processes_sub, only: get_waqinputname
       use m_ec_module, only: ecFindFileReader, ec_filetype_to_conv_type ! TODO: Refactor this private data access (UNST-703).
+      use m_ec_field, only: ecFieldCreate1dArray
       use m_ec_filereader_read, only: ecParseARCinfoMask
+      use m_ec_support, only: ecSupportFindField
       use m_flowparameters, only: jawave
       use m_sferic, only: jsferic
       use m_missing, only: dmiss
@@ -94,8 +96,7 @@ contains
       integer, optional, intent(inout), target :: multuni2 !< multiple uni item ID 2
       integer, optional, intent(inout), target :: multuni3 !< item ID 3
       integer, optional, intent(inout), target :: multuni4 !< item ID 4
-      integer, optional, intent(in) :: target_location !< FM mesh location represented by the target coordinates.
-      type(t_averaging_input), optional, intent(in) :: averaging_input !< Averaging settings for sample forcing.
+      real(kind=dp), dimension(:), optional, intent(in) :: source_data !< Pre-interpolated scalar source on the target grid, with coverage indicated by mask.
       !
       integer :: ec_filetype !< EC-module's enumeration.
       integer :: ec_convtype !< EC-module's convType_ enumeration.
@@ -129,7 +130,7 @@ contains
       real(kind=dp), dimension(:), pointer :: dataPtr3 => null() !< Pointer to FM's optional third 1D data array (e.g. in case of spiderweb)
       real(kind=dp), dimension(:), pointer :: dataPtr4 => null() !< Pointer to FM's optional fourth 1D data array (e.g. in case of hacs)
       type(tEcFileReader), pointer :: fileReaderPtr => null() !<
-      integer, dimension(:), allocatable :: sample_mask
+      type(tEcField), pointer :: sample_field
       integer :: sample_field_id
 
       logical :: success
@@ -203,18 +204,32 @@ contains
       call clear_ec_message()
 
       ! ============================================================
-      ! Prepare the sample field or create the file reader and source items.
+      ! Store the prepared source or create the file reader and source items.
       ! ============================================================
       location = filename
+      if (present(source_data) .and. ec_filetype /= provFile_samples) then
+         call set_ec_message('Pre-interpolated source data is only supported for sample forcing.')
+         goto 1234
+      end if
       if (ec_filetype == provFile_samples) then
          if (vectormax /= 1 .or. present(z) .or. present(targetIndex)) then
             call set_ec_message('Sample forcing requires a single scalar value per horizontal target point.')
             goto 1234
          end if
-         if (.not. prepare_sample_field(filename, ec_method, x, y, mask, sample_field_id, sample_mask, &
-                                        target_location, averaging_input)) then
+         if (.not. present(source_data)) then
+            call set_ec_message('Sample forcing requires pre-interpolated source data.')
             goto 1234
          end if
+         if (size(source_data) /= ndx) then
+            call set_ec_message('Sample source data must match the number of target points.')
+            goto 1234
+         end if
+         sample_field_id = ecCreateField(ecInstancePtr)
+         if (.not. ecFieldCreate1dArray(ecInstancePtr, sample_field_id, ndx)) then
+            goto 1234
+         end if
+         sample_field => ecSupportFindField(ecInstancePtr, sample_field_id)
+         sample_field%arr1d = source_data
       else if (ec_filetype == provFile_bc) then
          ! NOTE: In .bc files, the quantity name must include a tracer/sedfrac/waq function/constituent name, so use original name:
          if (.not. ecCreateInitializeBCFileReader(ecInstancePtr, forcingfile, location, name, &
@@ -680,14 +695,8 @@ contains
       ! ================================================================
       connectionId = ecCreateConnection(ecInstancePtr)
 
-      if (ec_filetype == provFile_samples) then
-         if (.not. ecSetConnectionTargetMask(ecInstancePtr, connectionId, sample_mask)) then
-            goto 1234
-         end if
-      else
-         if (.not. ecSetConnectionTargetMask(ecInstancePtr, connectionId, mask)) then
-            goto 1234
-         end if
+      if (.not. ecSetConnectionTargetMask(ecInstancePtr, connectionId, mask)) then
+         goto 1234
       end if
 
       if (.not. ecSetConnectionConverter(ecInstancePtr, connectionId, converterId)) then
@@ -1557,113 +1566,6 @@ contains
       end if
 
    end function ec_addtimespacerelation
-
-   !> Pre-interpolate a scalar XYZ sample file into an EC field on the target points and derive the valid-sample mask.
-   function prepare_sample_field(filename, ec_method, x, y, mask, sample_field_id, sample_mask, &
-                                 target_location, averaging_input) result(success)
-      use precision, only: dp
-      use fm_external_forcings_data, only: NTRANSFORMCOEF
-      use m_ec_field, only: ecFieldCreate1dArray
-      use m_ec_interpolationsettings, only: iav, nummin, rcel, percentileminmax
-      use m_ec_provider, only: ecInterpolateSampleFile
-      use m_ec_support, only: ecSupportFindField
-      use m_missing, only: dmiss, jins
-      use m_polygon, only: npl, xpl, ypl, zpl
-      use m_sferic, only: jsferic, jasfer3d
-      use precision_basics, only: comparereal
-      use timespace, only: sample_averaging_polygons
-      use timespace_parameters, only: t_averaging_input
-
-      character(len=*), intent(in) :: filename !< ASCII XYZ sample file path.
-      integer, intent(in) :: ec_method !< EC spatial interpolation method.
-      real(kind=dp), dimension(:), intent(in) :: x !< Target x-coordinates.
-      real(kind=dp), dimension(:), intent(in) :: y !< Target y-coordinates.
-      integer, dimension(:), intent(in) :: mask !< Target inclusion mask.
-      integer, intent(out) :: sample_field_id !< Created EC field ID holding interpolated sample values.
-      integer, dimension(:), allocatable, intent(out) :: sample_mask !< Target mask with uncovered sample points zeroed out.
-      integer, optional, intent(in) :: target_location !< FM mesh location for averaging footprint geometry.
-      type(t_averaging_input), optional, intent(in) :: averaging_input !< Averaging settings for sample forcing.
-      logical :: success !< .true. if interpolation succeeded.
-
-      type(tEcField), pointer :: sample_field
-      real(kind=dp), dimension(NTRANSFORMCOEF) :: sample_coefficients
-      real(kind=dp), dimension(:), allocatable :: selection_x, selection_y, selection_z
-      real(kind=dp), dimension(:, :), allocatable :: polygon_x, polygon_y
-      integer, dimension(:), allocatable :: vertex_counts
-      integer :: ndx, i, iav_store, nummin_store
-      real(kind=dp) :: rcel_store, percentileminmax_store
-
-      success = .false.
-      sample_field_id = ec_undef_int
-      ndx = size(x)
-      sample_mask = merge(1, 0, mask /= 0)
-
-      if (ec_method == interpolate_averaging) then
-         if (.not. present(target_location)) then
-            call set_ec_message('Sample averaging requires the FM target location.')
-            return
-         end if
-         iav_store = iav
-         nummin_store = nummin
-         rcel_store = rcel
-         percentileminmax_store = percentileminmax
-         if (present(averaging_input)) then
-            iav = averaging_input%averaging_type
-            nummin = averaging_input%num_min
-            rcel = averaging_input%rel_size
-            percentileminmax = averaging_input%percentile
-         end if
-         if (.not. sample_averaging_polygons(target_location, ndx, rcel, &
-                                             polygon_x, polygon_y, vertex_counts, sample_mask)) then
-            iav = iav_store
-            nummin = nummin_store
-            rcel = rcel_store
-            percentileminmax = percentileminmax_store
-            call set_ec_message('Sample averaging requires cell, link, or node geometry.')
-            return
-         end if
-      end if
-
-      sample_coefficients = dmiss
-      allocate (selection_x(npl), selection_y(npl), selection_z(npl))
-      if (npl > 0) then
-         selection_x = xpl(1:npl)
-         selection_y = ypl(1:npl)
-         selection_z = zpl(1:npl)
-      end if
-
-      sample_field_id = ecCreateField(ecInstancePtr)
-      if (.not. ecFieldCreate1dArray(ecInstancePtr, sample_field_id, ndx)) then
-         if (ec_method == interpolate_averaging) then
-            iav = iav_store
-            nummin = nummin_store
-            rcel = rcel_store
-            percentileminmax = percentileminmax_store
-         end if
-         return
-      end if
-
-      sample_field => ecSupportFindField(ecInstancePtr, sample_field_id)
-      success = ecInterpolateSampleFile(filename, ec_method, x, y, sample_field%arr1d, dmiss, jsferic, jasfer3d, &
-                                        npl, jins, selection_x, selection_y, selection_z, sample_coefficients, &
-                                        sample_mask, polygon_x, polygon_y, vertex_counts)
-      if (ec_method == interpolate_averaging) then
-         iav = iav_store
-         nummin = nummin_store
-         rcel = rcel_store
-         percentileminmax = percentileminmax_store
-      end if
-      if (.not. success) then
-         return
-      end if
-
-      sample_mask = mask
-      do i = 1, ndx
-         if (comparereal(sample_field%arr1d(i), dmiss) == 0) then
-            sample_mask(i) = 0
-         end if
-      end do
-   end function prepare_sample_field
 
    !> Create a constant memory-backed EC source item for a pre-interpolated sample field and wire it to target items.
    function connect_sample_source_to_targets(connection_id, element_set_id, sample_field_id, &

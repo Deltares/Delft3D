@@ -321,7 +321,7 @@ contains
       logical :: success
       integer :: ierr
 
-      call create_file(SAMPLE_FILE, [character(len=16) :: '0 0 -999', '0 0 2', '0 1 8', '1 0 5', '0 0 50'])
+      call create_file(SAMPLE_FILE, [character(len=32) :: '* XYZ sample comment', '0 0 2', '0 0 -999', '0 1 8', '1 0 5', '0 0 50'])
       ln = reshape([1, 2], [2, 1])
       ln2lne = [1]
       kn = reshape([1, 2, 2], [3, 1])
@@ -339,7 +339,7 @@ contains
       success = timespaceinitialfield([0.0_dp], [0.0_dp], values, size(values), SAMPLE_FILE, &
                                       SAMPLES, METHOD_AVERAGING, OPERAND_OVERRIDE, coefficients, UNC_LOC_U)
 
-      call f90_expect_true(success, 'duplicate sample initialization should succeed')
+      call f90_expect_true(success, 'sample initialization should accept a comment line')
       call f90_expect_near(values(1), 5.0_dp, 1.0e-12_dp, 'the first valid sample at each location should contribute to the mean')
       deallocate (ln, ln2lne, kn, xzw, yzw, xk, yk)
    end subroutine test_legacy_sample_averaging_ignores_duplicates

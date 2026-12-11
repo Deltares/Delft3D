@@ -32,7 +32,8 @@
 module m_spatial_field
    use precision, only: dp
    use fm_location_types, only: TARGET_LAYER_BOTTOM, TARGET_LAYER_TOP, TARGET_LAYER_UNIFORM, TARGET_LAYER_ALL_3D
-   use timespace_parameters, only: OPERAND_OVERRIDE, t_averaging_input
+   use timespace_parameters, only: OPERAND_OVERRIDE
+   use m_ec_interpolationsettings, only: RCEL_DEFAULT
    use m_missing, only: dmiss
 
    implicit none(type, external)
@@ -51,6 +52,14 @@ module m_spatial_field
 
    character(len=INI_VALUE_LEN), dimension(:), allocatable :: time_dependent_spatial_quantities
    integer :: num_time_dependent_spatial_quantities = 0
+
+   !> Averaging parameters, only meaningful when method = averaging.
+   type :: t_averaging_input
+      integer :: averaging_type = 1 !< averagingType=   EC integer enum; 1 = mean (default).
+      real(dp) :: rel_size = RCEL_DEFAULT !< averagingRelSize= negative = use EC default.
+      integer :: num_min = 1 !< averagingNumMin=
+      real(dp) :: percentile = 0.0_dp !< averagingPercentile=
+   end type t_averaging_input
 
    !> All parsed keyword values from a single [Spatial] or [Meteo] block.
    type :: t_spatial_field_input
