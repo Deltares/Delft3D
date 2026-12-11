@@ -1525,8 +1525,6 @@ contains
 
       integer, allocatable, dimension(:) :: id1, id1_bnd
 
-      call prepare_error('Could not write NetCDF restart data.')
-
       ! Grid and flow geometry
       ! hk: not now  call unc_write_net_filepointer(irstfile)      ! Write standard net data as well
       ! please fix   call unc_write_flowgeom_filepointer(irstfile) ! Write time-independent flow geometry data
@@ -1579,10 +1577,9 @@ contains
       ! Definition and attributes of time
       ierr = nf90_def_dim(irstfile, 'time', nf90_unlimited, id_timedim)
       call check_error(ierr, 'def time dim')
-      call define_restart_variable(irstfile, 'time', nf90_double, [id_timedim], id_time, &
-                                   units=trim(Tudunitstr))
+      ierr = nf90_def_var(irstfile, 'time', nf90_double, id_timedim, id_time)
+      ierr = nf90_put_att(irstfile, id_time, 'units', trim(Tudunitstr))
       ierr = nf90_put_att(irstfile, id_time, 'standard_name', 'time')
-      call check_error(ierr, 'setting standard_name for restart variable time', LEVEL_FATAL)
 
       ! Definition and attributes of 3D geometry
       if (kmx > 0) then
@@ -1657,153 +1654,162 @@ contains
       call process_structures_saved_parameters(DEFINE_NCDF_DATA_ID, irstfile)
 
       ! Definition and attributes of size of latest timestep
-      call define_restart_variable(irstfile, 'timestep', nf90_double, [id_timedim], id_timestep, &
-                                   units='seconds')
+      ierr = nf90_def_var(irstfile, 'timestep', nf90_double, id_timedim, id_timestep)
+      ierr = nf90_put_att(irstfile, id_timestep, 'units', 'seconds')
       ierr = nf90_put_att(irstfile, id_timestep, 'standard_name', 'timestep')
-      call check_error(ierr, 'setting standard_name for restart variable timestep', LEVEL_FATAL)
 
       ! Definition and attributes of flow data on centres: water level at latest timestep
-      call define_restart_variable(irstfile, 's1', nf90_double, [id_flowelemdim, id_timedim], id_s1, &
-                                   coordinates='FlowElem_xcc FlowElem_ycc', standard_name='sea_surface_height', & ! sorry for inland water people
-                                   long_name='water level', units='m')
+      ierr = nf90_def_var(irstfile, 's1', nf90_double, [id_flowelemdim, id_timedim], id_s1)
+      ierr = nf90_put_att(irstfile, id_s1, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+      ierr = nf90_put_att(irstfile, id_s1, 'standard_name', 'sea_surface_height') ! sorry for inland water people
+      ierr = nf90_put_att(irstfile, id_s1, 'long_name', 'water level')
+      ierr = nf90_put_att(irstfile, id_s1, 'units', 'm')
 
       ! Definition and attributes of flow data on centres: water level timestep before the latest timestep
-      call define_restart_variable(irstfile, 's0', nf90_double, [id_flowelemdim, id_timedim], id_s0, &
-                                   coordinates='FlowElem_xcc FlowElem_ycc', standard_name='sea_surface_height', & ! sorry for inland water people
-                                   long_name='water level at previous timestep', units='m')
+      ierr = nf90_def_var(irstfile, 's0', nf90_double, [id_flowelemdim, id_timedim], id_s0)
+      ierr = nf90_put_att(irstfile, id_s0, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+      ierr = nf90_put_att(irstfile, id_s0, 'standard_name', 'sea_surface_height') ! sorry for inland water people
+      ierr = nf90_put_att(irstfile, id_s0, 'long_name', 'water level at previous timestep')
+      ierr = nf90_put_att(irstfile, id_s0, 'units', 'm')
 
       ! Definition and attributes of flow data on centres: shear stress
-      call define_restart_variable(irstfile, 'taus', nf90_double, [id_flowelemdim, id_timedim], id_taus, &
-                                   coordinates='FlowElem_xcc FlowElem_ycc', standard_name='taucurrent', &
-                                   long_name='taucurrent in flow element center', units='N m-2')
+      ierr = nf90_def_var(irstfile, 'taus', nf90_double, [id_flowelemdim, id_timedim], id_taus)
+      ierr = nf90_put_att(irstfile, id_taus, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+      ierr = nf90_put_att(irstfile, id_taus, 'standard_name', 'taucurrent')
+      ierr = nf90_put_att(irstfile, id_taus, 'long_name', 'taucurrent in flow element center')
+      ierr = nf90_put_att(irstfile, id_taus, 'units', 'N m-2')
 
       ! Definition and attributes of flow data on centres: chezy roughness
-      call define_restart_variable(irstfile, 'czs', nf90_double, [id_flowelemdim, id_timedim], id_czs, &
-                                   coordinates='FlowElem_xcc FlowElem_ycc', &
-                                   long_name='Chezy roughness in flow element center', units='m0.5s-1')
+      ierr = nf90_def_var(irstfile, 'czs', nf90_double, [id_flowelemdim, id_timedim], id_czs)
+      ierr = nf90_put_att(irstfile, id_czs, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+      ierr = nf90_put_att(irstfile, id_czs, 'long_name', 'Chezy roughness in flow element center')
+      ierr = nf90_put_att(irstfile, id_czs, 'units', 'm0.5s-1')
 
       ! Definition and attributes of flow data on centres: bed level
-      call define_restart_variable(irstfile, 'FlowElem_bl', nf90_double, [id_flowelemdim, id_timedim], id_bl, &
-                                   coordinates='FlowElem_xcc FlowElem_ycc', &
-                                   long_name='bed level at flow element circumcenter', units='m')
+      ierr = nf90_def_var(irstfile, 'FlowElem_bl', nf90_double, [id_flowelemdim, id_timedim], id_bl)
+      ierr = nf90_put_att(irstfile, id_bl, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+      ierr = nf90_put_att(irstfile, id_bl, 'long_name', 'bed level at flow element circumcenter')
+      ierr = nf90_put_att(irstfile, id_bl, 'units', 'm')
 
       ! Definition of 3D data
       if (kmx > 0) then
 
          ! Definition and attributes of flow data on edges: velocity magnitude at latest timestep
-         call define_restart_variable(irstfile, 'unorm', nf90_double, [id_laydim, id_flowlinkdim, id_timedim], id_unorm, &
-                                      long_name='normal component of sea_water_speed', units='m s-1')
+         ierr = nf90_def_var(irstfile, 'unorm', nf90_double, [id_laydim, id_flowlinkdim, id_timedim], id_unorm)
+         ierr = nf90_put_att(irstfile, id_unorm, 'long_name', 'normal component of sea_water_speed')
+         ierr = nf90_put_att(irstfile, id_unorm, 'units', 'm s-1')
          ierr = nf90_put_att(irstfile, id_unorm, 'coordinates', 'FlowLink_xu FlowLink_yu')
-         call check_error(ierr, 'setting coordinates for restart variable unorm', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: velocity magnitude at previous timestep
-         call define_restart_variable(irstfile, 'u0', nf90_double, [id_laydim, id_flowlinkdim, id_timedim], id_u0, &
-                                      long_name='normal component of sea_water_speed at previous time t0', units='m s-1')
+         ierr = nf90_def_var(irstfile, 'u0', nf90_double, [id_laydim, id_flowlinkdim, id_timedim], id_u0)
+         ierr = nf90_put_att(irstfile, id_u0, 'long_name', 'normal component of sea_water_speed at previous time t0')
+         ierr = nf90_put_att(irstfile, id_u0, 'units', 'm s-1')
          ierr = nf90_put_att(irstfile, id_u0, 'coordinates', 'FlowLink_xu FlowLink_yu')
-         call check_error(ierr, 'setting coordinates for restart variable u0', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: cell center velocity, q based  global x-dir (m/s)
-         call define_restart_variable(irstfile, 'ucxq', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucxq, &
-                                      long_name='q-based cell center velocity, x-dir', units='m s-1')
+         ierr = nf90_def_var(irstfile, 'ucxq', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucxq)
+         ierr = nf90_put_att(irstfile, id_ucxq, 'long_name', 'q-based cell center velocity, x-dir')
+         ierr = nf90_put_att(irstfile, id_ucxq, 'units', 'm s-1')
          ierr = nf90_put_att(irstfile, id_ucxq, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-         call check_error(ierr, 'setting coordinates for restart variable ucxq', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: cell center velocity, q based  global y-dir (m/s)
-         call define_restart_variable(irstfile, 'ucyq', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucyq, &
-                                      long_name='q-based cell center velocity, y-dir', units='m s-1')
+         ierr = nf90_def_var(irstfile, 'ucyq', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucyq)
+         ierr = nf90_put_att(irstfile, id_ucyq, 'long_name', 'q-based cell center velocity, y-dir')
+         ierr = nf90_put_att(irstfile, id_ucyq, 'units', 'm s-1')
          ierr = nf90_put_att(irstfile, id_ucyq, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-         call check_error(ierr, 'setting coordinates for restart variable ucyq', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: discharge
-         call define_restart_variable(irstfile, 'q1', nf90_double, [id_laydim, id_flowlinkdim, id_timedim], id_q1, &
-                                      standard_name='discharge', long_name='discharge through flow link at current time', &
-                                      units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'q1', nf90_double, [id_laydim, id_flowlinkdim, id_timedim], id_q1)
+         ierr = nf90_put_att(irstfile, id_q1, 'standard_name', 'discharge')
+         ierr = nf90_put_att(irstfile, id_q1, 'long_name', 'discharge through flow link at current time')
+         ierr = nf90_put_att(irstfile, id_q1, 'units', 'm3 s-1')
          ierr = nf90_put_att(irstfile, id_q1, 'coordinates', 'FlowLink_xu FlowLink_yu')
-         call check_error(ierr, 'setting coordinates for restart variable q1', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on centres: x-component of the velocity
-         call define_restart_variable(irstfile, 'ucx', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucx, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_def_var(irstfile, 'ucx', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucx)
+         ierr = nf90_put_att(irstfile, id_ucx, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
          if (jsferic == 0) then
             ierr = nf90_put_att(irstfile, id_ucx, 'standard_name', 'sea_water_x_velocity')
-            call check_error(ierr, 'setting standard_name for restart variable ucx', LEVEL_FATAL)
          else
             ierr = nf90_put_att(irstfile, id_ucx, 'standard_name', 'eastward_sea_water_velocity')
-            call check_error(ierr, 'setting standard_name for restart variable ucx', LEVEL_FATAL)
          end if
          ierr = nf90_put_att(irstfile, id_ucx, 'long_name', 'flow element center velocity vector, x-component')
-         call check_error(ierr, 'setting long_name for restart variable ucx', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_ucx, 'units', 'm s-1')
-         call check_error(ierr, 'setting units for restart variable ucx', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_ucx, '_FillValue', dmiss)
-         call check_error(ierr, 'setting _FillValue for restart variable ucx', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on centres: y-component of the velocity
-         call define_restart_variable(irstfile, 'ucy', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucy, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_def_var(irstfile, 'ucy', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucy)
+         ierr = nf90_put_att(irstfile, id_ucy, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
          if (jsferic == 0) then
             ierr = nf90_put_att(irstfile, id_ucy, 'standard_name', 'sea_water_y_velocity')
-            call check_error(ierr, 'setting standard_name for restart variable ucy', LEVEL_FATAL)
          else
             ierr = nf90_put_att(irstfile, id_ucy, 'standard_name', 'northward_sea_water_velocity')
-            call check_error(ierr, 'setting standard_name for restart variable ucy', LEVEL_FATAL)
          end if
          ierr = nf90_put_att(irstfile, id_ucy, 'long_name', 'flow element center velocity vector, y-component')
-         call check_error(ierr, 'setting long_name for restart variable ucy', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_ucy, 'units', 'm s-1')
-         call check_error(ierr, 'setting units for restart variable ucy', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_ucy, '_FillValue', dmiss)
-         call check_error(ierr, 'setting _FillValue for restart variable ucy', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on centres: z-component of the velocity
-         call define_restart_variable(irstfile, 'ucz', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucz, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', standard_name='upward_sea_water_velocity', &
-                                      long_name='upward velocity on flow element center', units='m s-1', fill_value=dmiss)
+         ierr = nf90_def_var(irstfile, 'ucz', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_ucz)
+         ierr = nf90_put_att(irstfile, id_ucz, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_ucz, 'standard_name', 'upward_sea_water_velocity')
+         ierr = nf90_put_att(irstfile, id_ucz, 'long_name', 'upward velocity on flow element center')
+         ierr = nf90_put_att(irstfile, id_ucz, 'units', 'm s-1')
+         ierr = nf90_put_att(irstfile, id_ucz, '_FillValue', dmiss)
 
          ! Definition and attributes of flow data on centres: z-component of the velocity on vertical interface
-         call define_restart_variable(irstfile, 'ww1', nf90_double, [id_wdim, id_flowelemdim, id_timedim], id_ww1, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', standard_name='upward_sea_water_velocity', & ! same standard name allowed?
-                                      long_name='upward velocity on vertical interface', & ! (upward normal or upward)?
-                                      units='m s-1')
+         ierr = nf90_def_var(irstfile, 'ww1', nf90_double, [id_wdim, id_flowelemdim, id_timedim], id_ww1)
+         ierr = nf90_put_att(irstfile, id_ww1, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_ww1, 'standard_name', 'upward_sea_water_velocity') ! same standard name allowed?
+         ierr = nf90_put_att(irstfile, id_ww1, 'long_name', 'upward velocity on vertical interface') ! (upward normal or upward)?
+         ierr = nf90_put_att(irstfile, id_ww1, 'units', 'm s-1')
 
          ! Definition and attributes of depth averaged velocity u1(1:lnx)
-         call define_restart_variable(irstfile, 'unorm_averaged', nf90_double, [id_flowlinkdim, id_timedim], id_unorma, &
-                                      long_name='depth averaged normal component of sea_water_speed', units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'unorm_averaged', nf90_double, [id_flowlinkdim, id_timedim], id_unorma)
+         ierr = nf90_put_att(irstfile, id_unorma, 'long_name', 'depth averaged normal component of sea_water_speed')
+         ierr = nf90_put_att(irstfile, id_unorma, 'units', 'm3 s-1')
          ierr = nf90_put_att(irstfile, id_unorma, 'coordinates', 'FlowLink_xu FlowLink_yu')
-         call check_error(ierr, 'setting coordinates for restart variable unorm_averaged', LEVEL_FATAL)
 
          ! Definition and attributes of vertical flux through interface qw
-         call define_restart_variable(irstfile, 'qw', nf90_double, [id_wdim, id_flowelemdim, id_timedim], id_qw, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', long_name='vertical flux through interface', &
-                                      units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'qw', nf90_double, [id_wdim, id_flowelemdim, id_timedim], id_qw)
+         ierr = nf90_put_att(irstfile, id_qw, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_qw, 'long_name', 'vertical flux through interface')
+         ierr = nf90_put_att(irstfile, id_qw, 'units', 'm3 s-1')
 
          ! Definition and attributes of discharge used in advection qa
-         call define_restart_variable(irstfile, 'qa', nf90_double, [id_laydim, id_flowlinkdim, id_timedim], id_qa, &
-                                      coordinates='FlowLink_xu FlowLink_yu', long_name='discharge used in advection', &
-                                      units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'qa', nf90_double, [id_laydim, id_flowlinkdim, id_timedim], id_qa)
+         ierr = nf90_put_att(irstfile, id_qa, 'coordinates', 'FlowLink_xu FlowLink_yu')
+         ierr = nf90_put_att(irstfile, id_qa, 'long_name', 'discharge used in advection')
+         ierr = nf90_put_att(irstfile, id_qa, 'units', 'm3 s-1')
 
          ! Definition and attributes of cell center incoming flux
-         call define_restart_variable(irstfile, 'sqi', nf90_double, [id_wdim, id_flowelemdim, id_timedim], id_sqi, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', long_name='cell center incoming flux', &
-                                      units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'sqi', nf90_double, [id_wdim, id_flowelemdim, id_timedim], id_sqi)
+         ierr = nf90_put_att(irstfile, id_sqi, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_sqi, 'long_name', 'cell center incoming flux')
+         ierr = nf90_put_att(irstfile, id_sqi, 'units', 'm3 s-1')
 
          ! Definition and attributes of cell center outcoming flux
-         call define_restart_variable(irstfile, 'squ', nf90_double, [id_wdim, id_flowelemdim, id_timedim], id_squ, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', long_name='cell center outcoming flux', &
-                                      units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'squ', nf90_double, [id_wdim, id_flowelemdim, id_timedim], id_squ)
+         ierr = nf90_put_att(irstfile, id_squ, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_squ, 'long_name', 'cell center outcoming flux')
+         ierr = nf90_put_att(irstfile, id_squ, 'units', 'm3 s-1')
 
          ! Flow depth at links
-         call define_restart_variable(irstfile, 'hu', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], id_hu, &
-                                      coordinates='FlowLink_xu FlowLink_yu', long_name='flow depth at link', units='m')
+         ierr = nf90_def_var(irstfile, 'hu', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], id_hu)
+         ierr = nf90_put_att(irstfile, id_hu, 'coordinates', 'FlowLink_xu FlowLink_yu')
+         ierr = nf90_put_att(irstfile, id_hu, 'long_name', 'flow depth at link')
+         ierr = nf90_put_att(irstfile, id_hu, 'units', 'm')
 
          ! Coriolis
          if (Corioadamsbashfordfac > 0.0_dp) then
-            call define_restart_variable(irstfile, 'fvcoro', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], id_fvcoro, &
-                                         coordinates='FlowLink_xu FlowLink_yu', long_name='Coriolis term Adams-Bashford', &
-                                         units='m s-2')
+            ierr = nf90_def_var(irstfile, 'fvcoro', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], id_fvcoro)
+            ierr = nf90_put_att(irstfile, id_fvcoro, 'coordinates', 'FlowLink_xu FlowLink_yu')
+            ierr = nf90_put_att(irstfile, id_fvcoro, 'long_name', 'Coriolis term Adams-Bashford')
+            ierr = nf90_put_att(irstfile, id_fvcoro, 'units', 'm s-2')
          end if
 
          if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
+            call prepare_error('Could not write flow-link turbulence to the NetCDF restart file.')
             call define_restart_variable(irstfile, 'vicwwu', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], &
                                          id_vicwwu, coordinates='FlowLink_xu FlowLink_yu', &
                                          long_name='turbulent vertical eddy viscosity', units='m2 s-1', &
@@ -1824,6 +1830,7 @@ contains
                                             fill_value=dmiss)
             end if
          else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+            call prepare_error('Could not write model 5 turbulence to the NetCDF restart file.')
             call define_restart_variable(irstfile, cell_turbulence_restart_names(1), nf90_double, [id_wdim, id_flowelemdim, id_timedim], &
                                          id_cell_turbulence(1), coordinates='FlowElem_xcc FlowElem_ycc', &
                                          long_name='turbulent kinetic energy at cell interfaces', units='m2 s-2', &
@@ -1839,167 +1846,165 @@ contains
          end if
       else
          ! Definition and attributes of flow data on centres: x-component of the velocity
-         call define_restart_variable(irstfile, 'ucx', nf90_double, [id_flowelemdim, id_timedim], id_ucx, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_def_var(irstfile, 'ucx', nf90_double, [id_flowelemdim, id_timedim], id_ucx)
+         ierr = nf90_put_att(irstfile, id_ucx, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
          if (jsferic == 0) then
             ierr = nf90_put_att(irstfile, id_ucx, 'standard_name', 'sea_water_x_velocity')
-            call check_error(ierr, 'setting standard_name for restart variable ucx', LEVEL_FATAL)
          else
             ierr = nf90_put_att(irstfile, id_ucx, 'standard_name', 'eastward_sea_water_velocity')
-            call check_error(ierr, 'setting standard_name for restart variable ucx', LEVEL_FATAL)
          end if
          ierr = nf90_put_att(irstfile, id_ucx, 'long_name', 'velocity on flow element center, x-component')
-         call check_error(ierr, 'setting long_name for restart variable ucx', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_ucx, 'units', 'm s-1')
-         call check_error(ierr, 'setting units for restart variable ucx', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_ucx, '_FillValue', dmiss)
-         call check_error(ierr, 'setting _FillValue for restart variable ucx', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on centres: y-component of the velocity
-         call define_restart_variable(irstfile, 'ucy', nf90_double, [id_flowelemdim, id_timedim], id_ucy, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_def_var(irstfile, 'ucy', nf90_double, [id_flowelemdim, id_timedim], id_ucy)
+         ierr = nf90_put_att(irstfile, id_ucy, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
          if (jsferic == 0) then
             ierr = nf90_put_att(irstfile, id_ucy, 'standard_name', 'sea_water_y_velocity')
-            call check_error(ierr, 'setting standard_name for restart variable ucy', LEVEL_FATAL)
          else
             ierr = nf90_put_att(irstfile, id_ucy, 'standard_name', 'northward_sea_water_velocity')
-            call check_error(ierr, 'setting standard_name for restart variable ucy', LEVEL_FATAL)
          end if
          ierr = nf90_put_att(irstfile, id_ucy, 'long_name', 'velocity on flow element center, y-component')
-         call check_error(ierr, 'setting long_name for restart variable ucy', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_ucy, 'units', 'm s-1')
-         call check_error(ierr, 'setting units for restart variable ucy', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_ucy, '_FillValue', dmiss)
-         call check_error(ierr, 'setting _FillValue for restart variable ucy', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: velocity magnitude at latest timestep
-         call define_restart_variable(irstfile, 'unorm', nf90_double, [id_flowlinkdim, id_timedim], id_unorm, &
-                                      long_name='normal component of sea_water_speed', units='m s-1')
+         ierr = nf90_def_var(irstfile, 'unorm', nf90_double, [id_flowlinkdim, id_timedim], id_unorm)
+         ierr = nf90_put_att(irstfile, id_unorm, 'long_name', 'normal component of sea_water_speed')
+         ierr = nf90_put_att(irstfile, id_unorm, 'units', 'm s-1')
          ierr = nf90_put_att(irstfile, id_unorm, 'coordinates', 'FlowLink_xu FlowLink_yu')
-         call check_error(ierr, 'setting coordinates for restart variable unorm', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: velocity magnitude at previous timestep
-         call define_restart_variable(irstfile, 'u0', nf90_double, [id_flowlinkdim, id_timedim], id_u0, &
-                                      long_name='normal component of velocity through flow link at previous time t0', &
-                                      units='m s-1')
+         ierr = nf90_def_var(irstfile, 'u0', nf90_double, [id_flowlinkdim, id_timedim], id_u0)
+         ierr = nf90_put_att(irstfile, id_u0, 'long_name', 'normal component of velocity through flow link at previous time t0')
+         ierr = nf90_put_att(irstfile, id_u0, 'units', 'm s-1')
          ierr = nf90_put_att(irstfile, id_u0, 'coordinates', 'FlowLink_xu FlowLink_yu')
-         call check_error(ierr, 'setting coordinates for restart variable u0', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: cell center velocity, q based  global x-dir (m/s)
-         call define_restart_variable(irstfile, 'ucxq', nf90_double, [id_flowelemdim, id_timedim], id_ucxq, &
-                                      long_name='q-based cell center velocity, x-dir', units='m s-1')
+         ierr = nf90_def_var(irstfile, 'ucxq', nf90_double, [id_flowelemdim, id_timedim], id_ucxq)
+         ierr = nf90_put_att(irstfile, id_ucxq, 'long_name', 'q-based cell center velocity, x-dir')
+         ierr = nf90_put_att(irstfile, id_ucxq, 'units', 'm s-1')
          ierr = nf90_put_att(irstfile, id_ucxq, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-         call check_error(ierr, 'setting coordinates for restart variable ucxq', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: cell center velocity, q based  global y-dir (m/s)
-         call define_restart_variable(irstfile, 'ucyq', nf90_double, [id_flowelemdim, id_timedim], id_ucyq, &
-                                      long_name='q-based cell center velocity, y-dir', units='m s-1')
+         ierr = nf90_def_var(irstfile, 'ucyq', nf90_double, [id_flowelemdim, id_timedim], id_ucyq)
+         ierr = nf90_put_att(irstfile, id_ucyq, 'long_name', 'q-based cell center velocity, y-dir')
+         ierr = nf90_put_att(irstfile, id_ucyq, 'units', 'm s-1')
          ierr = nf90_put_att(irstfile, id_ucyq, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-         call check_error(ierr, 'setting coordinates for restart variable ucyq', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: velocity magnitude at previous timestep
-         call define_restart_variable(irstfile, 'q1', nf90_double, [id_flowlinkdim, id_timedim], id_q1, &
-                                      standard_name='discharge', long_name='discharge through flow link at current time', &
-                                      units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'q1', nf90_double, [id_flowlinkdim, id_timedim], id_q1)
+         ierr = nf90_put_att(irstfile, id_q1, 'standard_name', 'discharge')
+         ierr = nf90_put_att(irstfile, id_q1, 'long_name', 'discharge through flow link at current time')
+         ierr = nf90_put_att(irstfile, id_q1, 'units', 'm3 s-1')
          ierr = nf90_put_att(irstfile, id_q1, 'coordinates', 'FlowLink_xu FlowLink_yu')
-         call check_error(ierr, 'setting coordinates for restart variable q1', LEVEL_FATAL)
 
          ! Definition and attributes of flow data on edges: velocity magnitude at previous timestep
-         call define_restart_variable(irstfile, 'qa', nf90_double, [id_flowlinkdim, id_timedim], id_qa, &
-                                      long_name='discharge used in advection', units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'qa', nf90_double, [id_flowlinkdim, id_timedim], id_qa)
+         ierr = nf90_put_att(irstfile, id_qa, 'long_name', 'discharge used in advection')
+         ierr = nf90_put_att(irstfile, id_qa, 'units', 'm3 s-1')
          ierr = nf90_put_att(irstfile, id_qa, 'coordinates', 'FlowLink_xu FlowLink_yu')
-         call check_error(ierr, 'setting coordinates for restart variable qa', LEVEL_FATAL)
 
          ! Definition and attributes of cell center outcoming flux
-         call define_restart_variable(irstfile, 'squ', nf90_double, [id_flowelemdim, id_timedim], id_squ, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', long_name='cell center outcoming flux', &
-                                      units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'squ', nf90_double, [id_flowelemdim, id_timedim], id_squ)
+         ierr = nf90_put_att(irstfile, id_squ, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_squ, 'long_name', 'cell center outcoming flux')
+         ierr = nf90_put_att(irstfile, id_squ, 'units', 'm3 s-1')
 
          ! Definition and attributes of cell center outcoming flux
-         call define_restart_variable(irstfile, 'sqi', nf90_double, [id_flowelemdim, id_timedim], id_sqi, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', long_name='cell center incoming flux', &
-                                      units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'sqi', nf90_double, [id_flowelemdim, id_timedim], id_sqi)
+         ierr = nf90_put_att(irstfile, id_sqi, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_sqi, 'long_name', 'cell center incoming flux')
+         ierr = nf90_put_att(irstfile, id_sqi, 'units', 'm3 s-1')
 
          ! Flow depth at links
-         call define_restart_variable(irstfile, 'hu', nf90_double, [id_flowlinkdim, id_timedim], id_hu, &
-                                      coordinates='FlowLink_xu FlowLink_yu', long_name='flow depth at link', units='m')
+         ierr = nf90_def_var(irstfile, 'hu', nf90_double, [id_flowlinkdim, id_timedim], id_hu)
+         ierr = nf90_put_att(irstfile, id_hu, 'coordinates', 'FlowLink_xu FlowLink_yu')
+         ierr = nf90_put_att(irstfile, id_hu, 'long_name', 'flow depth at link')
+         ierr = nf90_put_att(irstfile, id_hu, 'units', 'm')
 
          if (Corioadamsbashfordfac > 0.0_dp) then
-            call define_restart_variable(irstfile, 'fvcoro', nf90_double, [id_flowlinkdim, id_timedim], id_fvcoro, &
-                                         coordinates='FlowLink_xu FlowLink_yu', long_name='Coriolis term Adams-Bashford', &
-                                         units='m s-2')
+            ierr = nf90_def_var(irstfile, 'fvcoro', nf90_double, [id_flowlinkdim, id_timedim], id_fvcoro)
+            ierr = nf90_put_att(irstfile, id_fvcoro, 'coordinates', 'FlowLink_xu FlowLink_yu')
+            ierr = nf90_put_att(irstfile, id_fvcoro, 'long_name', 'Coriolis term Adams-Bashford')
+            ierr = nf90_put_att(irstfile, id_fvcoro, 'units', 'm s-2')
          end if
 
       end if
 
       !fixed weirs data
       if (ncdamsg > 0 .or. ifixedweirscheme > 0) then
-         call define_restart_variable(irstfile, 'weirdte', nf90_double, [id_flowlinkdim, id_timedim], id_weirdte, &
-                                      coordinates='FlowLink_xu FlowLink_yu', long_name='energy-head loss', units='m')
+         ierr = nf90_def_var(irstfile, 'weirdte', nf90_double, [id_flowlinkdim, id_timedim], id_weirdte)
+         ierr = nf90_put_att(irstfile, id_weirdte, 'coordinates', 'FlowLink_xu FlowLink_yu')
+         ierr = nf90_put_att(irstfile, id_weirdte, 'long_name', 'energy-head loss')
+         ierr = nf90_put_att(irstfile, id_weirdte, 'units', 'm')
       end if
 
       ! Definition and attributes of flow data on centres: salinity
       if (jasal > 0) then
          if (kmx > 0) then
-            call define_restart_variable(irstfile, 'sa1', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_sa1)
+            ierr = nf90_def_var(irstfile, 'sa1', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_sa1)
          else
-            call define_restart_variable(irstfile, 'sa1', nf90_double, [id_flowelemdim, id_timedim], id_sa1)
+            ierr = nf90_def_var(irstfile, 'sa1', nf90_double, [id_flowelemdim, id_timedim], id_sa1)
          end if
          ierr = nf90_put_att(irstfile, id_sa1, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-         call check_error(ierr, 'setting coordinates for restart variable sa1', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_sa1, 'standard_name', 'sea_water_salinity')
-         call check_error(ierr, 'setting standard_name for restart variable sa1', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_sa1, 'long_name', 'salinity')
-         call check_error(ierr, 'setting long_name for restart variable sa1', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_sa1, 'units', '1e-3')
-         call check_error(ierr, 'setting units for restart variable sa1', LEVEL_FATAL)
       end if
 
       ! Definition and attributes of flow data on centres: temperature
       if (temperature_model /= TEMPERATURE_MODEL_NONE) then
          if (kmx > 0) then
-            call define_restart_variable(irstfile, 'tem1', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_tem1)
+            ierr = nf90_def_var(irstfile, 'tem1', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_tem1)
          else
-            call define_restart_variable(irstfile, 'tem1', nf90_double, [id_flowelemdim, id_timedim], id_tem1)
+            ierr = nf90_def_var(irstfile, 'tem1', nf90_double, [id_flowelemdim, id_timedim], id_tem1)
          end if
          ierr = nf90_put_att(irstfile, id_tem1, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-         call check_error(ierr, 'setting coordinates for restart variable tem1', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_tem1, 'standard_name', 'sea_water_temperature')
-         call check_error(ierr, 'setting standard_name for restart variable tem1', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_tem1, 'long_name', 'temperature in flow element')
-         call check_error(ierr, 'setting long_name for restart variable tem1', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_tem1, 'units', 'degC')
-         call check_error(ierr, 'setting units for restart variable tem1', LEVEL_FATAL)
       end if
 
       ! Ice Cover fields, only for Semtner ice model
       if (ja_icecover == ICECOVER_SEMTNER) then
 
-         call define_restart_variable(irstfile, 'ice_thickness', nf90_double, [id_flowelemdim, id_timedim], id_ice_thickness, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', standard_name='ice_thickness', &
-                                      long_name='Thickness of floating ice cover', units='m')
+         ierr = nf90_def_var(irstfile, 'ice_thickness', nf90_double, [id_flowelemdim, id_timedim], id_ice_thickness)
+         ierr = nf90_put_att(irstfile, id_ice_thickness, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_ice_thickness, 'standard_name', 'ice_thickness')
+         ierr = nf90_put_att(irstfile, id_ice_thickness, 'long_name', 'Thickness of floating ice cover')
+         ierr = nf90_put_att(irstfile, id_ice_thickness, 'units', 'm')
 
-         call define_restart_variable(irstfile, 'ice_area_fraction', nf90_double, &
-                                      [id_flowelemdim, id_timedim], id_ice_area_fraction, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', standard_name='ice_area_fraction', &
-                                      long_name='Fraction of the surface area covered by floating ice', units='m2 m-2')
+         ierr = nf90_def_var(irstfile, 'ice_area_fraction', nf90_double, [id_flowelemdim, id_timedim], id_ice_area_fraction)
+         ierr = nf90_put_att(irstfile, id_ice_area_fraction, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_ice_area_fraction, 'standard_name', 'ice_area_fraction')
+         ierr = nf90_put_att(irstfile, id_ice_area_fraction, 'long_name', 'Fraction of the surface area covered by floating ice')
+         ierr = nf90_put_att(irstfile, id_ice_area_fraction, 'units', 'm2 m-2')
 
-         call define_restart_variable(irstfile, 'snow_thickness', nf90_double, [id_flowelemdim, id_timedim], id_snow_thickness, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', standard_name='snow_thickness', &
-                                      long_name='Thickness of the snow layer', units='m')
+         ierr = nf90_def_var(irstfile, 'snow_thickness', nf90_double, [id_flowelemdim, id_timedim], id_snow_thickness)
+         ierr = nf90_put_att(irstfile, id_snow_thickness, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_snow_thickness, 'standard_name', 'snow_thickness')
+         ierr = nf90_put_att(irstfile, id_snow_thickness, 'long_name', 'Thickness of the snow layer')
+         ierr = nf90_put_att(irstfile, id_snow_thickness, 'units', 'm')
 
-         call define_restart_variable(irstfile, 'ice_pressure', nf90_double, [id_flowelemdim, id_timedim], id_ice_pressure, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', standard_name='ice_pressure', &
-                                      long_name='Pressure exerted by the floating ice cover', units='Pa')
+         ierr = nf90_def_var(irstfile, 'ice_pressure', nf90_double, [id_flowelemdim, id_timedim], id_ice_pressure)
+         ierr = nf90_put_att(irstfile, id_ice_pressure, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_ice_pressure, 'standard_name', 'ice_pressure')
+         ierr = nf90_put_att(irstfile, id_ice_pressure, 'long_name', 'Pressure exerted by the floating ice cover')
+         ierr = nf90_put_att(irstfile, id_ice_pressure, 'units', 'Pa')
 
-         call define_restart_variable(irstfile, 'ice_temperature', nf90_double, [id_flowelemdim, id_timedim], id_ice_temperature, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', standard_name='ice_temperature', &
-                                      long_name='Temperature of the floating ice cover', units='K')
+         ierr = nf90_def_var(irstfile, 'ice_temperature', nf90_double, [id_flowelemdim, id_timedim], id_ice_temperature)
+         ierr = nf90_put_att(irstfile, id_ice_temperature, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_ice_temperature, 'standard_name', 'ice_temperature')
+         ierr = nf90_put_att(irstfile, id_ice_temperature, 'long_name', 'Temperature of the floating ice cover')
+         ierr = nf90_put_att(irstfile, id_ice_temperature, 'units', 'K')
 
-         call define_restart_variable(irstfile, 'snow_temperature', nf90_double, &
-                                      [id_flowelemdim, id_timedim], id_snow_temperature, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', standard_name='snow_temperature', &
-                                      long_name='Temperature of the snow layer', units='K')
+         ierr = nf90_def_var(irstfile, 'snow_temperature', nf90_double, [id_flowelemdim, id_timedim], id_snow_temperature)
+         ierr = nf90_put_att(irstfile, id_snow_temperature, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_snow_temperature, 'standard_name', 'snow_temperature')
+         ierr = nf90_put_att(irstfile, id_snow_temperature, 'long_name', 'Temperature of the snow layer')
+         ierr = nf90_put_att(irstfile, id_snow_temperature, 'units', 'K')
       end if
 
       ! Tracer fields
@@ -2013,24 +2018,19 @@ contains
             ! Forbidden chars in NetCDF names: space, /, and more.
             call ncu_sanitize_name(tmpstr)
             if (kmx > 0) then
-               call define_restart_variable(irstfile, trim(tmpstr), nf90_double, &
-                                            [id_laydim, id_flowelemdim, id_timedim], id_tr1(j))
+               ierr = nf90_def_var(irstfile, trim(tmpstr), nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_tr1(j))
             else
-               call define_restart_variable(irstfile, trim(tmpstr), nf90_double, [id_flowelemdim, id_timedim], id_tr1(j))
+               ierr = nf90_def_var(irstfile, trim(tmpstr), nf90_double, [id_flowelemdim, id_timedim], id_tr1(j))
             end if
             ierr = nf90_put_att(irstfile, id_tr1(j), 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-            call check_error(ierr, 'setting coordinates for restart variable '//trim(tmpstr), LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_tr1(j), 'standard_name', trim(tmpstr))
-            call check_error(ierr, 'setting standard_name for restart variable '//trim(tmpstr), LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_tr1(j), 'long_name', trim(tmpstr))
-            call check_error(ierr, 'setting long_name for restart variable '//trim(tmpstr), LEVEL_FATAL)
             if (const_units(i) /= ' ') then
                tmpstr = const_units(i)
             else
                tmpstr = '-'
             end if
             ierr = nf90_put_att(irstfile, id_tr1(j), 'units', tmpstr)
-            call check_error(ierr, 'setting units for restart variable '//trim(tmpstr), LEVEL_FATAL)
          end do
          ITRAN0 = ITRAN
       end if
@@ -2043,39 +2043,37 @@ contains
             tmpstr = wqbotnames(j)
             call ncu_sanitize_name(tmpstr)
             if (is_wq_bot_3d) then
-               call define_restart_variable(irstfile, trim(tmpstr)//'_3D', nf90_double, &
-                                            [id_laydim, id_flowelemdim, id_timedim], id_rwqb(j))
+               ierr = nf90_def_var(irstfile, trim(tmpstr)//'_3D', nf90_double, [id_laydim, id_flowelemdim, id_timedim], id_rwqb(j))
             else
-               call define_restart_variable(irstfile, trim(tmpstr), nf90_double, [id_flowelemdim, id_timedim], id_rwqb(j))
+               ierr = nf90_def_var(irstfile, trim(tmpstr), nf90_double, [id_flowelemdim, id_timedim], id_rwqb(j))
             end if
             ierr = nf90_put_att(irstfile, id_rwqb(j), 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-            call check_error(ierr, 'setting coordinates for restart variable '//trim(tmpstr), LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_rwqb(j), 'standard_name', trim(tmpstr))
-            call check_error(ierr, 'setting standard_name for restart variable '//trim(tmpstr), LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_rwqb(j), 'long_name', trim(tmpstr))
-            call check_error(ierr, 'setting long_name for restart variable '//trim(tmpstr), LEVEL_FATAL)
             tmpstr = wqbotunits(j)
             ierr = nf90_put_att(irstfile, id_rwqb(j), 'units', trim(tmpstr))
-            call check_error(ierr, 'setting units for restart variable '//trim(wqbotnames(j)), LEVEL_FATAL)
          end do
          ITRAN0 = ITRAN
       end if
 
       if (jawave == WAVE_SURFBEAT) then
-         call define_restart_variable(irstfile, 'E', nf90_double, [id_flowelemdim, id_timedim], id_E, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', &
-                                      standard_name='sea_surface_bulk_wave_energy', & ! not CF
-                                      long_name='wave energy per square meter', units='J m-2')
+         ierr = nf90_def_var(irstfile, 'E', nf90_double, [id_flowelemdim, id_timedim], id_E)
+         ierr = nf90_put_att(irstfile, id_E, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_E, 'standard_name', 'sea_surface_bulk_wave_energy') ! not CF
+         ierr = nf90_put_att(irstfile, id_E, 'long_name', 'wave energy per square meter')
+         ierr = nf90_put_att(irstfile, id_E, 'units', 'J m-2')
 
-         call define_restart_variable(irstfile, 'thetamean', nf90_double, [id_flowelemdim, id_timedim], id_thetamean, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', &
-                                      standard_name='sea_surface_wave_from_direction', & ! not CF
-                                      long_name='mean wave angle', units='rad')
+         ierr = nf90_def_var(irstfile, 'thetamean', nf90_double, [id_flowelemdim, id_timedim], id_thetamean)
+         ierr = nf90_put_att(irstfile, id_thetamean, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_thetamean, 'standard_name', 'sea_surface_wave_from_direction') ! not CF
+         ierr = nf90_put_att(irstfile, id_thetamean, 'long_name', 'mean wave angle')
+         ierr = nf90_put_att(irstfile, id_thetamean, 'units', 'rad')
 
-         call define_restart_variable(irstfile, 'sigmwav', nf90_double, [id_flowelemdim, id_timedim], id_sigmwav, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', &
-                                      standard_name='sea_surface_wave_mean_frequency', & ! not CF
-                                      long_name='mean wave frequency', units='rad s-1')
+         ierr = nf90_def_var(irstfile, 'sigmwav', nf90_double, [id_flowelemdim, id_timedim], id_sigmwav)
+         ierr = nf90_put_att(irstfile, id_sigmwav, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_sigmwav, 'standard_name', 'sea_surface_wave_mean_frequency') ! not CF
+         ierr = nf90_put_att(irstfile, id_sigmwav, 'long_name', 'mean wave frequency')
+         ierr = nf90_put_att(irstfile, id_sigmwav, 'units', 'rad s-1')
       end if
 
       ndx1d = ndxi - ndx2d
@@ -2094,16 +2092,15 @@ contains
             end if
          end if
          !
-         call define_restart_variable(irstfile, 'mor_bl', nf90_double, [id_flowelemdim, id_timedim], id_morbl, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', & ! not CF
-                                      long_name='Time-varying bottom level in flow cell center', units='m')
+         ierr = nf90_def_var(irstfile, 'mor_bl', nf90_double, [id_flowelemdim, id_timedim], id_morbl)
+         ierr = nf90_put_att(irstfile, id_morbl, 'coordinates', 'FlowElem_xcc FlowElem_ycc') ! not CF
+         ierr = nf90_put_att(irstfile, id_morbl, 'long_name', 'Time-varying bottom level in flow cell center')
+         ierr = nf90_put_att(irstfile, id_morbl, 'units', 'm')
          !
-         call define_restart_variable(irstfile, 'morft', nf90_double, [id_timedim], id_morft, &
-                                      units='morphological days since '//refdat(1:4)//'-'//refdat(5:6)//'-'//refdat(7:8)//' 00:00:00')
+         ierr = nf90_def_var(irstfile, 'morft', nf90_double, id_timedim, id_morft)
+         ierr = nf90_put_att(irstfile, id_morft, 'units', 'morphological days since '//refdat(1:4)//'-'//refdat(5:6)//'-'//refdat(7:8)//' 00:00:00')
          ierr = nf90_put_att(irstfile, id_morft, 'standard_name', 'morphological time')
-         call check_error(ierr, 'setting standard_name for restart variable morft', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_morbl, 'units', 'days')
-         call check_error(ierr, 'setting units for restart variable mor_bl', LEVEL_FATAL)
          !
          if (ndx1d > 0 .and. stm_included) then
             if (stmpar%morpar%bedupd) then
@@ -2125,90 +2122,86 @@ contains
                ierr = nf90_def_dim(irstfile, trim(mesh1dname)//'_crs_maxdim', jmax, id_jmax)
                ierr = nf90_def_dim(irstfile, trim(mesh1dname)//'_ncrs', nCrs, id_ncrs)
                ierr = nf90_def_dim(irstfile, 'nStringlen', 100, id_strlendim)
-               call define_restart_variable(irstfile, trim(mesh1dname)//'_mor_crs_z', nf90_double, &
-                                            [id_jmax, id_ncrs, id_timedim], id_flowelemcrsz, &
-                                            long_name='cross-section points level')
+               ierr = nf90_def_var(irstfile, trim(mesh1dname)//'_mor_crs_z', nf90_double, [id_jmax, id_ncrs, id_timedim], id_flowelemcrsz)
+               ierr = nf90_put_att(irstfile, id_flowelemcrsz, 'long_name', 'cross-section points level')
                ierr = nf90_put_att(irstfile, id_flowelemcrsz, 'unit', 'm')
-               call check_error(ierr, 'setting unit for restart variable '//trim(mesh1dname)//'_mor_crs_z', LEVEL_FATAL)
-               call define_restart_variable(irstfile, trim(mesh1dname)//'_mor_crs_name', nf90_char, &
-                                            [id_strlendim, id_nCrs], id_morCrsName, &
-                                            long_name='name of cross-section')
+               ierr = nf90_def_var(irstfile, trim(mesh1dname)//'_mor_crs_name', nf90_char, [id_strlendim, id_nCrs], id_morCrsName)
+               ierr = nf90_put_att(irstfile, id_morCrsName, 'long_name', 'name of cross-section')
             end if
          end if
          !
          select case (stmpar%morlyr%settings%iunderlyr)
          case (1)
             if (stmpar%morpar%moroutput%bodsed) then
-               call define_restart_variable(irstfile, 'bodsed', nf90_double, &
-                                            [id_sedtotdim, id_flowelemdim, id_timedim], id_bodsed, &
-                                            coordinates='FlowElem_xcc FlowElem_ycc', &
-                                            long_name='Available sediment mass in the bed in flow cell center', &
-                                            units='kg m-2')
+               ierr = nf90_def_var(irstfile, 'bodsed', nf90_double, [id_sedtotdim, id_flowelemdim, id_timedim], id_bodsed)
+               ierr = nf90_put_att(irstfile, id_bodsed, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+               ierr = nf90_put_att(irstfile, id_bodsed, 'long_name', 'Available sediment mass in the bed in flow cell center')
+               ierr = nf90_put_att(irstfile, id_bodsed, 'units', 'kg m-2')
             end if
 
             if (stmpar%morpar%moroutput%dpsed) then
-               call define_restart_variable(irstfile, 'dpsed', nf90_double, [id_flowelemdim, id_timedim], id_dpsed, &
-                                            coordinates='FlowElem_xcc FlowElem_ycc', &
-                                            long_name='Sediment thickness in the bed in flow cell center', units='m')
+               ierr = nf90_def_var(irstfile, 'dpsed', nf90_double, [id_flowelemdim, id_timedim], id_dpsed)
+               ierr = nf90_put_att(irstfile, id_dpsed, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+               ierr = nf90_put_att(irstfile, id_dpsed, 'long_name', 'Sediment thickness in the bed in flow cell center')
+               ierr = nf90_put_att(irstfile, id_dpsed, 'units', 'm')
             end if
          case (2)
             if (stmpar%morpar%moroutput%msed) then
-               call define_restart_variable(irstfile, 'msed', nf90_double, &
-                                            [id_sedtotdim, id_nlyrdim, id_flowelemdim, id_timedim], id_msed, &
-                                            coordinates='FlowElem_xcc FlowElem_ycc', &
-                                            long_name='Available sediment mass in a layer of the bed in flow cell center', &
-                                            units='kg m-2')
+               ierr = nf90_def_var(irstfile, 'msed', nf90_double, [id_sedtotdim, id_nlyrdim, id_flowelemdim, id_timedim], id_msed)
+               ierr = nf90_put_att(irstfile, id_msed, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+               ierr = nf90_put_att(irstfile, id_msed, 'long_name', 'Available sediment mass in a layer of the bed in flow cell center')
+               ierr = nf90_put_att(irstfile, id_msed, 'units', 'kg m-2')
             end if
 
             if (stmpar%morpar%moroutput%lyrfrac) then
-               call define_restart_variable(irstfile, 'lyrfrac', nf90_double, &
-                                            [id_sedtotdim, id_nlyrdim, id_flowelemdim, id_timedim], id_lyrfrac, &
-                                            coordinates='FlowElem_xcc FlowElem_ycc', &
-                                            long_name='Volume fraction in a layer of the bed in flow cell center', &
-                                            units='-')
+               ierr = nf90_def_var(irstfile, 'lyrfrac', nf90_double, [id_sedtotdim, id_nlyrdim, id_flowelemdim, id_timedim], id_lyrfrac)
+               ierr = nf90_put_att(irstfile, id_lyrfrac, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+               ierr = nf90_put_att(irstfile, id_lyrfrac, 'long_name', 'Volume fraction in a layer of the bed in flow cell center')
+               ierr = nf90_put_att(irstfile, id_lyrfrac, 'units', '-')
             end if
 
             if (stmpar%morpar%moroutput%thlyr) then
-               call define_restart_variable(irstfile, 'thlyr', nf90_double, [id_nlyrdim, id_flowelemdim, id_timedim], id_thlyr, &
-                                            coordinates='FlowElem_xcc FlowElem_ycc', &
-                                            long_name='Thickness of a layer of the bed in flow cell center', units='m')
+               ierr = nf90_def_var(irstfile, 'thlyr', nf90_double, [id_nlyrdim, id_flowelemdim, id_timedim], id_thlyr)
+               ierr = nf90_put_att(irstfile, id_thlyr, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+               ierr = nf90_put_att(irstfile, id_thlyr, 'long_name', 'Thickness of a layer of the bed in flow cell center')
+               ierr = nf90_put_att(irstfile, id_thlyr, 'units', 'm')
             end if
 
             if (stmpar%morpar%moroutput%preload .and. associated(stmpar%morlyr%state%preload)) then
-               call define_restart_variable(irstfile, 'preload', nf90_double, &
-                                            [id_nlyrdim, id_flowelemdim, id_timedim], id_preload, &
-                                            coordinates='FlowElem_xcc FlowElem_ycc', &
-                                            long_name='Historical largest load on layer of the bed in flow cell center', &
-                                            units='kg')
+               ierr = nf90_def_var(irstfile, 'preload', nf90_double, [id_nlyrdim, id_flowelemdim, id_timedim], id_preload)
+               ierr = nf90_put_att(irstfile, id_preload, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+               ierr = nf90_put_att(irstfile, id_preload, 'long_name', 'Historical largest load on layer of the bed in flow cell center')
+               ierr = nf90_put_att(irstfile, id_preload, 'units', 'kg')
             end if
 
             if (stmpar%morlyr%settings%iporosity /= POROS_IN_DENSITY .and. stmpar%morpar%moroutput%poros) then
-               call define_restart_variable(irstfile, 'porosity', nf90_double, &
-                                            [id_nlyrdim, id_flowelemdim, id_timedim], id_poros, &
-                                            coordinates='FlowElem_xcc FlowElem_ycc', &
-                                            long_name='Porosity of layer of the bed in flow cell center', units='-')
+               ierr = nf90_def_var(irstfile, 'porosity', nf90_double, [id_nlyrdim, id_flowelemdim, id_timedim], id_poros)
+               ierr = nf90_put_att(irstfile, id_poros, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+               ierr = nf90_put_att(irstfile, id_poros, 'long_name', 'Porosity of layer of the bed in flow cell center')
+               ierr = nf90_put_att(irstfile, id_poros, 'units', '-')
             end if
 
             if (stmpar%morlyr%settings%active_layer_diffusion > 0) then
-               call define_restart_variable(irstfile, 'aldiff', nf90_double, [id_flowlinkdim, id_timedim], id_aldiff, &
-                                            coordinates='FlowLink_xu FlowLink_yu', &
-                                            long_name='Diffusion coefficient in the active-layer', units='m s-2')
+               ierr = nf90_def_var(irstfile, 'aldiff', nf90_double, [id_flowlinkdim, id_timedim], id_aldiff)
+               ierr = nf90_put_att(irstfile, id_aldiff, 'coordinates', 'FlowLink_xu FlowLink_yu')
+               ierr = nf90_put_att(irstfile, id_aldiff, 'long_name', 'Diffusion coefficient in the active-layer')
+               ierr = nf90_put_att(irstfile, id_aldiff, 'units', 'm s-2')
             end if
 
          end select
 
          if (stmpar%morlyr%settings%morlyrnum%mass_shortage_track) then
-            call define_restart_variable(irstfile, 'sedshort', nf90_double, &
-                                         [id_sedtotdim, id_flowelemdim, id_timedim], id_sedshort, &
-                                         coordinates='FlowElem_xcc FlowElem_ycc', &
-                                         long_name='Sediment shortage of transport layer in flow cell center', &
-                                         units='kg m-2')
+            ierr = nf90_def_var(irstfile, 'sedshort', nf90_double, [id_sedtotdim, id_flowelemdim, id_timedim], id_sedshort)
+            ierr = nf90_put_att(irstfile, id_sedshort, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+            ierr = nf90_put_att(irstfile, id_sedshort, 'long_name', 'Sediment shortage of transport layer in flow cell center')
+            ierr = nf90_put_att(irstfile, id_sedshort, 'units', 'kg m-2')
          end if
          ! Fluff layers
          if (stmpar%morpar%flufflyr%iflufflyr > 0 .and. stmpar%lsedsus > 0) then
-            call define_restart_variable(irstfile, 'mfluff', nf90_double, [id_sedsusdim, id_flowelemdim, id_timedim], id_mfluff, &
-                                         coordinates='FlowElem_xcc FlowElem_ycc', long_name='Sediment mass in fluff layer', &
-                                         units='kg m-2 ')
+            ierr = nf90_def_var(irstfile, 'mfluff', nf90_double, [id_sedsusdim, id_flowelemdim, id_timedim], id_mfluff)
+            ierr = nf90_put_att(irstfile, id_mfluff, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+            ierr = nf90_put_att(irstfile, id_mfluff, 'long_name', 'Sediment mass in fluff layer')
+            ierr = nf90_put_att(irstfile, id_mfluff, 'units', 'kg m-2 ')
          end if
 
       end if
@@ -2223,52 +2216,55 @@ contains
          else
             ierr = nf90_inq_dimid(irstfile, 'nNetNode', id_erolaydim) ! Note: points to an existing dimension (either nNetNode, or nFlowElem)
          end if
-         call define_restart_variable(irstfile, 'sed', nf90_double, [id_maxfracdim, id_flowelemdim, id_timedim], id_sed, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', standard_name='sediment_concentration', &
-                                      long_name='sediment concentration at flow element centres', units='kg m-3')
+         ierr = nf90_def_var(irstfile, 'sed', nf90_double, [id_maxfracdim, id_flowelemdim, id_timedim], id_sed)
+         ierr = nf90_put_att(irstfile, id_sed, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_sed, 'standard_name', 'sediment_concentration')
+         ierr = nf90_put_att(irstfile, id_sed, 'long_name', 'sediment concentration at flow element centres')
+         ierr = nf90_put_att(irstfile, id_sed, 'units', 'kg m-3')
 
          ! Erodable thickness
-         call define_restart_variable(irstfile, 'ero', nf90_double, [id_maxfracdim, id_erolaydim, id_timedim], id_ero)
+         ierr = nf90_def_var(irstfile, 'ero', nf90_double, [id_maxfracdim, id_erolaydim, id_timedim], id_ero)
          if (jaceneqtr == 1) then
             ierr = nf90_put_att(irstfile, id_ero, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
-            call check_error(ierr, 'setting coordinates for restart variable ero', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_ero, 'long_name', 'erodable layer thickness per size fraction in flow element centers')
-            call check_error(ierr, 'setting long_name for restart variable ero', LEVEL_FATAL)
          else
             ierr = nf90_put_att(irstfile, id_ero, 'coordinates', 'NetNode_x NetNode_y')
-            call check_error(ierr, 'setting coordinates for restart variable ero', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_ero, 'long_name', 'erodable layer thickness per size fraction at flow element corners')
-            call check_error(ierr, 'setting long_name for restart variable ero', LEVEL_FATAL)
          end if
          !ierr = nf90_put_att(irstfile, id_ero,  'standard_name'    , 'Erodable layer thickness') ! Not CF
          ierr = nf90_put_att(irstfile, id_ero, 'units', 'm')
-         call check_error(ierr, 'setting units for restart variable ero', LEVEL_FATAL)
       end if
 
       ! Thatcher-Harleman boundary data
       if (allocated(threttim)) then
          if (jasal > 0) then
             if (max_threttim(ISALT) > 0.0_dp) then
-               call define_restart_variable(irstfile, 'tsalbnd', nf90_double, [id_bndsaldim, id_timedim], id_tsalbnd, &
-                                            long_name='Thatcher-Harlem time interval for salinity', units='s')
-               call define_restart_variable(irstfile, 'zsalbnd', nf90_double, [id_bndsaldim, id_timedim], id_zsalbnd, &
-                                            long_name='Thatcher-Harleman salinity', units='1e-3')
+               ierr = nf90_def_var(irstfile, 'tsalbnd', nf90_double, [id_bndsaldim, id_timedim], id_tsalbnd)
+               ierr = nf90_put_att(irstfile, id_tsalbnd, 'long_name', 'Thatcher-Harlem time interval for salinity')
+               ierr = nf90_put_att(irstfile, id_tsalbnd, 'units', 's')
+               ierr = nf90_def_var(irstfile, 'zsalbnd', nf90_double, [id_bndsaldim, id_timedim], id_zsalbnd)
+               ierr = nf90_put_att(irstfile, id_zsalbnd, 'long_name', 'Thatcher-Harleman salinity')
+               ierr = nf90_put_att(irstfile, id_zsalbnd, 'units', '1e-3')
             end if
          end if
          if (temperature_model /= TEMPERATURE_MODEL_NONE) then
             if (max_threttim(ITEMP) > 0.0_dp) then
-               call define_restart_variable(irstfile, 'ttembnd', nf90_double, [id_bndtemdim, id_timedim], id_ttembnd, &
-                                            long_name='Thatcher-Harleman time interval for temperature', units='s')
-               call define_restart_variable(irstfile, 'ztembnd', nf90_double, [id_bndtemdim, id_timedim], id_ztembnd, &
-                                            long_name='Thatcher-Harleman temperature', units='degrees celsius')
+               ierr = nf90_def_var(irstfile, 'ttembnd', nf90_double, [id_bndtemdim, id_timedim], id_ttembnd)
+               ierr = nf90_put_att(irstfile, id_ttembnd, 'long_name', 'Thatcher-Harleman time interval for temperature')
+               ierr = nf90_put_att(irstfile, id_ttembnd, 'units', 's')
+               ierr = nf90_def_var(irstfile, 'ztembnd', nf90_double, [id_bndtemdim, id_timedim], id_ztembnd)
+               ierr = nf90_put_att(irstfile, id_ztembnd, 'long_name', 'Thatcher-Harleman temperature')
+               ierr = nf90_put_att(irstfile, id_ztembnd, 'units', 'degrees celsius')
             end if
          end if
          if (jased > 0 .and. .not. stm_included) then
             if (max_threttim(ISED1) > 0.0_dp) then
-               call define_restart_variable(irstfile, 'tsedbnd', nf90_double, [id_bndseddim, id_timedim], id_tsedbnd, &
-                                            long_name='Thatcher-Harleman time interval for sediment', units='s')
-               call define_restart_variable(irstfile, 'zsedbnd', nf90_double, [id_bndseddim, id_timedim], id_zsedbnd, &
-                                            long_name='Thatcher-Harleman sediment concentration', units='kg m-3')
+               ierr = nf90_def_var(irstfile, 'tsedbnd', nf90_double, [id_bndseddim, id_timedim], id_tsedbnd)
+               ierr = nf90_put_att(irstfile, id_tsedbnd, 'long_name', 'Thatcher-Harleman time interval for sediment')
+               ierr = nf90_put_att(irstfile, id_tsedbnd, 'units', 's')
+               ierr = nf90_def_var(irstfile, 'zsedbnd', nf90_double, [id_bndseddim, id_timedim], id_zsedbnd)
+               ierr = nf90_put_att(irstfile, id_zsedbnd, 'long_name', 'Thatcher-Harleman sediment concentration')
+               ierr = nf90_put_att(irstfile, id_zsedbnd, 'units', 'kg m-3')
             end if
          end if
          if (numfracs > 0) then ! TO DO
@@ -2285,12 +2281,12 @@ contains
                end if
                if (max_threttim(iconst) > 0.0_dp) then
                   write (numsedfracstr, numformat) i
-                  call define_restart_variable(irstfile, 'tsedfracbnd'//numsedfracstr, nf90_double, &
-                                               [id_bndsedfracdim(i), id_timedim], id_tsedfracbnd(i), &
-                                               long_name='TH time interval '//numsedfracstr, units='s')
-                  call define_restart_variable(irstfile, 'zsedfracbnd'//numtrastr, nf90_double, &
-                                               [id_bndsedfracdim(i), id_timedim], id_zsedfracbnd(i), &
-                                               long_name='TH sediment fraction '//numsedfracstr, units='kg m-3')
+                  ierr = nf90_def_var(irstfile, 'tsedfracbnd'//numsedfracstr, nf90_double, [id_bndsedfracdim(i), id_timedim], id_tsedfracbnd(i))
+                  ierr = nf90_put_att(irstfile, id_tsedfracbnd(i), 'long_name', 'TH time interval '//numsedfracstr)
+                  ierr = nf90_put_att(irstfile, id_tsedfracbnd(i), 'units', 's')
+                  ierr = nf90_def_var(irstfile, 'zsedfracbnd'//numtrastr, nf90_double, [id_bndsedfracdim(i), id_timedim], id_zsedfracbnd(i))
+                  ierr = nf90_put_att(irstfile, id_zsedfracbnd(i), 'long_name', 'TH sediment fraction '//numsedfracstr)
+                  ierr = nf90_put_att(irstfile, id_zsedfracbnd(i), 'units', 'kg m-3')
                end if
             end do
          end if
@@ -2305,20 +2301,17 @@ contains
                iconst = itrac2const(i)
                if (max_threttim(iconst) > 0.0_dp) then
                   write (numtrastr, numformat) i
-                  call define_restart_variable(irstfile, 'ttrabnd'//numtrastr, nf90_double, &
-                                               [id_bndtradim(i), id_timedim], id_ttrabnd(i), &
-                                               long_name='Thatcher-Harleman time interval for tracer '//numtrastr, &
-                                               units='s')
-                  call define_restart_variable(irstfile, 'ztrabnd'//numtrastr, nf90_double, &
-                                               [id_bndtradim(i), id_timedim], id_ztrabnd(i), &
-                                               long_name='Thatcher-Harleman concentration of tracer '//numtrastr)
+                  ierr = nf90_def_var(irstfile, 'ttrabnd'//numtrastr, nf90_double, [id_bndtradim(i), id_timedim], id_ttrabnd(i))
+                  ierr = nf90_put_att(irstfile, id_ttrabnd(i), 'long_name', 'Thatcher-Harleman time interval for tracer '//numtrastr)
+                  ierr = nf90_put_att(irstfile, id_ttrabnd(i), 'units', 's')
+                  ierr = nf90_def_var(irstfile, 'ztrabnd'//numtrastr, nf90_double, [id_bndtradim(i), id_timedim], id_ztrabnd(i))
+                  ierr = nf90_put_att(irstfile, id_ztrabnd(i), 'long_name', 'Thatcher-Harleman concentration of tracer '//numtrastr)
                   if (const_units(iconst) /= ' ') then
                      tmpstr = const_units(iconst)
                   else
                      tmpstr = '-'
                   end if
                   ierr = nf90_put_att(irstfile, id_ztrabnd(i), 'units', trim(tmpstr))
-                  call check_error(ierr, 'setting units for restart variable '//'ztrabnd'//numtrastr, LEVEL_FATAL)
                end if
             end do
          end if
@@ -2328,123 +2321,112 @@ contains
       ierr = unc_add_gridmapping_att(irstfile, [id_s1, id_taus, id_ucx, id_ucy, id_unorm, id_sa1, id_sed], jsferic) ! add id_ucz?
 
       ! Flow cells
-      call define_restart_variable(irstfile, 'FlowElem_xzw', nf90_double, [id_flowelemdim], id_flowelemxzw) ! For later cell-matching based on center of mass.
-      call define_restart_variable(irstfile, 'FlowElem_yzw', nf90_double, [id_flowelemdim], id_flowelemyzw)
+      ierr = nf90_def_var(irstfile, 'FlowElem_xzw', nf90_double, id_flowelemdim, id_flowelemxzw) ! For later cell-matching based on center of mass.
+      ierr = nf90_def_var(irstfile, 'FlowElem_yzw', nf90_double, id_flowelemdim, id_flowelemyzw)
       ierr = unc_addcoordatts(irstfile, id_flowelemxzw, id_flowelemyzw, jsferic)
       ierr = nf90_put_att(irstfile, id_flowelemxzw, 'long_name', 'x-coordinate of flow element center of mass')
-      call check_error(ierr, 'setting long_name for restart variable FlowElem_xzw', LEVEL_FATAL)
       ierr = nf90_put_att(irstfile, id_flowelemyzw, 'long_name', 'y-coordinate of flow element center of mass')
-      call check_error(ierr, 'setting long_name for restart variable FlowElem_yzw', LEVEL_FATAL)
 
       ! Flow cells cell center
-      call define_restart_variable(irstfile, 'FlowElem_xcc', nf90_double, [id_flowelemdim], id_flowelemxcc)
-      call define_restart_variable(irstfile, 'FlowElem_ycc', nf90_double, [id_flowelemdim], id_flowelemycc)
+      ierr = nf90_def_var(irstfile, 'FlowElem_xcc', nf90_double, id_flowelemdim, id_flowelemxcc)
+      ierr = nf90_def_var(irstfile, 'FlowElem_ycc', nf90_double, id_flowelemdim, id_flowelemycc)
       ierr = unc_addcoordatts(irstfile, id_flowelemxcc, id_flowelemycc, jsferic)
       ierr = nf90_put_att(irstfile, id_flowelemxcc, 'long_name', 'x-coordinate of flow element circumcenter')
-      call check_error(ierr, 'setting long_name for restart variable FlowElem_xcc', LEVEL_FATAL)
       ierr = nf90_put_att(irstfile, id_flowelemycc, 'long_name', 'y-coordinate of flow element circumcenter')
-      call check_error(ierr, 'setting long_name for restart variable FlowElem_ycc', LEVEL_FATAL)
 
       if (lnx > 0) then
-         call define_restart_variable(irstfile, 'FlowLink_xu', nf90_double, [id_flowlinkdim], id_flowlinkxu)
-         call define_restart_variable(irstfile, 'FlowLink_yu', nf90_double, [id_flowlinkdim], id_flowlinkyu)
+         ierr = nf90_def_var(irstfile, 'FlowLink_xu', nf90_double, [id_flowlinkdim], id_flowlinkxu)
+         ierr = nf90_def_var(irstfile, 'FlowLink_yu', nf90_double, [id_flowlinkdim], id_flowlinkyu)
          ierr = unc_addcoordatts(irstfile, id_flowlinkxu, id_flowlinkyu, jsferic)
          ierr = nf90_put_att(irstfile, id_flowlinkxu, 'long_name', 'x-coordinate of flow link center (velocity point)')
-         call check_error(ierr, 'setting long_name for restart variable FlowLink_xu', LEVEL_FATAL)
          ierr = nf90_put_att(irstfile, id_flowlinkyu, 'long_name', 'y-coordinate of flow link center (velocity point)')
-         call check_error(ierr, 'setting long_name for restart variable FlowLink_yu', LEVEL_FATAL)
       end if
 
       ! Secondary flow
       if (jasecflow > 0) then
-         call define_restart_variable(irstfile, 'spirint', nf90_double, [id_flowelemdim, id_timedim], id_spirint, &
-                                      coordinates='FlowElem_xcc FlowElem_ycc', long_name='Spiral flow intensity', &
-                                      units='m/s')
+         ierr = nf90_def_var(irstfile, 'spirint', nf90_double, [id_flowelemdim, id_timedim], id_spirint)
+         ierr = nf90_put_att(irstfile, id_spirint, 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+         ierr = nf90_put_att(irstfile, id_spirint, 'long_name', 'Spiral flow intensity')
+         ierr = nf90_put_att(irstfile, id_spirint, 'units', 'm/s')
       end if
 
       ! The following variables will be used to merge the rst files, therefore, they are written only in parallel run
       if (jampi == 1) then
          !   domain numbers and global node
-         call define_restart_variable(irstfile, 'FlowElemDomain', nf90_int, [id_flowelemdim], id_flowelemdomain, &
-                                      long_name='domain number of flow element')
-         call define_restart_variable(irstfile, 'FlowElemGlobalNr', nf90_int, [id_flowelemdim], id_flowelemglobalnr, &
-                                      long_name='global flow element numbering')
+         ierr = nf90_def_var(irstfile, 'FlowElemDomain', nf90_int, id_flowelemdim, id_flowelemdomain)
+         ierr = nf90_put_att(irstfile, id_flowelemdomain, 'long_name', 'domain number of flow element')
+         ierr = nf90_def_var(irstfile, 'FlowElemGlobalNr', nf90_int, id_flowelemdim, id_flowelemglobalnr)
+         ierr = nf90_put_att(irstfile, id_flowelemglobalnr, 'long_name', 'global flow element numbering')
 
          if (lnx > 0) then
-            call define_restart_variable(irstfile, 'FlowLink', nf90_int, [id_flowlinkptsdim, id_flowlinkdim], id_flowlink, &
-                                         long_name='link/interface between two flow elements')
+            ierr = nf90_def_var(irstfile, 'FlowLink', nf90_int, [id_flowlinkptsdim, id_flowlinkdim], id_flowlink)
+            ierr = nf90_put_att(irstfile, id_flowlink, 'long_name', 'link/interface between two flow elements')
          end if
          if (nump1d2d > 0) then
-            call define_restart_variable(irstfile, 'NetElemNode', nf90_int, &
-                                         [id_netelemmaxnodedim, id_netelemdim], id_netelemnode, &
-                                         long_name='mapping from net cell to its net nodes (counterclockwise)')
+            ierr = nf90_def_var(irstfile, 'NetElemNode', nf90_int, [id_netelemmaxnodedim, id_netelemdim], id_netelemnode)
+            ierr = nf90_put_att(irstfile, id_netelemnode, 'long_name', 'mapping from net cell to its net nodes (counterclockwise)')
             ierr = nf90_put_att(irstfile, id_netelemnode, 'cf_role', 'face_node_connectivity')
-            call check_error(ierr, 'setting cf_role for restart variable NetElemNode', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_netelemnode, 'start_index', 1)
-            call check_error(ierr, 'setting start_index for restart variable NetElemNode', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_netelemnode, '_FillValue', intmiss)
-            call check_error(ierr, 'setting _FillValue for restart variable NetElemNode', LEVEL_FATAL)
          end if
          if (numl > 0) then
             ! Netlinks
-            call define_restart_variable(irstfile, 'NetLink', nf90_int, [id_netlinkptsdim, id_netlinkdim], id_netlink, &
-                                         standard_name='netlink', long_name='link between two netnodes')
+            ierr = nf90_def_var(irstfile, 'NetLink', nf90_int, [id_netlinkptsdim, id_netlinkdim], id_netlink)
+            ierr = nf90_put_att(irstfile, id_netlink, 'standard_name', 'netlink')
+            ierr = nf90_put_att(irstfile, id_netlink, 'long_name', 'link between two netnodes')
             ierr = nf90_put_att(irstfile, id_netlink, 'cf_role', 'edge_node_connectivity')
-            call check_error(ierr, 'setting cf_role for restart variable NetLink', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_netlink, 'start_index', 1)
-            call check_error(ierr, 'setting start_index for restart variable NetLink', LEVEL_FATAL)
          end if
       end if
       if (jarstbnd > 0 .and. ndxbnd > 0) then
-         call define_restart_variable(irstfile, 'FlowElem_xbnd', nf90_double, [id_bnddim], id_flowelemxbnd)
-         call define_restart_variable(irstfile, 'FlowElem_ybnd', nf90_double, [id_bnddim], id_flowelemybnd)
+         ierr = nf90_def_var(irstfile, 'FlowElem_xbnd', nf90_double, [id_bnddim], id_flowelemxbnd)
+         ierr = nf90_def_var(irstfile, 'FlowElem_ybnd', nf90_double, [id_bnddim], id_flowelemybnd)
          if (jsferic == 0) then
             ierr = nf90_put_att(irstfile, id_flowelemxbnd, 'units', 'm')
-            call check_error(ierr, 'setting units for restart variable FlowElem_xbnd', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_flowelemybnd, 'units', 'm')
-            call check_error(ierr, 'setting units for restart variable FlowElem_ybnd', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_flowelemxbnd, 'long_name', 'x-coordinate of boundary points')
-            call check_error(ierr, 'setting long_name for restart variable FlowElem_xbnd', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_flowelemybnd, 'long_name', 'y-coordinate of boundary points')
-            call check_error(ierr, 'setting long_name for restart variable FlowElem_ybnd', LEVEL_FATAL)
          else
             ierr = nf90_put_att(irstfile, id_flowelemxbnd, 'units', 'degrees_east')
-            call check_error(ierr, 'setting units for restart variable FlowElem_xbnd', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_flowelemybnd, 'units', 'degrees_north')
-            call check_error(ierr, 'setting units for restart variable FlowElem_ybnd', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_flowelemxbnd, 'long_name', 'longitude for boundary points')
-            call check_error(ierr, 'setting long_name for restart variable FlowElem_xbnd', LEVEL_FATAL)
             ierr = nf90_put_att(irstfile, id_flowelemybnd, 'long_name', 'latitude for boundary points')
-            call check_error(ierr, 'setting long_name for restart variable FlowElem_ybnd', LEVEL_FATAL)
          end if
 
-         call define_restart_variable(irstfile, 's0_bnd', nf90_double, [id_bnddim, id_timedim], id_s0bnd, &
-                                      coordinates='FlowElem_xbnd FlowElem_ybnd', &
-                                      long_name='water level at boundaries of previous timestep', units='m')
+         ierr = nf90_def_var(irstfile, 's0_bnd', nf90_double, [id_bnddim, id_timedim], id_s0bnd)
+         ierr = nf90_put_att(irstfile, id_s0bnd, 'coordinates', 'FlowElem_xbnd FlowElem_ybnd')
+         ierr = nf90_put_att(irstfile, id_s0bnd, 'long_name', 'water level at boundaries of previous timestep')
+         ierr = nf90_put_att(irstfile, id_s0bnd, 'units', 'm')
 
-         call define_restart_variable(irstfile, 's1_bnd', nf90_double, [id_bnddim, id_timedim], id_s1bnd, &
-                                      coordinates='FlowElem_xbnd FlowElem_ybnd', long_name='water level at boundaries', &
-                                      units='m')
+         ierr = nf90_def_var(irstfile, 's1_bnd', nf90_double, [id_bnddim, id_timedim], id_s1bnd)
+         ierr = nf90_put_att(irstfile, id_s1bnd, 'coordinates', 'FlowElem_xbnd FlowElem_ybnd')
+         ierr = nf90_put_att(irstfile, id_s1bnd, 'long_name', 'water level at boundaries')
+         ierr = nf90_put_att(irstfile, id_s1bnd, 'units', 'm')
 
-         call define_restart_variable(irstfile, 'bl_bnd', nf90_double, [id_bnddim, id_timedim], id_blbnd, &
-                                      coordinates='FlowElem_xbnd FlowElem_ybnd', long_name='bed level at boundaries', &
-                                      units='m')
+         ierr = nf90_def_var(irstfile, 'bl_bnd', nf90_double, [id_bnddim, id_timedim], id_blbnd)
+         ierr = nf90_put_att(irstfile, id_blbnd, 'coordinates', 'FlowElem_xbnd FlowElem_ybnd')
+         ierr = nf90_put_att(irstfile, id_blbnd, 'long_name', 'bed level at boundaries')
+         ierr = nf90_put_att(irstfile, id_blbnd, 'units', 'm')
 
-         call define_restart_variable(irstfile, 'sqi_bnd', nf90_double, [id_bnddim, id_timedim], id_sqibnd, &
-                                      coordinates='FlowElem_xbnd FlowElem_ybnd', &
-                                      long_name='cell center incoming flux at boundaries', units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'sqi_bnd', nf90_double, [id_bnddim, id_timedim], id_sqibnd)
+         ierr = nf90_put_att(irstfile, id_sqibnd, 'coordinates', 'FlowElem_xbnd FlowElem_ybnd')
+         ierr = nf90_put_att(irstfile, id_sqibnd, 'long_name', 'cell center incoming flux at boundaries')
+         ierr = nf90_put_att(irstfile, id_sqibnd, 'units', 'm3 s-1')
 
-         call define_restart_variable(irstfile, 'squ_bnd', nf90_double, [id_bnddim, id_timedim], id_squbnd, &
-                                      coordinates='FlowElem_xbnd FlowElem_ybnd', &
-                                      long_name='cell center outcoming flux at boundaries', units='m3 s-1')
+         ierr = nf90_def_var(irstfile, 'squ_bnd', nf90_double, [id_bnddim, id_timedim], id_squbnd)
+         ierr = nf90_put_att(irstfile, id_squbnd, 'coordinates', 'FlowElem_xbnd FlowElem_ybnd')
+         ierr = nf90_put_att(irstfile, id_squbnd, 'long_name', 'cell center outcoming flux at boundaries')
+         ierr = nf90_put_att(irstfile, id_squbnd, 'units', 'm3 s-1')
 
-         call define_restart_variable(irstfile, 'ucxq_bnd', nf90_double, [id_bnddim, id_timedim], id_ucxqbnd, &
-                                      coordinates='FlowElem_xbnd FlowElem_ybnd', &
-                                      long_name='q-based cell center velocity, x-dir at boundaries', units='m s-1')
+         ierr = nf90_def_var(irstfile, 'ucxq_bnd', nf90_double, [id_bnddim, id_timedim], id_ucxqbnd)
+         ierr = nf90_put_att(irstfile, id_ucxqbnd, 'coordinates', 'FlowElem_xbnd FlowElem_ybnd')
+         ierr = nf90_put_att(irstfile, id_ucxqbnd, 'long_name', 'q-based cell center velocity, x-dir at boundaries')
+         ierr = nf90_put_att(irstfile, id_ucxqbnd, 'units', 'm s-1')
 
-         call define_restart_variable(irstfile, 'ucyq_bnd', nf90_double, [id_bnddim, id_timedim], id_ucyqbnd, &
-                                      coordinates='FlowElem_xbnd FlowElem_ybnd', &
-                                      long_name='q-based cell center velocity, y-dir at boundaries', units='m s-1')
+         ierr = nf90_def_var(irstfile, 'ucyq_bnd', nf90_double, [id_bnddim, id_timedim], id_ucyqbnd)
+         ierr = nf90_put_att(irstfile, id_ucyqbnd, 'coordinates', 'FlowElem_xbnd FlowElem_ybnd')
+         ierr = nf90_put_att(irstfile, id_ucyqbnd, 'long_name', 'q-based cell center velocity, y-dir at boundaries')
+         ierr = nf90_put_att(irstfile, id_ucyqbnd, 'units', 'm s-1')
       end if
 
       ! Write structure info.
@@ -2452,16 +2434,16 @@ contains
          nfuru = 3
          if (network%sts%numCulverts > 0) then ! write culvert info.
             ierr = nf90_def_dim(irstfile, 'nCulvert', network%sts%numculverts, id_culvertdim)
-            call define_restart_variable(irstfile, 'culvert_valve_opening_height', nf90_double, &
-                                         [id_culvertdim, id_timedim], id_culvert_openh, &
-                                         long_name='Valve opening height of culvert', units='m')
+            ierr = nf90_def_var(irstfile, 'culvert_valve_opening_height', nf90_double, [id_culvertdim, id_timedim], id_culvert_openh)
+            ierr = nf90_put_att(irstfile, id_culvert_openh, 'long_name', 'Valve opening height of culvert')
+            ierr = nf90_put_att(irstfile, id_culvert_openh, 'units', 'm')
          end if
 
          if (nlongculverts > 0) then ! write longculvert info.
             ierr = nf90_def_dim(irstfile, 'nLongCulvert', nlongculverts, id_longculvertdim)
-            call define_restart_variable(irstfile, 'longculvert_valve_relative_opening', nf90_double, &
-                                         [id_longculvertdim, id_timedim], id_longculvert_valveopen, &
-                                         long_name='Relative valve opening of long culvert', units='1')
+            ierr = nf90_def_var(irstfile, 'longculvert_valve_relative_opening', nf90_double, [id_longculvertdim, id_timedim], id_longculvert_valveopen)
+            ierr = nf90_put_att(irstfile, id_longculvert_valveopen, 'long_name', 'Relative valve opening of long culvert')
+            ierr = nf90_put_att(irstfile, id_longculvert_valveopen, 'units', '1')
          end if
 
          nlen = network%sts%numGeneralStructures
@@ -2474,54 +2456,50 @@ contains
 
             ! define variables
             ! The following variables are crucial for computation
-            call define_restart_variable(irstfile, 'general_structure_crest_level', nf90_double, &
-                                         [id_genstrudim, id_timedim], id_genstru_crestl, &
-                                         long_name='Crest level of general structure', units='m')
+            ierr = nf90_def_var(irstfile, 'general_structure_crest_level', nf90_double, [id_genstrudim, id_timedim], id_genstru_crestl)
+            ierr = nf90_put_att(irstfile, id_genstru_crestl, 'long_name', 'Crest level of general structure')
+            ierr = nf90_put_att(irstfile, id_genstru_crestl, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'general_structure_crest_width', nf90_double, &
-                                         [id_genstrudim, id_timedim], id_genstru_crestw, &
-                                         long_name='Crest width of general structure', units='m')
+            ierr = nf90_def_var(irstfile, 'general_structure_crest_width', nf90_double, [id_genstrudim, id_timedim], id_genstru_crestw)
+            ierr = nf90_put_att(irstfile, id_genstru_crestw, 'long_name', 'Crest width of general structure')
+            ierr = nf90_put_att(irstfile, id_genstru_crestw, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'general_structure_gate_height', nf90_double, &
-                                         [id_genstrudim, id_timedim], id_genstru_gateh, &
-                                         long_name='Gate height of general structure', units='m')
+            ierr = nf90_def_var(irstfile, 'general_structure_gate_height', nf90_double, [id_genstrudim, id_timedim], id_genstru_gateh)
+            ierr = nf90_put_att(irstfile, id_genstru_gateh, 'long_name', 'Gate height of general structure')
+            ierr = nf90_put_att(irstfile, id_genstru_gateh, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'general_structure_gate_lower_edge_level', nf90_double, &
-                                         [id_genstrudim, id_timedim], id_genstru_edgel, &
-                                         long_name='Gate lower edge level of general structure', units='m')
+            ierr = nf90_def_var(irstfile, 'general_structure_gate_lower_edge_level', nf90_double, [id_genstrudim, id_timedim], id_genstru_edgel)
+            ierr = nf90_put_att(irstfile, id_genstru_edgel, 'long_name', 'Gate lower edge level of general structure')
+            ierr = nf90_put_att(irstfile, id_genstru_edgel, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'general_structure_gate_opening_width', nf90_double, &
-                                         [id_genstrudim, id_timedim], id_genstru_openw, &
-                                         long_name='Gate opening width of general structure', units='m')
+            ierr = nf90_def_var(irstfile, 'general_structure_gate_opening_width', nf90_double, [id_genstrudim, id_timedim], id_genstru_openw)
+            ierr = nf90_put_att(irstfile, id_genstru_openw, 'long_name', 'Gate opening width of general structure')
+            ierr = nf90_put_att(irstfile, id_genstru_openw, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'general_structure_flow_area', nf90_double, &
-                                         [id_genstru_linkdim, id_genstrudim, id_timedim], id_genstru_area, &
-                                         long_name='Flow area of general structure', units='m2')
+            ierr = nf90_def_var(irstfile, 'general_structure_flow_area', nf90_double, [id_genstru_linkdim, id_genstrudim, id_timedim], id_genstru_area)
+            ierr = nf90_put_att(irstfile, id_genstru_area, 'long_name', 'Flow area of general structure')
+            ierr = nf90_put_att(irstfile, id_genstru_area, 'units', 'm2')
 
-            call define_restart_variable(irstfile, 'general_structure_link_width_closed_by_gate', nf90_double, &
-                                         [id_genstru_linkdim, id_genstrudim, id_timedim], id_genstru_linkw, &
-                                         long_name='Part of the link width that is closed by the gate', units='m')
+            ierr = nf90_def_var(irstfile, 'general_structure_link_width_closed_by_gate', nf90_double, [id_genstru_linkdim, id_genstrudim, id_timedim], id_genstru_linkw)
+            ierr = nf90_put_att(irstfile, id_genstru_linkw, 'long_name', 'Part of the link width that is closed by the gate')
+            ierr = nf90_put_att(irstfile, id_genstru_linkw, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'general_structure_fu', nf90_double, &
-                                         [id_genstru_furudim, id_genstru_linkdim, id_genstrudim, id_timedim], id_genstru_fu, &
-                                         long_name='partial computational value for fu (under/over/between gate, respectively) of general structure')
+            ierr = nf90_def_var(irstfile, 'general_structure_fu', nf90_double, dimids=[id_genstru_furudim, id_genstru_linkdim, id_genstrudim, id_timedim], varid=id_genstru_fu)
+            ierr = nf90_put_att(irstfile, id_genstru_fu, 'long_name', 'partial computational value for fu (under/over/between gate, respectively) of general structure')
 
-            call define_restart_variable(irstfile, 'general_structure_ru', nf90_double, &
-                                         [id_genstru_furudim, id_genstru_linkdim, id_genstrudim, id_timedim], id_genstru_ru, &
-                                         long_name='partial computational value for ru (under/over/between gate, respectively) of general structure')
+            ierr = nf90_def_var(irstfile, 'general_structure_ru', nf90_double, dimids=[id_genstru_furudim, id_genstru_linkdim, id_genstrudim, id_timedim], varid=id_genstru_ru)
+            ierr = nf90_put_att(irstfile, id_genstru_ru, 'long_name', 'partial computational value for ru (under/over/between gate, respectively) of general structure')
 
-            call define_restart_variable(irstfile, 'general_structure_au', nf90_double, &
-                                         [id_genstru_furudim, id_genstru_linkdim, id_genstrudim, id_timedim], id_genstru_au, &
-                                         long_name='partial computational value for au (under/over/between gate, respectively) of general structure')
+            ierr = nf90_def_var(irstfile, 'general_structure_au', nf90_double, dimids=[id_genstru_furudim, id_genstru_linkdim, id_genstrudim, id_timedim], varid=id_genstru_au)
+            ierr = nf90_put_att(irstfile, id_genstru_au, 'long_name', 'partial computational value for au (under/over/between gate, respectively) of general structure')
 
             ! The following variables are only for the output at the initial time in history file
-            call define_restart_variable(irstfile, 'general_structure_state', nf90_int, &
-                                         [id_genstru_furudim, id_genstru_linkdim, id_genstrudim, id_timedim], id_genstru_state, &
-                                         long_name='Flow state at general structure')
+            ierr = nf90_def_var(irstfile, 'general_structure_state', nf90_int, dimids=[id_genstru_furudim, id_genstru_linkdim, id_genstrudim, id_timedim], varid=id_genstru_state)
+            ierr = nf90_put_att(irstfile, id_genstru_state, 'long_name', 'Flow state at general structure')
 
-            call define_restart_variable(irstfile, 'general_structure_water_level_on_crest', nf90_double, &
-                                         [id_genstru_linkdim, id_genstrudim, id_timedim], id_genstru_sOncrest, &
-                                         long_name='water level on crest of general structure', units='m')
+            ierr = nf90_def_var(irstfile, 'general_structure_water_level_on_crest', nf90_double, dimids=[id_genstru_linkdim, id_genstrudim, id_timedim], varid=id_genstru_sOncrest)
+            ierr = nf90_put_att(irstfile, id_genstru_sOnCrest, 'long_name', 'water level on crest of general structure')
+            ierr = nf90_put_att(irstfile, id_genstru_sOnCrest, 'units', 'm')
          end if
 
          nlen = network%sts%numWeirs
@@ -2534,42 +2512,38 @@ contains
 
             ! define variables
             ! The following variables are crucial for computation
-            call define_restart_variable(irstfile, 'weirgen_crest_level', nf90_double, &
-                                         [id_weirgendim, id_timedim], id_weirgen_crestl, &
-                                         long_name='Crest level of weir', units='m')
+            ierr = nf90_def_var(irstfile, 'weirgen_crest_level', nf90_double, [id_weirgendim, id_timedim], id_weirgen_crestl)
+            ierr = nf90_put_att(irstfile, id_weirgen_crestl, 'long_name', 'Crest level of weir')
+            ierr = nf90_put_att(irstfile, id_weirgen_crestl, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'weirgen_crest_width', nf90_double, &
-                                         [id_weirgendim, id_timedim], id_weirgen_crestw, &
-                                         long_name='Crest width of weir', units='m')
+            ierr = nf90_def_var(irstfile, 'weirgen_crest_width', nf90_double, [id_weirgendim, id_timedim], id_weirgen_crestw)
+            ierr = nf90_put_att(irstfile, id_weirgen_crestw, 'long_name', 'Crest width of weir')
+            ierr = nf90_put_att(irstfile, id_weirgen_crestw, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'weirgen_flow_area', nf90_double, &
-                                         [id_weirgen_linkdim, id_weirgendim, id_timedim], id_weirgen_area, &
-                                         long_name='Flow area of weir', units='m2')
+            ierr = nf90_def_var(irstfile, 'weirgen_flow_area', nf90_double, [id_weirgen_linkdim, id_weirgendim, id_timedim], id_weirgen_area)
+            ierr = nf90_put_att(irstfile, id_weirgen_area, 'long_name', 'Flow area of weir')
+            ierr = nf90_put_att(irstfile, id_weirgen_area, 'units', 'm2')
 
-            call define_restart_variable(irstfile, 'weirgen_link_width_closed_by_gate', nf90_double, &
-                                         [id_weirgen_linkdim, id_weirgendim, id_timedim], id_weirgen_linkw, &
-                                         long_name='Part of the link width that is closed by the gate', units='m')
+            ierr = nf90_def_var(irstfile, 'weirgen_link_width_closed_by_gate', nf90_double, [id_weirgen_linkdim, id_weirgendim, id_timedim], id_weirgen_linkw)
+            ierr = nf90_put_att(irstfile, id_weirgen_linkw, 'long_name', 'Part of the link width that is closed by the gate')
+            ierr = nf90_put_att(irstfile, id_weirgen_linkw, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'weirgen_fu', nf90_double, &
-                                         [id_weirgen_furudim, id_weirgen_linkdim, id_weirgendim, id_timedim], id_weirgen_fu, &
-                                         long_name='partial computational value for fu (under/over/between gate, respectively) of weir')
+            ierr = nf90_def_var(irstfile, 'weirgen_fu', nf90_double, dimids=[id_weirgen_furudim, id_weirgen_linkdim, id_weirgendim, id_timedim], varid=id_weirgen_fu)
+            ierr = nf90_put_att(irstfile, id_weirgen_fu, 'long_name', 'partial computational value for fu (under/over/between gate, respectively) of weir')
 
-            call define_restart_variable(irstfile, 'weirgen_ru', nf90_double, &
-                                         [id_weirgen_furudim, id_weirgen_linkdim, id_weirgendim, id_timedim], id_weirgen_ru, &
-                                         long_name='partial computational value for ru (under/over/between gate, respectively) of weir')
+            ierr = nf90_def_var(irstfile, 'weirgen_ru', nf90_double, dimids=[id_weirgen_furudim, id_weirgen_linkdim, id_weirgendim, id_timedim], varid=id_weirgen_ru)
+            ierr = nf90_put_att(irstfile, id_weirgen_ru, 'long_name', 'partial computational value for ru (under/over/between gate, respectively) of weir')
 
-            call define_restart_variable(irstfile, 'weirgen_au', nf90_double, &
-                                         [id_weirgen_furudim, id_weirgen_linkdim, id_weirgendim, id_timedim], id_weirgen_au, &
-                                         long_name='partial computational value for au (under/over/between gate, respectively) of weir')
+            ierr = nf90_def_var(irstfile, 'weirgen_au', nf90_double, dimids=[id_weirgen_furudim, id_weirgen_linkdim, id_weirgendim, id_timedim], varid=id_weirgen_au)
+            ierr = nf90_put_att(irstfile, id_weirgen_au, 'long_name', 'partial computational value for au (under/over/between gate, respectively) of weir')
 
             ! The following variables are only for the output at the initial time in history file
-            call define_restart_variable(irstfile, 'weirgen_state', nf90_int, &
-                                         [id_weirgen_furudim, id_weirgen_linkdim, id_weirgendim, id_timedim], id_weirgen_state, &
-                                         long_name='Flow state at weir')
+            ierr = nf90_def_var(irstfile, 'weirgen_state', nf90_int, dimids=[id_weirgen_furudim, id_weirgen_linkdim, id_weirgendim, id_timedim], varid=id_weirgen_state)
+            ierr = nf90_put_att(irstfile, id_weirgen_state, 'long_name', 'Flow state at weir')
 
-            call define_restart_variable(irstfile, 'weirgen_water_level_on_crest', nf90_double, &
-                                         [id_weirgen_linkdim, id_weirgendim, id_timedim], id_weirgen_sOncrest, &
-                                         long_name='water level on crest of weir', units='m')
+            ierr = nf90_def_var(irstfile, 'weirgen_water_level_on_crest', nf90_double, dimids=[id_weirgen_linkdim, id_weirgendim, id_timedim], varid=id_weirgen_sOncrest)
+            ierr = nf90_put_att(irstfile, id_weirgen_sOncrest, 'long_name', 'water level on crest of weir')
+            ierr = nf90_put_att(irstfile, id_weirgen_sOncrest, 'units', 'm')
          end if
 
          nlen = network%sts%numOrifices
@@ -2582,50 +2556,46 @@ contains
 
             ! define variables
             ! The following variables are crucial for computation
-            call define_restart_variable(irstfile, 'orifice_crest_level', nf90_double, &
-                                         [id_orifgendim, id_timedim], id_orifgen_crestl, &
-                                         long_name='Crest level of orifice', units='m')
+            ierr = nf90_def_var(irstfile, 'orifice_crest_level', nf90_double, [id_orifgendim, id_timedim], id_orifgen_crestl)
+            ierr = nf90_put_att(irstfile, id_orifgen_crestl, 'long_name', 'Crest level of orifice')
+            ierr = nf90_put_att(irstfile, id_orifgen_crestl, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'orifice_crest_width', nf90_double, &
-                                         [id_orifgendim, id_timedim], id_orifgen_crestw, &
-                                         long_name='Crest width of orifice', units='m')
+            ierr = nf90_def_var(irstfile, 'orifice_crest_width', nf90_double, [id_orifgendim, id_timedim], id_orifgen_crestw)
+            ierr = nf90_put_att(irstfile, id_orifgen_crestw, 'long_name', 'Crest width of orifice')
+            ierr = nf90_put_att(irstfile, id_orifgen_crestw, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'orifice_gate_lower_edge_level', nf90_double, &
-                                         [id_orifgendim, id_timedim], id_orifgen_edgel, &
-                                         long_name='Gate lower edge level of orifice', units='m')
+            ierr = nf90_def_var(irstfile, 'orifice_gate_lower_edge_level', nf90_double, [id_orifgendim, id_timedim], id_orifgen_edgel)
+            ierr = nf90_put_att(irstfile, id_orifgen_edgel, 'long_name', 'Gate lower edge level of orifice')
+            ierr = nf90_put_att(irstfile, id_orifgen_edgel, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'orifice_gate_opening_width', nf90_double, &
-                                         [id_orifgendim, id_timedim], id_orifgen_openw, &
-                                         long_name='Gate opening width of orifice', units='m')
+            ierr = nf90_def_var(irstfile, 'orifice_gate_opening_width', nf90_double, [id_orifgendim, id_timedim], id_orifgen_openw)
+            ierr = nf90_put_att(irstfile, id_orifgen_openw, 'long_name', 'Gate opening width of orifice')
+            ierr = nf90_put_att(irstfile, id_orifgen_openw, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'orifice_flow_area', nf90_double, &
-                                         [id_orifgen_linkdim, id_orifgendim, id_timedim], id_orifgen_area, &
-                                         long_name='Flow area of orifice', units='m2')
+            ierr = nf90_def_var(irstfile, 'orifice_flow_area', nf90_double, [id_orifgen_linkdim, id_orifgendim, id_timedim], id_orifgen_area)
+            ierr = nf90_put_att(irstfile, id_orifgen_area, 'long_name', 'Flow area of orifice')
+            ierr = nf90_put_att(irstfile, id_orifgen_area, 'units', 'm2')
 
-            call define_restart_variable(irstfile, 'orifice_link_width_closed_by_gate', nf90_double, &
-                                         [id_orifgen_linkdim, id_orifgendim, id_timedim], id_orifgen_linkw, &
-                                         long_name='Part of the link width that is closed by the gate', units='m')
+            ierr = nf90_def_var(irstfile, 'orifice_link_width_closed_by_gate', nf90_double, [id_orifgen_linkdim, id_orifgendim, id_timedim], id_orifgen_linkw)
+            ierr = nf90_put_att(irstfile, id_orifgen_linkw, 'long_name', 'Part of the link width that is closed by the gate')
+            ierr = nf90_put_att(irstfile, id_orifgen_linkw, 'units', 'm')
 
-            call define_restart_variable(irstfile, 'orifice_fu', nf90_double, &
-                                         [id_orifgen_furudim, id_orifgen_linkdim, id_orifgendim, id_timedim], id_orifgen_fu, &
-                                         long_name='partial computational value for fu (under/over/between gate, respectively) of orifice')
+            ierr = nf90_def_var(irstfile, 'orifice_fu', nf90_double, dimids=[id_orifgen_furudim, id_orifgen_linkdim, id_orifgendim, id_timedim], varid=id_orifgen_fu)
+            ierr = nf90_put_att(irstfile, id_orifgen_fu, 'long_name', 'partial computational value for fu (under/over/between gate, respectively) of orifice')
 
-            call define_restart_variable(irstfile, 'orifice_ru', nf90_double, &
-                                         [id_orifgen_furudim, id_orifgen_linkdim, id_orifgendim, id_timedim], id_orifgen_ru, &
-                                         long_name='partial computational value for ru (under/over/between gate, respectively) of orifice')
+            ierr = nf90_def_var(irstfile, 'orifice_ru', nf90_double, dimids=[id_orifgen_furudim, id_orifgen_linkdim, id_orifgendim, id_timedim], varid=id_orifgen_ru)
+            ierr = nf90_put_att(irstfile, id_orifgen_ru, 'long_name', 'partial computational value for ru (under/over/between gate, respectively) of orifice')
 
-            call define_restart_variable(irstfile, 'orifice_au', nf90_double, &
-                                         [id_orifgen_furudim, id_orifgen_linkdim, id_orifgendim, id_timedim], id_orifgen_au, &
-                                         long_name='partial computational value for au (under/over/between gate, respectively) of orifice')
+            ierr = nf90_def_var(irstfile, 'orifice_au', nf90_double, dimids=[id_orifgen_furudim, id_orifgen_linkdim, id_orifgendim, id_timedim], varid=id_orifgen_au)
+            ierr = nf90_put_att(irstfile, id_orifgen_au, 'long_name', 'partial computational value for au (under/over/between gate, respectively) of orifice')
 
             ! The following variables are only for the output at the initial time in history file
-            call define_restart_variable(irstfile, 'orifice_state', nf90_int, &
-                                         [id_orifgen_furudim, id_orifgen_linkdim, id_orifgendim, id_timedim], id_orifgen_state, &
-                                         long_name='Flow state at orifice')
+            ierr = nf90_def_var(irstfile, 'orifice_state', nf90_int, dimids=[id_orifgen_furudim, id_orifgen_linkdim, id_orifgendim, id_timedim], varid=id_orifgen_state)
+            ierr = nf90_put_att(irstfile, id_orifgen_state, 'long_name', 'Flow state at orifice')
 
-            call define_restart_variable(irstfile, 'orifice_water_level_on_crest', nf90_double, &
-                                         [id_orifgen_linkdim, id_orifgendim, id_timedim], id_orifgen_sOncrest, &
-                                         long_name='water level on crest of orifice', units='m')
+            ierr = nf90_def_var(irstfile, 'orifice_water_level_on_crest', nf90_double, dimids=[id_orifgen_linkdim, id_orifgendim, id_timedim], varid=id_orifgen_sOncrest)
+            ierr = nf90_put_att(irstfile, id_orifgen_sOnCrest, 'long_name', 'water level on crest of orifice')
+            ierr = nf90_put_att(irstfile, id_orifgen_sOnCrest, 'units', 'm')
          end if
 
          nlen = network%sts%numPumps
@@ -2640,16 +2610,15 @@ contains
             ierr = nf90_def_dim(irstfile, 'nPump_max_numstages', maxNumStages, id_pump_stagedim)
 
             ! define variables
-            call define_restart_variable(irstfile, 'pump_capacity', nf90_double, [id_pumpdim, id_timedim], id_pump_cap, &
-                                         long_name='Capacity of pump', units='m3 s-1')
+            ierr = nf90_def_var(irstfile, 'pump_capacity', nf90_double, [id_pumpdim, id_timedim], id_pump_cap)
+            ierr = nf90_put_att(irstfile, id_pump_cap, 'long_name', 'Capacity of pump')
+            ierr = nf90_put_att(irstfile, id_pump_cap, 'units', 'm3 s-1')
 
-            call define_restart_variable(irstfile, 'pump_suction_side_trigger', nf90_int, &
-                                         [id_pump_stagedim, id_pumpdim, id_timedim], id_pump_ssTrigger, &
-                                         long_name='Sunction trigger of pump. 1 means true and 0 means false.')
+            ierr = nf90_def_var(irstfile, 'pump_suction_side_trigger', nf90_int, dimids=[id_pump_stagedim, id_pumpdim, id_timedim], varid=id_pump_ssTrigger)
+            ierr = nf90_put_att(irstfile, id_pump_ssTrigger, 'long_name', 'Sunction trigger of pump. 1 means true and 0 means false.')
 
-            call define_restart_variable(irstfile, 'pump_delivery_side_trigger', nf90_int, &
-                                         [id_pump_stagedim, id_pumpdim, id_timedim], id_pump_dsTrigger, &
-                                         long_name='Delivery trigger of pump. 1 means true and 0 means false.')
+            ierr = nf90_def_var(irstfile, 'pump_delivery_side_trigger', nf90_int, dimids=[id_pump_stagedim, id_pumpdim, id_timedim], varid=id_pump_dsTrigger)
+            ierr = nf90_put_att(irstfile, id_pump_dsTrigger, 'long_name', 'Delivery trigger of pump. 1 means true and 0 means false.')
          end if
       end if
 
@@ -2657,22 +2626,22 @@ contains
       if (network%loaded) then
          if (network%numl > 0) then
             ierr = nf90_def_dim(irstfile, 'n1DFlowLink', network%numl, id_1dflowlink_dim)
-            call define_restart_variable(irstfile, 'hysteresis_for_summerdike', nf90_short, [id_1dflowlink_dim], id_hysteresis, &
-                                         long_name='Hysteresis information for summer dike. 3 is true-true, 2 is false-true, 1 is true-false, 0 is false-false.', &
-                                         units='')
+            ierr = nf90_def_var(irstfile, 'hysteresis_for_summerdike', nf90_short, [id_1dflowlink_dim], id_hysteresis)
+            ierr = nf90_put_att(irstfile, id_hysteresis, 'long_name', 'Hysteresis information for summer dike. 3 is true-true, 2 is false-true, 1 is true-false, 0 is false-false.')
+            ierr = nf90_put_att(irstfile, id_hysteresis, 'units', '')
          end if
       end if
 
       ierr = nf90_enddef(irstfile)
 
-      call write_restart_variable(irstfile, id_flowelemxcc, xz(1:ndxi))
-      call write_restart_variable(irstfile, id_flowelemycc, yz(1:ndxi))
+      ierr = nf90_put_var(irstfile, id_flowelemxcc, xz(1:ndxi))
+      ierr = nf90_put_var(irstfile, id_flowelemycc, yz(1:ndxi))
 
       ! 1D profile names
       if (ndx1d > 0 .and. stm_included) then
          if (stmpar%morpar%bedupd) then
             do i = 1, nCrs
-               call write_restart_variable(irstfile, id_morCrsName, trim(network%crs%cross(i)%CSID), [1, i], [len(trim(network%crs%cross(i)%CSID)), 1]) ! only write once
+               ierr = nf90_put_var(irstfile, id_morCrsName, trim(network%crs%cross(i)%CSID), [1, i], [len(trim(network%crs%cross(i)%CSID)), 1]) ! only write once
             end do
          end if
       end if
@@ -2785,15 +2754,15 @@ contains
       itim = 1
 
       ! Write the data: time
-      call write_restart_variable(irstfile, id_time, tim, [itim])
-      call write_restart_variable(irstfile, id_timestep, dts, [itim])
+      ierr = nf90_put_var(irstfile, id_time, tim, [itim])
+      ierr = nf90_put_var(irstfile, id_timestep, dts, [itim])
 
       ! Write the data: water level (new and old)
-      call write_restart_variable(irstfile, id_s1, s1, [1, itim], [ndxi, 1])
-      call write_restart_variable(irstfile, id_s0, s0, [1, itim], [ndxi, 1])
+      ierr = nf90_put_var(irstfile, id_s1, s1, [1, itim], [ndxi, 1])
+      ierr = nf90_put_var(irstfile, id_s0, s0, [1, itim], [ndxi, 1])
 
       ! Write the data: bed level
-      call write_restart_variable(irstfile, id_bl, bl, [1, itim], [ndxi, 1])
+      ierr = nf90_put_var(irstfile, id_bl, bl, [1, itim], [ndxi, 1])
 
       ! Write the data: tau current
       if (jawave == NO_WAVES) then ! Else, get taus from subroutine tauwave (taus = taucur + tauwave). Bas; Mind for jawind!
@@ -2807,14 +2776,14 @@ contains
       end if
       !
       if (map_write_settings%taucurrent > 0) then
-         call write_restart_variable(irstfile, id_taus, taus, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_taus, taus, [1, itim], [ndxi, 1])
       end if
       if (map_write_settings%chezy_elements > 0) then
-         call write_restart_variable(irstfile, id_czs, czs, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_czs, czs, [1, itim], [ndxi, 1])
       end if
 
       if (jasecflow > 0) then
-         call write_restart_variable(irstfile, id_spirint, spirint, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_spirint, spirint, [1, itim], [ndxi, 1])
       end if
 
       ! Write the data: velocities (components and magnitudes)
@@ -2844,7 +2813,7 @@ contains
                work1(k - kb + nlayb, kk) = ucx(k)
             end do
          end do
-         call write_restart_variable(irstfile, id_ucx, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ucx, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
 
          work1 = dmiss
          do kk = 1, ndxi
@@ -2854,7 +2823,7 @@ contains
                work1(k - kb + nlayb, kk) = ucy(k)
             end do
          end do
-         call write_restart_variable(irstfile, id_ucy, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ucy, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
 
          work1 = dmiss
          do kk = 1, ndxi
@@ -2864,7 +2833,7 @@ contains
                work1(k - kb + nlayb, kk) = ucz(k)
             end do
          end do
-         call write_restart_variable(irstfile, id_ucz, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ucz, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
 
          work1 = dmiss
          do kk = 1, ndxi
@@ -2874,7 +2843,7 @@ contains
                work1(k - kb + nlayb, kk) = ucxq(k)
             end do
          end do
-         call write_restart_variable(irstfile, id_ucxq, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ucxq, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
 
          work1 = dmiss
          do kk = 1, ndxi
@@ -2884,7 +2853,7 @@ contains
                work1(k - kb + nlayb, kk) = ucyq(k)
             end do
          end do
-         call write_restart_variable(irstfile, id_ucyq, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ucyq, work1(1:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx, ndxi, 1])
 
          work0 = dmiss
          do kk = 1, ndxi
@@ -2894,7 +2863,7 @@ contains
                work0(k - kb + nlayb, kk) = ww1(k)
             end do
          end do
-         call write_restart_variable(irstfile, id_ww1, work0(0:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ww1, work0(0:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
 
          work1 = dmiss
          do LL = 1, lnx
@@ -2904,7 +2873,7 @@ contains
                work1(L - Lb + nlaybL, LL) = u1(L)
             end do
          end do
-         call write_restart_variable(irstfile, id_unorm, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
+         ierr = nf90_put_var(irstfile, id_unorm, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
 
          work1 = dmiss
          do LL = 1, lnx
@@ -2914,7 +2883,7 @@ contains
                work1(L - Lb + nlaybL, LL) = u0(L)
             end do
          end do
-         call write_restart_variable(irstfile, id_u0, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
+         ierr = nf90_put_var(irstfile, id_u0, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
 
          work1 = dmiss
          do LL = 1, lnx
@@ -2924,7 +2893,7 @@ contains
                work1(L - Lb + nlaybL, LL) = q1(L)
             end do
          end do
-         call write_restart_variable(irstfile, id_q1, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
+         ierr = nf90_put_var(irstfile, id_q1, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
 
          work0 = dmiss
          do LL = 1, lnx
@@ -2934,7 +2903,7 @@ contains
                work0(L - Lb + nlaybL, LL) = hu(L)
             end do
          end do
-         call write_restart_variable(irstfile, id_hu, work0(0:kmx, 1:lnx), start=[1, 1, itim], count=[kmx + 1, lnx, 1])
+         ierr = nf90_put_var(irstfile, id_hu, work0(0:kmx, 1:lnx), start=[1, 1, itim], count=[kmx + 1, lnx, 1])
 
          if (Corioadamsbashfordfac > 0.0_dp) then
             work1 = dmiss
@@ -2945,11 +2914,11 @@ contains
                   work1(L - Lb + nlaybL, LL) = fvcoro(L)
                end do
             end do
-            call write_restart_variable(irstfile, id_fvcoro, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
+            ierr = nf90_put_var(irstfile, id_fvcoro, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
          end if
 
          ! write averaged u1
-         call write_restart_variable(irstfile, id_unorma, u1(1:lnx), start=[1, itim], count=[lnx, 1])
+         ierr = nf90_put_var(irstfile, id_unorma, u1(1:lnx), start=[1, itim], count=[lnx, 1])
 
          if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
             call write_restart_layer_interfaces('vicwwu', id_vicwwu, UNC_LOC_WU, vicwwu)
@@ -2972,7 +2941,7 @@ contains
                work0(k - kb + nlayb, kk) = qw(k)
             end do
          end do
-         call write_restart_variable(irstfile, id_qw, work0(0:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_qw, work0(0:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
 
          ! qa
          work1 = dmiss
@@ -2983,7 +2952,7 @@ contains
                work1(L - Lb + nlaybL, LL) = qa(L)
             end do
          end do
-         call write_restart_variable(irstfile, id_qa, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
+         ierr = nf90_put_var(irstfile, id_qa, work1(1:kmx, 1:lnx), start=[1, 1, itim], count=[kmx, lnx, 1])
 
          ! sqi
          work0 = dmiss
@@ -2994,7 +2963,7 @@ contains
                work0(k - kb + nlayb, kk) = sqi(k)
             end do
          end do
-         call write_restart_variable(irstfile, id_sqi, work0(0:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_sqi, work0(0:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
 
          ! squ
          work0 = dmiss
@@ -3005,27 +2974,27 @@ contains
                work0(k - kb + nlayb, kk) = squ(k)
             end do
          end do
-         call write_restart_variable(irstfile, id_squ, work0(0:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_squ, work0(0:kmx, 1:ndxi), start=[1, 1, itim], count=[kmx + 1, ndxi, 1])
 
       else
-         call write_restart_variable(irstfile, id_ucx, ucx, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_ucy, ucy, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_ucxq, ucxq, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_ucyq, ucyq, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_unorm, u1, [1, itim], [lnx, 1])
-         call write_restart_variable(irstfile, id_u0, u0, [1, itim], [lnx, 1])
-         call write_restart_variable(irstfile, id_q1, q1, [1, itim], [lnx, 1])
-         call write_restart_variable(irstfile, id_qa, qa, [1, itim], [lnx, 1])
-         call write_restart_variable(irstfile, id_squ, squ, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_sqi, sqi, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_hu, hu, [1, itim], [lnx, 1])
+         ierr = nf90_put_var(irstfile, id_ucx, ucx, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ucy, ucy, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ucxq, ucxq, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ucyq, ucyq, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_unorm, u1, [1, itim], [lnx, 1])
+         ierr = nf90_put_var(irstfile, id_u0, u0, [1, itim], [lnx, 1])
+         ierr = nf90_put_var(irstfile, id_q1, q1, [1, itim], [lnx, 1])
+         ierr = nf90_put_var(irstfile, id_qa, qa, [1, itim], [lnx, 1])
+         ierr = nf90_put_var(irstfile, id_squ, squ, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_sqi, sqi, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_hu, hu, [1, itim], [lnx, 1])
          if (Corioadamsbashfordfac > 0.0_dp) then
-            call write_restart_variable(irstfile, id_fvcoro, fvcoro, [1, itim], [lnx, 1])
+            ierr = nf90_put_var(irstfile, id_fvcoro, fvcoro, [1, itim], [lnx, 1])
          end if
       end if
 
       if (ncdamsg > 0 .or. ifixedweirscheme > 0) then
-         call write_restart_variable(irstfile, id_weirdte, map_fixed_weir_energy_loss, [1, itim], [lnx, 1])
+         ierr = nf90_put_var(irstfile, id_weirdte, map_fixed_weir_energy_loss, [1, itim], [lnx, 1])
       end if
 
       if (jasal > 0) then ! Write the data: salinity
@@ -3042,12 +3011,12 @@ contains
                   work1(k - kb + nlayb, kk) = constituents(isalt, k)
                end do
             end do
-            call write_restart_variable(irstfile, id_sa1, work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
+            ierr = nf90_put_var(irstfile, id_sa1, work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
          else
             do k = 1, ndxi
                sa1(k) = constituents(isalt, k)
             end do
-            call write_restart_variable(irstfile, id_sa1, sa1, [1, itim], [ndxi, 1])
+            ierr = nf90_put_var(irstfile, id_sa1, sa1, [1, itim], [ndxi, 1])
          end if
       end if
 
@@ -3065,22 +3034,22 @@ contains
                   work1(k - kb + nlayb, kk) = constituents(itemp, k)
                end do
             end do
-            call write_restart_variable(irstfile, id_tem1, work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
+            ierr = nf90_put_var(irstfile, id_tem1, work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
          else
             do k = 1, ndxi
                tem1(k) = constituents(itemp, k)
             end do
-            call write_restart_variable(irstfile, id_tem1, tem1, [1, itim], [ndxi, 1])
+            ierr = nf90_put_var(irstfile, id_tem1, tem1, [1, itim], [ndxi, 1])
          end if
       end if
 
       if (ja_icecover == ICECOVER_SEMTNER) then
-         call write_restart_variable(irstfile, id_ice_thickness, ice_thickness, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_ice_area_fraction, ice_area_fraction, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_snow_thickness, snow_thickness, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_ice_pressure, ice_pressure, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_ice_temperature, ice_temperature, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_snow_temperature, snow_temperature, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ice_thickness, ice_thickness, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ice_area_fraction, ice_area_fraction, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_snow_thickness, snow_thickness, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ice_pressure, ice_pressure, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ice_temperature, ice_temperature, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_snow_temperature, snow_temperature, [1, itim], [ndxi, 1])
       end if
 
       if (ITRA1 > 0) then
@@ -3096,13 +3065,13 @@ contains
                      work1(k - kb + nlayb, kk) = constituents(j, k)
                   end do
                end do
-               call write_restart_variable(irstfile, id_tr1(j - ITRA1 + 1), work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_tr1(j - ITRA1 + 1), work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
                !   if ( ierr.ne.0 ) exit  ! probably newly added tracer in the GUI
             else
                do kk = 1, ndxi
                   dum(kk) = constituents(j, kk)
                end do
-               call write_restart_variable(irstfile, id_tr1(j - ITRA1 + 1), dum, [1, itim], [ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_tr1(j - ITRA1 + 1), dum, [1, itim], [ndxi, 1])
             end if
          end do
          if (allocated(dum)) then
@@ -3124,13 +3093,13 @@ contains
                      work1(k - kb + nlayb, kk) = wqbot(j, k)
                   end do
                end do
-               call write_restart_variable(irstfile, id_rwqb(j), work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_rwqb(j), work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
             else
                do kk = 1, ndxi
                   call getkbotktop(kk, kb, kt)
                   dum(kk) = wqbot(j, kb)
                end do
-               call write_restart_variable(irstfile, id_rwqb(j), dum(1:ndxi), [1, itim], [ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_rwqb(j), dum(1:ndxi), [1, itim], [ndxi, 1])
             end if
          end do
          if (allocated(dum)) then
@@ -3140,9 +3109,9 @@ contains
 
       ! JRE: review what is really necessary
       if (jawave == WAVE_SURFBEAT) then
-         call write_restart_variable(irstfile, id_E, E, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_thetamean, thetamean, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_sigmwav, sigmwav, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_E, E, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_thetamean, thetamean, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_sigmwav, sigmwav, [1, itim], [ndxi, 1])
       end if
 
       if (jased > 0 .and. stm_included) then
@@ -3159,12 +3128,12 @@ contains
                         work1(k - kb + nlayb, kk) = constituents(j, k)
                      end do !k
                   end do !kk
-                  call write_restart_variable(irstfile, id_sf1(j - ISED1 + 1), work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
+                  ierr = nf90_put_var(irstfile, id_sf1(j - ISED1 + 1), work1(1:kmx, 1:ndxi), [1, 1, itim], [kmx, ndxi, 1])
                else !2D
                   do kk = 1, ndxi
                      dum(kk) = constituents(j, kk)
                   end do !kk
-                  call write_restart_variable(irstfile, id_sf1(j - ISED1 + 1), dum, [1, itim], [ndxi, 1])
+                  ierr = nf90_put_var(irstfile, id_sf1(j - ISED1 + 1), dum, [1, itim], [ndxi, 1])
                end if !kmx
             end do !j
             if (allocated(dum)) then
@@ -3184,10 +3153,10 @@ contains
                            work1(k - kb + nlayb, i) = constituents(j, k)
                         end do !k
                      end do !kk
-                     call write_restart_variable(irstfile, id_sf1_bnd(j - ISED1 + 1), work1(1:kmx, 1:ndxbnd), [1, 1, itim], [kmx, ndxbnd, 1])
+                     ierr = nf90_put_var(irstfile, id_sf1_bnd(j - ISED1 + 1), work1(1:kmx, 1:ndxbnd), [1, 1, itim], [kmx, ndxbnd, 1])
                   else !2D
                      dum = constituents(j, ndxi + 1:ndx)
-                     call write_restart_variable(irstfile, id_sf1_bnd(j - ISED1 + 1), dum, [1, itim], [ndxbnd, 1])
+                     ierr = nf90_put_var(irstfile, id_sf1_bnd(j - ISED1 + 1), dum, [1, itim], [ndxbnd, 1])
                   end if !kmx
                end do !j
                if (allocated(dum)) then
@@ -3196,27 +3165,27 @@ contains
             end if !(jarstbnd > 0 .and. ndxbnd > 0)
          end if !(stmpar%lsedsus .gt. 0)
          ! morbl
-         call write_restart_variable(irstfile, id_morbl, bl, [1, itim], [ndxi, 1])
-         call write_restart_variable(irstfile, id_morft, stmpar%morpar%morft, [itim])
+         ierr = nf90_put_var(irstfile, id_morbl, bl, [1, itim], [ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_morft, stmpar%morpar%morft, [itim])
 
          select case (stmpar%morlyr%settings%iunderlyr)
          case (1)
             ! bodsed
             if (stmpar%morpar%moroutput%bodsed) then
-               call write_restart_variable(irstfile, id_bodsed, stmpar%morlyr%state%bodsed(:, 1:ndxi), [1, 1, itim], [stmpar%lsedtot, ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_bodsed, stmpar%morlyr%state%bodsed(:, 1:ndxi), [1, 1, itim], [stmpar%lsedtot, ndxi, 1])
             end if
             ! dpsed
             if (stmpar%morpar%moroutput%dpsed) then
-               call write_restart_variable(irstfile, id_dpsed, stmpar%morlyr%state%dpsed(1:ndxi), [1, itim], [ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_dpsed, stmpar%morlyr%state%dpsed(1:ndxi), [1, itim], [ndxi, 1])
             end if
          case (2)
             ! msed
             if (stmpar%morpar%moroutput%msed) then
-               call write_restart_variable(irstfile, id_msed, stmpar%morlyr%state%msed(:, :, 1:ndxi), [1, 1, 1, itim], [stmpar%lsedtot, stmpar%morlyr%settings%nlyr, ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_msed, stmpar%morlyr%state%msed(:, :, 1:ndxi), [1, 1, 1, itim], [stmpar%lsedtot, stmpar%morlyr%settings%nlyr, ndxi, 1])
             end if
             ! thlyr
             if (stmpar%morpar%moroutput%thlyr) then
-               call write_restart_variable(irstfile, id_thlyr, stmpar%morlyr%state%thlyr(:, 1:ndxi), [1, 1, itim], [stmpar%morlyr%settings%nlyr, ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_thlyr, stmpar%morlyr%state%thlyr(:, 1:ndxi), [1, 1, itim], [stmpar%morlyr%settings%nlyr, ndxi, 1])
             end if
             ! lyrfrac
             if (stmpar%morpar%moroutput%lyrfrac) then
@@ -3244,11 +3213,11 @@ contains
                   end do
                end do
 
-               call write_restart_variable(irstfile, id_lyrfrac, frac(:, :, 1:ndxi), [1, 1, 1, itim], [stmpar%lsedtot, stmpar%morlyr%settings%nlyr, ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_lyrfrac, frac(:, :, 1:ndxi), [1, 1, 1, itim], [stmpar%lsedtot, stmpar%morlyr%settings%nlyr, ndxi, 1])
             end if
             ! preload
             if (stmpar%morpar%moroutput%preload .and. associated(stmpar%morlyr%state%preload)) then
-               call write_restart_variable(irstfile, id_preload, stmpar%morlyr%state%preload(:, 1:ndxi), [1, 1, itim], [stmpar%morlyr%settings%nlyr, ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_preload, stmpar%morlyr%state%preload(:, 1:ndxi), [1, 1, itim], [stmpar%morlyr%settings%nlyr, ndxi, 1])
             end if
             ! porosity
             if (stmpar%morlyr%settings%iporosity /= POROS_IN_DENSITY .and. stmpar%morpar%moroutput%poros) then
@@ -3256,32 +3225,32 @@ contains
                   allocate (poros(1:stmpar%morlyr%settings%nlyr, 1:ndx))
                end if
                poros = 1.0_dp - stmpar%morlyr%state%svfrac
-               call write_restart_variable(irstfile, id_poros, poros(:, 1:ndxi), [1, 1, itim], [stmpar%morlyr%settings%nlyr, ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_poros, poros(:, 1:ndxi), [1, 1, itim], [stmpar%morlyr%settings%nlyr, ndxi, 1])
             end if
             ! diffusion active layer
             if (stmpar%morlyr%settings%active_layer_diffusion > 0) then
                !V: We have to think were information is stored. DIffusion in the active layer is read at cell centres, because this is what the reader does
                !and it is generic D3D4 and FM, but diffusion is applied at cell edges and the FM variable where this is stored is not in `stmpar`.
                !Furthermore, I am here storing it for all times, as maybe in the future it is time dependent. We could rethink this.
-               call write_restart_variable(irstfile, id_aldiff, aldiff_links(1, 1:lnx), [1, itim], [lnx, 1])
+               ierr = nf90_put_var(irstfile, id_aldiff, aldiff_links(1, 1:lnx), [1, itim], [lnx, 1])
             end if
          end select
          ! sedshort
          if (stmpar%morlyr%settings%morlyrnum%mass_shortage_track) then
-            call write_restart_variable(irstfile, id_sedshort, stmpar%morlyr%state%sedshort(:, 1:ndxi), [1, 1, itim], [stmpar%lsedtot, ndxi, 1])
+            ierr = nf90_put_var(irstfile, id_sedshort, stmpar%morlyr%state%sedshort(:, 1:ndxi), [1, 1, itim], [stmpar%lsedtot, ndxi, 1])
          end if
          ! mfluff
          if (stmpar%morpar%flufflyr%iflufflyr > 0 .and. stmpar%lsedsus > 0) then
             do l = 1, stmpar%lsedsus
-               call write_restart_variable(irstfile, id_mfluff, stmpar%morpar%flufflyr%mfluff(l, 1:ndxi), [l, 1, itim], [1, ndxi, 1])
+               ierr = nf90_put_var(irstfile, id_mfluff, stmpar%morpar%flufflyr%mfluff(l, 1:ndxi), [l, 1, itim], [1, ndxi, 1])
             end do
          end if
       end if
 
       ! Write the data: sediment Herman
       if (jased > 0 .and. jased < 4) then ! Write the data: sediment
-         call write_restart_variable(irstfile, id_sed, sed, [1, 1, itim], [mxgr, ndxi, 1])
-         call write_restart_variable(irstfile, id_ero, grainlay, [1, 1, itim], [mxgr, size(grainlay, 2), 1])
+         ierr = nf90_put_var(irstfile, id_sed, sed, [1, 1, itim], [mxgr, ndxi, 1])
+         ierr = nf90_put_var(irstfile, id_ero, grainlay, [1, 1, itim], [mxgr, size(grainlay, 2), 1])
          ! TODO: AvD: size(grainlay,2) is always correct (mxn), but we have a problem if jaceneqtr==2 and mxn/=numk,
          ! because then the dimension for ero is set to nNetNode, and coordinate attribute refers to NetNode_x
          ! (both length numk), whereas ero itself is shorter than numk.
@@ -3291,20 +3260,20 @@ contains
       if (allocated(threttim)) then
          if (jasal > 0) then
             if (max_threttim(ISALT) > 0.0_dp) then
-               call write_restart_variable(irstfile, id_tsalbnd, thtbnds, [1, itim], [nbnds, 1])
-               call write_restart_variable(irstfile, id_zsalbnd, thzbnds, [1, itim], [nbnds * kmxd, 1])
+               ierr = nf90_put_var(irstfile, id_tsalbnd, thtbnds, [1, itim], [nbnds, 1])
+               ierr = nf90_put_var(irstfile, id_zsalbnd, thzbnds, [1, itim], [nbnds * kmxd, 1])
             end if
          end if
          if (temperature_model /= TEMPERATURE_MODEL_NONE) then
             if (max_threttim(ITEMP) > 0.0_dp) then
-               call write_restart_variable(irstfile, id_ttembnd, thtbndtm, [1, itim], [nbndtm, 1])
-               call write_restart_variable(irstfile, id_ztembnd, thzbndtm, [1, itim], [nbndtm * kmxd, 1])
+               ierr = nf90_put_var(irstfile, id_ttembnd, thtbndtm, [1, itim], [nbndtm, 1])
+               ierr = nf90_put_var(irstfile, id_ztembnd, thzbndtm, [1, itim], [nbndtm * kmxd, 1])
             end if
          end if
          if (jased > 0 .and. .not. stm_included) then
             if (max_threttim(ISED1) > 0.0_dp) then
-               call write_restart_variable(irstfile, id_tsedbnd, thtbndsd, [1, itim], [nbndsd, 1])
-               call write_restart_variable(irstfile, id_zsedbnd, thzbndsd, [1, itim], [nbndsd * kmxd, 1])
+               ierr = nf90_put_var(irstfile, id_tsedbnd, thtbndsd, [1, itim], [nbndsd, 1])
+               ierr = nf90_put_var(irstfile, id_zsedbnd, thzbndsd, [1, itim], [nbndsd * kmxd, 1])
             end if
          end if
          if (numfracs > 0) then !JRE sedfrac
@@ -3314,8 +3283,8 @@ contains
                   cycle
                end if
                if (max_threttim(iconst) > 0.0_dp) then
-                  call write_restart_variable(irstfile, id_tsedfracbnd(i), bndsf(i)%tht, [1, itim], [nbndsf(i), 1])
-                  call write_restart_variable(irstfile, id_zsedfracbnd(i), bndsf(i)%thz, [1, itim], [nbndsf(i) * kmxd, 1])
+                  ierr = nf90_put_var(irstfile, id_tsedfracbnd(i), bndsf(i)%tht, [1, itim], [nbndsf(i), 1])
+                  ierr = nf90_put_var(irstfile, id_zsedfracbnd(i), bndsf(i)%thz, [1, itim], [nbndsf(i) * kmxd, 1])
                end if
             end do
          end if
@@ -3323,8 +3292,8 @@ contains
             do i = 1, numtracers
                iconst = itrac2const(i)
                if (max_threttim(iconst) > 0.0_dp) then
-                  call write_restart_variable(irstfile, id_ttrabnd(i), bndtr(i)%tht, [1, itim], [nbndtr(i), 1])
-                  call write_restart_variable(irstfile, id_ztrabnd(i), bndtr(i)%thz, [1, itim], [nbndtr(i) * kmxd, 1])
+                  ierr = nf90_put_var(irstfile, id_ttrabnd(i), bndtr(i)%tht, [1, itim], [nbndtr(i), 1])
+                  ierr = nf90_put_var(irstfile, id_ztrabnd(i), bndtr(i)%thz, [1, itim], [nbndtr(i) * kmxd, 1])
                end if
             end do
          end if
@@ -3345,29 +3314,29 @@ contains
                   work1d_z(j, i) = pCS%height(j)
                end do
             end do
-            call write_restart_variable(irstfile, id_flowelemcrsz, work1d_z(1:jmax, 1:nCrs), start=[1, 1, itim], count=[jmax, nCrs, 1])
+            ierr = nf90_put_var(irstfile, id_flowelemcrsz, work1d_z(1:jmax, 1:nCrs), start=[1, 1, itim], count=[jmax, nCrs, 1])
             deallocate (work1d_z)
          end if
       end if
 
       ! Flow cell cc coordinates (only 1D + internal 2D)
-      call write_restart_variable(irstfile, id_flowelemxzw, xzw(1:ndxi))
-      call write_restart_variable(irstfile, id_flowelemyzw, yzw(1:ndxi))
+      ierr = nf90_put_var(irstfile, id_flowelemxzw, xzw(1:ndxi))
+      ierr = nf90_put_var(irstfile, id_flowelemyzw, yzw(1:ndxi))
       if (lnx > 0) then
          ! Flow links velocity points
-         call write_restart_variable(irstfile, id_flowlinkxu, xu(1:lnx))
-         call write_restart_variable(irstfile, id_flowlinkyu, yu(1:lnx))
+         ierr = nf90_put_var(irstfile, id_flowlinkxu, xu(1:lnx))
+         ierr = nf90_put_var(irstfile, id_flowlinkyu, yu(1:lnx))
       end if
 
       ! Write structure info.
       if (network%loaded) then
          ! wrtie info. of culvert
          if (network%sts%numculverts > 0) then
-            call write_restart_variable(irstfile, id_culvert_openh, valculvert(11, 1:network%sts%numculverts), [1, itim], [network%sts%numculverts, 1])
+            ierr = nf90_put_var(irstfile, id_culvert_openh, valculvert(11, 1:network%sts%numculverts), [1, itim], [network%sts%numculverts, 1])
          end if
 
          if (nlongculverts > 0) then
-            call write_restart_variable(irstfile, id_longculvert_valveopen, longculverts(1:nlongculverts)%valve_relative_opening, [1, itim], [nlongculverts, 1])
+            ierr = nf90_put_var(irstfile, id_longculvert_valveopen, longculverts(1:nlongculverts)%valve_relative_opening, [1, itim], [nlongculverts, 1])
          end if
 
          ! write info. of general structure
@@ -3375,11 +3344,11 @@ contains
          maxNumLinks = get_max_numLinks(ST_GENERAL_ST, nlen)
 
          if (nlen > 0) then
-            call write_restart_variable(irstfile, id_genstru_crestl, valgenstru(9, 1:nlen), [1, itim], [nlen, 1])
-            call write_restart_variable(irstfile, id_genstru_crestw, valgenstru(10, 1:nlen), [1, itim], [nlen, 1])
-            call write_restart_variable(irstfile, id_genstru_gateh, valgenstru(15, 1:nlen), [1, itim], [nlen, 1])
-            call write_restart_variable(irstfile, id_genstru_edgel, valgenstru(14, 1:nlen), [1, itim], [nlen, 1])
-            call write_restart_variable(irstfile, id_genstru_openw, valgenstru(13, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_genstru_crestl, valgenstru(9, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_genstru_crestw, valgenstru(10, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_genstru_gateh, valgenstru(15, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_genstru_edgel, valgenstru(14, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_genstru_openw, valgenstru(13, 1:nlen), [1, itim], [nlen, 1])
 
             call realloc(work2d, [maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3389,7 +3358,7 @@ contains
                   work2d(L0, i) = network%sts%struct(istru)%au(L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_genstru_area, work2d, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_genstru_area, work2d, [1, 1, itim])
 
             call realloc(work2d, [maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3399,7 +3368,7 @@ contains
                   work2d(L0, i) = network%sts%struct(istru)%generalst%gateclosedfractiononlink(L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_genstru_linkw, work2d, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_genstru_linkw, work2d, [1, 1, itim])
 
             call realloc(work3d, [nfuru, maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3409,7 +3378,7 @@ contains
                   work3d(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%fu(:, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_genstru_fu, work3d, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_genstru_fu, work3d, [1, 1, 1, itim])
 
             call realloc(work3d, [nfuru, maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3419,7 +3388,7 @@ contains
                   work3d(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%ru(:, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_genstru_ru, work3d, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_genstru_ru, work3d, [1, 1, 1, itim])
 
             call realloc(work3d, [nfuru, maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3429,7 +3398,7 @@ contains
                   work3d(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%au(:, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_genstru_au, work3d, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_genstru_au, work3d, [1, 1, 1, itim])
 
             call realloc(work3di, [nfuru, maxNumLinks, nlen], keepExisting=.false.)
             do i = 1, nlen
@@ -3439,7 +3408,7 @@ contains
                   work3di(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%state(1:nfuru, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_genstru_state, work3di, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_genstru_state, work3di, [1, 1, 1, itim])
 
             call realloc(work2d, [maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3449,15 +3418,15 @@ contains
                   work2d(L0, i) = network%sts%struct(istru)%generalst%sOnCrest(L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_genstru_sOnCrest, work2d, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_genstru_sOnCrest, work2d, [1, 1, itim])
          end if
 
          ! write info. of weir
          nlen = network%sts%numWeirs
          maxNumLinks = get_max_numLinks(ST_WEIR, nlen)
          if (nlen > 0) then
-            call write_restart_variable(irstfile, id_weirgen_crestl, valweirgen(9, 1:nlen), [1, itim], [nlen, 1])
-            call write_restart_variable(irstfile, id_weirgen_crestw, valweirgen(10, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_weirgen_crestl, valweirgen(9, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_weirgen_crestw, valweirgen(10, 1:nlen), [1, itim], [nlen, 1])
 
             call realloc(work2d, [maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3467,7 +3436,7 @@ contains
                   work2d(L0, i) = network%sts%struct(istru)%au(L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_weirgen_area, work2d, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_weirgen_area, work2d, [1, 1, itim])
 
             call realloc(work2d, [maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3477,7 +3446,7 @@ contains
                   work2d(L0, i) = network%sts%struct(istru)%generalst%gateclosedfractiononlink(L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_weirgen_linkw, work2d, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_weirgen_linkw, work2d, [1, 1, itim])
 
             call realloc(work3d, [nfuru, maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3487,7 +3456,7 @@ contains
                   work3d(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%fu(:, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_weirgen_fu, work3d, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_weirgen_fu, work3d, [1, 1, 1, itim])
 
             call realloc(work3d, [nfuru, maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3497,7 +3466,7 @@ contains
                   work3d(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%ru(:, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_weirgen_ru, work3d, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_weirgen_ru, work3d, [1, 1, 1, itim])
 
             call realloc(work3d, [nfuru, maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3507,7 +3476,7 @@ contains
                   work3d(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%au(:, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_weirgen_au, work3d, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_weirgen_au, work3d, [1, 1, 1, itim])
 
             call realloc(work3di, [nfuru, maxNumLinks, nlen], keepExisting=.false.)
             do i = 1, nlen
@@ -3517,7 +3486,7 @@ contains
                   work3di(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%state(1:nfuru, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_weirgen_state, work3di, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_weirgen_state, work3di, [1, 1, 1, itim])
 
             call realloc(work2d, [maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3527,17 +3496,17 @@ contains
                   work2d(L0, i) = network%sts%struct(istru)%generalst%sOnCrest(L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_weirgen_sOnCrest, work2d, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_weirgen_sOnCrest, work2d, [1, 1, itim])
          end if
 
          ! write info. of orifice
          nlen = network%sts%numOrifices
          maxNumLinks = get_max_numLinks(ST_ORIFICE, nlen)
          if (nlen > 0) then
-            call write_restart_variable(irstfile, id_orifgen_crestl, valorifgen(9, 1:nlen), [1, itim], [nlen, 1])
-            call write_restart_variable(irstfile, id_orifgen_crestw, valorifgen(10, 1:nlen), [1, itim], [nlen, 1])
-            call write_restart_variable(irstfile, id_orifgen_edgel, valorifgen(14, 1:nlen), [1, itim], [nlen, 1])
-            call write_restart_variable(irstfile, id_orifgen_openw, valorifgen(13, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_orifgen_crestl, valorifgen(9, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_orifgen_crestw, valorifgen(10, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_orifgen_edgel, valorifgen(14, 1:nlen), [1, itim], [nlen, 1])
+            ierr = nf90_put_var(irstfile, id_orifgen_openw, valorifgen(13, 1:nlen), [1, itim], [nlen, 1])
 
             call realloc(work2d, [maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3547,7 +3516,7 @@ contains
                   work2d(L0, i) = network%sts%struct(istru)%au(L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_orifgen_area, work2d, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_orifgen_area, work2d, [1, 1, itim])
 
             call realloc(work2d, [maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3557,7 +3526,7 @@ contains
                   work2d(L0, i) = network%sts%struct(istru)%generalst%gateclosedfractiononlink(L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_orifgen_linkw, work2d, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_orifgen_linkw, work2d, [1, 1, itim])
 
             call realloc(work3d, [nfuru, maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3567,7 +3536,7 @@ contains
                   work3d(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%fu(:, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_orifgen_fu, work3d, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_orifgen_fu, work3d, [1, 1, 1, itim])
 
             call realloc(work3d, [nfuru, maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3577,7 +3546,7 @@ contains
                   work3d(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%ru(:, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_orifgen_ru, work3d, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_orifgen_ru, work3d, [1, 1, 1, itim])
 
             call realloc(work3d, [nfuru, maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3587,7 +3556,7 @@ contains
                   work3d(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%au(:, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_orifgen_au, work3d, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_orifgen_au, work3d, [1, 1, 1, itim])
 
             call realloc(work3di, [nfuru, maxNumLinks, nlen], keepExisting=.false.)
             do i = 1, nlen
@@ -3597,7 +3566,7 @@ contains
                   work3di(1:nfuru, L0, i) = network%sts%struct(istru)%generalst%state(1:nfuru, L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_orifgen_state, work3di, [1, 1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_orifgen_state, work3di, [1, 1, 1, itim])
 
             call realloc(work2d, [maxNumLinks, nlen], keepExisting=.false., fill=dmiss)
             do i = 1, nlen
@@ -3607,13 +3576,13 @@ contains
                   work2d(L0, i) = network%sts%struct(istru)%generalst%sOnCrest(L0)
                end do
             end do
-            call write_restart_variable(irstfile, id_orifgen_sOnCrest, work2d, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_orifgen_sOnCrest, work2d, [1, 1, itim])
          end if
 
          ! write info. of pump
          nlen = network%sts%numPumps
          if (nlen > 0) then
-            call write_restart_variable(irstfile, id_pump_cap, valpump(6, 1:nlen), [1, itim])
+            ierr = nf90_put_var(irstfile, id_pump_cap, valpump(6, 1:nlen), [1, itim])
 
             call realloc(work2di, [maxNumStages, nlen], keepExisting=.false.)
             do i = 1, nlen
@@ -3628,7 +3597,7 @@ contains
                   end if
                end do
             end do
-            call write_restart_variable(irstfile, id_pump_ssTrigger, work2di, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_pump_ssTrigger, work2di, [1, 1, itim])
 
             call realloc(work2di, [maxNumStages, nlen], keepExisting=.false.)
             do i = 1, nlen
@@ -3643,17 +3612,17 @@ contains
                   end if
                end do
             end do
-            call write_restart_variable(irstfile, id_pump_dsTrigger, work2di, [1, 1, itim])
+            ierr = nf90_put_var(irstfile, id_pump_dsTrigger, work2di, [1, 1, itim])
          end if
       end if
 
       if (jampi == 1) then
          ! flow cell domain numbers
-         call write_restart_variable(irstfile, id_flowelemdomain, idomain(1:ndxi))
-         call write_restart_variable(irstfile, id_flowelemglobalnr, iglobal_s(1:ndxi))
+         ierr = nf90_put_var(irstfile, id_flowelemdomain, idomain(1:ndxi))
+         ierr = nf90_put_var(irstfile, id_flowelemglobalnr, iglobal_s(1:ndxi))
 
          ! flow link
-         call write_restart_variable(irstfile, id_flowlink, ln(:, 1:lnx))
+         ierr = nf90_put_var(irstfile, id_flowlink, ln(:, 1:lnx))
 
          ! netelemnode
          if (nump1d2d > 0) then
@@ -3664,7 +3633,8 @@ contains
                nv1 = netcell(k)%n
                netcellnod(1:nv1, k) = netcell(k)%nod(1:nv1)
             end do
-            call write_restart_variable(irstfile, id_netelemnode, netcellnod)
+            ierr = nf90_put_var(irstfile, id_netelemnode, netcellnod)
+            call check_error(ierr, 'Write netcell nodes')
             deallocate (netcellnod)
          end if
          if (numl > 0) then
@@ -3674,8 +3644,8 @@ contains
                kn1write(L) = kn(1, L)
                kn2write(L) = kn(2, L)
             end do
-            call write_restart_variable(irstfile, id_netlink, kn1write, count=[1, numl], start=[1, 1])
-            call write_restart_variable(irstfile, id_netlink, kn2write, count=[1, numl], start=[2, 1])
+            ierr = nf90_put_var(irstfile, id_netlink, kn1write, count=[1, numl], start=[1, 1])
+            ierr = nf90_put_var(irstfile, id_netlink, kn2write, count=[1, numl], start=[2, 1])
             deallocate (kn1write)
             deallocate (kn2write)
          end if
@@ -3683,8 +3653,8 @@ contains
       if (jarstbnd > 0 .and. ndxbnd > 0) then
          ! boundary points coordinates, and correspondng waterlevel and bedlevel
          if (jampi == 0) then
-            call write_restart_variable(irstfile, id_flowelemxbnd, xz(ndxi + 1:ndx))
-            call write_restart_variable(irstfile, id_flowelemybnd, yz(ndxi + 1:ndx))
+            ierr = nf90_put_var(irstfile, id_flowelemxbnd, xz(ndxi + 1:ndx))
+            ierr = nf90_put_var(irstfile, id_flowelemybnd, yz(ndxi + 1:ndx))
 
             do i = 1, ndxbnd
                j = ln(1, lnxi + i)
@@ -3710,16 +3680,16 @@ contains
                tmp_ucxq(i) = ucxq(j)
                tmp_ucyq(i) = ucyq(j)
             end do
-            call write_restart_variable(irstfile, id_flowelemxbnd, tmp_x)
-            call write_restart_variable(irstfile, id_flowelemybnd, tmp_y)
+            ierr = nf90_put_var(irstfile, id_flowelemxbnd, tmp_x)
+            ierr = nf90_put_var(irstfile, id_flowelemybnd, tmp_y)
          end if
-         call write_restart_variable(irstfile, id_s0bnd, tmp_s0, [1, itim], [ndxbnd, 1])
-         call write_restart_variable(irstfile, id_s1bnd, tmp_s1, [1, itim], [ndxbnd, 1])
-         call write_restart_variable(irstfile, id_blbnd, tmp_bl, [1, itim], [ndxbnd, 1])
-         call write_restart_variable(irstfile, id_squbnd, tmp_squ, [1, itim], [ndxbnd, 1])
-         call write_restart_variable(irstfile, id_sqibnd, tmp_sqi, [1, itim], [ndxbnd, 1])
-         call write_restart_variable(irstfile, id_ucxqbnd, tmp_ucxq, [1, itim], [ndxbnd, 1])
-         call write_restart_variable(irstfile, id_ucyqbnd, tmp_ucyq, [1, itim], [ndxbnd, 1])
+         ierr = nf90_put_var(irstfile, id_s0bnd, tmp_s0, [1, itim], [ndxbnd, 1])
+         ierr = nf90_put_var(irstfile, id_s1bnd, tmp_s1, [1, itim], [ndxbnd, 1])
+         ierr = nf90_put_var(irstfile, id_blbnd, tmp_bl, [1, itim], [ndxbnd, 1])
+         ierr = nf90_put_var(irstfile, id_squbnd, tmp_squ, [1, itim], [ndxbnd, 1])
+         ierr = nf90_put_var(irstfile, id_sqibnd, tmp_sqi, [1, itim], [ndxbnd, 1])
+         ierr = nf90_put_var(irstfile, id_ucxqbnd, tmp_ucxq, [1, itim], [ndxbnd, 1])
+         ierr = nf90_put_var(irstfile, id_ucyqbnd, tmp_ucyq, [1, itim], [ndxbnd, 1])
       end if
 
       if (network%loaded) then
@@ -3727,7 +3697,7 @@ contains
             call realloc(work1di, network%numl, keepExisting=.false.)
             call convert_hysteresis_summerdike(.true., work1di)
 
-            call write_restart_variable(irstfile, id_hysteresis, work1di)
+            ierr = nf90_put_var(irstfile, id_hysteresis, work1di)
          end if
       end if
 
