@@ -6,6 +6,11 @@
             "type": "string",
             "minLength": 1
         },
+        "ini_identifier": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_ ]+$"
+        },
         "float_format": {
             "type": "string",
             "enum": [
@@ -115,7 +120,7 @@
             "type": "object",
             "properties": {
                 "key": {
-                    "$ref": "#/definitions/non_empty_string"
+                    "$ref": "#/definitions/ini_identifier"
                 },
                 "default_value": {},
                 "value_type": {
@@ -462,7 +467,7 @@
                 "type": "object",
                 "properties": {
                     "name": {
-                        "$ref": "#/definitions/non_empty_string"
+                        "$ref": "#/definitions/ini_identifier"
                     },
                     "description": {
                         "$ref": "#/definitions/non_empty_string"

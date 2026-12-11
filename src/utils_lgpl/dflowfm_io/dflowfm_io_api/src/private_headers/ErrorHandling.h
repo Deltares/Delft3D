@@ -57,8 +57,8 @@ namespace dflowfm_io_api::helpers
         }
     } // namespace internal
 
-    template<typename F>
-    dflowfm_io_result_t exceptionToResult(F&& func)
+    template<typename TFunc>
+    dflowfm_io_result_t exceptionToResult(TFunc&& func) noexcept
     {
         try
         {
