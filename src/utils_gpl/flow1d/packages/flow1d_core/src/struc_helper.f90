@@ -1,4 +1,3 @@
-module m_struc_helper
 !----- AGPL --------------------------------------------------------------------
 !                                                                               
 !  Copyright (C)  Stichting Deltares, 2017-2026.                                
@@ -25,189 +24,150 @@ module m_struc_helper
 !  Stichting Deltares. All rights reserved.
 !                                                                               
 !-------------------------------------------------------------------------------
-!  
-!  
-!-------------------------------------------------------------------------------
 
-   implicit none
+module m_struc_helper
+   use precision_basics, only: dp
+   use m_GlobalParameters
+
+   implicit none(type, external)
 
    private
    
-   public UpAndDownstreamParameters
-   public furu_iter
+   public compute_up_and_downstream_parameters
+   public compute_furu_for_structures
 
-   contains
+contains
 
    !> Determine up and downstream parameters, depending on flow direction for structures.
    !! All input parameters are oriented w.r.t. the flow link's orientation, i.e.,
    !! independent of left-right orientation of the structure itself.
    !! (Motivation: a single structure in 2D may be crossed by multiple flow links, with varying 1->2 orientation.)
-   subroutine UpAndDownstreamParameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
-                                        rholeft, rhoright, crest, hu, hd, uu, ud, flowdir)
-      !!--declarations----------------------------------------------------------------
-      use m_GlobalParameters
-      implicit none
-      !
-      ! Global variables
-      !
-      double precision, intent(in   ) :: s1ml          !< Water level at flow link's left side.
-      double precision, intent(in   ) :: s1mr          !< Water level at flow link's right side.
-      double precision, intent(in   ) :: alm           !< Flow area at flow link's left side.
-      double precision, intent(in   ) :: arm           !< Flow area at flow link's right side.
-      double precision, intent(in   ) :: qtotal        !< Total discharge through flow link (in case of compound structures this might be larger than the
-                                                       !< discharge through the actual structure).
-      logical,          intent(in   ) :: velheight     !< Indicates whether the velocity height is taken into account or if the water level is used.
-      double precision, intent(  out) :: rholeft       !< Water density at flow link's  left side of structure (unimplemented).
-      double precision, intent(  out) :: rhoright      !< Water density at flow link's right side of structure (unimplemented).
-      double precision, intent(in   ) :: crest         !< Crest level.
-      double precision, intent(  out) :: hu            !< Upstream water level.
-      double precision, intent(  out) :: hd            !< Downstream water level.
-      double precision, intent(  out) :: uu            !< Upstream velocity.
-      double precision, intent(  out) :: ud            !< Downstream velocity.
-      double precision, intent(  out) :: flowdir       !< Flow direction 1 positive direction, -1 negative direction.
-      !
-      !
-      ! Local variables
-      !
-      double precision               :: eld
-      double precision               :: elu
-      double precision               :: temp
-      !
-      !
-      !! executable statements -------------------------------------------------------
-      !
-      rholeft = 1000.0D0
-      rhoright = 1000.0D0
-      !
-      !if (relax>0.D0) then
-      !   hu = s1ml * relax + (1.0D0 - relax) * s2ml
-      !   hd = s1mr * relax + (1.0D0 - relax) * s2mr
-      !endif
-      hu = s1ml
-      hd = s1mr
-      !
-      if (velheight) then
-         if (alm < 1.0D-6) then
-            uu = 0.D0
-         else
-            uu = qtotal / alm
-         endif
-         if (arm < 1.0D-6) then
-            ud = 0.0D0
-         else
-            ud = qtotal / arm
-         endif
-      else
-         !        Velocity head will be neglected so make velicities zero
-         uu = 0.0D0
-         ud = 0.0D0
-      endif
-      !
-      !     Calculate discharge ratio of the last 2 successive iteration steps
-      !
-      if (hu>crest) then
-         elu = hu + (uu * uu) / (2.0d0 * gravity)
-      else
-         elu = hu
-      endif
-      if (hd>crest) then
-         eld = hd + (ud * ud) / (2.0d0 * gravity)
-      else
-         eld = hd
-      endif
+   subroutine compute_up_and_downstream_parameters( &
+         water_level_left_side, water_level_right_side, flow_area_left_side, flow_area_right_side, &
+         total_discharge_through_flow_link, include_velocity_height, density_left_side, density_right_side, &
+         crest_level, upstream_water_level, downstream_water_level, upstream_velocity, downstream_velocity, flow_direction &
+      )
 
-      elu = (elu - crest) * rholeft
-      eld = (eld - crest) * rhoright
-      !
-      if (elu>=eld) then
-         flowdir = 1.0d0
+      ! Arguments
+      real(kind=dp), intent(in) :: water_level_left_side !< [m] Water level at flow link's left side.
+      real(kind=dp), intent(in) :: water_level_right_side !< [m] Water level at flow link's right side.
+      real(kind=dp), intent(in) :: flow_area_left_side !< [m2] Flow area at flow link's left side.
+      real(kind=dp), intent(in) :: flow_area_right_side !< [m2] Flow area at flow link's right side.
+      real(kind=dp), intent(in) :: total_discharge_through_flow_link !< [m3/s] Total discharge through flow link
+         !<(in case of compound structures this might be larger than the discharge through the actual structure).
+      logical, intent(in) :: include_velocity_height !< Indicates whether the velocity height is taken into account or if the water level is used.
+      real(kind=dp), intent(out) :: density_left_side !< [kg/m3] Water density at flow link's left side of structure (unimplemented).
+      real(kind=dp), intent(out) :: density_right_side !< [kg/m3] Water density at flow link's right side of structure (unimplemented).
+      real(kind=dp), intent(in) :: crest_level !< [m] Crest level.
+      real(kind=dp), intent(out) :: upstream_water_level !< [m] Upstream water level.
+      real(kind=dp), intent(out) :: downstream_water_level !< [m] Downstream water level.
+      real(kind=dp), intent(out) :: upstream_velocity !< [m/s] Upstream velocity.
+      real(kind=dp), intent(out) :: downstream_velocity !< [m/s] Downstream velocity.
+      real(kind=dp), intent(out) :: flow_direction !< [-] Flow direction 1 positive direction, -1 negative direction.
+      
+      ! Local variables
+      real(kind=dp) :: downstream_energy_level !< [m] Downstream energy level.
+      real(kind=dp) :: upstream_energy_level !< [m] Upstream energy level.
+      real(kind=dp) :: temp !< Temporary variable.
+
+      density_left_side = 1000.0_dp
+      density_right_side = 1000.0_dp
+
+      upstream_water_level = water_level_left_side
+      downstream_water_level = water_level_right_side
+      
+      if (include_velocity_height) then
+         if (flow_area_left_side < 1.0e-6_dp) then
+            upstream_velocity = 0.0_dp
+         else
+            upstream_velocity = total_discharge_through_flow_link / flow_area_left_side
+         end if
+
+         if (flow_area_right_side < 1.0e-6_dp) then
+            downstream_velocity = 0.0_dp
+         else
+            downstream_velocity = total_discharge_through_flow_link / flow_area_right_side
+         end if
       else
-         flowdir = -1.0d0
-      endif
-      !
-      !     Water levels & Velocities for reverse flow
-      !
-      if (flowdir < 0.0d0) then
-         !
-         temp = hu
-         hu = hd
-         hd = temp
-         !
-         temp = uu
-         uu = ud
-         ud = temp
-      endif
+         ! Velocity head will be neglected so make velicities zero
+         upstream_velocity = 0.0_dp
+         downstream_velocity = 0.0_dp
+      end if
+      
+      ! Calculate discharge ratio of the last 2 successive iteration steps
+      if (upstream_water_level > crest_level) then
+         upstream_energy_level = upstream_water_level + (upstream_velocity * upstream_velocity) / (2.0_dp * gravity)
+      else
+         upstream_energy_level = upstream_water_level
+      end if
+
+      if (downstream_water_level > crest_level) then
+         downstream_energy_level = downstream_water_level + (downstream_velocity * downstream_velocity) / (2.0_dp * gravity)
+      else
+         downstream_energy_level = downstream_water_level
+      end if
+
+      upstream_energy_level = (upstream_energy_level - crest_level) * density_left_side
+      downstream_energy_level = (downstream_energy_level - crest_level) * density_right_side
+      
+      if (upstream_energy_level >= downstream_energy_level) then
+         flow_direction = 1.0_dp
+      else
+         flow_direction = -1.0_dp
+      end if
+      
+      ! Water levels & velocities for reverse flow
+      if (flow_direction < 0.0_dp) then
+         temp = upstream_water_level
+         upstream_water_level = downstream_water_level
+         downstream_water_level = temp
+
+         temp = upstream_velocity
+         upstream_velocity = downstream_velocity
+         downstream_velocity = temp
+      end if
        
-   end subroutine UpAndDownstreamParameters
+   end subroutine compute_up_and_downstream_parameters
    
    !> Calculate FU and RU
-   subroutine furu_iter(fuL, ruL, s1k2, s1k1, u1L, auL, fr, cu, rhsc, dxdt, dx_struc, hs1w, lambda, Cz)
-      !=======================================================================
-      !                       Deltares
-      !                One-Two Dimensional Modelling System
-      !                           S O B E K
-      !
-      ! Subsystem:          Flow Module
-      !
-      ! Programmer:         J. Noort
-      !
-      ! Module:             furu_iter (FURU_ITER)
-      !
-      ! Module description: coefficients for momentum equation in wet weir point
-      !
-      !
-      !     update information
-      !     person                    date
-      !
-      !
-      !
-      !     Include Pluvius data space
-      !
-      use m_GlobalParameters
-
-      implicit none
-      !
-      ! Global variables
-      !
-      !
-      double precision, intent(out)             :: fuL      !< Fu component of momentum equation.
-      double precision, intent(out)             :: ruL      !< Right hand side component of momentum equation.
-      double precision, intent(in)              :: fr       !< Structure velocity (u_s).
-      double precision, intent(in)              :: cu       !< Coefficient for calculating fuL = cu/bu.
-      double precision, intent(in)              :: rhsc     !< Right hand side term in structure equation.
-      double precision, intent(in)              :: s1k2     !< water level s1(k2).
-      double precision, intent(in)              :: s1k1     !< water level s1(k1).
-      double precision, intent(in)              :: auL      !< Flow area of structure.
-      double precision, intent(inout)           :: u1L      !< Flow velocity on flow link through structure.
-      double precision, intent(in)              :: dxdt     !< dx/dt
-      double precision, intent(in), optional    :: Cz       !< Chezy value, used for resistance on structure, see also ::dx_struc.
-      double precision, intent(in), optional    :: lambda   !< Extra resistance.
-      double precision, intent(in), optional    :: hs1w     !< Upstream water depth (based on water level).
-      double precision, intent(in), optional    :: dx_struc !< Crest length (in flow direction), used only when lambda is 0 or absent. For resistance on structure.
-      !
+   subroutine compute_furu_for_structures( &
+         fu_component, velocity_intercept, water_level_left_side, water_level_right_side, flow_velocity_on_flow_link, &
+         structure_velocity, water_level_forcing_coef, structure_right_hand_side_correction, flow_link_length_over_time_step, &
+         crest_length, upstream_water_depth, extra_resistance, chezy_coef &
+      )
+      ! Arguments
+      real(kind=dp), intent(out) :: fu_component !< Fu component of momentum equation.
+      real(kind=dp), intent(out) :: velocity_intercept !< Right hand side component of momentum equation.
+      real(kind=dp), intent(in) :: structure_velocity !< [m/s] Structure velocity (u_s).
+      real(kind=dp), intent(in) :: water_level_forcing_coef !< Coefficient for calculating fu_component = water_level_forcing_coef/momentum_denominator.
+      real(kind=dp), intent(in) :: structure_right_hand_side_correction !< Right hand side term in structure equation.
+      real(kind=dp), intent(in) :: water_level_left_side !< [m] Water level at flow link's left side.
+      real(kind=dp), intent(in) :: water_level_right_side !< [m] Water level at flow link's right side.
+      real(kind=dp), intent(inout) :: flow_velocity_on_flow_link !< [m/s] Flow velocity on flow link through structure.
+      real(kind=dp), intent(in) :: flow_link_length_over_time_step !< [m/s] Flow-link length divided by the time step.
+      real(kind=dp), intent(in), optional :: chezy_coef !< Chézy coefficient used to compute resistance on structure, see also ::crest_length.
+      real(kind=dp), intent(in), optional :: extra_resistance !< Extra resistance. Nonzero value disables Chézy correction.
+      real(kind=dp), intent(in), optional :: upstream_water_depth !< [m] Upstream water depth (based on water level).
+      real(kind=dp), intent(in), optional :: crest_length !< [m] Crest length (in flow direction), used only when extra_resistance is 0 or absent. For resistance on structure.
+      
       ! Local variables
-      !
-      !
-      double precision                 :: bu
-      double precision                 :: du
-      double precision                 :: dxfrL
+      real(kind=dp) :: momentum_denominator
+      real(kind=dp) :: momentum_right_hand_side
+      real(kind=dp) :: chezy_resistance_factor
 
-      !
-      !! executable statements -------------------------------------------------------
-      !
-      dxfrL = 0d0
-      if (present(Cz) .and. present(lambda) .and. present(hs1w) .and. present(dx_struc)) then
-         if (lambda == 0d0 .and. Cz > 0d0 .and. hs1w > 0d0) then
-            dxfrl = dx_struc*gravity/(Cz*Cz*hs1w)
-         endif
-      endif
+      chezy_resistance_factor = 0.0_dp
+      if (present(chezy_coef) .and. present(extra_resistance) .and. present(upstream_water_depth) .and. present(crest_length)) then
+         if (extra_resistance == 0.0_dp .and. chezy_coef > 0.0_dp .and. upstream_water_depth > 0.0_dp) then
+            chezy_resistance_factor = crest_length * gravity / (chezy_coef * chezy_coef * upstream_water_depth)
+         end if
+      end if
       
-      bu   = dxdt + (1+dxfrL) * fr
-      du   = u1L * dxdt + rhsc
-      fuL  = cu / bu
-      ruL  = du / bu
-      u1L  = ruL - fuL * (s1k2 - s1k1)
+      momentum_denominator = flow_link_length_over_time_step + (1 + chezy_resistance_factor) * structure_velocity
+      momentum_right_hand_side = flow_velocity_on_flow_link * flow_link_length_over_time_step + structure_right_hand_side_correction
+      fu_component = water_level_forcing_coef / momentum_denominator
+      velocity_intercept = momentum_right_hand_side / momentum_denominator
+      flow_velocity_on_flow_link = velocity_intercept - fu_component * (water_level_left_side - water_level_right_side)
       
-   end subroutine furu_iter
+   end subroutine compute_furu_for_structures
 
 end module m_struc_helper
