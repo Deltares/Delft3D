@@ -12026,6 +12026,7 @@ contains
       use time_module, only: datetimestring_to_seconds, seconds_to_datetimestring
       use m_flow
       use m_flowtimes
+      use m_flowparameters, only: use_restart_timestep
       use m_fm_icecover, only: ice_area_fraction, ice_thickness, ice_pressure, ice_temperature, snow_thickness, snow_temperature, ja_icecover, ICECOVER_NONE, ICECOVER_SEMTNER
       use m_transport, only: NUMCONST, ISALT, ITEMP, ISED1, ITRA1, ITRAN, constituents, itrac2const, const_names, ifrac2const
       use m_fm_wq_processes
@@ -12356,11 +12357,13 @@ contains
       end if
 
       ! Read size of latest timestep
-      ierr = nf90_inq_varid(imapfile, 'timestep', id_timestep)
-      ierr = nf90_get_var(imapfile, id_timestep, dt_init, start=[it_read])
-      call check_error(ierr, 'timestep')
-      dts = dt_init
-      dti = 1.0_dp / dts
+      if (use_restart_timestep) then
+         ierr = nf90_inq_varid(imapfile, 'timestep', id_timestep)
+         ierr = nf90_get_var(imapfile, id_timestep, dt_init, start=[it_read])
+         call check_error(ierr, 'timestep')
+         dts = dt_init
+         dti = 1.0_dp / dts
+      end if
 
       ! Read following variables no matter if it is the same or different partitions
 

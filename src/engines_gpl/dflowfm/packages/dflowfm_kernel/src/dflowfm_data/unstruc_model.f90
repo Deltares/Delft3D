@@ -1274,8 +1274,8 @@ contains
          flow_solver = FLOW_SOLVER_FM
       case ('implicit1d')
          flow_solver = FLOW_SOLVER_SRE
-       case ('frozen1d2d')
-          flow_solver = FLOW_SOLVER_FROZEN_1D2D
+      case ('frozen1d2d')
+         flow_solver = FLOW_SOLVER_FROZEN_1D2D
       case ('sequence')
          if (kmx /= 0) then
             call mess(LEVEL_ERROR, 'FlowSolver = sequence is only supported for 1D/2D models.')
@@ -1290,8 +1290,8 @@ contains
          end if
          flow_solver = FLOW_SOLVER_SEQUENCE
       case default
-          call mess(LEVEL_ERROR, 'Invalid flow solver '''//trim(md_flow_solver)// &
-                    ''' . Select `generic1d2d3d`, `implicit1d`, `frozen1d2d` or `sequence`.')
+         call mess(LEVEL_ERROR, 'Invalid flow solver '''//trim(md_flow_solver)// &
+                   ''' . Select `generic1d2d3d`, `implicit1d`, `frozen1d2d` or `sequence`.')
       end select
 
       call prop_get(md_ptr, 'numerics', 'PillarFarFieldVelocity', md_pillar_use_far_field_velocity, success)
@@ -1963,6 +1963,7 @@ contains
       use_restart_bedlevel = rst_ignore_bl_value == 0
       call prop_get(md_ptr, 'restart', 'useRestartBedlevel', use_restart_bedlevel, success)
       call prop_get(md_ptr, 'restart', 'useRestartBedComp', use_restart_bedcomp, success)
+      call prop_get(md_ptr, 'restart', 'useRestartTimestep', use_restart_timestep, success)
       if (flow_solver == FLOW_SOLVER_SEQUENCE) then
          call read_solver_sequence(sequence_file, istat)
          if (istat /= DFM_NOERR) return
@@ -1973,6 +1974,7 @@ contains
             restart_date_time = solver_sequence(solver_period_index)%restart_date_time
             use_restart_bedlevel = solver_sequence(solver_period_index)%use_restart_bedlevel
             use_restart_bedcomp = solver_sequence(solver_period_index)%use_restart_bedcomp
+            use_restart_timestep = solver_sequence(solver_period_index)%use_restart_timestep
          end if
       end if
 
@@ -3934,6 +3936,7 @@ contains
       call prop_set(prop_ptr, 'restart', 'restartDateTime', trim(restart_date_time), 'Restart date and time (yyyymmddhhmmss) when restarting from *_map.nc')
       call prop_set(prop_ptr, 'restart', 'useRestartBedlevel', use_restart_bedlevel, 'Use bed level from restart file (default: true)')
       call prop_set(prop_ptr, 'restart', 'useRestartBedComp', use_restart_bedcomp, 'Use bed composition from restart file (default: true)')
+      call prop_set(prop_ptr, 'restart', 'useRestartTimestep', use_restart_timestep, 'Use timestep from restart file (default: true)')
 
 ! External forcings
       call prop_set(prop_ptr, 'external forcing', 'ExtForceFile', trim(md_extfile), 'Old format for external forcings file *.ext, link with tim/cmp-format boundary conditions specification')

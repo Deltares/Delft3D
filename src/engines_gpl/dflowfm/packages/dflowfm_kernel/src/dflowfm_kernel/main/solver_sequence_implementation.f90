@@ -129,6 +129,7 @@ contains
          call prop_get(block, 'restartDateTime', solver_sequence(period)%restart_date_time)
          call prop_get(block, 'useRestartBedlevel', solver_sequence(period)%use_restart_bedlevel)
          call prop_get(block, 'useRestartBedComp', solver_sequence(period)%use_restart_bedcomp)
+         call prop_get(block, 'useRestartTimestep', solver_sequence(period)%use_restart_timestep)
          if (len_trim(solver_sequence(period)%restart_date_time) > 0 .and. &
              len_trim(solver_sequence(period)%restart_file) == 0) then
             msg = 'Missing restartFile or restartDateTime in Period block in solver sequence file.'
@@ -198,7 +199,7 @@ contains
       use m_a1vol1tot, only: a1vol1tot
       use m_flow, only: s1, s00, hs, vol0, vol1, vol0tot, vol1tot, a0tot, a1tot
       use m_flowgeom, only: bl
-      use m_flowparameters, only: solver_sequence, solver_period_index, use_restart_bedlevel, use_restart_bedcomp
+      use m_flowparameters, only: solver_sequence, solver_period_index, use_restart_bedlevel, use_restart_bedcomp, use_restart_timestep
       use m_flowtimes, only: restart_date_time, time0, time1, time_user
       use m_unstruc_model_data, only: md_restartfile
       use messagehandling, only: mess, LEVEL_INFO, LEVEL_ERROR
@@ -206,7 +207,7 @@ contains
 
       character(len=len(md_restartfile)) :: original_file
       character(len=len(restart_date_time)) :: original_date_time
-      logical :: original_use_bedlevel, original_use_bedcomp
+      logical :: original_use_bedlevel, original_use_bedcomp, original_use_timestep
       real(kind=dp) :: original_time0, original_time1, original_time_user
       logical :: file_exist
 
@@ -219,6 +220,7 @@ contains
       original_date_time = restart_date_time
       original_use_bedlevel = use_restart_bedlevel
       original_use_bedcomp = use_restart_bedcomp
+      original_use_timestep = use_restart_timestep
       original_time0 = time0
       original_time1 = time1
       original_time_user = time_user
@@ -227,6 +229,7 @@ contains
       restart_date_time = solver_sequence(solver_period_index)%restart_date_time
       use_restart_bedlevel = solver_sequence(solver_period_index)%use_restart_bedlevel
       use_restart_bedcomp = solver_sequence(solver_period_index)%use_restart_bedcomp
+      use_restart_timestep = solver_sequence(solver_period_index)%use_restart_timestep
 
       call load_restart_file(file_exist, iresult)
 
@@ -234,6 +237,7 @@ contains
       restart_date_time = original_date_time
       use_restart_bedlevel = original_use_bedlevel
       use_restart_bedcomp = original_use_bedcomp
+      use_restart_timestep = original_use_timestep
       time0 = original_time0
       time1 = original_time1
       time_user = original_time_user

@@ -429,6 +429,7 @@ module m_flowparameters
       character(len=20) :: restart_date_time = ' '
       logical :: use_restart_bedlevel = .false.
       logical :: use_restart_bedcomp = .false.
+      logical :: use_restart_timestep = .false.
    end type solver_period
    type(solver_period), allocatable :: solver_sequence(:)
    integer :: solver_period_index
@@ -641,6 +642,7 @@ module m_flowparameters
    ! read from restart
     logical :: use_restart_bedlevel !< Use bed level from restart file (default: true).
     logical :: use_restart_bedcomp !< Use bed composition from restart file (default: true).
+    logical :: use_restart_timestep !< Use timestep from restart file (default: true).
 
    ! Write partition domain file
    integer :: japartdomain !< Write a separate netcdf file for partition domain info., 0: no, 1: yes
@@ -1016,6 +1018,7 @@ contains
 
       use_restart_bedlevel = .true.
       use_restart_bedcomp = .true.
+      use_restart_timestep = .true.
 
       epswetout = epshs ! the same as numerical threshold to counts as 'wet'.
       jatekcd = 1 ! wind cd coeffs on tek

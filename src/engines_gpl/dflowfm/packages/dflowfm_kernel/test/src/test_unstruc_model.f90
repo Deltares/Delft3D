@@ -231,7 +231,7 @@ contains
       write(unit, '(a)') '[General]', 'fileType = solverSequence', 'fileVersion = 1.0', &
          '[Period]', 'tStart = 0', '[Period]', 'tStart = 1', 'flowSolver = generic1d2d3d', &
          'RestartFile = state_map.nc', 'RestartDateTime = 20250101010000', &
-         'useRestartBedlevel = true', 'useRestartBedComp = true', &
+         'useRestartBedlevel = true', 'useRestartBedComp = true', 'useRestartTimestep = true', &
          '[Period]', 'tStart = 2', 'flowSolver = frozen1d2d'
       close(unit)
 
@@ -251,6 +251,9 @@ contains
          call F90_EXPECT_FALSE(solver_sequence(1)%use_restart_bedcomp)
          call F90_EXPECT_TRUE(solver_sequence(2)%use_restart_bedcomp)
          call F90_EXPECT_FALSE(solver_sequence(3)%use_restart_bedcomp)
+         call F90_EXPECT_FALSE(solver_sequence(1)%use_restart_timestep)
+         call F90_EXPECT_TRUE(solver_sequence(2)%use_restart_timestep)
+         call F90_EXPECT_FALSE(solver_sequence(3)%use_restart_timestep)
          deallocate(solver_sequence)
       end if
       open(newunit=unit, file=filename, status='old')
