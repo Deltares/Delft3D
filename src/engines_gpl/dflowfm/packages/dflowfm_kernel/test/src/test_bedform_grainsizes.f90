@@ -4,7 +4,7 @@ module test_bedform_grainsizes
    use m_bedform_io, only: fm_initbedformpar, fm_parse_bedform_grainsizes
    use m_bedform_data, only: bedformpar_type
    use m_flowgeom, only: ndx
-   use grid_dimens_module, only: griddimtype, simplegrid_dimens
+   use grid_dimens_module, only: griddimtype, simplegrid_dimens, MESH_UNSTRUCTURED
    use properties, only: prop_set
    use tree_structures, only: tree_data, tree_create, tree_destroy
 
@@ -34,10 +34,10 @@ contains
    end subroutine test_bedform_without_file
 
    !$gtest
-   !> Exercise all missing/scalar/file combinations, including repeated resizing and default resets.
+   !> Exercise all missing/scalar/XYZ combinations, including repeated resizing and default resets.
    subroutine test_bedform_grainsize_combinations() bind(C)
-      character(len=*), parameter :: d50_file = 'bedform_grainsizes/d50.dep'
-      character(len=*), parameter :: d90_file = 'bedform_grainsizes/d90.dep'
+      character(len=*), parameter :: d50_file = 'bedform_grainsizes/d50.xyz'
+      character(len=*), parameter :: d90_file = 'bedform_grainsizes/d90.xyz'
       type(bedformpar_type) :: bfmpar
       type(griddimtype) :: grid
       type(tree_data), pointer :: block
@@ -49,7 +49,7 @@ contains
       if (error) then
          return
       end if
-      call simplegrid_dimens(grid, 3, 1)
+      call initialize_grid(grid)
       do d50_case = 0, 2
          do d90_case = 0, 2
             call tree_create('bedform', block)
@@ -105,16 +105,16 @@ contains
          end do
       end do
       call release_bedform(bfmpar)
-      deallocate (grid%nmglobal, grid%celltype)
+      deallocate (grid%nmglobal, grid%celltype, grid%xz, grid%yz, grid%nmbnd)
    end subroutine test_bedform_grainsize_combinations
 
    !$gtest
-   !> Invalid scalar values, missing files and malformed files must report an error.
+   !> Invalid scalar values, missing files and undefined XYZ values must report an error.
    subroutine test_bedform_grainsize_errors() bind(C)
       character(len=6), dimension(2), parameter :: keys = ['BdfD50', 'BdfD90']
       character(len=40), dimension(3), parameter :: values = [character(len=40) :: &
-                                                            'not_a_number', 'bedform_grainsizes/missing.dep', &
-                                                            'bedform_grainsizes/invalid.dep']
+                                                            'not_a_number', 'bedform_grainsizes/missing.xyz', &
+                                                            'bedform_grainsizes/invalid.xyz']
       type(bedformpar_type) :: bfmpar
       type(griddimtype) :: grid
       type(tree_data), pointer :: block
@@ -125,7 +125,7 @@ contains
       if (error) then
          return
       end if
-      call simplegrid_dimens(grid, 3, 1)
+      call initialize_grid(grid)
       do key_index = 1, size(keys)
          do value_index = 1, size(values)
             call tree_create('bedform', block)
@@ -136,8 +136,18 @@ contains
          end do
       end do
       call release_bedform(bfmpar)
-      deallocate (grid%nmglobal, grid%celltype)
+      deallocate (grid%nmglobal, grid%celltype, grid%xz, grid%yz, grid%nmbnd)
    end subroutine test_bedform_grainsize_errors
+
+   subroutine initialize_grid(grid)
+      type(griddimtype), intent(out) :: grid
+
+      call simplegrid_dimens(grid, 3, 1)
+      grid%meshtype = MESH_UNSTRUCTURED
+      allocate (grid%xz(3), grid%yz(3), grid%nmbnd(0, 2))
+      grid%xz = [0.0_fp, 1.0_fp, 0.0_fp]
+      grid%yz = [0.0_fp, 0.0_fp, 1.0_fp]
+   end subroutine initialize_grid
 
    subroutine initialize_bedform(bfmpar, error)
       type(bedformpar_type), intent(out) :: bfmpar
