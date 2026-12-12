@@ -44,7 +44,6 @@ contains
       use m_flowgeom
       use m_bedform_data
       use MessageHandling
-      use message_module
       use unstruc_files
 
       implicit none
@@ -189,7 +188,7 @@ contains
       !
       if (istat /= 0) then
          write (errmsg, '(a)') 'Error in fm_initbedformpar: could not allocate memory.'
-         call write_error(errmsg, unit=mdia)
+         call mess(LEVEL_ERROR, errmsg)
          error = .true.
          return
       end if
@@ -213,7 +212,6 @@ contains
       use m_sediment, only: stm_included
       use m_bedform_data
       use MessageHandling
-      use message_module
       use tree_structures
       use m_depfil_stm
       !
@@ -404,7 +402,7 @@ contains
       !
       if (istat /= 0) then
          write (errmsg, '(a)') 'Error in bedform_io::fm_rdbedformpar: could not allocate memory.'
-         call write_error(errmsg, unit=mdia)
+         call mess(LEVEL_ERROR, errmsg)
          error = .true.
          return
       end if
@@ -499,7 +497,7 @@ contains
          call prop_get(md_bfmptr, 'bedform', 'BdfbH', hdpar(2))
          if (hdpar(1) <= 0.0) then
             write (errmsg, '(a)') 'Error in bedform_io::fm_rdbedformpar: bedform height BdfaH <= 0.0 m.'
-            call write_error(errmsg, unit=mdia)
+            call mess(LEVEL_ERROR, errmsg)
             error = .true.
             return
          end if
@@ -529,7 +527,7 @@ contains
       case ('lhchhmax')
          if (.not. stm_included) then
             write (errmsg, '(a)') 'Error in bedform_io::fm_rdbedformpar: lhchhmax bedfrom relaxation specified without sediment transport.'
-            call write_error(errmsg, unit=mdia)
+            call mess(LEVEL_ERROR, errmsg)
             error = .true.
             return
          end if
@@ -670,7 +668,7 @@ contains
          call prop_get(md_bfmptr, 'bedform', 'BdfbL', ldpar(2))
          if (ldpar(1) <= 0.0) then
             write (errmsg, '(a)') 'Error in bedform_io::fm_rdbedformpar: Dune length coefficients in .mdu <= 0.0 m.'
-            call write_error(errmsg, unit=mdia)
+            call mess(LEVEL_ERROR, errmsg)
             error = .true.
             return
          end if
@@ -757,7 +755,7 @@ contains
          call prop_get(md_bfmptr, 'bedform', 'BdfbR', kdpar(2))
          if (kdpar(1) <= 0.0) then
             write (errmsg, '(a)') 'Error in bedform_io::fm_rdbedformpar: Dune roughness coefficients <= 0.0 m.'
-            call write_error(errmsg, unit=mdia)
+            call mess(LEVEL_ERROR, errmsg)
             error = .true.
             return
          end if
@@ -812,7 +810,7 @@ contains
             write (mdia, '(a,a,a)') txtput1, ': ', flbdfh
             if (error) then
                errmsg = 'bedform_io::fm_rdbedformpar: error reading initial bedform heights from BdfUni'
-               call write_error(errmsg, unit=mdia)
+               call mess(LEVEL_ERROR, errmsg)
                return
             end if
          end if
@@ -839,7 +837,7 @@ contains
       use m_bedform_data, only: bedformpar_type
       use m_alloc, only: reallocP
       use m_depfil_stm, only: depfil_stm_double
-      use message_module, only: write_error
+      use MessageHandling, only: mess, LEVEL_ERROR
 
       integer, intent(in) :: mdia !< Diagnostic output unit
       type(tree_data), pointer, intent(in) :: md_bfmptr !< Bedform property tree
@@ -875,7 +873,7 @@ contains
          call reallocP(bfmpar%bedformD90, array_size, stat=istat, fill=0.0003_fp, keepExisting=.false.)
       end if
       if (istat /= 0) then
-         call write_error('bedform_io::fm_parse_bedform_grainsizes: Could not allocate memory for D50/D90 arrays', unit=mdia)
+         call mess(LEVEL_ERROR, 'bedform_io::fm_parse_bedform_grainsizes: Could not allocate memory for D50/D90 arrays')
          error = .true.
          return
       end if
@@ -884,14 +882,14 @@ contains
          if (existD50) then
             call depfil_stm_double(mdia, error, bfmpar%flnmD50, fmttmp, bfmpar%bedformD50, 1, 1, griddim)
             if (error) then
-               call write_error('Error while reading bedformD50 from file '//trim(bfmpar%flnmD50), unit=mdia)
+               call mess(LEVEL_ERROR, 'Error while reading bedformD50 from file '//trim(bfmpar%flnmD50))
                return
             end if
          else
             call prop_get(md_bfmptr, 'bedform', 'BdfD50', bfmpar%bedformD50(1), success, valuesfirst=.true.)
             if (.not. success) then
                errmsg = trim(bfmpar%flnmD50)//' is not a file and not a value for BdfD50.'
-               call write_error(errmsg, unit=mdia)
+               call mess(LEVEL_ERROR, errmsg)
                error = .true.
                return
             end if
@@ -908,14 +906,14 @@ contains
          if (existD90) then
             call depfil_stm_double(mdia, error, bfmpar%flnmD90, fmttmp, bfmpar%bedformD90, 1, 1, griddim)
             if (error) then
-               call write_error('Error while reading bedformD90 from file '//trim(bfmpar%flnmD90), unit=mdia)
+               call mess(LEVEL_ERROR, 'Error while reading bedformD90 from file '//trim(bfmpar%flnmD90))
                return
             end if
          else
             call prop_get(md_bfmptr, 'bedform', 'BdfD90', bfmpar%bedformD90(1), success, valuesfirst=.true.)
             if (.not. success) then
                errmsg = trim(bfmpar%flnmD90)//' is not a file and not a value for BdfD90.'
-               call write_error(errmsg, unit=mdia)
+               call mess(LEVEL_ERROR, errmsg)
                error = .true.
                return
             end if
