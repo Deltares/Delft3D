@@ -520,11 +520,32 @@ contains
          allocate (ncstdnames(1))
          ncvarnames(1) = 'so'
          ncstdnames(1) = 'sea_water_salinity'
+      case ('salinitybnd')
+         allocate (ncvarnames(1:2))
+         allocate (ncstdnames(1:2))
+         ncvarnames(1) = 'so'
+         ncstdnames(1) = 'sea_water_salinity'
+         ncvarnames(2) = 'salinity'
+         ncstdnames(2) = 'sea_water_salinity'
       case ('initialtemperature')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
          ncvarnames(1) = 'thetao'
          ncstdnames(1) = 'sea_water_potential_temperature'
+      case ('temperaturebnd')
+         allocate (ncvarnames(1:2))
+         allocate (ncstdnames(1:2))
+         ncvarnames(1) = 'thetao'
+         ncstdnames(1) = 'sea_water_potential_temperature'
+         ncvarnames(2) = 'temperature'
+         ncstdnames(2) = 'sea_water_potential_temperature'
+      case ('uxuyadvectionvelocitybnd')
+         allocate (ncvarnames(1:2))
+         allocate (ncstdnames(1:2))
+         ncvarnames(1) = 'x_velocity'
+         ncstdnames(1) = 'sea_water_x_velocity'
+         ncvarnames(2) = 'ux'
+         ncstdnames(2) = 'sea_water_x_velocity'
       case ('initialvelocityx')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
@@ -553,10 +574,12 @@ contains
          ncvarnames(1) = 'secchi_depth'
          ncstdnames(1) = 'secchi_depth'
       case ('waterlevelbnd')
-         allocate (ncvarnames(1))
-         allocate (ncstdnames(1))
+         allocate (ncvarnames(2))
+         allocate (ncstdnames(2))
          ncvarnames(1) = 'waterlevel'
          ncstdnames(1) = 'sea_surface_height'
+         ncvarnames(2) = 'waterlevelbnd'
+         ncstdnames(2) = 'sea_surface_height'
       case ('wavesignificantheight')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
@@ -604,7 +627,13 @@ contains
             allocate (ncvarnames(1))
             allocate (ncstdnames(1))
             ncvarnames(1) = quantityName(14:)
-            ncstdnames(1) = quantityName(14:)
+         else if (istarts_with(quantityName, 'tracerbnd')) then
+            ! if (istarts_with(quantityname, 'tracerbnd')) then
+            !    quantityname = quantityname(10:len(quantityname))
+            ! end if
+            allocate (ncvarnames(1))
+            allocate (ncstdnames(1))
+            ncvarnames(1) = quantityName(10:)
          end if
       end select
 
