@@ -108,8 +108,8 @@ contains
       !
       ! Pointers to module vars
       !
-      flnmD50 => bfmpar%flnmD50
-      flnmD90 => bfmpar%flnmD90
+      flnmD50 => bfmpar%flnmD50_description
+      flnmD90 => bfmpar%flnmD90_description
       lfbedfrmrou => bfmpar%lfbedfrmrou
       !
       if (allocated(sig)) then

@@ -45,6 +45,7 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
         src/test_observations.f90
         src/test_observ_Cross_Sections.f90
         src/test_read_property.f90
+        src/test_bedform_grainsizes.f90
         src/test_read_statistical_output.f90
         src/test_roughness.f90
         src/test_statistical_output.f90

@@ -35,6 +35,7 @@ module m_bedform_io
    implicit none
    !
    public fm_rdbedformpar
+   public fm_parse_bedform_grainsizes
    !
 contains
 
@@ -132,6 +133,9 @@ contains
       nullify (bfmpar%bedformD90)
       !
       flbdfh = ' '
+      bfmpar%flnmD50 = ' '
+      bfmpar%flnmD90 = ' '
+      bfmpar%spatial_bedform = .false.
       !
       lfbedfrm = .false.
       lfbedfrmout = .false.
@@ -176,6 +180,12 @@ contains
       if (istat == 0) then
          allocate (bfmpar%rksd(1:ndx), stat=istat)
       end if
+      if (istat == 0) then
+         allocate (bfmpar%bedformD50(1), stat=istat)
+      end if
+      if (istat == 0) then
+         allocate (bfmpar%bedformD90(1), stat=istat)
+      end if
       !
       if (istat /= 0) then
          write (errmsg, '(a)') 'Error in fm_initbedformpar: could not allocate memory.'
@@ -187,6 +197,10 @@ contains
       bfmpar%rksr = 0.01_fp
       bfmpar%rksmr = 0.0_fp
       bfmpar%rksd = 0.0_fp
+      bfmpar%bedformD50 = 0.0002_fp
+      bfmpar%bedformD90 = 0.0003_fp
+      write (bfmpar%flnmD50_description, '(e20.4)') bfmpar%bedformD50(1)
+      write (bfmpar%flnmD90_description, '(e20.4)') bfmpar%bedformD90(1)
       !
    end subroutine fm_initbedformpar
 
@@ -229,8 +243,6 @@ contains
       real(fp), pointer :: bdfL_Hc
       real(fp), pointer :: bdfL_Hp
       real(fp), pointer :: bdfPmax
-      real(fp), dimension(:), pointer :: bedformD50
-      real(fp), dimension(:), pointer :: bedformD90
       real(fp), pointer :: bedformL_H
       real(fp), pointer :: bedformT_H
       real(fp), pointer :: bdfuni
@@ -265,12 +277,7 @@ contains
       logical :: hdread
       logical :: ldread
       logical :: success
-      logical :: successD50
-      logical :: successD90
-      logical :: existD50
-      logical :: existD90
       integer :: istat
-      integer :: i
       integer :: readerr
       character(11) :: fmttmp ! Format file ('formatted  ')
       !
@@ -288,8 +295,8 @@ contains
       bdfuni => bfmpar%bdfuni
       spatial_bedform => bfmpar%spatial_bedform
       seddia_from_bfm => bfmpar%seddia_from_bfm
-      flnmD50 => bfmpar%flnmD50
-      flnmD90 => bfmpar%flnmD90
+      flnmD50 => bfmpar%flnmD50_description
+      flnmD90 => bfmpar%flnmD90_description
       bedformheighttype => bfmpar%bedformheighttype
       bedformlengthtype => bfmpar%bedformlengthtype
       bedformL_H => bfmpar%bedformL_H
@@ -312,8 +319,10 @@ contains
       call prop_inifile(trim(md_bedformfile), md_bfmptr, readerr) ! without preprocessing the mdu-file
       !
       if (readerr /= 0) then
-         istat = -1
          call mess(LEVEL_ERROR, 'bedform_io::fm_rdbedformpar - Error opening file ', trim(md_bedformfile), '.')
+         error = .true.
+         call tree_destroy(md_bfmptr)
+         return
       end if
       !
       ! Read Bedform sediment diameter
@@ -321,112 +330,10 @@ contains
       call prop_get(md_bfmptr, 'bedform', 'SedDiaFromBfm', seddia_from_bfm, success)
       !
       if (.not. stm_included .or. (stm_included .and. seddia_from_bfm)) then
-         call prop_get(md_bfmptr, 'bedform', 'BdfD50', flnmD50, successD50)
-         call prop_get(md_bfmptr, 'bedform', 'BdfD90', flnmD90, successD90)
-         !
-         ! check if D50 or D90 is spatial varying; if only one is given, both are treated so.
-         ! JRE/AvD to do: depfil to FM version
-         !
-         if (.not. successD50 .and. .not. successD90) then
-            spatial_bedform = .false.
-            existD50 = .false.
-            existD90 = .false.
-         else
-            if (successD50) then
-               inquire (file=trim(flnmD50), exist=existD50)
-            else
-               existD50 = .false.
-            end if
-            if (successD90) then
-               inquire (file=trim(flnmD90), exist=existD90)
-            else
-               existD90 = .false.
-            end if
-            spatial_bedform = (existD50 .or. existD90)
-         end if
-         if (spatial_bedform) then
-            allocate (bfmpar%bedformD50(1:ndx), stat=istat)
-            if (istat == 0) then
-               allocate (bfmpar%bedformD90(1:ndx), stat=istat)
-            end if
-         else
-            allocate (bfmpar%bedformD50(1), stat=istat)
-            if (istat == 0) then
-               allocate (bfmpar%bedformD90(1), stat=istat)
-            end if
-         end if
-         if (istat /= 0) then
-            call write_error('bedform_io::fm_rdbedformpar: Could not allocate memory for D50/D90 arrays', unit=mdia)
-            error = .true.
+         call fm_parse_bedform_grainsizes(mdia, md_bfmptr, bfmpar, griddim, error)
+         if (error) then
+            call tree_destroy(md_bfmptr)
             return
-         end if
-         bedformD50 => bfmpar%bedformD50
-         bedformD90 => bfmpar%bedformD90
-         !
-         ! default values:
-         !
-         bedformD50 = 0.0002_fp
-         bedformD90 = 0.0003_fp
-
-         if (successD50) then
-            if (.not. existD50) then
-               call prop_get(md_bfmptr, 'bedform', 'BdfD50', bedformD50(1), success)
-               if (.not. success) then
-                  write (errmsg, '(a,a,a)') 'Error in bedform_io::fm_rdbedformpar: ', trim(flnmD50), ' is not a file and not a value.'
-                  call write_error(errmsg, unit=mdia)
-                  error = .true.
-                  return
-               end if
-               if (spatial_bedform) then
-                  bedformD50(:) = bedformD50(1)
-               end if
-            else
-               !
-               fmttmp = 'formatted'
-               call depfil_stm_double(mdia, error, flnmD50, fmttmp, &
-                         & bedformD50, 1, 1, griddim)
-               if (error) then
-                  write (errmsg, '(a,a,a)') 'Error while reading bedformD50 from file ', trim(flnmD50), '.'
-                  call write_error(errmsg, unit=mdia)
-                  error = .true.
-                  return
-               end if
-            end if
-         end if
-         if (successD90) then
-            if (.not. existD90) then
-               call prop_get(md_bfmptr, 'bedform', 'BdfD90', bedformD90(1), success)
-               if (.not. success) then
-                  write (errmsg, '(a,a,a)') 'Error in bedform_io::fm_rdbedformpar: ', trim(flnmD90), ' is not a file and not a value.'
-                  call write_error(errmsg, unit=mdia)
-                  error = .true.
-                  return
-               end if
-               if (spatial_bedform) then
-                  bedformD90(:) = bedformD90(1)
-               end if
-            else
-               fmttmp = 'formatted'
-               call depfil_stm_double(mdia, error, flnmD90, fmttmp, &
-                         & bedformD90, 1, 1, griddim)
-               if (error) then
-                  write (errmsg, '(3a)') 'Error while reading bedformD90 from file ', trim(flnmD90), '.'
-                  call write_error(errmsg, unit=mdia)
-                  error = .true.
-                  return
-               end if
-            end if
-         else
-            ! The do loop is needed (instead of an array operation), because otherwise
-            ! the full array is copied to the stack. This goes wrong with big models
-            !
-            if (spatial_bedform) then
-               do i = 1, ndx
-                  bedformD90(i) = 1.5_fp * bedformD50(i)
-               end do
-            else
-               bedformD90(1) = 1.5_fp * bedformD50(1)
-            end if
          end if
       end if
       !
@@ -457,18 +364,10 @@ contains
          write (mdia, '(a,a)') txtput1, ':'
 
          txtput1 = '  D50 (m)'
-         if (existD50) then
-            write (mdia, '(a,a,a)') txtput1, ': ', trim(flnmD50)
-         else
-            write (mdia, '(a,a,e20.4)') txtput1, ':', bedformD50(1)
-         end if
+         write (mdia, '(a,a,a)') txtput1, ': ', trim(flnmD50)
 
          txtput1 = '  D90 (m)'
-         if (existD90) then
-            write (mdia, '(a,a,a)') txtput1, ': ', trim(flnmD90)
-         else
-            write (mdia, '(a,a,e20.4)') txtput1, ':', bedformD90(1)
-         end if
+         write (mdia, '(a,a,a)') txtput1, ': ', trim(flnmD90)
       end if
       !
       if (lfbedfrm) then
@@ -930,5 +829,111 @@ contains
       write (mdia, *)
       !
    end subroutine fm_rdbedformpar
+
+   !> Read uniform or spatial bedform grain sizes and describe the values used.
+   subroutine fm_parse_bedform_grainsizes(mdia, md_bfmptr, bfmpar, griddim, error)
+      use precision, only: fp
+      use properties, only: prop_get
+      use tree_structures, only: tree_data
+      use grid_dimens_module, only: griddimtype
+      use m_bedform_data, only: bedformpar_type
+      use m_alloc, only: reallocP
+      use m_depfil_stm, only: depfil_stm_double
+      use message_module, only: write_error
+
+      integer, intent(in) :: mdia !< Diagnostic output unit
+      type(tree_data), pointer, intent(in) :: md_bfmptr !< Bedform property tree
+      type(bedformpar_type), intent(inout) :: bfmpar !< Bedform grain sizes and descriptions
+      type(griddimtype), intent(in) :: griddim !< Flow grid dimensions
+      logical, intent(out) :: error !< Whether reading or allocation failed
+
+      logical :: successD50, successD90, existD50, existD90, success
+      integer :: istat, array_size, i
+      character(256) :: errmsg
+      character(11), parameter :: fmttmp = 'formatted'
+
+      error = .false.
+      bfmpar%flnmD50 = ' '
+      bfmpar%flnmD90 = ' '
+      call prop_get(md_bfmptr, 'bedform', 'BdfD50', bfmpar%flnmD50, successD50)
+      call prop_get(md_bfmptr, 'bedform', 'BdfD90', bfmpar%flnmD90, successD90)
+      existD50 = .false.
+      existD90 = .false.
+      if (successD50) then
+         inquire (file=trim(bfmpar%flnmD50), exist=existD50)
+      end if
+      if (successD90) then
+         inquire (file=trim(bfmpar%flnmD90), exist=existD90)
+      end if
+      bfmpar%spatial_bedform = existD50 .or. existD90
+      array_size = 1
+      if (bfmpar%spatial_bedform) then
+         array_size = griddim%nmax
+      end if
+      call reallocP(bfmpar%bedformD50, array_size, stat=istat, fill=0.0002_fp, keepExisting=.false.)
+      if (istat == 0) then
+         call reallocP(bfmpar%bedformD90, array_size, stat=istat, fill=0.0003_fp, keepExisting=.false.)
+      end if
+      if (istat /= 0) then
+         call write_error('bedform_io::fm_parse_bedform_grainsizes: Could not allocate memory for D50/D90 arrays', unit=mdia)
+         error = .true.
+         return
+      end if
+
+      if (successD50) then
+         if (existD50) then
+            call depfil_stm_double(mdia, error, bfmpar%flnmD50, fmttmp, bfmpar%bedformD50, 1, 1, griddim)
+            if (error) then
+               call write_error('Error while reading bedformD50 from file '//trim(bfmpar%flnmD50), unit=mdia)
+               return
+            end if
+         else
+            call prop_get(md_bfmptr, 'bedform', 'BdfD50', bfmpar%bedformD50(1), success, valuesfirst=.true.)
+            if (.not. success) then
+               errmsg = trim(bfmpar%flnmD50)//' is not a file and not a value for BdfD50.'
+               call write_error(errmsg, unit=mdia)
+               error = .true.
+               return
+            end if
+            bfmpar%bedformD50(:) = bfmpar%bedformD50(1)
+         end if
+      end if
+      if (existD50) then
+         bfmpar%flnmD50_description = bfmpar%flnmD50
+      else
+         write (bfmpar%flnmD50_description, '(e20.4)') bfmpar%bedformD50(1)
+      end if
+
+      if (successD90) then
+         if (existD90) then
+            call depfil_stm_double(mdia, error, bfmpar%flnmD90, fmttmp, bfmpar%bedformD90, 1, 1, griddim)
+            if (error) then
+               call write_error('Error while reading bedformD90 from file '//trim(bfmpar%flnmD90), unit=mdia)
+               return
+            end if
+         else
+            call prop_get(md_bfmptr, 'bedform', 'BdfD90', bfmpar%bedformD90(1), success, valuesfirst=.true.)
+            if (.not. success) then
+               errmsg = trim(bfmpar%flnmD90)//' is not a file and not a value for BdfD90.'
+               call write_error(errmsg, unit=mdia)
+               error = .true.
+               return
+            end if
+            bfmpar%bedformD90(:) = bfmpar%bedformD90(1)
+         end if
+      else
+         ! Avoid a full-array temporary for large models.
+         do i = 1, array_size
+            bfmpar%bedformD90(i) = 1.5_fp * bfmpar%bedformD50(i)
+         end do
+      end if
+      if (existD90) then
+         bfmpar%flnmD90_description = bfmpar%flnmD90
+      else if (.not. successD90 .and. existD50) then
+         bfmpar%flnmD90_description = '1.5 * BdfD50'
+      else
+         write (bfmpar%flnmD90_description, '(e20.4)') bfmpar%bedformD90(1)
+      end if
+   end subroutine fm_parse_bedform_grainsizes
 
 end module m_bedform_io

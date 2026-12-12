@@ -297,7 +297,7 @@ contains
       end if
       ! Construct a default griddim struct for D3D subroutines, i.e. sedmor or trachytopes
       call timstrt('Flow grid           ', handle_extra(7)) ! Flow griddim
-      if (len_trim(md_sedfile) > 0 .or. jatrt == 1) then
+      if (len_trim(md_sedfile) > 0 .or. jatrt == 1 .or. bfm_included) then
          call D3Dflow_dimensioninit()
       end if
       call timstop(handle_extra(7)) ! End flow griddim
