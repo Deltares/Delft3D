@@ -277,13 +277,6 @@ contains
          call qnerror('Error occurs when reading the restart file.', ' ', ' ')
          return
       end if
-      ! For the sequence solver we need to (also) load the period-specific restart file if the period is just starting.
-      ! The regular restart file is written at the end of the time step and it does not yet include the flow field for the new period.
-      call conditional_load_sequence_restart(error, jawelrestart)
-      if (is_error_at_any_processor(error)) then
-          call qnerror('Error occurs when reading the period-specific restart file.', ' ', ' ')
-          return
-      end if
       if (jawelrestart) then
          jarestart = ON ! in the module
       end if

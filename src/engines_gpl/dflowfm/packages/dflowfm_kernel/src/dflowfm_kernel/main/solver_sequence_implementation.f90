@@ -34,7 +34,7 @@ contains
 
    module procedure read_solver_sequence
       use dfm_error, only: DFM_GENERICERROR, DFM_NOERR
-      use m_flowparameters, only: solver_sequence, solver_period_index, FLOW_SOLVER_FM, FLOW_SOLVER_FROZEN_1D2D
+      use m_flowparameters, only: solver_sequence, FLOW_SOLVER_FM, FLOW_SOLVER_FROZEN_1D2D
       use m_flowtimes, only: tfac, dt_user, tstart_user
       use string_module, only: str_lower
       use tree_structures, only: tree_data, tree_count_nodes_byname, tree_num_nodes, tree_get_name
@@ -100,17 +100,13 @@ contains
          if (period == 1) then
             ! start of first block must be equal or before the simulation start time
             if (comparereal(solver_sequence(period)%tstart, tstart_user) > 0) then
-                msg = 'The tStart of first Period block should be smaller or equal to the simulation start time.'
+               msg = 'The tStart of first Period block should be smaller or equal to the simulation start time.'
                exit
             end if
-            solver_period_index = 1
          else
             if (solver_sequence(period)%tstart <= solver_sequence(period - 1)%tstart) then
-                msg = 'The tStart times of the Period blocks should be in increasing order.'
+               msg = 'The tStart times of the Period blocks should be in increasing order.'
                exit
-            end if
-            if (solver_sequence(period)%tstart <= tstart_user) then
-               solver_period_index = period
             end if
          end if
          solver_name = 'frozen1d2d'
@@ -157,15 +153,28 @@ contains
       use dfm_error, only: DFM_NOERR
 
       logical :: restart_read
+      logical :: changed_to_next_period
 
       iresult = DFM_NOERR
       restart_read = .false.
+      changed_to_next_period = .false.
 
       if (solver_period_index < size(solver_sequence)) then
-         if (comparereal(time0, solver_sequence(solver_period_index + 1)%tstart) >= 0) then
-            solver_period_index = solver_period_index + 1
+         do while (solver_period_index < size(solver_sequence))
+            if (comparereal(time0, solver_sequence(solver_period_index + 1)%tstart) >= 0) then
+               solver_period_index = solver_period_index + 1
+               changed_to_next_period = .true.
+            else
+               exit
+            end if
+         end do
+         if (changed_to_next_period) then
             flow_solver = switch_sequence_solver(solver_period_index)
-            call load_sequence_restart(iresult, restart_read)
+            if (comparereal(time0, solver_sequence(solver_period_index)%tstart) == 0) then
+               ! we only want to read the restart file at the beginning of the period, not when entering it at any other point
+               ! due to an actual simulation restart
+               call load_sequence_restart(iresult, restart_read)
+            end if
          end if
       end if
    end procedure check_sequence_solver_new_period
@@ -266,7 +275,7 @@ contains
       use dfm_error, only: DFM_NOERR
 
       iresult = DFM_NOERR
-      if (md_flow_solver == 'sequence') then
+      if (md_flow_solver == 'sequence' .and. solver_period_index > 0) then
          if (comparereal(time0, solver_sequence(solver_period_index)%tstart) == 0) then
             call load_sequence_restart(iresult, restart_read)
          end if
