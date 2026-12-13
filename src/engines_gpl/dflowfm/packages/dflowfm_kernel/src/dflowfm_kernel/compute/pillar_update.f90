@@ -53,10 +53,6 @@ contains
       integer :: Lb !< Bottom layer index of the link
       integer :: Lt !< Top layer index of the link
       real(kind=dp) :: CpilL !> Pillar drag factor as 0.5 * Cd * D * velocity_squared_correction_per_width
-      real(kind=dp), dimension(lnx) :: Fx !> Force components from pillars at links
-      real(kind=dp), dimension(lnx) :: Fy !> Force components from pillars at links
-      Fx = 0.0_dp
-      Fy = 0.0_dp
 
       if (kmx == 0) then
          select case (pillar_type)
