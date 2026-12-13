@@ -68,7 +68,6 @@ The source code of some libraries are 'vendored' (i.e. included) in `src/third_p
 When building on Linux, some third party libraries are needed that are not vendored in this repository, so they need to be installed in the environment.
 These include:
 
-- libuuid
 - PETSc
 - ESMF
 - precice (Recently added; not yet used in the main branch)

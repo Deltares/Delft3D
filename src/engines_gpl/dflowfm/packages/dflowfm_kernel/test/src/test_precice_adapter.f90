@@ -278,8 +278,8 @@ contains
       adapter%sources_z_min(1) = 5.6
       adapter%sources_z_max(1) = -7.8
       adapter%sources_sinks_discharge(1) = 9.10
-      adapter%sources_momentum_magnitude_weighted(1) = 0.0_dp
-      adapter%sources_momentum_direction(1) = 0.0_dp
+      adapter%sources_velocity_magnitude(1) = 0.0_dp
+      adapter%sources_velocity_direction(1) = 0.0_dp
       adapter%sources_sinks_constituents(:, 1) = 0.0_dp
       adapter%sources_sinks_constituents(1:2, 1) = [12.0_dp, 34.0_dp]
 
