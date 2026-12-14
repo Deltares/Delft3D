@@ -4534,9 +4534,9 @@ contains
                ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwws_total, nc_precision, UNC_LOC_W, 'vicwws_total', 'eddy_viscosity', 'total vertical eddy viscosity at pressure points', 'm2 s-1', jabndnd=jabndnd_)
                ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_difwws_total, nc_precision, UNC_LOC_W, 'difwws_total', 'eddy_diffusivity', 'total vertical eddy diffusivity of salinity at pressure points', 'm2 s-1', jabndnd=jabndnd_)
                if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
-                  ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tureps1, nc_precision, UNC_LOC_WU, 'tureps1', 'specific_turbulent_kinetic_energy_dissipation_in_sea_water', 'turbulent energy dissipation', 'm2 s-3', jabndnd=jabndnd_)
+                  ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_dissipation_wu, nc_precision, UNC_LOC_WU, 'tureps1', 'specific_turbulent_kinetic_energy_dissipation_in_sea_water', 'turbulent energy dissipation', 'm2 s-3', jabndnd=jabndnd_)
                else if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
-                  ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tureps1, nc_precision, UNC_LOC_WU, 'tureps1', '', 'turbulent time scale', 's-1', jabndnd=jabndnd_)
+                  ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_dissipation_wu, nc_precision, UNC_LOC_WU, 'tureps1', '', 'turbulent time scale', 's-1', jabndnd=jabndnd_)
                end if
                if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
                   ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_kinetic_energy_ws, nc_precision, UNC_LOC_W, 'turkinws', 'specific_turbulent_kinetic_energy_of_sea_water', 'turbulent kinetic energy at cell centres', 'm2 s-2', jabndnd=jabndnd_)
@@ -5571,7 +5571,7 @@ contains
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwws, UNC_LOC_W, vicwws, jabndnd=jabndnd_)
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwws_total, UNC_LOC_W, vicwws_total, jabndnd=jabndnd_)
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_difwws_total, UNC_LOC_W, difwws_total, jabndnd=jabndnd_)
-            ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tureps1, UNC_LOC_WU, turbulent_kinetic_energy_dissipation_rate_wu, jabndnd=jabndnd_)
+            ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_dissipation_wu, UNC_LOC_WU, turbulent_kinetic_energy_dissipation_rate_wu, jabndnd=jabndnd_)
             if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
                ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_kinetic_energy_ws, UNC_LOC_W, turbulent_kinetic_energy_ws, jabndnd=jabndnd_)
                ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_dissipation_ws, UNC_LOC_W, turbulent_kinetic_energy_dissipation_rate_ws, jabndnd=jabndnd_)
