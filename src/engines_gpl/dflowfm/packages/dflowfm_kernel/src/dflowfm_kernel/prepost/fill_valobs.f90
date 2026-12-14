@@ -70,7 +70,7 @@ contains
                                      ipnt_tem1, ipnt_viu, ipnt_rhop, ipnt_rho, ipnt_umag, ipnt_qmag, ival_tra1, ival_tran, ipnt_tra1, ival_hwq1, &
                                      ival_hwqn, ipnt_hwq1, ival_wqb3d1, ival_wqb3dn, ipnt_wqb3d1, ival_sf1, ival_sfn, ipnt_sf1, ival_ws1, ival_wsn, &
                                      ipnt_ws1, ipnt_sed, ipnt_smx, smxobs, ipnt_zws, ipnt_vicwws, ipnt_vicwws_total, ipnt_difwws, ipnt_difwws_total, ipnt_bruv, ipnt_richs, ival_seddif1, &
-                                     ival_seddifn, ipnt_seddif1, ipnt_zwu, ipnt_vicwwu, ipnt_tkin, ipnt_teps, ipnt_rich, ipnt_rain, ipnt_airdensity, &
+                                     ival_seddifn, ipnt_seddif1, ipnt_zwu, ipnt_vicwwu, IPNT_TKINWU, IPNT_TKINWS, IPNT_TEPSWU, IPNT_TEPSWS, ipnt_rich, ipnt_rain, ipnt_airdensity, &
                                      ipnt_infiltcap, ipnt_infiltact, ipnt_wind, ipnt_rwin, ipnt_tair, ipnt_rhum, ipnt_clou, ipnt_qsun, ipnt_qeva, ipnt_qcon, &
                                      ipnt_qlon, ipnt_qfre, ipnt_qfrc, ipnt_qtot, neighbour_nodes_obs, neighbour_weights_obs, intobs, xobs, yobs, namobs
       use m_sediment, only: stm_included, stmpar, ustokes, hwav, twav, phiwav, rlabda, uorb, sedtra, fp, mtd, sed
@@ -662,8 +662,8 @@ contains
                do kk = kb - 1, kt
                   klay = kk - kb + nlayb + 1
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS .and. his_write_settings%tur > 0) then
-                     valobs(i, IPNT_TKIN + klay - 1) = turbulent_kinetic_energy_ws(kk)
-                     valobs(i, IPNT_TEPS + klay - 1) = turbulent_kinetic_energy_dissipation_rate_ws(kk)
+                     valobs(i, IPNT_TKINWS + klay - 1) = turbulent_kinetic_energy_ws(kk)
+                     valobs(i, IPNT_TEPSWS + klay - 1) = turbulent_kinetic_energy_dissipation_rate_ws(kk)
                   end if
                   ! Taken care of by interpolate_horizontal
 !                  valobs(i, IPNT_ZWS + klay - 1) = zws(kk)
@@ -705,9 +705,9 @@ contains
                      if (any(iturbulencemodel == [TURBULENCE_MODEL_ALGEBRAIC, TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS]) .and. his_write_settings%tur > 0) then
                         valobs(i, IPNT_VICWWU + klay - 1) = vicwwu(L)
                      end if
-                     if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU]) .and. his_write_settings%tur > 0) then
-                        valobs(i, IPNT_TKIN + klay - 1) = turbulent_kinetic_energy_wu(L)
-                        valobs(i, IPNT_TEPS + klay - 1) = turbulent_kinetic_energy_dissipation_rate_wu(L)
+                     if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS]) .and. his_write_settings%tur > 0) then
+                        valobs(i, IPNT_TKINWU + klay - 1) = turbulent_kinetic_energy_wu(L)
+                        valobs(i, IPNT_TEPSWU + klay - 1) = turbulent_kinetic_energy_dissipation_rate_wu(L)
                      end if
                      if (idensform > 0 .and. jaRichardsononoutput > 0) then
                         valobs(i, IPNT_RICH + klay - 1) = rich(L)

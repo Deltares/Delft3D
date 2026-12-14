@@ -220,8 +220,10 @@ module m_output_config
    integer, public :: IDX_HIS_DIFWWS
    integer, public :: IDX_HIS_DIFWWS_TOTAL
    integer, public :: IDX_HIS_VICWWU
-   integer, public :: IDX_HIS_TKIN
-   integer, public :: IDX_HIS_EPS
+   integer, public :: IDX_HIS_TKINWU
+   integer, public :: IDX_HIS_TKINWS
+   integer, public :: IDX_HIS_EPSWU
+   integer, public :: IDX_HIS_EPSWS
    integer, public :: IDX_HIS_TAU
    integer, public :: IDX_HIS_RICH
    integer, public :: IDX_HIS_RICHS

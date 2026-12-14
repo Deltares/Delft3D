@@ -1407,14 +1407,22 @@ contains
                              'Wrihis_turbulence', 'vicwwu', 'turbulent vertical eddy viscosity at nearest velocity point', '', &
                              'm2 s-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_3D_interface_edge)
-      call add_output_config(config_set_his, IDX_HIS_TKIN, &
+      call add_output_config(config_set_his, IDX_HIS_TKINWU, &
                              'Wrihis_turbulence', 'tke', 'turbulent kinetic energy at nearest velocity point', '', &
                              'm2 s-2', UNC_LOC_STATION, nc_attributes=atts(1:1), description='Write k, eps and viscosity to his-file', &
                              nc_dim_ids=station_nc_dims_3D_interface_edge)
-      call add_output_config(config_set_his, IDX_HIS_EPS, &
+      call add_output_config(config_set_his, IDX_HIS_TKINWS, &
+                             'Wrihis_turbulence', 'tke_ws', 'turbulent kinetic energy at pressure point', '', &
+                             'm2 s-2', UNC_LOC_STATION, nc_attributes=atts(1:1), description='Write k, eps and viscosity to his-file', &
+                             nc_dim_ids=station_nc_dims_3D_interface_center)
+      call add_output_config(config_set_his, IDX_HIS_EPSWU, &
                              'Wrihis_turbulence', 'eps', 'turbulent energy dissipation at nearest velocity point', '', &
                              'm2 s-3', UNC_LOC_STATION, nc_attributes=atts(1:1), &
                              nc_dim_ids=station_nc_dims_3D_interface_edge)
+      call add_output_config(config_set_his, IDX_HIS_EPSWS, &
+                             'Wrihis_turbulence', 'eps_ws', 'turbulent energy dissipation at pressure point', '', &
+                             'm2 s-3', UNC_LOC_STATION, nc_attributes=atts(1:1), &
+                             nc_dim_ids=station_nc_dims_3D_interface_center)
       call add_output_config(config_set_his, IDX_HIS_TAU, &
                              'Wrihis_turbulence', 'tau', 'turbulent time scale at nearest velocity point', '', &
                              's-1', UNC_LOC_STATION, nc_attributes=atts(1:1), &
@@ -2759,20 +2767,20 @@ contains
          if (model_is_3D()) then
             if (his_write_settings%tur > 0) then
                if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
-                  output_config_set%configs(IDX_HIS_TKIN)%long_name = 'turbulent kinetic energy at pressure point'
-                  output_config_set%configs(IDX_HIS_TKIN)%nc_dim_ids = station_nc_dims_3D_interface_center
-                  output_config_set%configs(IDX_HIS_EPS)%long_name = 'turbulent energy dissipation at pressure point'
-                  output_config_set%configs(IDX_HIS_EPS)%nc_dim_ids = station_nc_dims_3D_interface_center
+                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TKINWS:IPNT_TKINWS + kmx)
+                  call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TKINWS), temp_pointer)
+                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TEPSWS:IPNT_TEPSWS + kmx)
+                  call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_EPSWS), temp_pointer)
                end if
 
                if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
-                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TKIN:IPNT_TKIN + kmx)
-                  call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TKIN), temp_pointer)
+                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TKINWU:IPNT_TKINWU + kmx)
+                  call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TKINWU), temp_pointer)
                end if
 
                if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
-                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TEPS:IPNT_TEPS + kmx)
-                  call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_EPS), temp_pointer)
+                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TEPSWU:IPNT_TEPSWU + kmx)
+                  call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_EPSWU), temp_pointer)
                end if
 
                if (any(iturbulencemodel == [TURBULENCE_MODEL_ALGEBRAIC, TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
@@ -2789,7 +2797,7 @@ contains
                end if
 
                if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
-                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TEPS:IPNT_TEPS + kmx)
+                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TEPSWU:IPNT_TEPSWU + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TAU), temp_pointer)
                end if
             end if

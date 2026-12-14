@@ -145,8 +145,10 @@ contains
       IVAL_ZWS = 0
       IVAL_ZWU = 0
       IVAL_BRUV = 0
-      IVAL_TKIN = 0
-      IVAL_TEPS = 0
+      IVAL_TKINWU = 0
+      IVAL_TKINWS = 0
+      IVAL_TEPSWU = 0
+      IVAL_TEPSWS = 0
       IVAL_VIU = 0
       IVAL_VICWWS = 0
       IVAL_VICWWS_TOTAL = 0
@@ -420,8 +422,10 @@ contains
       if (kmx > 0) then
          IVAL_BRUV = next_index(i)
          if (any(iturbulencemodel == [TURBULENCE_MODEL_CONSTANT, TURBULENCE_MODEL_ALGEBRAIC, TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS]) .and. his_write_settings%tur > 0) then
-            IVAL_TKIN = next_index(i)
-            IVAL_TEPS = next_index(i)
+            IVAL_TKINWU = next_index(i)
+            IVAL_TKINWS = next_index(i)
+            IVAL_TEPSWU = next_index(i)
+            IVAL_TEPSWS = next_index(i)
             IVAL_VICWWS = next_index(i)
             IVAL_VICWWS_TOTAL = next_index(i)
             IVAL_DIFWWS = next_index(i)
@@ -504,8 +508,10 @@ contains
       IPNT_ZWS = ivalpoint(IVAL_ZWS, kmx, nlyrs)
       IPNT_ZWU = ivalpoint(IVAL_ZWU, kmx, nlyrs)
       IPNT_BRUV = ivalpoint(IVAL_BRUV, kmx, nlyrs)
-      IPNT_TKIN = ivalpoint(IVAL_TKIN, kmx, nlyrs)
-      IPNT_TEPS = ivalpoint(IVAL_TEPS, kmx, nlyrs)
+      IPNT_TKINWU = ivalpoint(IVAL_TKINWU, kmx, nlyrs)
+      IPNT_TKINWS = ivalpoint(IVAL_TKINWS, kmx, nlyrs)
+      IPNT_TEPSWU = ivalpoint(IVAL_TEPSWU, kmx, nlyrs)
+      IPNT_TEPSWS = ivalpoint(IVAL_TEPSWS, kmx, nlyrs)
       IPNT_VIU = ivalpoint(IVAL_VIU, kmx, nlyrs)
       IPNT_VICWWS = ivalpoint(IVAL_VICWWS, kmx, nlyrs)
       IPNT_VICWWS_TOTAL = ivalpoint(IVAL_VICWWS_TOTAL, kmx, nlyrs)

@@ -118,8 +118,10 @@ module m_observations_data
    integer :: IVAL_ZWS ! 3D, layer interfaces after layer centered
    integer :: IVAL_ZWU
    integer :: IVAL_BRUV
-   integer :: IVAL_TKIN
-   integer :: IVAL_TEPS
+   integer :: IVAL_TKINWU
+   integer :: IVAL_TKINWS
+   integer :: IVAL_TEPSWU
+   integer :: IVAL_TEPSWS
    integer :: IVAL_VIU
    integer :: IVAL_VICWWS
    integer :: IVAL_VICWWS_TOTAL
@@ -249,8 +251,10 @@ module m_observations_data
    integer :: IPNT_ZWS
    integer :: IPNT_ZWU
    integer :: IPNT_BRUV
-   integer :: IPNT_TKIN
-   integer :: IPNT_TEPS
+   integer :: IPNT_TKINWU
+   integer :: IPNT_TKINWS
+   integer :: IPNT_TEPSWU
+   integer :: IPNT_TEPSWS
    integer :: IPNT_VIU
    integer :: IPNT_VICWWS
    integer :: IPNT_VICWWS_TOTAL
