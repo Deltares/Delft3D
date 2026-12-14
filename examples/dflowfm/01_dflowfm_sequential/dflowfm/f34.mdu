@@ -26,7 +26,6 @@ Kmx                               = 0                                           
 Makeorthocenters                  = 0                                                                   # Switch from circumcentres to orthocentres in geominit (1: yes, 0: no)
 Dcenterinside                     = 1                                                                   # Limit cell center (1.0: in cell, 0.0: on c/g)
 PartitionFile                     =                                                                     # Domain partition polygon file *_part.pol for parallel run
-BathymetryFile                    =                                                                     # Bathymetry points file *.xyb
 GridEnclosureFile                 =                                                                     # Enclosure polygon file *.pol (third column 1/-1: inside/outside)
 FixedWeirFile                     =                                                                     # Polyline file *_fxw.pliz, containing fixed weirs with rows x, y, crest level, left ground level, right ground level
 PillarFile                        =                                                                     # Polyline file *.pliz, containing bridge pillars with rows x, y, drag coefficient and diameter
@@ -34,7 +33,6 @@ StructureFile                     =                                             
 VertplizFile                      =                                                                     # Vertical layering file *_vlay.pliz with rows x, y, Z, first Z, nr of layers, second Z, layer type
 ProfdefxyzFile                    =                                                                     # Channel profile definition file _profdefinition.def with definition for all profile numbers
 Uniformwidth1D                    = 2                                                                   # Uniform width for channel profiles not specified by profloc
-ManholeFile                       =                                                                     # File *.ini containing manholes
 Blmeanbelow                       = -999                                                                # If not -999d0, below this level the cell center bed level is the mean of surrouding net nodes
 Blminabove                        = -999                                                                # If not -999d0, above this level the cell center bed level is the min. of surrouding net nodes
 AngLon                            = 0                                                                   # Angle of longitude E-W, 0: Greenwich, used in solar heat flux computation.
@@ -60,7 +58,6 @@ Jbasqbnddownwindhs                = 0                                           
 Tlfsmo                            = 0                                                                   # Fourier smoothing time on water level boundaries
 Slopedrop2D                       = 0                                                                   # Apply drop losses only if local bed slope > Slopedrop2D, (<=0: no drop losses)
 Lincontin                         =                                                                     # 0 = no, 1 = yes linear continuity
-Jaembed1D                         =                                                                     # 1 : use embedded 1d channels, first run: Operations: Embed 1D channels
 Chkadvd                           = 0.1                                                                 # Check advection terms if depth < chkadvdp, => less setbacks
 Teta0                             = 0.55                                                                # Theta of time integration (0.5 < theta < 1)
 Maxitverticalforester             =                                                                     # 0 : no vertical filter, > 0 = Max nr of iterations
@@ -77,12 +74,12 @@ Epshu                             = 0.0001                                      
 [physics]
 UnifFrictCoef                     = 65                                                                  # Uniform friction coefficient (0: no friction)
 UnifFrictType                     = 0                                                                   # Uniform friction type (0: Chezy, 1: Manning, 2: White-Colebrook)
-Vicouv                            = 2                                                                   # Uniform horizontal eddy viscosity
-Dicouv                            = 10                                                                  # Uniform horizontal eddy diffusivity
-Vicoww                            = 1E-06                                                               # Uniform vertical eddy viscosity
-Dicoww                            = 1E-06                                                               # Uniform vertical eddy diffusivity
-Smagorinsky                       = 0                                                                   # Smagorinsky factor in horizontal turbulence
-Elder                             = 0                                                                   # Elder factor in horizontal turbulence
+vicouv                            = 2                                                                   # Uniform horizontal eddy viscosity
+dicouv                            = 10                                                                  # Uniform horizontal eddy diffusivity
+vicoww                            = 1E-06                                                               # Uniform vertical eddy viscosity
+dicoww                            = 1E-06                                                               # Uniform vertical eddy diffusivity
+Smagorinsky            = 0                                                                   # Smagorinsky factor in horizontal turbulence
+Elder                  = 0                                                                   # Elder factor in horizontal turbulence
 Irov                              = 0                                                                   # Wall roughness type (0: free-slip, 1: partial-slip using wall_ks, 2: no-slip)
 wall_ks                           = 0                                                                   # Nikuradse roughness for side walls
 TidalForcing                      = 1                                                                   # Tidal forcing, if jsferic = 1 (0: no, 1: yes)
@@ -90,9 +87,9 @@ Salinity                          = 0                                           
 InitialSalinity                   = 0                                                                   # Uniform initial salinity concentration
 Rhomean                           = 1000                                                                # Average water density
 Ag                                = 9.813                                                               # Gravitational acceleration
-UnifFrictCoef1D                   = 0.023                                                               # Uniform friction coefficient in 1D links (0: no friction)
-UnifFrictCoefLin                  = 0                                                                   # Uniform linear friction coefficient for ocean models (0: no friction)
-Vicwminb                          = 0                                                                   # Minimum viscosity in prod and buoyancy term
+unifFrictCoef1D                   = 0.023                                                               # Uniform friction coefficient in 1D links (0: no friction)
+unifFrictCoefLin                  = 0                                                                   # Uniform linear friction coefficient for ocean models (0: no friction)
+vicwminb = 0                                                                   # Minimum viscosity in prod and buoyancy term
 Idensform                         = 2                                                                   # Density calculation (0: uniform, 1: Eckart, 2: UNESCO, 3: baroclinic case)
 Doodsonstart                      = 55.565                                                              # TRIWAQ: 55.565, D3D: 57.555
 Doodsonstop                       = 375.575                                                             # TRIWAQ: 375.575, D3D: 275.555
@@ -150,11 +147,8 @@ MapFile                           = f34_map.nc                                  
 MapInterval                       = 3000                                                                # Map file output times, given as 'interval' 'start period' 'end period'
 MapFormat                         = 4                                                                   # Map file format (1: NetCDF, 4: NetCDF-UGRID)
 RstInterval                       = 86400                                                               # Restart file output times, given as 'interval' 'start period' 'end period'
-S1incinterval                     =                                                                     # Interval (m) in incremental file for water levels s1
-WaqFileBase                       =                                                                     # Basename (without extension) for all Delwaq files to be written.
 WaqInterval                       = 0                                                                   # Interval (in s) between DELWAQ file outputs
 StatsInterval                     =                                                                     # Interval (in s) between simulation statistics output [Dd HH:MM:SS.ZZZ]
-SnapshotDir                       =                                                                     # Directory where snapshots/screendumps are saved.
 TimingsInterval                   =                                                                     # Timings statistics output interval [Dd HH:MM:SS.ZZZ]
 TimeSplitInterval                 = 0 s                                                                 # Time splitting interval, after which a new output file is started. value+unit, e.g. '1 M', valid units: Y,M,D,h,m,s.
 MapOutputTimeVector               =                                                                     # File (*.mpt) containing fixed map output times w.r.t. RefDate

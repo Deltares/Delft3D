@@ -1,9 +1,11 @@
 module test_longculverts
+   use m_message_helpers, only: t_abort_threshold_guard
    use assertions_gtest
    use m_longculverts, only: convert1D2DLongCulverts, default_longculverts
    use m_network_helpers, only: t_grid_helper
    use iso_c_utils, only: cstr
    use m_file_helpers, only: create_file
+   use m_netcdf_helpers, only: create_netcdf_from_cdl
    use precision, only: dp
 
    implicit none(type, external)
@@ -97,7 +99,7 @@ contains
       call create_file(filename, lines)
    end subroutine create_longculvert_structure_file
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_convert1d2dlongculverts__single_four_point, test_convert1d2dlongculverts__single_four_point,
+   !$gtest
    subroutine test_convert1d2dlongculverts__single_four_point() bind(C)
       use precision, only: dp
       use network_data, only: numk, numl, kn
@@ -133,21 +135,23 @@ contains
       call convert1D2DLongCulverts(x_coords, y_coords, z_coords, COORD_COUNT)
 
       ! Assert
-      call F90_ASSERT_DOUBLE_EQ(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
-      call F90_ASSERT_DOUBLE_EQ(y_coords(1), 5._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(COORD_COUNT), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(y_coords(COORD_COUNT), 5._dp)
+      call f90_expect_double_eq(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
+      call f90_expect_double_eq(y_coords(1), 5._dp)
+      call f90_expect_double_eq(x_coords(COORD_COUNT), 15._dp)
+      call f90_expect_double_eq(y_coords(COORD_COUNT), 5._dp)
 
-      call F90_ASSERT_EQ(numk, 10) ! 6 Netnodes for the grid, 4 For the long culvert.
-      call F90_ASSERT_EQ(numl, 10) ! 7 Netlinks for the grid, 3 For the long culvert.
+      call f90_expect_eq(numk, 10) ! 6 Netnodes for the grid, 4 For the long culvert.
+      if (.not. f90_assert_eq(numl, 10)) then ! 7 Netlinks for the grid, 3 For the long culvert.
+         call default_longculverts()
+         return
+      end if
 
-      call F90_ASSERT_EQ(kn(3, longculverts(1)%netlinks(1)), 5, cstr("Expected first new link to be a 1D2D link."))
-      call F90_ASSERT_EQ(kn(3, longculverts(1)%netlinks(2)), 1, cstr("Expected middle link to be a 1D link."))
-      call F90_ASSERT_EQ(kn(3, longculverts(1)%netlinks(3)), 5, cstr("Expected last new link to be a 1D2D link."))
+      call f90_expect_eq(kn(3, longculverts(1)%netlinks(1)), 5, cstr("Expected first new link to be a 1D2D link."))
+      call f90_expect_eq(kn(3, longculverts(1)%netlinks(2)), 1, cstr("Expected middle link to be a 1D link."))
+      call f90_expect_eq(kn(3, longculverts(1)%netlinks(3)), 5, cstr("Expected last new link to be a 1D2D link."))
    end subroutine test_convert1d2dlongculverts__single_four_point
-   !$f90tw )
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_convert1d2dlongculverts__single_two_point, test_convert1d2dlongculverts__single_two_point,
+   !$gtest
    subroutine test_convert1d2dlongculverts__single_two_point() bind(C)
       use precision, only: dp
       use network_data, only: numk, numl, kn
@@ -188,19 +192,21 @@ contains
       call convert1D2DLongCulverts(x_coords, y_coords, z_coords, COORD_COUNT)
 
       ! Assert
-      call F90_ASSERT_DOUBLE_EQ(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
-      call F90_ASSERT_DOUBLE_EQ(y_coords(1), 5._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(COORD_COUNT), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(y_coords(COORD_COUNT), 5._dp)
+      call f90_expect_double_eq(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
+      call f90_expect_double_eq(y_coords(1), 5._dp)
+      call f90_expect_double_eq(x_coords(COORD_COUNT), 15._dp)
+      call f90_expect_double_eq(y_coords(COORD_COUNT), 5._dp)
 
-      call F90_ASSERT_EQ(numk, 8) ! 6 Netnodes for the grid, 2 For the long culvert.
-      call F90_ASSERT_EQ(numl, 8) ! 7 Netlinks for the grid, 1 For the long culvert.
+      call f90_expect_eq(numk, 8) ! 6 Netnodes for the grid, 2 For the long culvert.
+      if (.not. f90_assert_eq(numl, 8)) then ! 7 Netlinks for the grid, 1 For the long culvert.
+         call default_longculverts()
+         return
+      end if
 
-      call F90_ASSERT_EQ(kn(3, longculverts(1)%netlinks(1)), 5, cstr("Expected first new link to be a 1D2D link."))
+      call f90_expect_eq(kn(3, longculverts(1)%netlinks(1)), 5, cstr("Expected first new link to be a 1D2D link."))
    end subroutine test_convert1d2dlongculverts__single_two_point
-   !$f90tw )
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_convert1d2dlongculverts__multiple_culverts, test_convert1d2dlongculverts__multiple_culverts,
+   !$gtest
    subroutine test_convert1d2dlongculverts__multiple_culverts() bind(C)
       use precision, only: dp
       use network_data, only: numk, numl, kn
@@ -253,132 +259,78 @@ contains
       call convert1D2DLongCulverts(x_coords, y_coords, z_coords, ARRAY_SIZE)
 
       ! Assert
-      call F90_ASSERT_DOUBLE_EQ(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
-      call F90_ASSERT_DOUBLE_EQ(y_coords(1), 5._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(COORD_COUNT_LC1), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(y_coords(COORD_COUNT_LC1), 5._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(COORD_COUNT_LC1 + 2), 5._dp) ! First and last point snapped to cell centers.
-      call F90_ASSERT_DOUBLE_EQ(y_coords(COORD_COUNT_LC1 + 2), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(x_coords(ARRAY_SIZE), 15._dp)
-      call F90_ASSERT_DOUBLE_EQ(y_coords(ARRAY_SIZE), 15._dp)
+      call f90_expect_double_eq(x_coords(1), 5._dp) ! First and last point snapped to cell centers.
+      call f90_expect_double_eq(y_coords(1), 5._dp)
+      call f90_expect_double_eq(x_coords(COORD_COUNT_LC1), 15._dp)
+      call f90_expect_double_eq(y_coords(COORD_COUNT_LC1), 5._dp)
+      call f90_expect_double_eq(x_coords(COORD_COUNT_LC1 + 2), 5._dp) ! First and last point snapped to cell centers.
+      call f90_expect_double_eq(y_coords(COORD_COUNT_LC1 + 2), 15._dp)
+      call f90_expect_double_eq(x_coords(ARRAY_SIZE), 15._dp)
+      call f90_expect_double_eq(y_coords(ARRAY_SIZE), 15._dp)
 
-      call F90_ASSERT_EQ(numk, 9 + 4 + 2) ! 9 Netnodes for the grid, 4 for LC1, 2 for LC2.
-      call F90_ASSERT_EQ(numl, 12 + 3 + 1) ! 12 Netlinks for the grid, 3 for LC1, 1 for LC2.
+      call f90_expect_eq(numk, 9 + 4 + 2) ! 9 Netnodes for the grid, 4 for LC1, 2 for LC2.
+      call f90_expect_eq(numl, 12 + 3 + 1) ! 12 Netlinks for the grid, 3 for LC1, 1 for LC2.
    end subroutine test_convert1d2dlongculverts__multiple_culverts
-   !$f90tw )
 
    !> Create a minimal UGRID 2D net file: a simple channel of 4 quads in a row.
    !! Nodes form a 5x2 grid (10 nodes), edges connect them into 4 rectangular cells.
-   subroutine create_minimal_netfile(filename, ierr)
-      use precision, only: dp
-      use netcdf
+   subroutine create_minimal_netfile(filename, success)
       character(len=*), intent(in) :: filename
-      integer, intent(out) :: ierr
+      logical, intent(out) :: success
 
-      integer :: ncid, dimid_node, dimid_edge, dimid_face, dimid_maxnodes, dimid_two
-      integer :: varid_mesh, varid_xn, varid_yn, varid_en, varid_fn
-      integer :: nNodes, nEdges, nFaces
-      real(kind=dp) :: xnodes(10), ynodes(10)
-      integer :: edge_nodes(2, 13), face_nodes(4, 4)
-      integer :: i, j, k
-
-      ! 5 columns x 2 rows of nodes => 10 nodes
       ! Node layout (y=0 bottom row, y=100 top row):
       !   6---7---8---9---10      (y=100)
       !   |   |   |   |   |
       !   1---2---3---4---5       (y=0)
       ! x=  0  100 200 300 400
-      nNodes = 10
-      nEdges = 13 ! 4 horizontal bottom + 4 horizontal top + 5 vertical
-      nFaces = 4
-
-      k = 0
-      do j = 1, 2
-         do i = 1, 5
-            k = k + 1
-            xnodes(k) = real((i - 1) * 100, dp)
-            ynodes(k) = real((j - 1) * 100, dp)
-         end do
-      end do
-
-      ! Edge connectivity (1-based)
-      ! Bottom horizontal edges: 1-2, 2-3, 3-4, 4-5
-      edge_nodes(:, 1) = [1, 2]
-      edge_nodes(:, 2) = [2, 3]
-      edge_nodes(:, 3) = [3, 4]
-      edge_nodes(:, 4) = [4, 5]
-      ! Top horizontal edges: 6-7, 7-8, 8-9, 9-10
-      edge_nodes(:, 5) = [6, 7]
-      edge_nodes(:, 6) = [7, 8]
-      edge_nodes(:, 7) = [8, 9]
-      edge_nodes(:, 8) = [9, 10]
-      ! Vertical edges: 1-6, 2-7, 3-8, 4-9, 5-10
-      edge_nodes(:, 9) = [1, 6]
-      edge_nodes(:, 10) = [2, 7]
-      edge_nodes(:, 11) = [3, 8]
-      edge_nodes(:, 12) = [4, 9]
-      edge_nodes(:, 13) = [5, 10]
-
-      ! Face-node connectivity (CCW): 4 quads
-      face_nodes(:, 1) = [1, 2, 7, 6]
-      face_nodes(:, 2) = [2, 3, 8, 7]
-      face_nodes(:, 3) = [3, 4, 9, 8]
-      face_nodes(:, 4) = [4, 5, 10, 9]
-
-      ! Create NetCDF file
-      ierr = nf90_create(filename, NF90_CLOBBER, ncid)
-      if (ierr /= nf90_noerr) return
-
-      ! Global attributes
-      ierr = nf90_put_att(ncid, NF90_GLOBAL, 'Conventions', 'CF-1.8 UGRID-1.0')
-
-      ! Dimensions
-      ierr = nf90_def_dim(ncid, 'mesh2d_nNodes', nNodes, dimid_node)
-      ierr = nf90_def_dim(ncid, 'mesh2d_nEdges', nEdges, dimid_edge)
-      ierr = nf90_def_dim(ncid, 'mesh2d_nFaces', nFaces, dimid_face)
-      ierr = nf90_def_dim(ncid, 'mesh2d_nMax_face_nodes', 4, dimid_maxnodes)
-      ierr = nf90_def_dim(ncid, 'Two', 2, dimid_two)
-
-      ! Mesh topology variable
-      ierr = nf90_def_var(ncid, 'mesh2d', NF90_INT, varid_mesh)
-      ierr = nf90_put_att(ncid, varid_mesh, 'cf_role', 'mesh_topology')
-      ierr = nf90_put_att(ncid, varid_mesh, 'topology_dimension', 2)
-      ierr = nf90_put_att(ncid, varid_mesh, 'node_coordinates', 'mesh2d_node_x mesh2d_node_y')
-      ierr = nf90_put_att(ncid, varid_mesh, 'edge_node_connectivity', 'mesh2d_edge_nodes')
-      ierr = nf90_put_att(ncid, varid_mesh, 'face_node_connectivity', 'mesh2d_face_nodes')
-
-      ! Node coordinates
-      ierr = nf90_def_var(ncid, 'mesh2d_node_x', NF90_DOUBLE, [dimid_node], varid_xn)
-      ierr = nf90_put_att(ncid, varid_xn, 'standard_name', 'projection_x_coordinate')
-      ierr = nf90_put_att(ncid, varid_xn, 'units', 'm')
-
-      ierr = nf90_def_var(ncid, 'mesh2d_node_y', NF90_DOUBLE, [dimid_node], varid_yn)
-      ierr = nf90_put_att(ncid, varid_yn, 'standard_name', 'projection_y_coordinate')
-      ierr = nf90_put_att(ncid, varid_yn, 'units', 'm')
-
-      ! Edge-node connectivity
-      ierr = nf90_def_var(ncid, 'mesh2d_edge_nodes', NF90_INT, [dimid_two, dimid_edge], varid_en)
-      ierr = nf90_put_att(ncid, varid_en, 'cf_role', 'edge_node_connectivity')
-      ierr = nf90_put_att(ncid, varid_en, 'start_index', 1)
-
-      ! Face-node connectivity
-      ierr = nf90_def_var(ncid, 'mesh2d_face_nodes', NF90_INT, [dimid_maxnodes, dimid_face], varid_fn)
-      ierr = nf90_put_att(ncid, varid_fn, 'cf_role', 'face_node_connectivity')
-      ierr = nf90_put_att(ncid, varid_fn, 'start_index', 1)
-
-      ierr = nf90_enddef(ncid)
-      if (ierr /= nf90_noerr) then
-         ierr = nf90_close(ncid)
-         return
-      end if
-
-      ! Write data
-      ierr = nf90_put_var(ncid, varid_xn, xnodes)
-      ierr = nf90_put_var(ncid, varid_yn, ynodes)
-      ierr = nf90_put_var(ncid, varid_en, edge_nodes)
-      ierr = nf90_put_var(ncid, varid_fn, face_nodes)
-
-      ierr = nf90_close(ncid)
+      call create_netcdf_from_cdl( &
+         filename, &
+         [character(len=80) :: &
+            'netcdf minimal_net {', &
+            'dimensions:', &
+            '    mesh2d_nNodes = 10 ;', &
+            '    mesh2d_nEdges = 13 ;', &
+            '    mesh2d_nFaces = 4 ;', &
+            '    mesh2d_nMax_face_nodes = 4 ;', &
+            '    Two = 2 ;', &
+            'variables:', &
+            '    int mesh2d ;', &
+            '        mesh2d:cf_role = "mesh_topology" ;', &
+            '        mesh2d:topology_dimension = 2 ;', &
+            '        mesh2d:node_coordinates = "mesh2d_node_x mesh2d_node_y" ;', &
+            '        mesh2d:edge_node_connectivity = "mesh2d_edge_nodes" ;', &
+            '        mesh2d:face_node_connectivity = "mesh2d_face_nodes" ;', &
+            '    double mesh2d_node_x(mesh2d_nNodes) ;', &
+            '        mesh2d_node_x:standard_name = "projection_x_coordinate" ;', &
+            '        mesh2d_node_x:units = "m" ;', &
+            '    double mesh2d_node_y(mesh2d_nNodes) ;', &
+            '        mesh2d_node_y:standard_name = "projection_y_coordinate" ;', &
+            '        mesh2d_node_y:units = "m" ;', &
+            '    int mesh2d_edge_nodes(mesh2d_nEdges, Two) ;', &
+            '        mesh2d_edge_nodes:cf_role = "edge_node_connectivity" ;', &
+            '        mesh2d_edge_nodes:start_index = 1 ;', &
+            '    int mesh2d_face_nodes(mesh2d_nFaces, mesh2d_nMax_face_nodes) ;', &
+            '        mesh2d_face_nodes:cf_role = "face_node_connectivity" ;', &
+            '        mesh2d_face_nodes:start_index = 1 ;', &
+            '', &
+            '// global attributes:', &
+            '        :Conventions = "CF-1.8 UGRID-1.0" ;', &
+            'data:', &
+            '', &
+            ' mesh2d_node_x = 0, 100, 200, 300, 400, 0, 100, 200, 300, 400 ;', &
+            ' mesh2d_node_y = 0, 0, 0, 0, 0, 100, 100, 100, 100, 100 ;', &
+            '', &
+            ' // One edge per row: 4 bottom horizontal, 4 top horizontal, then 5 vertical edges.', &
+            ' mesh2d_edge_nodes =', &
+            '    1, 2,   2, 3,   3, 4,   4, 5,', &
+            '    6, 7,   7, 8,   8, 9,   9, 10,', &
+            '    1, 6,   2, 7,   3, 8,   4, 9,   5, 10 ;', &
+            '', &
+            ' // One face per row (counter-clockwise).', &
+            ' mesh2d_face_nodes =', &
+            '    1, 2, 7, 6,   2, 3, 8, 7,   3, 4, 9, 8,   4, 5, 10, 9 ;', &
+            '}' &
+         ], success)
    end subroutine create_minimal_netfile
 
    !> Create a minimal MDU file that references the net file and structure file.
@@ -407,7 +359,7 @@ contains
                                   "    dtInit                = 1.0"])
    end subroutine create_mdu_file
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_flow_modelinit_with_longculvert, test_flow_modelinit_with_longculvert,
+   !$gtest
    !> Verifies that flow_modelinit succeeds for a minimal 2D model containing
    !! a long culvert, and that flow is driven through it by a water level gradient.
    !! The two middle cells have a raised bed level (barrier), forcing all flow
@@ -420,18 +372,18 @@ contains
       use m_flow, only: s1, q1
       use m_longculverts_data, only: nlongculverts, longculverts
       use dfm_error, only: DFM_NOERR
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL
       use m_inidat, only: inidat
       use Timers, only: timini, timon
       use m_partitioninfo, only: jampi
       use MessageHandling, only: SetMessageHandling
       use m_resetfullflowmodel, only: resetfullflowmodel
-      use netcdf, only: nf90_noerr
       use m_flow_spatietimestep, only: flow_spatietimestep
       use precision, only: dp
 
-      integer :: ierr, iresult, i
+      type(t_abort_threshold_guard) :: abort_threshold
+      integer :: iresult, i
+      logical :: success
 
       character(len=*), parameter :: NET_FILE = "test_lc_net.nc"
       character(len=*), parameter :: TEST_STR_FILE = "test_lc_structures.ini"
@@ -441,14 +393,16 @@ contains
       integer :: lc_link
 
       ! ARRANGE: Create all input files
-      call create_minimal_netfile(NET_FILE, ierr)
-      call f90_assert_eq(ierr, nf90_noerr, cstr("NetCDF net file creation should succeed"))
+      call create_minimal_netfile(NET_FILE, success)
+      if (.not. f90_assert_true(success, cstr("NetCDF net file creation should succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       call create_longculvert_structure_file(TEST_STR_FILE, LC2_X(:, :1), LC2_Y(:, :1), LC2_Z(:, :1))
       call create_mdu_file(TEST_MDU_FILE, NET_FILE, TEST_STR_FILE)
       md_ident = TEST_MDU_FILE
-      threshold_abort = LEVEL_FATAL
-
+      call abort_threshold%set(LEVEL_FATAL)
       call resetFullFlowModel()
       call inidat()
       call timini()
@@ -459,8 +413,14 @@ contains
       call loadModel(mdu_local)
       iresult = flow_modelinit()
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should return DFM_NOERR for a valid model with a long culvert"))
-      call f90_expect_eq(nlongculverts, 1, cstr("one long culvert should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should return DFM_NOERR for a valid model with a long culvert"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 1, cstr("one long culvert should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, ndx
          if (xz(i) > 75.0_dp .and. xz(i) < 325.0_dp) then
@@ -479,42 +439,46 @@ contains
 
       ! ASSERT: Flow should pass through the culvert from left to right.
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid (> 0)"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid (> 0)"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) > 0.0_dp, cstr("discharge through culvert should be positive (left to right)"))
 
       call default_longculverts()
 
    end subroutine test_flow_modelinit_with_longculvert
-   !$f90tw)
 
    !> Shared helper: initializes the model from the test MDU file.
    !! Returns flow_modelinit result in iresult.
    subroutine setup_longculvert_model(iresult)
       use m_flow_modelinit, only: flow_modelinit
       use unstruc_model, only: loadModel, md_ident
-      use dfm_error, only: DFM_NOERR
-      use unstruc_messages, only: threshold_abort
+      use dfm_error, only: DFM_NOERR, DFM_GENERICERROR
       use messagehandling, only: LEVEL_FATAL
       use m_inidat, only: inidat
       use Timers, only: timini, timon
       use m_partitioninfo, only: jampi
       use MessageHandling, only: SetMessageHandling
       use m_resetfullflowmodel, only: resetfullflowmodel
-      use netcdf, only: nf90_noerr
+      type(t_abort_threshold_guard) :: abort_threshold
       integer, intent(out) :: iresult
 
       character(len=*), parameter :: NET_FILE = "test_lc_net.nc"
       character(len=*), parameter :: TEST_STR_FILE = "test_lc_structures.ini"
       character(len=*), parameter :: TEST_MDU_FILE = "test_lc.mdu"
       character(len=256) :: mdu_local
-      integer :: ierr
+      logical :: success
 
-      call create_minimal_netfile(NET_FILE, ierr)
+      call create_minimal_netfile(NET_FILE, success)
+      if (.not. success) then
+         iresult = DFM_GENERICERROR
+         return
+      end if
       call create_longculvert_structure_file(TEST_STR_FILE, LC2_X(:, :1), LC2_Y(:, :1), LC2_Z(:, :1))
       call create_mdu_file(TEST_MDU_FILE, NET_FILE, TEST_STR_FILE)
       md_ident = TEST_MDU_FILE
-      threshold_abort = LEVEL_FATAL
-
+      call abort_threshold%set(LEVEL_FATAL)
       call resetFullFlowModel()
       call inidat()
       call timini()
@@ -526,7 +490,7 @@ contains
       iresult = flow_modelinit()
    end subroutine setup_longculvert_model
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_modelinit_succeeds, test_modelinit_succeeds,
+   !$gtest
    !> Verifies that flow_modelinit succeeds for a minimal 2D model with a long culvert.
    subroutine test_modelinit_succeeds() bind(C)
       use m_flowgeom, only: ndx, lnx
@@ -537,17 +501,22 @@ contains
 
       call setup_longculvert_model(iresult)
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should return DFM_NOERR"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should return DFM_NOERR"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(ndx > 0, cstr("ndx should be > 0"))
       call f90_expect_true(lnx > 0, cstr("lnx should be > 0"))
-      call f90_expect_eq(nlongculverts, 1, cstr("one long culvert should be registered"))
+      if (.not. f90_assert_eq(nlongculverts, 1, cstr("one long culvert should be registered"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(longculverts(1)%flowlinks(1) > 0, cstr("culvert should have a valid flow link"))
 
       call default_longculverts()
    end subroutine test_modelinit_succeeds
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_flow_head_difference_drives_discharge, test_flow_head_difference_drives_discharge,
+   !$gtest
    !> With a bed level barrier in the middle cells and a water level gradient,
    !! flow should pass through the culvert from the high-head side to the low-head side.
    subroutine test_flow_head_difference_drives_discharge() bind(C)
@@ -563,7 +532,10 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_longculvert_model(iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Raise bed level on middle cells to block overland flow.
       do i = 1, ndx
@@ -583,14 +555,16 @@ contains
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) > 0.0_dp, cstr("discharge should be positive (left to right)"))
 
       call default_longculverts()
    end subroutine test_flow_head_difference_drives_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_flow_no_head_difference_no_discharge, test_flow_no_head_difference_no_discharge,
+   !$gtest
    !> With a uniform water level across all cells there should be no discharge
    !! through the culvert.
    subroutine test_flow_no_head_difference_no_discharge() bind(C)
@@ -604,7 +578,10 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_longculvert_model(iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Uniform water level everywhere no driving force.
       do i = 1, ndx
@@ -614,14 +591,16 @@ contains
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_near(q1(lc_link), 0.0_dp, 1.0e-10_dp, cstr("discharge should be ~zero with no head difference"))
 
       call default_longculverts()
    end subroutine test_flow_no_head_difference_no_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_valve_closed_blocks_flow, test_valve_closed_blocks_flow,
+   !$gtest
    !> With the valve fully closed (valve_relative_opening = 0), no flow should
    !! pass through the culvert even with a head difference.
    subroutine test_valve_closed_blocks_flow() bind(C)
@@ -636,7 +615,10 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_longculvert_model(iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Close the valve completely.
       longculverts(1)%valve_relative_opening = 0.0_dp
@@ -658,14 +640,16 @@ contains
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_near(q1(lc_link), 0.0_dp, 1.0e-10_dp, cstr("discharge should be ~zero when valve is closed"))
 
       call default_longculverts()
    end subroutine test_valve_closed_blocks_flow
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_flow_reverse_head_gives_negative_discharge, test_flow_reverse_head_gives_negative_discharge,
+   !$gtest
    !> With the head gradient reversed (right higher than left), the discharge
    !! through the culvert should be negative.
    subroutine test_flow_reverse_head_gives_negative_discharge() bind(C)
@@ -680,7 +664,10 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_longculvert_model(iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Raise barrier in middle cells.
       do i = 1, ndx
@@ -700,14 +687,16 @@ contains
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) < 0.0_dp, cstr("discharge should be negative (right to left)"))
 
       call default_longculverts()
    end subroutine test_flow_reverse_head_gives_negative_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_allowed_flowdir_follows_coordinate_order, test_allowed_flowdir_follows_coordinate_order,
+   !$gtest
    !> Verifies that direction reconstruction and allowedFlowDir follow the
    !! input-coordinate order when the local flow-link orientation changes.
    subroutine test_allowed_flowdir_follows_coordinate_order() bind(C)
@@ -732,7 +721,10 @@ contains
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("converted model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("converted model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       call find1d2dculvertlinks(network, longculverts(1), size(longculverts(1)%xcoords))
       lc_link = longculverts(1)%flowlinks(1)
@@ -765,9 +757,8 @@ contains
 
       call default_longculverts()
    end subroutine test_allowed_flowdir_follows_coordinate_order
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_converted_allowed_flowdir_controls_discharge, test_converted_allowed_flowdir_controls_discharge,
+   !$gtest
    !> Verifies converted-culvert orientation using actual discharge, then checks
    !! the complete allowedFlowDir truth table on the initialized flow links.
    subroutine test_converted_allowed_flowdir_controls_discharge() bind(C)
@@ -783,8 +774,9 @@ contains
       integer :: flow_links(2)
       character(len=*), parameter :: STR_FILE = "test_lc_flowdir_str.ini"
       character(len=*), parameter :: NET_FILE = "test_lc_flowdir_net.nc"
-      character(len=256) :: mdu_file = "test_lc_flowdir.mdu"
+      character(len=256) :: mdu_file
 
+      mdu_file = "test_lc_flowdir.mdu"
       call create_longculvert_structure_file(STR_FILE, &
                                              reshape([50.0_dp, 350.0_dp, 350.0_dp, 50.0_dp, &
                                                       50.0_dp, 350.0_dp], [2, 3]), &
@@ -800,18 +792,34 @@ contains
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
 
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("converted positive-flow model init must succeed"))
-      call f90_assert_eq(nlongculverts, 3, cstr("three converted positive-flow culverts should be registered"))
-      call f90_assert_eq(longculverts(1)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("left-to-right culvert should retain allowedFlowDir=positive"))
-      call f90_assert_eq(longculverts(2)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("right-to-left culvert should retain allowedFlowDir=positive"))
-      call f90_assert_eq(longculverts(3)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("duplicate culvert should retain allowedFlowDir=positive"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("converted positive-flow model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 3, cstr("three converted positive-flow culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
+      call f90_expect_eq(longculverts(1)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("left-to-right culvert should retain allowedFlowDir=positive"))
+      call f90_expect_eq(longculverts(2)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("right-to-left culvert should retain allowedFlowDir=positive"))
+      call f90_expect_eq(longculverts(3)%allowed_flowdir, FLOWDIR_POSITIVE, cstr("duplicate culvert should retain allowedFlowDir=positive"))
 
       call flow_spatietimestep()
       flow_links = [abs(longculverts(1)%flowlinks(1)), abs(longculverts(2)%flowlinks(1))]
       duplicate_flow_link = abs(longculverts(3)%flowlinks(1))
-      call f90_assert_true(duplicate_flow_link > 0 .and. duplicate_flow_link /= flow_links(1), &
-                           cstr("identical snapped culverts must retain distinct valid flow links"))
-      call f90_assert_eq(longculverts(3)%orientation, longculverts(1)%orientation, cstr("identical snapped culverts must have identical orientation"))
+      if (.not. f90_assert_true(all(flow_links > 0) .and. all(flow_links <= size(q1)), &
+                                "culvert flow links must index the discharge array")) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_true(duplicate_flow_link > 0 .and. duplicate_flow_link <= size(q1), &
+                                "duplicate culvert flow link must index the discharge array")) then
+         call default_longculverts()
+         return
+      end if
+      call f90_expect_ne(duplicate_flow_link, flow_links(1), &
+                         cstr("identical snapped culverts must retain distinct valid flow links"))
+      call f90_expect_eq(longculverts(3)%orientation, longculverts(1)%orientation, cstr("identical snapped culverts must have identical orientation"))
       call f90_expect_true(abs(q1(flow_links(1))) > 0.0_dp, cstr("positive must permit left-to-right flow for left-to-right coordinates"))
       call f90_expect_near(q1(duplicate_flow_link), q1(flow_links(1)), 1.0e-10_dp, cstr("identical snapped culverts must have identical discharge"))
       call f90_expect_near(q1(flow_links(2)), 0.0_dp, 1.0e-10_dp, cstr("positive must block left-to-right flow for right-to-left coordinates"))
@@ -859,112 +867,71 @@ contains
 
       call default_longculverts()
    end subroutine test_converted_allowed_flowdir_controls_discharge
-   !$f90tw)
 
-   !> Create a 5x3-node UGRID net (4 cells wide, 2 rows).
+   !> Create a 5x3-node UGRID net (4 cells wide, 2 rows) from a CDL description.
    subroutine create_two_row_netfile(filename)
-      use precision, only: dp
-      use netcdf
       character(len=*), intent(in) :: filename
 
-      integer :: ncid, dimid_node, dimid_edge, dimid_face, dimid_maxnodes, dimid_two
-      integer :: varid_mesh, varid_xn, varid_yn, varid_en, varid_fn
-      ! 5 cols x 3 rows = 15 nodes, 8 cells in 2 rows of 4
-      integer, parameter :: NNODES = 15, NEDGES = 22, NFACES = 8
-      real(kind=dp) :: xnodes(NNODES), ynodes(NNODES)
-      integer :: edge_nodes(2, NEDGES), face_nodes(4, NFACES)
-      integer :: i, j, k, ierr
+      logical :: success
 
-      k = 0
-      do j = 1, 3
-         do i = 1, 5
-            k = k + 1
-            xnodes(k) = real((i - 1) * 100, dp)
-            ynodes(k) = real((j - 1) * 100, dp)
-         end do
-      end do
-
-      ! Bottom horizontal edges (row 0-1): 1-2, 2-3, 3-4, 4-5
-      edge_nodes(:, 1) = [1, 2]
-      edge_nodes(:, 2) = [2, 3]
-      edge_nodes(:, 3) = [3, 4]
-      edge_nodes(:, 4) = [4, 5]
-      ! Middle horizontal edges (row 1-2): 6-7, 7-8, 8-9, 9-10
-      edge_nodes(:, 5) = [6, 7]
-      edge_nodes(:, 6) = [7, 8]
-      edge_nodes(:, 7) = [8, 9]
-      edge_nodes(:, 8) = [9, 10]
-      ! Top horizontal edges (row 2-3): 11-12, 12-13, 13-14, 14-15
-      edge_nodes(:, 9) = [11, 12]
-      edge_nodes(:, 10) = [12, 13]
-      edge_nodes(:, 11) = [13, 14]
-      edge_nodes(:, 12) = [14, 15]
-      ! Vertical edges bottom tier: 1-6, 2-7, 3-8, 4-9, 5-10
-      edge_nodes(:, 13) = [1, 6]
-      edge_nodes(:, 14) = [2, 7]
-      edge_nodes(:, 15) = [3, 8]
-      edge_nodes(:, 16) = [4, 9]
-      edge_nodes(:, 17) = [5, 10]
-      ! Vertical edges top tier: 6-11, 7-12, 8-13, 9-14, 10-15
-      edge_nodes(:, 18) = [6, 11]
-      edge_nodes(:, 19) = [7, 12]
-      edge_nodes(:, 20) = [8, 13]
-      edge_nodes(:, 21) = [9, 14]
-      edge_nodes(:, 22) = [10, 15]
-
-      ! Bottom row of faces (CCW)
-      face_nodes(:, 1) = [1, 2, 7, 6]
-      face_nodes(:, 2) = [2, 3, 8, 7]
-      face_nodes(:, 3) = [3, 4, 9, 8]
-      face_nodes(:, 4) = [4, 5, 10, 9]
-      ! Top row of faces (CCW)
-      face_nodes(:, 5) = [6, 7, 12, 11]
-      face_nodes(:, 6) = [7, 8, 13, 12]
-      face_nodes(:, 7) = [8, 9, 14, 13]
-      face_nodes(:, 8) = [9, 10, 15, 14]
-
-      ierr = nf90_create(filename, NF90_CLOBBER, ncid)
-      if (ierr /= nf90_noerr) return
-
-      ierr = nf90_put_att(ncid, NF90_GLOBAL, 'Conventions', 'CF-1.8 UGRID-1.0')
-      ierr = nf90_def_dim(ncid, 'mesh2d_nNodes', NNODES, dimid_node)
-      ierr = nf90_def_dim(ncid, 'mesh2d_nEdges', NEDGES, dimid_edge)
-      ierr = nf90_def_dim(ncid, 'mesh2d_nFaces', NFACES, dimid_face)
-      ierr = nf90_def_dim(ncid, 'mesh2d_nMax_face_nodes', 4, dimid_maxnodes)
-      ierr = nf90_def_dim(ncid, 'Two', 2, dimid_two)
-
-      ierr = nf90_def_var(ncid, 'mesh2d', NF90_INT, varid_mesh)
-      ierr = nf90_put_att(ncid, varid_mesh, 'cf_role', 'mesh_topology')
-      ierr = nf90_put_att(ncid, varid_mesh, 'topology_dimension', 2)
-      ierr = nf90_put_att(ncid, varid_mesh, 'node_coordinates', 'mesh2d_node_x mesh2d_node_y')
-      ierr = nf90_put_att(ncid, varid_mesh, 'edge_node_connectivity', 'mesh2d_edge_nodes')
-      ierr = nf90_put_att(ncid, varid_mesh, 'face_node_connectivity', 'mesh2d_face_nodes')
-
-      ierr = nf90_def_var(ncid, 'mesh2d_node_x', NF90_DOUBLE, [dimid_node], varid_xn)
-      ierr = nf90_put_att(ncid, varid_xn, 'standard_name', 'projection_x_coordinate')
-      ierr = nf90_put_att(ncid, varid_xn, 'units', 'm')
-      ierr = nf90_def_var(ncid, 'mesh2d_node_y', NF90_DOUBLE, [dimid_node], varid_yn)
-      ierr = nf90_put_att(ncid, varid_yn, 'standard_name', 'projection_y_coordinate')
-      ierr = nf90_put_att(ncid, varid_yn, 'units', 'm')
-
-      ierr = nf90_def_var(ncid, 'mesh2d_edge_nodes', NF90_INT, [dimid_two, dimid_edge], varid_en)
-      ierr = nf90_put_att(ncid, varid_en, 'cf_role', 'edge_node_connectivity')
-      ierr = nf90_put_att(ncid, varid_en, 'start_index', 1)
-      ierr = nf90_def_var(ncid, 'mesh2d_face_nodes', NF90_INT, [dimid_maxnodes, dimid_face], varid_fn)
-      ierr = nf90_put_att(ncid, varid_fn, 'cf_role', 'face_node_connectivity')
-      ierr = nf90_put_att(ncid, varid_fn, 'start_index', 1)
-
-      ierr = nf90_enddef(ncid)
-      if (ierr /= nf90_noerr) then
-         ierr = nf90_close(ncid)
-         return
-      end if
-
-      ierr = nf90_put_var(ncid, varid_xn, xnodes)
-      ierr = nf90_put_var(ncid, varid_yn, ynodes)
-      ierr = nf90_put_var(ncid, varid_en, edge_nodes)
-      ierr = nf90_put_var(ncid, varid_fn, face_nodes)
-      ierr = nf90_close(ncid)
+      call create_netcdf_from_cdl( &
+         filename, &
+         [character(len=80) :: &
+            'netcdf two_row_net {', &
+            'dimensions:', &
+            '    mesh2d_nNodes = 15 ;', &
+            '    mesh2d_nEdges = 22 ;', &
+            '    mesh2d_nFaces = 8 ;', &
+            '    mesh2d_nMax_face_nodes = 4 ;', &
+            '    Two = 2 ;', &
+            'variables:', &
+            '    int mesh2d ;', &
+            '        mesh2d:cf_role = "mesh_topology" ;', &
+            '        mesh2d:topology_dimension = 2 ;', &
+            '        mesh2d:node_coordinates = "mesh2d_node_x mesh2d_node_y" ;', &
+            '        mesh2d:edge_node_connectivity = "mesh2d_edge_nodes" ;', &
+            '        mesh2d:face_node_connectivity = "mesh2d_face_nodes" ;', &
+            '    double mesh2d_node_x(mesh2d_nNodes) ;', &
+            '        mesh2d_node_x:standard_name = "projection_x_coordinate" ;', &
+            '        mesh2d_node_x:units = "m" ;', &
+            '    double mesh2d_node_y(mesh2d_nNodes) ;', &
+            '        mesh2d_node_y:standard_name = "projection_y_coordinate" ;', &
+            '        mesh2d_node_y:units = "m" ;', &
+            '    int mesh2d_edge_nodes(mesh2d_nEdges, Two) ;', &
+            '        mesh2d_edge_nodes:cf_role = "edge_node_connectivity" ;', &
+            '        mesh2d_edge_nodes:start_index = 1 ;', &
+            '    int mesh2d_face_nodes(mesh2d_nFaces, mesh2d_nMax_face_nodes) ;', &
+            '        mesh2d_face_nodes:cf_role = "face_node_connectivity" ;', &
+            '        mesh2d_face_nodes:start_index = 1 ;', &
+            '', &
+            '// global attributes:', &
+            '        :Conventions = "CF-1.8 UGRID-1.0" ;', &
+            'data:', &
+            '', &
+            ' // 5 columns x 3 rows of nodes', &
+            ' mesh2d_node_x = 0, 100, 200, 300, 400,', &
+            '                0, 100, 200, 300, 400,', &
+            '                0, 100, 200, 300, 400 ;', &
+            ' mesh2d_node_y = 0, 0, 0, 0, 0,', &
+            '                100, 100, 100, 100, 100,', &
+            '                200, 200, 200, 200, 200 ;', &
+            '', &
+            ' // One edge per row: bottom, middle and top horizontal edges,', &
+            ' // then the vertical edges of the bottom tier and of the top tier.', &
+            ' mesh2d_edge_nodes =', &
+            '    1, 2,   2, 3,   3, 4,   4, 5,', &
+            '    6, 7,   7, 8,   8, 9,   9, 10,', &
+            '    11, 12, 12, 13, 13, 14, 14, 15,', &
+            '    1, 6,   2, 7,   3, 8,   4, 9,   5, 10,', &
+            '    6, 11,  7, 12,  8, 13,  9, 14,  10, 15 ;', &
+            '', &
+            ' // One face per row (counter-clockwise): bottom row, then top row.', &
+            ' mesh2d_face_nodes =', &
+            '    1, 2, 7, 6,   2, 3, 8, 7,   3, 4, 9, 8,   4, 5, 10, 9,', &
+            '    6, 7, 12, 11, 7, 8, 13, 12, 8, 9, 14, 13, 9, 10, 15, 14 ;', &
+            '}' &
+         ], success)
+      call f90_expect_true(success, "Could not create the two-row net file "//filename)
    end subroutine create_two_row_netfile
 
    !> Shared helper for two-culvert integration tests.
@@ -979,7 +946,6 @@ contains
       use m_flow, only: s1
       use m_cell_geometry, only: xz
       use dfm_error, only: DFM_NOERR
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL, SetMessageHandling
       use m_inidat, only: inidat
       use Timers, only: timini, timon
@@ -987,6 +953,7 @@ contains
       use m_resetfullflowmodel, only: resetfullflowmodel
       use precision, only: dp
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), intent(in) :: mdu_file
       integer, intent(out) :: iresult
 
@@ -994,7 +961,7 @@ contains
       integer :: ierr, i
 
       md_ident = mdu_file
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call resetFullFlowModel()
       call inidat()
       call timini()
@@ -1004,6 +971,10 @@ contains
       mdu_local = mdu_file
       call loadModel(mdu_local)
       iresult = flow_modelinit()
+
+      if (iresult /= DFM_NOERR) then
+         return
+      end if
 
       do i = 1, ndx2D
          if (xz(i) > 75.0_dp .and. xz(i) < 325.0_dp) then
@@ -1015,7 +986,7 @@ contains
       end do
    end subroutine init_two_culvert_scenario
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_valve_half_open_reduces_discharge, test_valve_half_open_reduces_discharge,
+   !$gtest
    subroutine test_valve_half_open_reduces_discharge() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1036,8 +1007,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       call flow_spatietimestep()
 
@@ -1048,9 +1025,8 @@ contains
       call f90_expect_true(q_half < q_full, cstr("half-open discharge should be less than fully-open"))
       call default_longculverts()
    end subroutine test_valve_half_open_reduces_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_friction_higher_value_reduces_discharge, test_friction_higher_value_reduces_discharge,
+   !$gtest
    subroutine test_friction_higher_value_reduces_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1069,8 +1045,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4 !> multiple timesteps, from rest friction has no effect
          call flow_spatietimestep()
@@ -1083,9 +1065,8 @@ contains
       call f90_expect_true(q_high_friction < q_low_friction, cstr("higher Manning friction should produce less discharge"))
       call default_longculverts()
    end subroutine test_friction_higher_value_reduces_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_2pt_friction_converted, test_2pt_friction_converted,
+   !$gtest
    subroutine test_2pt_friction_converted() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1096,19 +1077,28 @@ contains
       integer :: iresult, i
       real(kind=dp) :: q_low_friction, q_high_friction
       character(len=*), parameter :: STR_FILE = "test_lc2pt_fric_str.ini"
-      character(len=256) :: MDU_FILE = "test_lc2pt_fric_converted.mdu"
+      character(len=256) :: MDU_FILE
       character(len=*), parameter :: NET_FILE = "test_lc_convert_2pt_net.nc"
 
+      MDU_FILE = "test_lc2pt_fric_converted.mdu"
       call create_longculvert_structure_file(STR_FILE, LC2_X, LC2_Y, LC2_Z, friction_values=[0.01_dp, 0.05_dp])
 
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 1, cstr("2-point culvert should have 1 link"))
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(longculverts(1)%numlinks, 1, cstr("2-point culvert should have 1 link"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4
          call flow_spatietimestep()
@@ -1121,9 +1111,8 @@ contains
       call f90_expect_true(q_high_friction < q_low_friction, cstr("higher Manning friction should produce less discharge"))
       call default_longculverts()
    end subroutine test_2pt_friction_converted
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_2pt_default_friction_converted, test_2pt_default_friction_converted,
+   !$gtest
    subroutine test_2pt_default_friction_converted() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1134,9 +1123,10 @@ contains
       integer :: iresult, i
       real(kind=dp) :: q_low_friction, q_high_friction
       character(len=*), parameter :: STR_FILE = "test_lc2pt_default_friction_str.ini"
-      character(len=256) :: MDU_FILE = "test_lc2pt_default_friction_converted.mdu"
+      character(len=256) :: MDU_FILE
       character(len=*), parameter :: NET_FILE = "test_lc_convert_2pt_net.nc"
 
+      MDU_FILE = "test_lc2pt_default_friction_converted.mdu"
       call create_file(STR_FILE, [character(len=64) :: &
                                   "[General]", &
                                   "    fileVersion     = 3.00", &
@@ -1172,10 +1162,18 @@ contains
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 1, cstr("2-point culvert should have 1 link"))
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(longculverts(1)%numlinks, 1, cstr("2-point culvert should have 1 link"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4
          call flow_spatietimestep()
@@ -1188,9 +1186,8 @@ contains
       call f90_expect_near(q_high_friction, q_low_friction, 1.0e-10_dp, cstr("discharge should be equal due to equal roughness"))
       call default_longculverts()
    end subroutine test_2pt_default_friction_converted
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_friction_type_affects_discharge, test_friction_type_affects_discharge,
+   !$gtest
    subroutine test_friction_type_affects_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1211,8 +1208,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4 !> multiple timesteps, from rest friction has no effect
          call flow_spatietimestep()
@@ -1225,9 +1228,8 @@ contains
       call f90_expect_true(abs(q_manning - q_colebrook) > 1.0e-6_dp, cstr("different friction types with same coefficient should give different discharge"))
       call default_longculverts()
    end subroutine test_friction_type_affects_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_larger_cross_section_increases_discharge, test_larger_cross_section_increases_discharge,
+   !$gtest
    subroutine test_larger_cross_section_increases_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1245,8 +1247,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, "model init must succeed")
-      call f90_assert_eq(nlongculverts, 2, "two long culverts should be registered")
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, "model init must succeed")) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, "two long culverts should be registered")) then
+         call default_longculverts()
+         return
+      end if
 
       call flow_spatietimestep()
 
@@ -1257,7 +1265,6 @@ contains
       call f90_expect_true(q_large > q_small, "larger cross-section should give more discharge")
       call default_longculverts()
    end subroutine test_larger_cross_section_increases_discharge
-   !$f90tw)
 
    ! ============================================================================
    ! 3-POINT LONG CULVERT TESTS
@@ -1281,7 +1288,7 @@ contains
 
    end subroutine setup_two_row_longculvert_model
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_modelinit_succeeds, test_3pt_modelinit_succeeds,
+   !$gtest
    subroutine test_3pt_modelinit_succeeds() bind(C)
       use m_flowgeom, only: ndx, lnx
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1291,15 +1298,20 @@ contains
 
       call setup_two_row_longculvert_model("test_lc3pt", LC3_X, LC3_Y, LC3_Z, iresult)
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed for 3-point culvert"))
-      call f90_expect_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed for 3-point culvert"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_eq(longculverts(1)%numlinks, 2, cstr("3-point culvert should have 2 links"))
 
       call default_longculverts()
    end subroutine test_3pt_modelinit_succeeds
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_head_difference_drives_discharge, test_3pt_head_difference_drives_discharge,
+   !$gtest
    subroutine test_3pt_head_difference_drives_discharge() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1312,19 +1324,24 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_two_row_longculvert_model("test_lc3pt", LC3_X, LC3_Y, LC3_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) > 0.0_dp, cstr("discharge should be positive (left to right)"))
 
       call default_longculverts()
    end subroutine test_3pt_head_difference_drives_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_valve_closed_blocks_flow, test_3pt_valve_closed_blocks_flow,
+   !$gtest
    subroutine test_3pt_valve_closed_blocks_flow() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1337,21 +1354,26 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_two_row_longculvert_model("test_lc3pt", LC3_X, LC3_Y, LC3_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       longculverts(1)%valve_relative_opening = 0.0_dp
 
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_near(q1(lc_link), 0.0_dp, 1.0e-10_dp, cstr("discharge should be ~zero when valve is closed"))
 
       call default_longculverts()
    end subroutine test_3pt_valve_closed_blocks_flow
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_friction_higher_value_reduces_discharge, test_3pt_friction_higher_value_reduces_discharge,
+   !$gtest
    subroutine test_3pt_friction_higher_value_reduces_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1370,8 +1392,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4
          call flow_spatietimestep()
@@ -1384,9 +1412,8 @@ contains
       call f90_expect_true(q_high_friction < q_low_friction, cstr("higher Manning friction should produce less discharge"))
       call default_longculverts()
    end subroutine test_3pt_friction_higher_value_reduces_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_3pt_friction_converted, test_3pt_friction_converted,
+   !$gtest
    subroutine test_3pt_friction_converted() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1397,29 +1424,34 @@ contains
       integer :: iresult, i
       real(kind=dp) :: q_low_friction, q_high_friction
       character(len=*), parameter :: STR_FILE = "test_lc3pt_fric_str.ini"
-      character(len=256) :: MDU_FILE = "test_lc3pt_fric.mdu"
+      character(len=256) :: MDU_FILE
       character(len=*), parameter :: NET_FILE = "test_lc_convert_3pt_net.nc"
 
+      MDU_FILE = "test_lc3pt_fric.mdu"
       call create_longculvert_structure_file(STR_FILE, LC3_X, LC3_Y, LC3_Z, friction_values=[0.01_dp, 0.05_dp])
 
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 2, cstr("3-point culvert should have 0 links"))
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
+      call f90_expect_eq(longculverts(1)%numlinks, 2, cstr("3-point culvert should have 0 links"))
       !> the test stops here, as a 3 PT culvert cannot be written to the netfile in a ugrid compliant way
 
    end subroutine test_3pt_friction_converted
-   !$f90tw)
 
    ! ============================================================================
    ! 4-POINT LONG CULVERT TESTS
    ! ============================================================================
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_modelinit_succeeds, test_4pt_modelinit_succeeds,
+   !$gtest
    subroutine test_4pt_modelinit_succeeds() bind(C)
       use m_flowgeom, only: ndx, lnx
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1429,15 +1461,20 @@ contains
 
       call setup_two_row_longculvert_model("test_lc4pt", LC4_X, LC4_Y, LC4_Z, iresult)
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed for 4-point culvert"))
-      call f90_expect_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed for 4-point culvert"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))
 
       call default_longculverts()
    end subroutine test_4pt_modelinit_succeeds
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_head_difference_drives_discharge, test_4pt_head_difference_drives_discharge,
+   !$gtest
    subroutine test_4pt_head_difference_drives_discharge() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1450,19 +1487,24 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_two_row_longculvert_model("test_lc4pt", LC4_X, LC4_Y, LC4_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(q1(lc_link) > 0.0_dp, cstr("discharge should be positive (left to right)"))
 
       call default_longculverts()
    end subroutine test_4pt_head_difference_drives_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_valve_closed_blocks_flow, test_4pt_valve_closed_blocks_flow,
+   !$gtest
    subroutine test_4pt_valve_closed_blocks_flow() bind(C)
       use m_flowgeom, only: ndx, bl
       use m_flow, only: s1, q1
@@ -1475,21 +1517,26 @@ contains
       integer :: iresult, i, lc_link
 
       call setup_two_row_longculvert_model("test_lc4pt", LC4_X, LC4_Y, LC4_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       longculverts(1)%valve_relative_opening = 0.0_dp
 
       call flow_spatietimestep()
 
       lc_link = longculverts(1)%flowlinks(1)
-      call f90_expect_true(lc_link > 0, cstr("culvert flow link should be valid"))
+      if (.not. f90_assert_true(lc_link > 0 .and. lc_link <= size(q1), cstr("culvert flow link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_near(q1(lc_link), 0.0_dp, 1.0e-10_dp, cstr("discharge should be ~zero when valve is closed"))
 
       call default_longculverts()
    end subroutine test_4pt_valve_closed_blocks_flow
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_friction_higher_value_reduces_discharge, test_4pt_friction_higher_value_reduces_discharge,
+   !$gtest
    subroutine test_4pt_friction_higher_value_reduces_discharge() bind(C)
       use m_flow, only: q1
       use m_longculverts_data, only: nlongculverts, longculverts
@@ -1508,8 +1555,14 @@ contains
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, str_file)
       call init_two_culvert_scenario(MDU_FILE, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 4
          call flow_spatietimestep()
@@ -1523,9 +1576,8 @@ contains
       call default_longculverts()
 
    end subroutine test_4pt_friction_higher_value_reduces_discharge
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_flow_continuity_across_links, test_4pt_flow_continuity_across_links,
+   !$gtest
    !> For a 4-point culvert, verify that the discharge is consistent across all 3 links
    !! (mass conservation within the culvert pipe).
    subroutine test_4pt_flow_continuity_across_links() bind(C)
@@ -1540,8 +1592,14 @@ contains
       integer :: iresult, i, L1, L2, L3
 
       call setup_two_row_longculvert_model("test_lc4pt", LC4_X, LC4_Y, LC4_Z, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 15
          call flow_spatietimestep()
@@ -1559,9 +1617,8 @@ contains
 
       call default_longculverts()
    end subroutine test_4pt_flow_continuity_across_links
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_flow_continuity_converted, test_4pt_flow_continuity_converted,
+   !$gtest
    !> For a 4-point culvert, verify that the discharge is consistent across all 3 links
    !! (mass conservation within the culvert pipe).
    subroutine test_4pt_flow_continuity_converted() bind(C)
@@ -1576,15 +1633,22 @@ contains
       integer :: iresult, i, L1, L2, L3
       character(len=*), parameter :: NET_FILE = "test_lc_convert_4pt_net.nc"
       character(len=*), parameter :: STR_FILE = "test_lc_convert_4pt_str.ini"
-      character(len=256) :: mdu_file = "test_lc_convert_4pt.mdu"
+      character(len=256) :: mdu_file
 
+      mdu_file = "test_lc_convert_4pt.mdu"
       call create_longculvert_structure_file(STR_FILE, LC4_X, LC4_Y, LC4_Z)
       call create_two_row_netfile(NET_FILE)
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call convertlongculverts(mdu_file, STR_FILE, NET_FILE)
       call init_two_culvert_scenario(mdu_file, iresult)
-      call f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))
-      call f90_assert_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("model init must succeed"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))) then
+         call default_longculverts()
+         return
+      end if
 
       do i = 1, 15
          call flow_spatietimestep()
@@ -1602,9 +1666,8 @@ contains
 
       call default_longculverts()
    end subroutine test_4pt_flow_continuity_converted
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_longculvert, test_4pt_with_existing_1d_network, test_4pt_with_existing_1d_network,
+   !$gtest
    !> Verify that a 4-point long culvert works correctly when there is already
    !! an existing 1D network (branch + cross sections) in the model.
    !! This tests that meshgeom1d arrays are properly extended and that
@@ -1617,7 +1680,6 @@ contains
       use m_flowgeom, only: ndx, ndx2d, bl
       use m_cell_geometry, only: xz
       use dfm_error, only: DFM_NOERR
-      use unstruc_messages, only: threshold_abort
       use messagehandling, only: LEVEL_FATAL, SetMessageHandling
       use m_inidat, only: inidat
       use Timers, only: timini, timon
@@ -1631,11 +1693,14 @@ contains
       character(len=*), parameter :: STR_FILE = "test_lc_existing1d_str.ini"
       character(len=*), parameter :: MDU_FILE = "test_lc_existing1d.mdu"
       character(len=256) :: mdu_local
-      integer :: ierr
+      logical :: success
 
       ! Create a net file that includes a 1D network (branch) alongside the 2D grid.
-      call create_net_with_1d_branch(NET_FILE, ierr)
-      call f90_assert_eq(ierr, 0, cstr("Net file with 1D branch creation should succeed"))
+      call create_net_with_1d_branch(NET_FILE, success)
+      if (.not. f90_assert_true(success, cstr("Net file with 1D branch creation should succeed"))) then
+         call default_longculverts()
+         return
+      end if
 
       ! Create structure file with a 4-point long culvert
       call create_longculvert_structure_file(STR_FILE, LC4_X, LC4_Y, LC4_Z)
@@ -1643,8 +1708,14 @@ contains
       call create_mdu_file(mdu_file, NET_FILE, STR_FILE)
       call init_two_culvert_scenario(MDU_FILE, iresult)
 
-      call f90_expect_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed with existing 1D network + long culvert"))
-      call f90_expect_eq(nlongculverts, 2, cstr("two long culverts should be registered"))
+      if (.not. f90_assert_eq(iresult, DFM_NOERR, cstr("flow_modelinit should succeed with existing 1D network + long culvert"))) then
+         call default_longculverts()
+         return
+      end if
+      if (.not. f90_assert_eq(nlongculverts, 2, cstr("two long culverts should be registered"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_eq(longculverts(1)%numlinks, 3, cstr("4-point culvert should have 3 links"))
 
       call flow_spatietimestep()
@@ -1653,13 +1724,15 @@ contains
       L2 = abs(longculverts(1)%flowlinks(2))
       L3 = abs(longculverts(1)%flowlinks(3))
 
-      call f90_expect_true(L1 > 0, cstr("entry link should be valid"))
+      if (.not. f90_assert_true(L1 > 0 .and. L1 <= size(q1), cstr("entry link should be valid"))) then
+         call default_longculverts()
+         return
+      end if
       call f90_expect_true(au(L2) > 0.0_dp, cstr("au on interior link should be > 0 with existing 1D network"))
       call f90_expect_true(q1(L1) > 0.0_dp, cstr("discharge at entry should be positive with existing 1D network"))
 
       call default_longculverts()
    end subroutine test_4pt_with_existing_1d_network
-   !$f90tw)
 
    !> Create a UGRID net file that has both a 2D grid (5x3 nodes, 8 cells)
    !! AND a pre-existing, network-backed 1D mesh: a single network1d branch
@@ -1667,311 +1740,196 @@ contains
    !! interfere with the culvert placement), discretised into 3 mesh1d nodes.
    !! The 1D part is written as a full network1d + network-coupled mesh1d
    !! (branch index + offset) so the reader populates meshgeom1d (networkIndex > 0).
-   subroutine create_net_with_1d_branch(filename, ierr)
-      use precision, only: dp
-      use netcdf
+   subroutine create_net_with_1d_branch(filename, success)
       character(len=*), intent(in) :: filename
-      integer, intent(out) :: ierr
+      logical, intent(out) :: success
 
-      ! 2D
-      integer :: ncid, dimid_node, dimid_edge, dimid_face, dimid_maxnodes, dimid_two
-      integer :: varid_mesh, varid_xn, varid_yn, varid_en, varid_fn
-      integer, parameter :: NNODES = 15, NEDGES = 22, NFACES = 8
-      real(kind=dp) :: xnodes(NNODES), ynodes(NNODES)
-      integer :: edge_nodes(2, NEDGES), face_nodes(4, NFACES)
-
-      ! network1d
-      integer, parameter :: NET1D_NNODES = 2, NET1D_NEDGES = 1, NET1D_NGEOM = 2
-      integer, parameter :: IDLEN = 40, LNLEN = 80
-      integer :: dimid_idlen, dimid_lnlen
-      integer :: dimid_1dnnodes, dimid_1dnedges, dimid_1dgeom
-      integer :: varid_net1d, varid_net_en, varid_net_brid, varid_net_brln
-      integer :: varid_net_elen, varid_net_nid, varid_net_nln
-      integer :: varid_net_nx, varid_net_ny
-      integer :: varid_net_geom, varid_net_gcount, varid_net_gx, varid_net_gy
-      integer :: varid_net_border, varid_net_btype
-      integer :: net_edge_nodes(2, NET1D_NEDGES)
-      real(kind=dp) :: net_node_x(NET1D_NNODES), net_node_y(NET1D_NNODES)
-      real(kind=dp) :: net_edge_length(NET1D_NEDGES)
-      integer :: net_geom_count(NET1D_NEDGES)
-      real(kind=dp) :: net_geom_x(NET1D_NGEOM), net_geom_y(NET1D_NGEOM)
-      integer :: net_branch_order(NET1D_NEDGES), net_branch_type(NET1D_NEDGES)
-      character(len=IDLEN) :: net_branch_id(NET1D_NEDGES), net_node_id(NET1D_NNODES)
-      character(len=LNLEN) :: net_branch_ln(NET1D_NEDGES), net_node_ln(NET1D_NNODES)
-
-      ! mesh1d (3 mesh nodes on the single branch)
-      integer, parameter :: M1D_NNODES = 3, M1D_NEDGES = 2
-      integer :: dimid_m1dnodes, dimid_m1dedges
-      integer :: varid_m1d, varid_m1d_nbr, varid_m1d_noff, varid_m1d_nx, varid_m1d_ny
-      integer :: varid_m1d_en, varid_m1d_ebr, varid_m1d_eoff
-      integer :: varid_m1d_nid, varid_m1d_nln
-      integer :: m1d_node_branch(M1D_NNODES), m1d_edge_branch(M1D_NEDGES)
-      real(kind=dp) :: m1d_node_offset(M1D_NNODES), m1d_edge_offset(M1D_NEDGES)
-      real(kind=dp) :: m1d_node_x(M1D_NNODES), m1d_node_y(M1D_NNODES)
-      integer :: m1d_edge_nodes(2, M1D_NEDGES)
-      character(len=IDLEN) :: m1d_node_id(M1D_NNODES)
-      character(len=LNLEN) :: m1d_node_ln(M1D_NNODES)
-
-      integer :: i, j, k
-
-      ! 2D grid (same as create_two_row_netfile)
-      k = 0
-      do j = 1, 3
-         do i = 1, 5
-            k = k + 1
-            xnodes(k) = real((i - 1) * 100, dp)
-            ynodes(k) = real((j - 1) * 100, dp)
-         end do
-      end do
-
-      edge_nodes(:, 1) = [1, 2]
-      edge_nodes(:, 2) = [2, 3]
-      edge_nodes(:, 3) = [3, 4]
-      edge_nodes(:, 4) = [4, 5]
-      edge_nodes(:, 5) = [6, 7]
-      edge_nodes(:, 6) = [7, 8]
-      edge_nodes(:, 7) = [8, 9]
-      edge_nodes(:, 8) = [9, 10]
-      edge_nodes(:, 9) = [11, 12]
-      edge_nodes(:, 10) = [12, 13]
-      edge_nodes(:, 11) = [13, 14]
-      edge_nodes(:, 12) = [14, 15]
-      edge_nodes(:, 13) = [1, 6]
-      edge_nodes(:, 14) = [2, 7]
-      edge_nodes(:, 15) = [3, 8]
-      edge_nodes(:, 16) = [4, 9]
-      edge_nodes(:, 17) = [5, 10]
-      edge_nodes(:, 18) = [6, 11]
-      edge_nodes(:, 19) = [7, 12]
-      edge_nodes(:, 20) = [8, 13]
-      edge_nodes(:, 21) = [9, 14]
-      edge_nodes(:, 22) = [10, 15]
-
-      face_nodes(:, 1) = [1, 2, 7, 6]
-      face_nodes(:, 2) = [2, 3, 8, 7]
-      face_nodes(:, 3) = [3, 4, 9, 8]
-      face_nodes(:, 4) = [4, 5, 10, 9]
-      face_nodes(:, 5) = [6, 7, 12, 11]
-      face_nodes(:, 6) = [7, 8, 13, 12]
-      face_nodes(:, 7) = [8, 9, 14, 13]
-      face_nodes(:, 8) = [9, 10, 15, 14]
-
-      ! network1d: single branch from (-200,50) to (-100,50), length 100
-      net_node_x = [-200.0_dp, -100.0_dp]
-      net_node_y = [50.0_dp, 50.0_dp]
-      net_edge_nodes(:, 1) = [1, 2]
-      net_edge_length(1) = 100.0_dp
-      net_geom_count(1) = NET1D_NGEOM
-      net_geom_x = [-200.0_dp, -100.0_dp]
-      net_geom_y = [50.0_dp, 50.0_dp]
-      net_branch_order(1) = -1
-      net_branch_type(1) = 0
-      net_branch_id(1) = 'branch1'
-      net_branch_ln(1) = 'branch1'
-      net_node_id(1) = 'nNode1'
-      net_node_id(2) = 'nNode2'
-      net_node_ln(1) = 'nNode1'
-      net_node_ln(2) = 'nNode2'
-
-      ! mesh1d: 3 nodes on branch 1 (0-based branch index) at offsets 0/50/100
-      m1d_node_branch = [0, 0, 0]
-      m1d_node_offset = [0.0_dp, 50.0_dp, 100.0_dp]
-      m1d_node_x = [-200.0_dp, -150.0_dp, -100.0_dp]
-      m1d_node_y = [50.0_dp, 50.0_dp, 50.0_dp]
-      m1d_edge_nodes(:, 1) = [1, 2]
-      m1d_edge_nodes(:, 2) = [2, 3]
-      m1d_edge_branch = [0, 0]
-      m1d_edge_offset = [25.0_dp, 75.0_dp]
-      m1d_node_id(1) = 'mesh1d_node0001'
-      m1d_node_id(2) = 'mesh1d_node0002'
-      m1d_node_id(3) = 'mesh1d_node0003'
-      m1d_node_ln(1) = 'mesh1d_node0001'
-      m1d_node_ln(2) = 'mesh1d_node0002'
-      m1d_node_ln(3) = 'mesh1d_node0003'
-
-      !----------------------------------------------------------------!
-      ! Write NetCDF
-      !----------------------------------------------------------------!
-      ierr = nf90_create(filename, NF90_CLOBBER, ncid)
-      if (ierr /= nf90_noerr) return
-
-      ierr = nf90_put_att(ncid, NF90_GLOBAL, 'Conventions', 'CF-1.8 UGRID-1.0 Deltares-0.10')
-
-      ! ---- 2D dimensions and variables ----
-      ierr = nf90_def_dim(ncid, 'mesh2d_nNodes', NNODES, dimid_node)
-      ierr = nf90_def_dim(ncid, 'mesh2d_nEdges', NEDGES, dimid_edge)
-      ierr = nf90_def_dim(ncid, 'mesh2d_nFaces', NFACES, dimid_face)
-      ierr = nf90_def_dim(ncid, 'mesh2d_nMax_face_nodes', 4, dimid_maxnodes)
-      ierr = nf90_def_dim(ncid, 'Two', 2, dimid_two)
-
-      ierr = nf90_def_var(ncid, 'mesh2d', NF90_INT, varid_mesh)
-      ierr = nf90_put_att(ncid, varid_mesh, 'cf_role', 'mesh_topology')
-      ierr = nf90_put_att(ncid, varid_mesh, 'topology_dimension', 2)
-      ierr = nf90_put_att(ncid, varid_mesh, 'node_coordinates', 'mesh2d_node_x mesh2d_node_y')
-      ierr = nf90_put_att(ncid, varid_mesh, 'edge_node_connectivity', 'mesh2d_edge_nodes')
-      ierr = nf90_put_att(ncid, varid_mesh, 'face_node_connectivity', 'mesh2d_face_nodes')
-
-      ierr = nf90_def_var(ncid, 'mesh2d_node_x', NF90_DOUBLE, [dimid_node], varid_xn)
-      ierr = nf90_put_att(ncid, varid_xn, 'standard_name', 'projection_x_coordinate')
-      ierr = nf90_put_att(ncid, varid_xn, 'units', 'm')
-      ierr = nf90_def_var(ncid, 'mesh2d_node_y', NF90_DOUBLE, [dimid_node], varid_yn)
-      ierr = nf90_put_att(ncid, varid_yn, 'standard_name', 'projection_y_coordinate')
-      ierr = nf90_put_att(ncid, varid_yn, 'units', 'm')
-
-      ierr = nf90_def_var(ncid, 'mesh2d_edge_nodes', NF90_INT, [dimid_two, dimid_edge], varid_en)
-      ierr = nf90_put_att(ncid, varid_en, 'cf_role', 'edge_node_connectivity')
-      ierr = nf90_put_att(ncid, varid_en, 'start_index', 1)
-      ierr = nf90_def_var(ncid, 'mesh2d_face_nodes', NF90_INT, [dimid_maxnodes, dimid_face], varid_fn)
-      ierr = nf90_put_att(ncid, varid_fn, 'cf_role', 'face_node_connectivity')
-      ierr = nf90_put_att(ncid, varid_fn, 'start_index', 1)
-
-      ! ---- string-length dimensions ----
-      ierr = nf90_def_dim(ncid, 'strLengthIds', IDLEN, dimid_idlen)
-      ierr = nf90_def_dim(ncid, 'strLengthLongNames', LNLEN, dimid_lnlen)
-
-      ! ---- network1d ----
-      ierr = nf90_def_dim(ncid, 'network1d_nNodes', NET1D_NNODES, dimid_1dnnodes)
-      ierr = nf90_def_dim(ncid, 'network1d_nEdges', NET1D_NEDGES, dimid_1dnedges)
-      ierr = nf90_def_dim(ncid, 'network1d_nGeometryNodes', NET1D_NGEOM, dimid_1dgeom)
-
-      ierr = nf90_def_var(ncid, 'network1d', NF90_INT, varid_net1d)
-      ierr = nf90_put_att(ncid, varid_net1d, 'cf_role', 'mesh_topology')
-      ierr = nf90_put_att(ncid, varid_net1d, 'long_name', 'Topology data of 1D network')
-      ierr = nf90_put_att(ncid, varid_net1d, 'topology_dimension', 1)
-      ierr = nf90_put_att(ncid, varid_net1d, 'node_dimension', 'network1d_nNodes')
-      ierr = nf90_put_att(ncid, varid_net1d, 'edge_dimension', 'network1d_nEdges')
-      ierr = nf90_put_att(ncid, varid_net1d, 'node_coordinates', 'network1d_node_x network1d_node_y')
-      ierr = nf90_put_att(ncid, varid_net1d, 'node_id', 'network1d_node_id')
-      ierr = nf90_put_att(ncid, varid_net1d, 'node_long_name', 'network1d_node_long_name')
-      ierr = nf90_put_att(ncid, varid_net1d, 'edge_node_connectivity', 'network1d_edge_nodes')
-      ierr = nf90_put_att(ncid, varid_net1d, 'edge_length', 'network1d_edge_length')
-      ierr = nf90_put_att(ncid, varid_net1d, 'edge_geometry', 'network1d_geometry')
-      ierr = nf90_put_att(ncid, varid_net1d, 'branch_id', 'network1d_branch_id')
-      ierr = nf90_put_att(ncid, varid_net1d, 'branch_long_name', 'network1d_branch_long_name')
-
-      ierr = nf90_def_var(ncid, 'network1d_node_x', NF90_DOUBLE, [dimid_1dnnodes], varid_net_nx)
-      ierr = nf90_put_att(ncid, varid_net_nx, 'standard_name', 'projection_x_coordinate')
-      ierr = nf90_put_att(ncid, varid_net_nx, 'units', 'm')
-      ierr = nf90_def_var(ncid, 'network1d_node_y', NF90_DOUBLE, [dimid_1dnnodes], varid_net_ny)
-      ierr = nf90_put_att(ncid, varid_net_ny, 'standard_name', 'projection_y_coordinate')
-      ierr = nf90_put_att(ncid, varid_net_ny, 'units', 'm')
-
-      ierr = nf90_def_var(ncid, 'network1d_node_id', NF90_CHAR, [dimid_idlen, dimid_1dnnodes], varid_net_nid)
-      ierr = nf90_def_var(ncid, 'network1d_node_long_name', NF90_CHAR, [dimid_lnlen, dimid_1dnnodes], varid_net_nln)
-
-      ierr = nf90_def_var(ncid, 'network1d_edge_nodes', NF90_INT, [dimid_two, dimid_1dnedges], varid_net_en)
-      ierr = nf90_put_att(ncid, varid_net_en, 'cf_role', 'edge_node_connectivity')
-      ierr = nf90_put_att(ncid, varid_net_en, 'start_index', 1)
-      ierr = nf90_def_var(ncid, 'network1d_edge_length', NF90_DOUBLE, [dimid_1dnedges], varid_net_elen)
-      ierr = nf90_put_att(ncid, varid_net_elen, 'units', 'm')
-      ierr = nf90_def_var(ncid, 'network1d_branch_id', NF90_CHAR, [dimid_idlen, dimid_1dnedges], varid_net_brid)
-      ierr = nf90_def_var(ncid, 'network1d_branch_long_name', NF90_CHAR, [dimid_lnlen, dimid_1dnedges], varid_net_brln)
-
-      ierr = nf90_def_var(ncid, 'network1d_geometry', NF90_INT, varid_net_geom)
-      ierr = nf90_put_att(ncid, varid_net_geom, 'geometry_type', 'line')
-      ierr = nf90_put_att(ncid, varid_net_geom, 'node_count', 'network1d_geom_node_count')
-      ierr = nf90_put_att(ncid, varid_net_geom, 'node_coordinates', 'network1d_geom_x network1d_geom_y')
-      ierr = nf90_def_var(ncid, 'network1d_geom_node_count', NF90_INT, [dimid_1dnedges], varid_net_gcount)
-      ierr = nf90_def_var(ncid, 'network1d_geom_x', NF90_DOUBLE, [dimid_1dgeom], varid_net_gx)
-      ierr = nf90_put_att(ncid, varid_net_gx, 'standard_name', 'projection_x_coordinate')
-      ierr = nf90_put_att(ncid, varid_net_gx, 'units', 'm')
-      ierr = nf90_def_var(ncid, 'network1d_geom_y', NF90_DOUBLE, [dimid_1dgeom], varid_net_gy)
-      ierr = nf90_put_att(ncid, varid_net_gy, 'standard_name', 'projection_y_coordinate')
-      ierr = nf90_put_att(ncid, varid_net_gy, 'units', 'm')
-
-      ierr = nf90_def_var(ncid, 'network1d_branch_order', NF90_INT, [dimid_1dnedges], varid_net_border)
-      ierr = nf90_put_att(ncid, varid_net_border, 'long_name', 'Order of branches for interpolation')
-      ierr = nf90_put_att(ncid, varid_net_border, 'mesh', 'network1d')
-      ierr = nf90_put_att(ncid, varid_net_border, 'location', 'edge')
-      ierr = nf90_def_var(ncid, 'network1d_branch_type', NF90_INT, [dimid_1dnedges], varid_net_btype)
-      ierr = nf90_put_att(ncid, varid_net_btype, 'long_name', 'Type of branches')
-      ierr = nf90_put_att(ncid, varid_net_btype, 'mesh', 'network1d')
-      ierr = nf90_put_att(ncid, varid_net_btype, 'location', 'edge')
-
-      ! ---- mesh1d (network-coupled) ----
-      ierr = nf90_def_dim(ncid, 'mesh1d_nNodes', M1D_NNODES, dimid_m1dnodes)
-      ierr = nf90_def_dim(ncid, 'mesh1d_nEdges', M1D_NEDGES, dimid_m1dedges)
-
-      ierr = nf90_def_var(ncid, 'mesh1d', NF90_INT, varid_m1d)
-      ierr = nf90_put_att(ncid, varid_m1d, 'cf_role', 'mesh_topology')
-      ierr = nf90_put_att(ncid, varid_m1d, 'long_name', 'Topology data of 1D mesh')
-      ierr = nf90_put_att(ncid, varid_m1d, 'topology_dimension', 1)
-      ierr = nf90_put_att(ncid, varid_m1d, 'coordinate_space', 'network1d')
-      ierr = nf90_put_att(ncid, varid_m1d, 'node_dimension', 'mesh1d_nNodes')
-      ierr = nf90_put_att(ncid, varid_m1d, 'edge_dimension', 'mesh1d_nEdges')
-      ierr = nf90_put_att(ncid, varid_m1d, 'edge_node_connectivity', 'mesh1d_edge_nodes')
-      ierr = nf90_put_att(ncid, varid_m1d, 'node_coordinates', 'mesh1d_node_branch mesh1d_node_offset mesh1d_node_x mesh1d_node_y')
-      ierr = nf90_put_att(ncid, varid_m1d, 'edge_coordinates', 'mesh1d_edge_branch mesh1d_edge_offset')
-      ierr = nf90_put_att(ncid, varid_m1d, 'node_id', 'mesh1d_node_id')
-      ierr = nf90_put_att(ncid, varid_m1d, 'node_long_name', 'mesh1d_node_long_name')
-
-      ierr = nf90_def_var(ncid, 'mesh1d_node_branch', NF90_INT, [dimid_m1dnodes], varid_m1d_nbr)
-      ierr = nf90_put_att(ncid, varid_m1d_nbr, 'long_name', 'Index of branch on which mesh nodes are located')
-      ierr = nf90_put_att(ncid, varid_m1d_nbr, 'start_index', 0)
-      ierr = nf90_def_var(ncid, 'mesh1d_node_offset', NF90_DOUBLE, [dimid_m1dnodes], varid_m1d_noff)
-      ierr = nf90_put_att(ncid, varid_m1d_noff, 'long_name', 'Offset along branch of mesh nodes')
-      ierr = nf90_put_att(ncid, varid_m1d_noff, 'units', 'm')
-      ierr = nf90_def_var(ncid, 'mesh1d_node_x', NF90_DOUBLE, [dimid_m1dnodes], varid_m1d_nx)
-      ierr = nf90_put_att(ncid, varid_m1d_nx, 'standard_name', 'projection_x_coordinate')
-      ierr = nf90_put_att(ncid, varid_m1d_nx, 'units', 'm')
-      ierr = nf90_def_var(ncid, 'mesh1d_node_y', NF90_DOUBLE, [dimid_m1dnodes], varid_m1d_ny)
-      ierr = nf90_put_att(ncid, varid_m1d_ny, 'standard_name', 'projection_y_coordinate')
-      ierr = nf90_put_att(ncid, varid_m1d_ny, 'units', 'm')
-
-      ierr = nf90_def_var(ncid, 'mesh1d_edge_nodes', NF90_INT, [dimid_two, dimid_m1dedges], varid_m1d_en)
-      ierr = nf90_put_att(ncid, varid_m1d_en, 'cf_role', 'edge_node_connectivity')
-      ierr = nf90_put_att(ncid, varid_m1d_en, 'start_index', 1)
-      ierr = nf90_def_var(ncid, 'mesh1d_edge_branch', NF90_INT, [dimid_m1dedges], varid_m1d_ebr)
-      ierr = nf90_put_att(ncid, varid_m1d_ebr, 'start_index', 0)
-      ierr = nf90_def_var(ncid, 'mesh1d_edge_offset', NF90_DOUBLE, [dimid_m1dedges], varid_m1d_eoff)
-      ierr = nf90_put_att(ncid, varid_m1d_eoff, 'units', 'm')
-
-      ierr = nf90_def_var(ncid, 'mesh1d_node_id', NF90_CHAR, [dimid_idlen, dimid_m1dnodes], varid_m1d_nid)
-      ierr = nf90_put_att(ncid, varid_m1d_nid, 'long_name', 'ID of mesh nodes')
-      ierr = nf90_put_att(ncid, varid_m1d_nid, 'cf_role', 'timeseries_id')
-      ierr = nf90_def_var(ncid, 'mesh1d_node_long_name', NF90_CHAR, [dimid_lnlen, dimid_m1dnodes], varid_m1d_nln)
-      ierr = nf90_put_att(ncid, varid_m1d_nln, 'long_name', 'Long name of mesh nodes')
-
-      ierr = nf90_enddef(ncid)
-      if (ierr /= nf90_noerr) then
-         ierr = nf90_close(ncid)
-         return
-      end if
-
-      ! ---- write 2D data ----
-      ierr = nf90_put_var(ncid, varid_xn, xnodes)
-      ierr = nf90_put_var(ncid, varid_yn, ynodes)
-      ierr = nf90_put_var(ncid, varid_en, edge_nodes)
-      ierr = nf90_put_var(ncid, varid_fn, face_nodes)
-
-      ! ---- write network1d data ----
-      ierr = nf90_put_var(ncid, varid_net_nx, net_node_x)
-      ierr = nf90_put_var(ncid, varid_net_ny, net_node_y)
-      ierr = nf90_put_var(ncid, varid_net_nid, net_node_id)
-      ierr = nf90_put_var(ncid, varid_net_nln, net_node_ln)
-      ierr = nf90_put_var(ncid, varid_net_en, net_edge_nodes)
-      ierr = nf90_put_var(ncid, varid_net_elen, net_edge_length)
-      ierr = nf90_put_var(ncid, varid_net_brid, net_branch_id)
-      ierr = nf90_put_var(ncid, varid_net_brln, net_branch_ln)
-      ierr = nf90_put_var(ncid, varid_net_gcount, net_geom_count)
-      ierr = nf90_put_var(ncid, varid_net_gx, net_geom_x)
-      ierr = nf90_put_var(ncid, varid_net_gy, net_geom_y)
-      ierr = nf90_put_var(ncid, varid_net_border, net_branch_order)
-      ierr = nf90_put_var(ncid, varid_net_btype, net_branch_type)
-
-      ! ---- write mesh1d data ----
-      ierr = nf90_put_var(ncid, varid_m1d_nbr, m1d_node_branch)
-      ierr = nf90_put_var(ncid, varid_m1d_noff, m1d_node_offset)
-      ierr = nf90_put_var(ncid, varid_m1d_nx, m1d_node_x)
-      ierr = nf90_put_var(ncid, varid_m1d_ny, m1d_node_y)
-      ierr = nf90_put_var(ncid, varid_m1d_en, m1d_edge_nodes)
-      ierr = nf90_put_var(ncid, varid_m1d_ebr, m1d_edge_branch)
-      ierr = nf90_put_var(ncid, varid_m1d_eoff, m1d_edge_offset)
-      ierr = nf90_put_var(ncid, varid_m1d_nid, m1d_node_id)
-      ierr = nf90_put_var(ncid, varid_m1d_nln, m1d_node_ln)
-
-      ierr = nf90_close(ncid)
-      ierr = 0 ! success
+      ! The 2D grid is the same as in create_two_row_netfile. The 1D branch is a single branch from (-200, 50)
+      ! to (-100, 50) with length 100, with 3 mesh1d nodes at offsets 0, 50 and 100 on branch 1 (0-based index).
+      ! The string variables have fixed lengths: 40 characters for ids and 80 characters for long names.
+      call create_netcdf_from_cdl( &
+         filename, &
+         [character(len=110) :: &
+            'netcdf net_with_1d_branch {', &
+            'dimensions:', &
+            '    mesh2d_nNodes = 15 ;', &
+            '    mesh2d_nEdges = 22 ;', &
+            '    mesh2d_nFaces = 8 ;', &
+            '    mesh2d_nMax_face_nodes = 4 ;', &
+            '    Two = 2 ;', &
+            '    strLengthIds = 40 ;', &
+            '    strLengthLongNames = 80 ;', &
+            '    network1d_nNodes = 2 ;', &
+            '    network1d_nEdges = 1 ;', &
+            '    network1d_nGeometryNodes = 2 ;', &
+            '    mesh1d_nNodes = 3 ;', &
+            '    mesh1d_nEdges = 2 ;', &
+            'variables:', &
+            '    int mesh2d ;', &
+            '        mesh2d:cf_role = "mesh_topology" ;', &
+            '        mesh2d:topology_dimension = 2 ;', &
+            '        mesh2d:node_coordinates = "mesh2d_node_x mesh2d_node_y" ;', &
+            '        mesh2d:edge_node_connectivity = "mesh2d_edge_nodes" ;', &
+            '        mesh2d:face_node_connectivity = "mesh2d_face_nodes" ;', &
+            '    double mesh2d_node_x(mesh2d_nNodes) ;', &
+            '        mesh2d_node_x:standard_name = "projection_x_coordinate" ;', &
+            '        mesh2d_node_x:units = "m" ;', &
+            '    double mesh2d_node_y(mesh2d_nNodes) ;', &
+            '        mesh2d_node_y:standard_name = "projection_y_coordinate" ;', &
+            '        mesh2d_node_y:units = "m" ;', &
+            '    int mesh2d_edge_nodes(mesh2d_nEdges, Two) ;', &
+            '        mesh2d_edge_nodes:cf_role = "edge_node_connectivity" ;', &
+            '        mesh2d_edge_nodes:start_index = 1 ;', &
+            '    int mesh2d_face_nodes(mesh2d_nFaces, mesh2d_nMax_face_nodes) ;', &
+            '        mesh2d_face_nodes:cf_role = "face_node_connectivity" ;', &
+            '        mesh2d_face_nodes:start_index = 1 ;', &
+            '    int network1d ;', &
+            '        network1d:cf_role = "mesh_topology" ;', &
+            '        network1d:long_name = "Topology data of 1D network" ;', &
+            '        network1d:topology_dimension = 1 ;', &
+            '        network1d:node_dimension = "network1d_nNodes" ;', &
+            '        network1d:edge_dimension = "network1d_nEdges" ;', &
+            '        network1d:node_coordinates = "network1d_node_x network1d_node_y" ;', &
+            '        network1d:node_id = "network1d_node_id" ;', &
+            '        network1d:node_long_name = "network1d_node_long_name" ;', &
+            '        network1d:edge_node_connectivity = "network1d_edge_nodes" ;', &
+            '        network1d:edge_length = "network1d_edge_length" ;', &
+            '        network1d:edge_geometry = "network1d_geometry" ;', &
+            '        network1d:branch_id = "network1d_branch_id" ;', &
+            '        network1d:branch_long_name = "network1d_branch_long_name" ;', &
+            '    double network1d_node_x(network1d_nNodes) ;', &
+            '        network1d_node_x:standard_name = "projection_x_coordinate" ;', &
+            '        network1d_node_x:units = "m" ;', &
+            '    double network1d_node_y(network1d_nNodes) ;', &
+            '        network1d_node_y:standard_name = "projection_y_coordinate" ;', &
+            '        network1d_node_y:units = "m" ;', &
+            '    char network1d_node_id(network1d_nNodes, strLengthIds) ;', &
+            '    char network1d_node_long_name(network1d_nNodes, strLengthLongNames) ;', &
+            '    int network1d_edge_nodes(network1d_nEdges, Two) ;', &
+            '        network1d_edge_nodes:cf_role = "edge_node_connectivity" ;', &
+            '        network1d_edge_nodes:start_index = 1 ;', &
+            '    double network1d_edge_length(network1d_nEdges) ;', &
+            '        network1d_edge_length:units = "m" ;', &
+            '    char network1d_branch_id(network1d_nEdges, strLengthIds) ;', &
+            '    char network1d_branch_long_name(network1d_nEdges, strLengthLongNames) ;', &
+            '    int network1d_geometry ;', &
+            '        network1d_geometry:geometry_type = "line" ;', &
+            '        network1d_geometry:node_count = "network1d_geom_node_count" ;', &
+            '        network1d_geometry:node_coordinates = "network1d_geom_x network1d_geom_y" ;', &
+            '    int network1d_geom_node_count(network1d_nEdges) ;', &
+            '    double network1d_geom_x(network1d_nGeometryNodes) ;', &
+            '        network1d_geom_x:standard_name = "projection_x_coordinate" ;', &
+            '        network1d_geom_x:units = "m" ;', &
+            '    double network1d_geom_y(network1d_nGeometryNodes) ;', &
+            '        network1d_geom_y:standard_name = "projection_y_coordinate" ;', &
+            '        network1d_geom_y:units = "m" ;', &
+            '    int network1d_branch_order(network1d_nEdges) ;', &
+            '        network1d_branch_order:long_name = "Order of branches for interpolation" ;', &
+            '        network1d_branch_order:mesh = "network1d" ;', &
+            '        network1d_branch_order:location = "edge" ;', &
+            '    int network1d_branch_type(network1d_nEdges) ;', &
+            '        network1d_branch_type:long_name = "Type of branches" ;', &
+            '        network1d_branch_type:mesh = "network1d" ;', &
+            '        network1d_branch_type:location = "edge" ;', &
+            '    int mesh1d ;', &
+            '        mesh1d:cf_role = "mesh_topology" ;', &
+            '        mesh1d:long_name = "Topology data of 1D mesh" ;', &
+            '        mesh1d:topology_dimension = 1 ;', &
+            '        mesh1d:coordinate_space = "network1d" ;', &
+            '        mesh1d:node_dimension = "mesh1d_nNodes" ;', &
+            '        mesh1d:edge_dimension = "mesh1d_nEdges" ;', &
+            '        mesh1d:edge_node_connectivity = "mesh1d_edge_nodes" ;', &
+            '        mesh1d:node_coordinates = "mesh1d_node_branch mesh1d_node_offset mesh1d_node_x mesh1d_node_y" ;', &
+            '        mesh1d:edge_coordinates = "mesh1d_edge_branch mesh1d_edge_offset" ;', &
+            '        mesh1d:node_id = "mesh1d_node_id" ;', &
+            '        mesh1d:node_long_name = "mesh1d_node_long_name" ;', &
+            '    int mesh1d_node_branch(mesh1d_nNodes) ;', &
+            '        mesh1d_node_branch:long_name = "Index of branch on which mesh nodes are located" ;', &
+            '        mesh1d_node_branch:start_index = 0 ;', &
+            '    double mesh1d_node_offset(mesh1d_nNodes) ;', &
+            '        mesh1d_node_offset:long_name = "Offset along branch of mesh nodes" ;', &
+            '        mesh1d_node_offset:units = "m" ;', &
+            '    double mesh1d_node_x(mesh1d_nNodes) ;', &
+            '        mesh1d_node_x:standard_name = "projection_x_coordinate" ;', &
+            '        mesh1d_node_x:units = "m" ;', &
+            '    double mesh1d_node_y(mesh1d_nNodes) ;', &
+            '        mesh1d_node_y:standard_name = "projection_y_coordinate" ;', &
+            '        mesh1d_node_y:units = "m" ;', &
+            '    int mesh1d_edge_nodes(mesh1d_nEdges, Two) ;', &
+            '        mesh1d_edge_nodes:cf_role = "edge_node_connectivity" ;', &
+            '        mesh1d_edge_nodes:start_index = 1 ;', &
+            '    int mesh1d_edge_branch(mesh1d_nEdges) ;', &
+            '        mesh1d_edge_branch:start_index = 0 ;', &
+            '    double mesh1d_edge_offset(mesh1d_nEdges) ;', &
+            '        mesh1d_edge_offset:units = "m" ;', &
+            '    char mesh1d_node_id(mesh1d_nNodes, strLengthIds) ;', &
+            '        mesh1d_node_id:long_name = "ID of mesh nodes" ;', &
+            '        mesh1d_node_id:cf_role = "timeseries_id" ;', &
+            '    char mesh1d_node_long_name(mesh1d_nNodes, strLengthLongNames) ;', &
+            '        mesh1d_node_long_name:long_name = "Long name of mesh nodes" ;', &
+            '', &
+            '// global attributes:', &
+            '        :Conventions = "CF-1.8 UGRID-1.0 Deltares-0.10" ;', &
+            'data:', &
+            '', &
+            ' // 2D grid: 5 columns x 3 rows of nodes', &
+            ' mesh2d_node_x = 0, 100, 200, 300, 400,', &
+            '                0, 100, 200, 300, 400,', &
+            '                0, 100, 200, 300, 400 ;', &
+            ' mesh2d_node_y = 0, 0, 0, 0, 0,', &
+            '                100, 100, 100, 100, 100,', &
+            '                200, 200, 200, 200, 200 ;', &
+            ' mesh2d_edge_nodes =', &
+            '    1, 2,   2, 3,   3, 4,   4, 5,', &
+            '    6, 7,   7, 8,   8, 9,   9, 10,', &
+            '    11, 12, 12, 13, 13, 14, 14, 15,', &
+            '    1, 6,   2, 7,   3, 8,   4, 9,   5, 10,', &
+            '    6, 11,  7, 12,  8, 13,  9, 14,  10, 15 ;', &
+            ' mesh2d_face_nodes =', &
+            '    1, 2, 7, 6,   2, 3, 8, 7,   3, 4, 9, 8,   4, 5, 10, 9,', &
+            '    6, 7, 12, 11, 7, 8, 13, 12, 8, 9, 14, 13, 9, 10, 15, 14 ;', &
+            '', &
+            ' // network1d: a single branch', &
+            ' network1d_node_x = -200, -100 ;', &
+            ' network1d_node_y = 50, 50 ;', &
+            ' network1d_node_id =', &
+            '  "nNode1",', &
+            '  "nNode2" ;', &
+            ' network1d_node_long_name =', &
+            '  "nNode1",', &
+            '  "nNode2" ;', &
+            ' network1d_edge_nodes = 1, 2 ;', &
+            ' network1d_edge_length = 100 ;', &
+            ' network1d_branch_id =', &
+            '  "branch1" ;', &
+            ' network1d_branch_long_name =', &
+            '  "branch1" ;', &
+            ' network1d_geom_node_count = 2 ;', &
+            ' network1d_geom_x = -200, -100 ;', &
+            ' network1d_geom_y = 50, 50 ;', &
+            ' network1d_branch_order = -1 ;', &
+            ' network1d_branch_type = 0 ;', &
+            '', &
+            ' // mesh1d: 3 nodes on branch 1 (0-based branch index) at offsets 0, 50 and 100', &
+            ' mesh1d_node_branch = 0, 0, 0 ;', &
+            ' mesh1d_node_offset = 0, 50, 100 ;', &
+            ' mesh1d_node_x = -200, -150, -100 ;', &
+            ' mesh1d_node_y = 50, 50, 50 ;', &
+            ' mesh1d_edge_nodes =', &
+            '    1, 2,', &
+            '    2, 3 ;', &
+            ' mesh1d_edge_branch = 0, 0 ;', &
+            ' mesh1d_edge_offset = 25, 75 ;', &
+            ' mesh1d_node_id =', &
+            '  "mesh1d_node0001",', &
+            '  "mesh1d_node0002",', &
+            '  "mesh1d_node0003" ;', &
+            ' mesh1d_node_long_name =', &
+            '  "mesh1d_node0001",', &
+            '  "mesh1d_node0002",', &
+            '  "mesh1d_node0003" ;', &
+            '}' &
+         ], success)
    end subroutine create_net_with_1d_branch
 
    subroutine convertlongculverts(mdufile, structurefile, netfile)
@@ -1994,7 +1952,7 @@ contains
       character(len=256) :: mdufile_local, netfile_local
       type(t_filenames) :: filenames
       integer :: ierr, iunit
-      logical :: file_exists
+      logical :: file_exists, converted_file_open
 
       ! Delete leftover converted_crsdef.ini from previous test runs
       inquire (file='converted_crsdef.ini', exist=file_exists, number=iunit)
@@ -2019,6 +1977,8 @@ contains
       md_japartition = 1 !> to make long culvert initialisation write the converted files
       jaSkipCmdLineArgs = 0
       call INIDAT()
+      inquire (file="converted_"//trim(structurefile), opened=converted_file_open)
+      call f90_expect_true(.not. converted_file_open, "Converted structures file should be closed")
       ! Write the updated net file (now includes culvert netlinks)
       netfile_local = "converted_"//trim(netfile)
       call findcells(0)

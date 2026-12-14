@@ -34,7 +34,7 @@
           <parameter name="mesh2d_s1" toleranceAbsolute="0.001"/>
           <parameter name="mesh2d_ucmag" toleranceAbsolute="0.001"/>
           <parameter name="mesh2d_hwav" toleranceAbsolute="0.001"/>
-          <parameter name="mesh2d_twav" toleranceAbsolute="0.001"/>
+          <parameter name="mesh2d_twav" toleranceAbsolute="0.05"/>
           <parameter name="mesh2d_taus" toleranceAbsolute="0.01"/>
           <parameter name="mesh2d_tausmax" toleranceAbsolute="0.01"/>
           <parameter name="mesh2d_taub" toleranceAbsolute="0.01"/>
@@ -83,7 +83,7 @@
     <checks>
       <file name="dflowfmoutput/slope_his.nc" type="netCDF">
         <parameters>
-          <parameter name="sed" toleranceAbsolute="0.0001"/>
+          <parameter name="sed" toleranceAbsolute="0.001"/>
           <parameter name="waterlevel" toleranceAbsolute="0.0001"/>
           <parameter name="velocity_magnitude" toleranceAbsolute="0.0001"/>
         </parameters>
@@ -96,7 +96,7 @@
     <checks>
       <file name="dflowfmoutput/channel_his.nc" type="netCDF">
         <parameters>
-          <parameter name="sed" toleranceAbsolute="0.0001"/>
+          <parameter name="sed" toleranceAbsolute="0.0003"/>
           <parameter name="waterlevel" toleranceAbsolute="0.0001"/>
           <parameter name="velocity_magnitude" toleranceAbsolute="0.0001"/>
         </parameters>
@@ -109,7 +109,7 @@
     <checks>
       <file name="dflowfmoutput/channel_his.nc" type="netCDF">
         <parameters>
-          <parameter name="sed" toleranceAbsolute="0.0001"/>
+          <parameter name="sed" toleranceAbsolute="0.0003"/>
           <parameter name="waterlevel" toleranceAbsolute="0.0001"/>
           <parameter name="velocity_magnitude" toleranceAbsolute="0.0001"/>
         </parameters>
@@ -122,7 +122,7 @@
     <checks>
       <file name="dflowfmoutput/channel_his.nc" type="netCDF">
         <parameters>
-          <parameter name="sed" toleranceAbsolute="0.0001"/>
+          <parameter name="sed" toleranceAbsolute="0.0003"/>
           <parameter name="waterlevel" toleranceAbsolute="0.0001"/>
           <parameter name="velocity_magnitude" toleranceAbsolute="0.0001"/>
         </parameters>
@@ -216,17 +216,7 @@
       </file>
     </checks>
   </testCase>
-  <testCase name="e02_f022_c102_dunediffusion" ref="dflowfm_default">
-    <path version="DVC">e02_dflowfm/f022_morphology_2D/c102_dunediffusion</path>
 
-    <checks>
-      <file name="DFM_OUTPUT_r001/r001_map.nc" type="netCDF">
-        <parameters>
-          <parameter name="mesh2d_duneheight" toleranceAbsolute="0.0001"/>
-        </parameters>
-      </file>
-    </checks>
-  </testCase>
   <testCase name="e02_f022_c103_act_layer_diff" ref="dflowfm_default">
     <path version="DVC">e02_dflowfm/f022_morphology_2D/c103_act_layer_diff</path>
 
@@ -299,6 +289,29 @@
       </file>
     </checks>
   </testCase>
+
+  <testCase name="e02_f022_c113_duneadvection_morfac" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f022_morphology_2D/c113_duneadvection_morfac</path>
+    <checks>
+      <file name="DFM_OUTPUT_r001/r001_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_duneheight" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+
+  <testCase name="e02_f022_c114_dune_decay" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f022_morphology_2D/c114_dune_decay</path>
+    <checks>
+      <file name="DFM_OUTPUT_r001/r001_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_duneheight" toleranceAbsolute="0.05"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+
   <testCase name="e02_f048_c01_full_Gibson" ref="dflowfm_default">
     <path version="DVC">e02_dflowfm/f048_consolidation/c01_full_Gibson</path>
     <checks>

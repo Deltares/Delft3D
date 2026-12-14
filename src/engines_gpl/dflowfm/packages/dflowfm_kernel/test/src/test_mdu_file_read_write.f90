@@ -21,15 +21,15 @@
 !!  of Stichting Deltares remain the property of Stichting Deltares. All
 !!  rights reserved.
 module test_mdu_file_read_write
+   use m_message_helpers, only: t_abort_threshold_guard
    use precision
    use assertions_gtest
    use messagehandling, only: LEVEL_FATAL
-   use unstruc_messages, only: threshold_abort
    implicit none
 
 contains
 
-   !$f90tw TESTCODE(TEST, test_mdu_file_read_write, test_mdu_read_write_read, test_mdu_read_write_read,
+   !$gtest
    !> Tests if a mdu file can succesfully be read, written, and re-read. Also checks if the obsfile and crsfile is unchanged after read-write-read cycle
    subroutine test_mdu_read_write_read() bind(C)
       use messagehandling, only: LEVEL_INFO, LEVEL_WARN, LEVEL_ERROR, msgbuf, mess
@@ -39,6 +39,7 @@ contains
       use ifport, only: CHANGEDIRQQ
       use m_resetfullflowmodel, only: resetFullFlowModel
 
+      type(t_abort_threshold_guard) :: abort_threshold
       character(len=1024) :: tm_md_obsfile
       character(len=1024) :: tm_md_crsfile
       character(len=256) :: output_file
@@ -52,10 +53,15 @@ contains
 
       call resetFullFlowModel()
 
-      call F90_ASSERT_TRUE(CHANGEDIRQQ('MDUversion'), '')
-      threshold_abort = LEVEL_FATAL
+      if (.not. f90_assert_true(CHANGEDIRQQ('MDUversion'), 'Cannot enter MDUversion')) then
+         return
+      end if
+      call abort_threshold%set(LEVEL_FATAL)
       call readMDUFile('stretch_example.mdu', ierr)
-      call f90_assert_eq(ierr, DFM_NOERR, 'Error when reading MDU file.')
+      if (.not. f90_assert_eq(ierr, DFM_NOERR, 'Error when reading MDU file.')) then
+         call f90_expect_true(CHANGEDIRQQ('..'), 'Cannot restore working directory')
+         return
+      end if
 
       tm_md_obsfile = md_obsfile
       tm_md_crsfile = md_crsfile
@@ -63,20 +69,25 @@ contains
       call f90_expect_gt(len_trim(tm_md_crsfile), 255, 'md_crsfile is maybe truncated.')
 
       call writeMDUFile(output_file, ierr)
-      call f90_assert_eq(ierr, DFM_NOERR, 'Error when writing MDU file.')
+      if (.not. f90_assert_eq(ierr, DFM_NOERR, 'Error when writing MDU file.')) then
+         call f90_expect_true(CHANGEDIRQQ('..'), 'Cannot restore working directory')
+         return
+      end if
 
       call resetFullFlowModel()
       call readMDUFile('test_output.mdu', ierr)
-      call f90_assert_eq(ierr, DFM_NOERR, 'Error when re-reading MDU file.')
+      if (.not. f90_assert_eq(ierr, DFM_NOERR, 'Error when re-reading MDU file.')) then
+         call f90_expect_true(CHANGEDIRQQ('..'), 'Cannot restore working directory')
+         return
+      end if
 
-      call F90_EXPECT_STREQ(trim(md_obsfile)//c_null_char, trim(tm_md_obsfile)//c_null_char, 'Difference in md_obsfile after read-write-read cycle.')
-      call F90_EXPECT_STREQ(trim(md_crsfile)//c_null_char, trim(tm_md_crsfile)//c_null_char, 'Difference in md_crsfile after read-write-read cycle.')
-      call F90_ASSERT_TRUE(CHANGEDIRQQ('..'), '')
+      call f90_expect_streq(trim(md_obsfile), trim(tm_md_obsfile), 'Difference in md_obsfile after read-write-read cycle.')
+      call f90_expect_streq(trim(md_crsfile), trim(tm_md_crsfile), 'Difference in md_crsfile after read-write-read cycle.')
+      call f90_expect_true(CHANGEDIRQQ('..'), 'Cannot restore working directory')
 
    end subroutine test_mdu_read_write_read
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_mdu_file_read_write, test_mdu_fileversion_model, test_mdu_fileversion_model,
+   !$gtest
    subroutine test_mdu_fileversion_model() bind(C)
       use unstruc_model, only: readMDUFile
       use dfm_error, only: DFM_NOERR
@@ -84,24 +95,26 @@ contains
       use ifport, only: CHANGEDIRQQ
       use m_resetfullflowmodel, only: resetFullFlowModel
 
+      type(t_abort_threshold_guard) :: abort_threshold
       integer :: ierr
 
       jampi = 0
 
       call resetFullFlowModel()
 
-      call F90_ASSERT_TRUE(CHANGEDIRQQ('MDUversion'), '')
+      if (.not. f90_assert_true(CHANGEDIRQQ('MDUversion'), 'Cannot enter MDUversion')) then
+         return
+      end if
       ! read MDU
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call readMDUFile('old_model.mdu', ierr)
-      call F90_ASSERT_TRUE(CHANGEDIRQQ('..'), '')
+      call f90_expect_true(CHANGEDIRQQ('..'), 'Cannot restore working directory')
 
       call f90_expect_eq(ierr, DFM_NOERR, 'Error when reading old MDU file version with [model] block.')
 
    end subroutine test_mdu_fileversion_model
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_mdu_file_read_write, test_mdu_fileversion_general, test_mdu_fileversion_general,
+   !$gtest
    subroutine test_mdu_fileversion_general() bind(C)
       use unstruc_model, only: readMDUFile
       use dfm_error, only: DFM_NOERR
@@ -109,24 +122,26 @@ contains
       use ifport, only: CHANGEDIRQQ
       use m_resetfullflowmodel, only: resetFullFlowModel
 
+      type(t_abort_threshold_guard) :: abort_threshold
       integer :: ierr
 
       jampi = 0
 
       call resetFullFlowModel()
 
-      call F90_ASSERT_TRUE(CHANGEDIRQQ("MDUversion"), '')
+      if (.not. f90_assert_true(CHANGEDIRQQ("MDUversion"), 'Cannot enter MDUversion')) then
+         return
+      end if
       ! read MDU
-      threshold_abort = LEVEL_FATAL
+      call abort_threshold%set(LEVEL_FATAL)
       call readMDUFile('new_general.mdu', ierr)
-      call F90_ASSERT_TRUE(CHANGEDIRQQ(".."), '')
+      call f90_expect_true(CHANGEDIRQQ(".."), 'Cannot restore working directory')
 
       call f90_expect_eq(ierr, DFM_NOERR, 'Error when reading new MDU file version with [General] block.')
 
    end subroutine test_mdu_fileversion_general
-   !$f90tw)
 
-   !$f90tw TESTCODE(TEST, test_mdu_file_read_write, test_read_stretch_coef, test_read_stretch_coef,
+   !$gtest
    subroutine test_read_stretch_coef() bind(C)
       use unstruc_model, only: readMDUFile
       use dfm_error, only: DFM_NOERR
@@ -136,6 +151,7 @@ contains
       use m_flow, only: laycof
       use precision, only: dp
 
+      type(t_abort_threshold_guard) :: abort_threshold
       integer :: ierr
       real(kind=hp) :: sumlaycof
 
@@ -143,17 +159,23 @@ contains
 
       call resetFullFlowModel()
 
-      call F90_ASSERT_TRUE(CHANGEDIRQQ("MDUversion"), '')
-      threshold_abort = LEVEL_FATAL
+      if (.not. f90_assert_true(CHANGEDIRQQ("MDUversion"), 'Cannot enter MDUversion')) then
+         return
+      end if
+      call abort_threshold%set(LEVEL_FATAL)
       call readMDUFile('stretch_example.mdu', ierr)
-      call F90_ASSERT_TRUE(CHANGEDIRQQ(".."), '')
+      call f90_expect_true(CHANGEDIRQQ(".."), 'Cannot restore working directory')
 
-      call f90_expect_eq(ierr, DFM_NOERR, 'Error when reading MDU file with stretch coeff.')
+      if (.not. f90_assert_eq(ierr, DFM_NOERR, 'Error when reading MDU file with stretch coeff.')) then
+         return
+      end if
+      if (.not. f90_assert_true(allocated(laycof), "Stretch coefficients must be allocated")) then
+         return
+      end if
       call f90_expect_eq(size(laycof), 18, "Difference in dimension of laycof")
       sumlaycof = sum(laycof)
-      call F90_ASSERT_NEAR(sumlaycof, 100.0_dp, 1e-12_dp, "Difference in sum of laycof for all layers")
+      call f90_expect_near(sumlaycof, 100.0_dp, 1e-12_dp, "Difference in sum of laycof for all layers")
 
    end subroutine test_read_stretch_coef
-   !$f90tw)
 
 end module test_mdu_file_read_write

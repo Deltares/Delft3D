@@ -48,116 +48,6 @@ do
 done
 EOF-compression-libs
 
-FROM base AS uuid
-
-ARG DEBUG
-ARG CACHE_ID_SUFFIX
-
-RUN --mount=type=cache,target=/var/cache/src/,id=uuid-${CACHE_ID_SUFFIX} <<"EOF-uuid"
-source /etc/bashrc
-set -eo pipefail
-
-URL='https://mirrors.edge.kernel.org/pub/linux/utils/util-linux/v2.40/util-linux-2.40.2.tar.gz'
-BASEDIR=$(basename -s '.tar.gz' "$URL")
-if [[ -d "/var/cache/src/${BASEDIR}" ]]; then
-    echo "CACHED ${BASEDIR}"
-else
-    echo "Fetching ${URL}..."
-    wget --quiet --output-document=- "$URL" | tar --extract --gzip --file=- --directory='/var/cache/src'
-fi
-
-export CC=icx
-[[ $DEBUG = "0" ]] && CFLAGS="-O3" || CFLAGS="-g -O0"
-export CFLAGS
-
-pushd "/var/cache/src/${BASEDIR}"
-./configure --prefix=/usr/local --disable-all-programs --enable-libuuid
-make --jobs=$(nproc)
-make install
-popd
-EOF-uuid
-
-FROM base AS metis
-
-ARG DEBUG
-ARG CACHE_ID_SUFFIX
-
-RUN --mount=type=cache,target=/var/cache/src/,id=metis-${CACHE_ID_SUFFIX} <<"EOF-metis"
-source /etc/bashrc
-set -eo pipefail
-
-GKLIB_COMMIT_ID='6e7951358fd896e2abed7887196b6871aac9f2f8'
-METIS_COMMIT_ID='a6e6a2cfa92f93a3ee2971ebc9ddfc3b0b581ab2'
-for BASEDIR_URL in \
-    "METIS-${METIS_COMMIT_ID},https://github.com/KarypisLab/METIS/archive/${METIS_COMMIT_ID}.tar.gz" \
-    "GKlib-${GKLIB_COMMIT_ID},https://github.com/KarypisLab/GKlib/archive/${GKLIB_COMMIT_ID}.tar.gz"
-do
-    BASEDIR="${BASEDIR_URL%%,*}"
-    URL="${BASEDIR_URL#*,}"
-    if [[ -d "/var/cache/src/${BASEDIR}" ]]; then
-        echo "CACHED ${BASEDIR}"
-    else
-        echo "Fetching ${URL}..."
-        wget --quiet --output-document=- "$URL" | tar --extract --gzip --file=- --directory='/var/cache/src'
-    fi
-done
-
-pushd "/var/cache/src/GKlib-${GKLIB_COMMIT_ID}"
-if [[ $DEBUG = "0" ]]; then
-    make config prefix=/usr/local cc=icx
-else
-    make config prefix=/usr/local cc=icx debug=1 gdb=1
-fi
-make --jobs=$(nproc)
-make install
-
-popd
-
-pushd "/var/cache/src/METIS-${METIS_COMMIT_ID}"
-if [[ $DEBUG = "0" ]]; then
-    make config prefix=/usr/local cc=icx shared=1
-else
-    make config prefix=/usr/local cc=icx shared=1 debug=1 gdb=1
-fi
-make --jobs=$(nproc)
-make install
-popd
-EOF-metis
-
-FROM base AS xerces-c
-
-ARG DEBUG
-ARG CACHE_ID_SUFFIX
-
-RUN --mount=type=cache,target=/var/cache/src/,id=xerces-c-${CACHE_ID_SUFFIX} <<"EOF-xerces-c"
-source /etc/bashrc
-set -eo pipefail
-
-URL='https://github.com/apache/xerces-c/archive/refs/tags/v3.2.5.tar.gz'
-BASEDIR='xerces-c-3.2.5'
-if [[ -d "/var/cache/src/${BASEDIR}" ]]; then
-    echo "CACHED ${BASEDIR}"
-else
-    echo "Fetching ${URL}..."
-    wget --quiet --output-document=- "$URL" | tar --extract --gzip --file=- --directory='/var/cache/src'
-fi
-
-mkdir --parents "/var/cache/src/${BASEDIR}/build"
-pushd "/var/cache/src/${BASEDIR}/build"
-if [[ "$DEBUG" = "0" ]]; then
-    cmake .. -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx \
-        -DCMAKE_C_FLAGS="-O3 -DNDEBUG -fPIC" -DCMAKE_CXX_FLAGS="-O3 -DNDEBUG -fPIC" \
-        -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release
-else
-    cmake .. -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx \
-        -DCMAKE_C_FLAGS="-g -O0 -fPIC" -DCMAKE_CXX_FLAGS="-g -O0 -fPIC" \
-        -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Debug
-fi
-make --jobs=$(nproc)
-make install
-popd
-EOF-xerces-c
-
 FROM base AS hdf5
 
 ARG INTEL_FORTRAN_COMPILER
@@ -333,39 +223,6 @@ make install
 popd
 EOF-esmf
 
-FROM base AS pugixml
-
-ARG DEBUG
-ARG CACHE_ID_SUFFIX
-
-RUN --mount=type=cache,target=/var/cache/src/,id=pugixml-${CACHE_ID_SUFFIX} <<"EOF-pugixml"
-source /etc/bashrc
-set -eo pipefail
-
-URL='https://github.com/zeux/pugixml/releases/download/v1.15/pugixml-1.15.tar.gz'
-BASEDIR='pugixml-1.15'
-if [[ -d "/var/cache/src/${BASEDIR}" ]]; then
-    echo "CACHED ${BASEDIR}"
-else
-    echo "Fetching ${URL}..."
-    wget --quiet --output-document=- "$URL" | tar --extract --gzip --file=- --directory='/var/cache/src'
-fi
-
-pushd "/var/cache/src/${BASEDIR}"
-
-[[ $DEBUG = "0" ]] && BUILD_TYPE="Release" || BUILD_TYPE="Debug"
-
-cmake -S . -B build \
-    -D CMAKE_BUILD_TYPE=$BUILD_TYPE \
-    -D BUILD_SHARED_LIBS=ON \
-    -D CMAKE_INSTALL_PREFIX=/usr/local \
-    -D CMAKE_INSTALL_LIBDIR=lib
-
-cmake --build build --parallel $(nproc)
-cmake --install build
-popd
-EOF-pugixml
-
 FROM base AS all
 
 RUN set -eo pipefail && \
@@ -379,8 +236,4 @@ export CMAKE_PREFIX_PATH=/usr/local:\$CMAKE_PREFIX_PATH
 export LIBRARY_PATH=/usr/local/lib:\$LIBRARY_PATH
 EOT
 
-COPY --from=uuid --link /usr/local /usr/local/
-COPY --from=metis --link /usr/local /usr/local/
-COPY --from=xerces-c --link /usr/local /usr/local/
 COPY --from=esmf --link /usr/local/ /usr/local/
-COPY --from=pugixml --link /usr/local/ /usr/local/

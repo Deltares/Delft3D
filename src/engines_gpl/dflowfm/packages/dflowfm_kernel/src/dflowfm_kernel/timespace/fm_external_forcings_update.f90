@@ -52,7 +52,8 @@ module fm_external_forcings_update
                       item_general_structure_gateloweredgelevel, item_general_structure_gateHeight, item_general_structure_crestwidth, item_general_structure_gateopeningwidth, &
                       item_dambreak_crestlevel, item_dambreak_breachwidth, &
                       sdu_first, subsupl_tp, subsupl, item_subsiduplift, subsupl_t0, nbndt, kbndt, air_sea_interaction_model, &
-                      AIR_SEA_INTERACTION_MODEL_MOST, wx, wy, wcharnock
+                      AIR_SEA_INTERACTION_MODEL_MOST, wx, wy, wcharnock, item_sea_surface_temperature, TEMPERATURE_MODEL_NONE  
+                      ! tzone is used in subroutines below, no-use warning and can be ignored
    use m_source_sink, only: source_sinks, source_sink_all_discharges
    use ieee_arithmetic, only: ieee_is_nan
    use m_bedform, only: bfm_included, bfmpar
@@ -91,7 +92,9 @@ module fm_external_forcings_update
 
    public :: set_external_forcings
    public :: compute_air_water_interaction_most_fluxes
+   public :: update_sea_surface_temperature
    public :: prepare_air_pressure_temperature_dew_point_temperature
+   public :: update_pseudo_pressure_and_water_level_correction
    public :: prepare_wind
    public :: calculate_wind_stresses
 
@@ -166,6 +169,12 @@ contains
          call get_airdensity(air_pressure, air_temperature, dew_point_temperature, air_density, iresult)
       end if
 
+      call update_pseudo_pressure_and_water_level_correction(time_in_seconds, iresult)
+      if (iresult /= DFM_NOERR) then
+         call timstop(handle_ext)
+         return
+      end if
+
       call prepare_wind(time_in_seconds, iresult)
       if (iresult /= DFM_NOERR) then
          return
@@ -179,7 +188,15 @@ contains
          call initialize_salinity_and_temperature_with_nudge_variables()
       end if
 
+      ! Set humidity or dewpoint, airtemperature and cloudiness forcings for composite heat flux model
+      if (temperature_model == TEMPERATURE_MODEL_COMPOSITE .or. &
+          (temperature_model == TEMPERATURE_MODEL_NONE .and. &
+          air_sea_interaction_model == AIR_SEA_INTERACTION_MODEL_MOST)) then
+         call update_temperature_forcings(time_in_seconds)
+      end if
+
       if (air_sea_interaction_model == AIR_SEA_INTERACTION_MODEL_MOST) then
+         call update_sea_surface_temperature(time_in_seconds)
          call compute_air_water_interaction_most_fluxes(initialization)
       end if
 
@@ -188,11 +205,6 @@ contains
          if (iresult /= DFM_NOERR) then
             return
          end if
-      end if
-
-      ! Set humidity or dewpoint, airtemperature and cloudiness forcings for composite heat flux model
-      if (temperature_model == TEMPERATURE_MODEL_COMPOSITE) then
-         call update_temperature_forcings(time_in_seconds)
       end if
 
       if (ja_friction_coefficient_time_dependent > 0) then
@@ -293,8 +305,7 @@ contains
          return
       end if
 
-      if (temperature_model == TEMPERATURE_MODEL_EXCESS .or. temperature_model == TEMPERATURE_MODEL_COMPOSITE &
-          .or. air_sea_interaction_model == AIR_SEA_INTERACTION_MODEL_MOST) then
+      if (temperature_model == TEMPERATURE_MODEL_EXCESS .or. temperature_model == TEMPERATURE_MODEL_COMPOSITE) then
          if (jaheat_eachstep == 0) then
             call heatu(time_in_seconds / 3600.0_dp)
          end if
@@ -302,7 +313,7 @@ contains
 
       if (bfm_included .and. .not. initialization) then
          if (bfmpar%lfbedfrm) then
-            call fm_calbf() ! JRE+BJ to check: see with which timestep we update this?
+            call fm_calbf() 
          end if
       end if
 
@@ -371,7 +382,7 @@ contains
       use m_get_surface_temperature, only: get_surface_temperature
       use m_get_surface_salinity, only: get_surface_salinity, get_salinity_reduction_factor_saturation_humidity
       use m_flowgeom_interpolate, only: link_to_node_vector, link_to_node_scalar
-      use m_atmospheric_stability, only: compute_scales_and_fluxes, atm_stability_options
+      use m_atmospheric_stability, only: atmospheric_stability
       use m_relative_wind, only: compute_wind_relative_to_surface_on_link
       use m_wind, only: relativewind
       use m_flow, only: ltop, u1, v
@@ -423,9 +434,8 @@ contains
          call get_salinity_reduction_factor_saturation_humidity(surface_salinity, salinity_reduction_factor_saturation_humidity%values)
       end if
 
-      call compute_scales_and_fluxes(windx, windy, air_temperature_kelvin, dew_point_temperature_kelvin, &
-                                     air_pressure, charnock, surface_temperature_kelvin, salinity_reduction_factor_saturation_humidity, &
-                                     atm_stability_options)
+      call atmospheric_stability%compute_scales_and_fluxes(windx, windy, air_temperature_kelvin, dew_point_temperature_kelvin, &
+                                     air_pressure, charnock, surface_temperature_kelvin, salinity_reduction_factor_saturation_humidity)
    end subroutine compute_air_water_interaction_most_fluxes
 
    !> Update the relative humidity, dew point temperature, air temperature, cloudiness, solar radiation, and long wave radiation forcings used in the composite heat flux model
@@ -522,6 +532,20 @@ contains
       success = success .and. ec_gettimespacevalue(ecInstancePtr, item, irefdate, tzone, tunit, time_in_seconds)
 
    end subroutine get_timespace_value_by_item_and_consider_success_value
+
+   !> Update the sea-surface-temperature forcing at the requested time.
+   subroutine update_sea_surface_temperature(time_in_seconds)
+      use precision, only: dp
+
+      ! Arguments
+      real(kind=dp), intent(in) :: time_in_seconds !< Time in seconds
+
+      if (item_sea_surface_temperature /= ec_undef_int) then
+         call get_timespace_value_by_item_and_consider_success_value( &
+            item_sea_surface_temperature, time_in_seconds)
+      end if
+
+   end subroutine update_sea_surface_temperature
 
    !> get_timespace_value_by_item_array_consider_success_value
    subroutine get_timespace_value_by_item_array_consider_success_value(item, array, time_in_seconds)
@@ -976,7 +1000,33 @@ contains
       
    end subroutine prepare_air_pressure_temperature_dew_point_temperature
 
-   !> Prepare wind data if jawind=1 and air_pressure_available
+   !> Update the registered pseudo-pressure and water-level corrections independently of wind forcing.
+   subroutine update_pseudo_pressure_and_water_level_correction(time_in_seconds, iresult)
+      use precision, only: dp
+      use m_meteo, only: item_pseudo_air_pressure, item_water_level_correction
+      use fm_external_forcings_utils, only: print_error_message
+
+      real(dp), intent(in) :: time_in_seconds !< Time to evaluate the corrections, in seconds.
+      integer, intent(out) :: iresult !< Error status, DFM_NOERR on success.
+
+      integer, dimension(2) :: item_ids
+      integer :: i
+
+      iresult = DFM_NOERR
+      item_ids = [item_pseudo_air_pressure, item_water_level_correction]
+      do i = 1, size(item_ids)
+         if (item_ids(i) == ec_undef_int) then
+            cycle
+         end if
+         if (.not. ec_gettimespacevalue(ecInstancePtr, item_ids(i), irefdate, tzone, tunit, time_in_seconds)) then
+            iresult = DFM_EXTFORCERROR
+            call print_error_message(time_in_seconds)
+            return
+         end if
+      end do
+   end subroutine update_pseudo_pressure_and_water_level_correction
+
+   !> Update wind and ordinary atmospheric pressure when configured.
    subroutine prepare_wind(time_in_seconds, iresult)
       use m_wind, only: jawind, air_pressure_available
       use dfm_error, only: DFM_NOERR
@@ -1074,12 +1124,6 @@ contains
             ! Retrieve wind's p-component for ext-file quantity 'airpressure'.
          else if (ec_item_id == item_airpressure) then
             call get_timespace_value_by_item(item_airpressure)
-            ! Retrieve value for ext-file quantity 'pseudo_air_pressure'.
-         else if (ec_item_id == item_pseudo_air_pressure) then
-            call get_timespace_value_by_item(item_pseudo_air_pressure)
-            ! Retrieve value for ext-file quantity 'water_level_correction'.
-         else if (ec_item_id == item_water_level_correction) then
-            call get_timespace_value_by_item(item_water_level_correction)
          else
             cycle ! avoid updating id_first_wind and id_last_wind
          end if

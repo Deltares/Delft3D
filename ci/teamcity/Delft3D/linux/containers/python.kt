@@ -29,7 +29,7 @@ object LinuxPython : BuildType({
 
     params {
         param("almalinux_base_version", "8")
-        param("python_version", "3.12")
+        param("python_version", "3.14")
         param("base_image", "containers.deltares.nl/docker-proxy/almalinux/%almalinux_base_version%-base:latest")
         param("harbor_repo", "containers.deltares.nl/delft3d-dev/delft3d-python")
 
@@ -37,6 +37,19 @@ object LinuxPython : BuildType({
         param("env.IMAGE_TAG", "")
         param("env.CACHE_FROM_ARGS", "")
         param("env.JIRA_ISSUE_ID", "")
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = weekly {
+                dayOfWeek = ScheduleTrigger.DAY.Sunday
+                hour = 10
+                minute = 0
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
     }
 
     steps {
