@@ -111,7 +111,7 @@ EOF
 RUN --mount=type=cache,target=/var/cache/cmake <<"EOF"
 set -eo pipefail
 
-URL=https://github.com/Kitware/CMake/releases/download/v4.2.3/cmake-4.2.3-linux-x86_64.sh
+URL=https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.sh
 INSTALLER_DIR=/var/cache/cmake/$(basename -s '.sh' "$URL")
 if [[ -d "$INSTALLER_DIR" ]]; then
     echo "CACHED $INSTALLER_DIR"

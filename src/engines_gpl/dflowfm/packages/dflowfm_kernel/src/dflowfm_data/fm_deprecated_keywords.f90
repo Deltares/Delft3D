@@ -40,28 +40,21 @@ contains
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'maxItPresDens', DEPRECATED)
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'filter', DEPRECATED, 'It is no longer supported, the provided value is ignored.')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'sobekdfm_relax', DEPRECATED, 'It is no longer supported, the provided value is ignored. Use [numerics] lateral_fixedweir_relax instead.')
+      call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'Jbasqbnddownwindhs', DEPRECATED,&
+                                  'Implementation, and hence results, has changed.' // new_line('a') //&
+                                  '            This only applies to 3D simulations in combination with Jbasqbnddownwindhs = 1.' // new_line('a') //&
+                                  '            Future implementation will be only that belonging with Jbasqbnddownwindhs = 1 (better results in vicinity of a discharge boundary).')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'Jadelvappos', DEPRECATED)
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'SecchiDepth2', DEPRECATED, 'Use SecchiDepthNonPenetrative instead.')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'SecchiDepth2Fraction', DEPRECATED, 'Use SecchiDepthNonPenetrativeFraction instead.')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'umodLin', DEPRECATED, 'It is no longer supported, the provided value is ignored.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'unifFrictCoef', DEPRECATED, 'Use uniformFrictionCoefficient2D instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'unifFrictCoef1D', DEPRECATED, 'Use uniformFrictionCoefficient1D instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'unifFrictCoef1D2D', DEPRECATED, 'Use uniformFrictionCoefficient1D2D instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'UnifFrictType', DEPRECATED, 'Use uniformFrictionType instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'unifFrictCoefLin', DEPRECATED, 'Use uniformFrictionCoefficientLinear instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'UnifFrictCoef1DgrLay', DEPRECATED, 'Use uniformFrictionCoefficientGroundlayer instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'vicouv', DEPRECATED, 'Use uniformHorizontalEddyViscosity instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'dicouv', DEPRECATED, 'Use uniformHorizontalEddyDiffusivity instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'vicoww', DEPRECATED, 'Use backgroundVerticalEddyViscosity instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'dicoww', DEPRECATED, 'Use backgroundVerticalEddyDiffusivity instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'Elder', DEPRECATED, 'Use ElderCoefficient instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'Smagorinsky', DEPRECATED, 'Use SmagorinskyCoefficient instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'Vicwminb', DEPRECATED, 'Use minimumVerticalEddyViscosityForProduction instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'xlozmidov', DEPRECATED, 'Use ozmidovLengthScale instead.')
-      call add_deprecated_keyword(deprecated_mdu_keywords, 'Processes', 'ThetaVertical', DEPRECATED, 'Use VerticalAdvectionType instead.')
+      call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'iniWithNudge', DEPRECATED, 'Use external forcing quantities initialSalinity and initialTemperature with targetLayer = 3D instead.')
+      call add_deprecated_keyword(deprecated_mdu_keywords, 'Processes', 'thetaVertical', DEPRECATED, 'Use VerticalAdvectionType instead.')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Processes', 'dtMassBalance', DEPRECATED)
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Lateral', 'type', DEPRECATED, 'Use [Lateral] locationType instead.')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Lateral', 'flow', DEPRECATED, 'Use [Lateral] discharge instead.')
+      call add_deprecated_keyword(deprecated_mdu_keywords, 'Output', 'Wrimap_flow_flux_q1_main', DEPRECATED, &
+                                  'Use [Output] wrimap_flowflux_q1_1d_sections instead.')
 
       ! Adding OBSOLETE MDU keywords
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Geometry', 'bathymetryFile', OBSOLETE)

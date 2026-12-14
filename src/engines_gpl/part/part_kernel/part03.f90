@@ -141,6 +141,9 @@ contains
                                     if (laytop(i1, i2)==laybot(i1, i2)) then
                                         laytop(i1, i2) = ilay
                                     endif
+                                else
+                                    ! Segment ran dry: deactivate it, otherwise velocities below divide by a zero volume
+                                    aagrid(i1, i2, ilay) = 0
                                 end if
                             end if
                         end do
