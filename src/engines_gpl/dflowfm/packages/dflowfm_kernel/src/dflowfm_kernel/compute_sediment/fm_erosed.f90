@@ -913,7 +913,7 @@ contains
          dll_reals(RP_DM) = real(dxx(nm, i50), hp) ! d50 mixture, not dm; following Van Rijn 2007c
          dll_reals(RP_SNDFR) = real(sandfrac(nm), hp)
          dll_reals(RP_DGSD) = real(dgsd(nm), hp)
-         if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU]) .and. kmx > 0) then
+         if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS]) .and. kmx > 0) then
             dll_reals(RP_KTUR) = real(turbulent_kinetic_energy_ws(kb), hp)
          end if
          dll_reals(RP_UMEAN) = real(umean, hp)

@@ -649,7 +649,7 @@ contains
                   end if
                end if
 
-               if (jamodelspecific == 1) then
+               if (jamodelspecific == 1 .and. LL > lnxi) then
                   call update_turkin_modelspecific(LL) ! will update turbulent_kinetic_energy_wu and turbulent_kinetic_energy_dissipation_rate_wu for all layers of flow link LL.
                end if
 
