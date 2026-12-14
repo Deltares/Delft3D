@@ -886,13 +886,13 @@ contains
       integer, intent(in) :: timestep !< Time index to read
       real(dp), dimension(:), intent(out) :: data !< Flattened array to hold the read data in X-fastest order.
       
-      integer, dimension(item%nc_var_props%rank) :: start, counts
+      integer, dimension(item%nc_var_props%rank) :: start, count
       type(tEcNCDimensionIndices) :: indices
       real(dp), dimension(:, :), allocatable :: file_order
       integer :: row, ncol, nrow, istat
 
       indices = item%nc_var_props%dimension_indices
-      call netcdf_get_dim_start_count(indices, xy_start, xy_count, layer, timestep, start, counts)
+      call netcdf_get_dim_start_count(indices, xy_start, xy_count, layer, timestep, start, count)
       ! If Y comes before X in NetCDF Fortran order, Y varies fastest. Reorder for the dense X-fastest output.
       if (indices%y_index > 0 .and. indices%y_index < indices%x_index) then
          ncol = xy_count(1)
@@ -902,7 +902,7 @@ contains
             status = NF90_ENOMEM
             return
          end if
-         status = nf90_get_var(filehandle, item%nc_var_props%varid, file_order, start=start, count=counts)
+         status = nf90_get_var(filehandle, item%nc_var_props%varid, file_order, start=start, count=count)
          if (status /= NF90_NOERR) then
             return
          end if
@@ -910,33 +910,33 @@ contains
             data((row - 1) * ncol + 1:row * ncol) = file_order(row, :)
          end do
       else
-         status = nf90_get_var(filehandle, item%nc_var_props%varid, data, start=start, count=counts)
+         status = nf90_get_var(filehandle, item%nc_var_props%varid, data, start=start, count=count)
       end if
    end function read_netcdf_layer
 
    !> Build the starts and count arguments for nf90_get_var or nf90_put_var in NetCDF Fortran dimension order.
-   subroutine netcdf_get_dim_start_count(indices, xy_start, xy_count, layer, timestep, starts, counts)
+   subroutine netcdf_get_dim_start_count(indices, xy_start, xy_count, layer, timestep, start, count)
       type(tEcNCDimensionIndices), intent(in) :: indices !< Dimension positions in the variable.
       integer, dimension(2), intent(in) :: xy_start, xy_count !< Horizontal bounds in X/Y order.
       integer, intent(in) :: layer, timestep !< Selected layer and time record.
-      integer, dimension(:), intent(out) :: starts !< Start integers of the variable dimensions for input to nf90_put_var.
-      integer, dimension(:), intent(out) :: counts !< Count integers of the variable dimensions for input to nf90_put_var.
+      integer, dimension(:), intent(out) :: start !< Start integers of the variable dimensions for input to nf90_put_var.
+      integer, dimension(:), intent(out) :: count !< Count integers of the variable dimensions for input to nf90_put_var.
 
-      starts = 1
-      counts = 1
+      start = 1
+      count = 1
       if (indices%x_index > 0) then
-         starts(indices%x_index) = xy_start(1)
-         counts(indices%x_index) = xy_count(1)
+         start(indices%x_index) = xy_start(1)
+         count(indices%x_index) = xy_count(1)
       end if
       if (indices%y_index > 0) then
-         starts(indices%y_index) = xy_start(2)
-         counts(indices%y_index) = xy_count(2)
+         start(indices%y_index) = xy_start(2)
+         count(indices%y_index) = xy_count(2)
       end if
       if (indices%z_index > 0) then
-         starts(indices%z_index) = layer
+         start(indices%z_index) = layer
       end if
       if (indices%time_index > 0) then
-         starts(indices%time_index) = timestep
+         start(indices%time_index) = timestep
       end if
    end subroutine netcdf_get_dim_start_count
 
