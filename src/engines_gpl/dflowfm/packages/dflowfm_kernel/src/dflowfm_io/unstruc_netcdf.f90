@@ -71,9 +71,9 @@ module unstruc_netcdf
               t_unc_netelem_ids, unc_def_net_elem, unc_write_net_elem, &
               unc_def_idomain, unc_def_iglobal, fill_netlink_geometry, &
               open_files_, open_datasets_, nopen_files_, unc_read_merged_map, t_unc_merged, &
-              read_mesh2d_face_z, face_z_stdname, cell_turbulence_restart_names, define_restart_variable
+              read_mesh2d_face_z, face_z_stdname, CELL_TURBULENCE_RESTART_NAMES, define_restart_variable
 
-   character(len=8), dimension(3), parameter :: cell_turbulence_restart_names = ['turkinws', 'turepsws', 'vicwws  ']
+   character(len=8), dimension(3), parameter :: CELL_TURBULENCE_RESTART_NAMES = ['turkinws', 'turepsws', 'vicwws  ']
 
    interface unc_put_var_rst
       module procedure unc_put_var_rst_dble
@@ -1823,15 +1823,15 @@ contains
             end if
          else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
             call prepare_error('Could not write model 5 turbulence to the NetCDF restart file.')
-            call define_restart_variable(irstfile, cell_turbulence_restart_names(1), nf90_double, [id_wdim, id_flowelemdim, id_timedim], &
+            call define_restart_variable(irstfile, CELL_TURBULENCE_RESTART_NAMES(1), nf90_double, [id_wdim, id_flowelemdim, id_timedim], &
                                          id_cell_turbulence(1), coordinates='FlowElem_xcc FlowElem_ycc', &
                                          long_name='turbulent kinetic energy at cell interfaces', units='m2 s-2', &
                                          fill_value=dmiss)
-            call define_restart_variable(irstfile, cell_turbulence_restart_names(2), nf90_double, [id_wdim, id_flowelemdim, id_timedim], &
+            call define_restart_variable(irstfile, CELL_TURBULENCE_RESTART_NAMES(2), nf90_double, [id_wdim, id_flowelemdim, id_timedim], &
                                          id_cell_turbulence(2), coordinates='FlowElem_xcc FlowElem_ycc', &
                                          long_name='turbulent energy dissipation at cell interfaces', units='m2 s-3', &
                                          fill_value=dmiss)
-            call define_restart_variable(irstfile, cell_turbulence_restart_names(3), nf90_double, [id_wdim, id_flowelemdim, id_timedim], &
+            call define_restart_variable(irstfile, CELL_TURBULENCE_RESTART_NAMES(3), nf90_double, [id_wdim, id_flowelemdim, id_timedim], &
                                          id_cell_turbulence(3), coordinates='FlowElem_xcc FlowElem_ycc', &
                                          long_name='turbulent vertical eddy viscosity at cell interfaces', units='m2 s-1', &
                                          fill_value=dmiss)
@@ -2917,11 +2917,11 @@ contains
             call write_restart_layer_interfaces('tureps1', id_tureps1, UNC_LOC_WU, turbulent_kinetic_energy_dissipation_rate_wu)
             call write_restart_layer_interfaces('turkin1', id_turbulent_kinetic_energy_wu, UNC_LOC_WU, turbulent_kinetic_energy_wu)
          else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
-            call write_restart_layer_interfaces(cell_turbulence_restart_names(1), id_cell_turbulence(1), UNC_LOC_W, &
+            call write_restart_layer_interfaces(CELL_TURBULENCE_RESTART_NAMES(1), id_cell_turbulence(1), UNC_LOC_W, &
                                           turbulent_kinetic_energy_ws)
-            call write_restart_layer_interfaces(cell_turbulence_restart_names(2), id_cell_turbulence(2), UNC_LOC_W, &
+            call write_restart_layer_interfaces(CELL_TURBULENCE_RESTART_NAMES(2), id_cell_turbulence(2), UNC_LOC_W, &
                                           turbulent_kinetic_energy_dissipation_rate_ws)
-            call write_restart_layer_interfaces(cell_turbulence_restart_names(3), id_cell_turbulence(3), UNC_LOC_W, vicwws)
+            call write_restart_layer_interfaces(CELL_TURBULENCE_RESTART_NAMES(3), id_cell_turbulence(3), UNC_LOC_W, vicwws)
          end if
 
          ! qw
@@ -12761,57 +12761,57 @@ contains
          else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
             ! Older files may have none or only some of these fields. Do not restore a partial state.
             has_cell_turbulence = .true.
-            do i = 1, size(cell_turbulence_restart_names)
-               ierr = nf90_inq_varid(imapfile, cell_turbulence_restart_names(i), id_tmp)
+            do i = 1, size(CELL_TURBULENCE_RESTART_NAMES)
+               ierr = nf90_inq_varid(imapfile, CELL_TURBULENCE_RESTART_NAMES(i), id_tmp)
                if (ierr == nf90_enotvar) then
                   has_cell_turbulence = .false.
                else if (ierr /= nf90_noerr) then
-                  call check_error(ierr, cell_turbulence_restart_names(i))
+                  call check_error(ierr, CELL_TURBULENCE_RESTART_NAMES(i))
                   goto 999
                end if
             end do
 
             if (has_cell_turbulence) then
-               ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(1), turbulent_kinetic_energy_ws, tmpvar1, UNC_LOC_W, &
+               ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(1), turbulent_kinetic_energy_ws, tmpvar1, UNC_LOC_W, &
                                         kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
-               call check_error(ierr, cell_turbulence_restart_names(1))
+               call check_error(ierr, CELL_TURBULENCE_RESTART_NAMES(1))
                if (ierr /= nf90_noerr) then
                   goto 999
                end if
                if (um%jafillghost == 1) then
-                  ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(1), turbulent_kinetic_energy_ws, tmpvar1, UNC_LOC_W, &
+                  ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(1), turbulent_kinetic_energy_ws, tmpvar1, UNC_LOC_W, &
                                            kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
-                  call check_error(ierr, trim(cell_turbulence_restart_names(1))//'_ghost_cells')
+                  call check_error(ierr, trim(CELL_TURBULENCE_RESTART_NAMES(1))//'_ghost_cells')
                   if (ierr /= nf90_noerr) then
                      goto 999
                   end if
                end if
 
-               ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(2), turbulent_kinetic_energy_dissipation_rate_ws, tmpvar1, UNC_LOC_W, &
+               ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(2), turbulent_kinetic_energy_dissipation_rate_ws, tmpvar1, UNC_LOC_W, &
                                         kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
-               call check_error(ierr, cell_turbulence_restart_names(2))
+               call check_error(ierr, CELL_TURBULENCE_RESTART_NAMES(2))
                if (ierr /= nf90_noerr) then
                   goto 999
                end if
                if (um%jafillghost == 1) then
-                  ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(2), turbulent_kinetic_energy_dissipation_rate_ws, tmpvar1, UNC_LOC_W, &
+                  ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(2), turbulent_kinetic_energy_dissipation_rate_ws, tmpvar1, UNC_LOC_W, &
                                            kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
-                  call check_error(ierr, trim(cell_turbulence_restart_names(2))//'_ghost_cells')
+                  call check_error(ierr, trim(CELL_TURBULENCE_RESTART_NAMES(2))//'_ghost_cells')
                   if (ierr /= nf90_noerr) then
                      goto 999
                   end if
                end if
 
-               ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(3), vicwws, tmpvar1, UNC_LOC_W, &
+               ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(3), vicwws, tmpvar1, UNC_LOC_W, &
                                         kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
-               call check_error(ierr, cell_turbulence_restart_names(3))
+               call check_error(ierr, CELL_TURBULENCE_RESTART_NAMES(3))
                if (ierr /= nf90_noerr) then
                   goto 999
                end if
                if (um%jafillghost == 1) then
-                  ierr = get_var_and_shift(imapfile, cell_turbulence_restart_names(3), vicwws, tmpvar1, UNC_LOC_W, &
+                  ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(3), vicwws, tmpvar1, UNC_LOC_W, &
                                            kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
-                  call check_error(ierr, trim(cell_turbulence_restart_names(3))//'_ghost_cells')
+                  call check_error(ierr, trim(CELL_TURBULENCE_RESTART_NAMES(3))//'_ghost_cells')
                   if (ierr /= nf90_noerr) then
                      goto 999
                   end if
