@@ -914,29 +914,29 @@ contains
       end if
    end function read_netcdf_layer
 
-   !> Build the start and count arguments for nf90_get_var or nf90_put_var in NetCDF Fortran dimension order.
-   subroutine netcdf_get_dim_start_count(indices, xy_start, xy_count, layer, timestep, start, counts)
+   !> Build the starts and count arguments for nf90_get_var or nf90_put_var in NetCDF Fortran dimension order.
+   subroutine netcdf_get_dim_start_count(indices, xy_start, xy_count, layer, timestep, starts, counts)
       type(tEcNCDimensionIndices), intent(in) :: indices !< Dimension positions in the variable.
       integer, dimension(2), intent(in) :: xy_start, xy_count !< Horizontal bounds in X/Y order.
       integer, intent(in) :: layer, timestep !< Selected layer and time record.
-      integer, dimension(:), intent(out) :: start !< Start integers of the variable dimensions for input to nf90_put_var.
+      integer, dimension(:), intent(out) :: starts !< Start integers of the variable dimensions for input to nf90_put_var.
       integer, dimension(:), intent(out) :: counts !< Count integers of the variable dimensions for input to nf90_put_var.
 
-      start = 1
+      starts = 1
       counts = 1
       if (indices%x_index > 0) then
-         start(indices%x_index) = xy_start(1)
+         starts(indices%x_index) = xy_start(1)
          counts(indices%x_index) = xy_count(1)
       end if
       if (indices%y_index > 0) then
-         start(indices%y_index) = xy_start(2)
+         starts(indices%y_index) = xy_start(2)
          counts(indices%y_index) = xy_count(2)
       end if
       if (indices%z_index > 0) then
-         start(indices%z_index) = layer
+         starts(indices%z_index) = layer
       end if
       if (indices%time_index > 0) then
-         start(indices%time_index) = timestep
+         starts(indices%time_index) = timestep
       end if
    end subroutine netcdf_get_dim_start_count
 
