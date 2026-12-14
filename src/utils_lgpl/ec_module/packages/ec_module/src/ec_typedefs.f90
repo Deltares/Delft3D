@@ -125,6 +125,8 @@ module m_ec_typedefs
       type(tEcNetCDF), pointer :: ncptr => null() !< pointer to a NetCDF instance, responsible for a connected NetCDF file
       type(tEcBCFile), pointer :: bcFilePtr => null() !< pointer to a BCFile instance, responsible for a connected BC file
       integer, dimension(:), allocatable :: ncvarndx !< varid(s) in the associated netcdf for the requested quantity
+      integer :: nc_time_var_id = -1 !< Time coordinate variable for the requested quantity
+      integer :: nc_time_dim_id = -1 !< Time coordinate dimension for the requested quantity
       integer :: nclocndx = -1 !< index in the timeseries_id dimension for the requested location
       integer :: nctimndx = 1 !< record number to be read
       integer, dimension(:), allocatable :: ncdimvector !< List of dimensions in NetCDF describing the chosen variable
@@ -196,10 +198,7 @@ module m_ec_typedefs
       character(len=maxNameLen), allocatable, dimension(:) :: tsid !< list of timeseries identifiers
       integer :: tsidvarid = -1 !< var_id for the timeseries ID variable
       integer :: tsiddimid = -1 !< dim_id for the timeseries IDs coordinate
-      integer :: timevarid = -1 !< var_id for the designated time variable
-      integer :: timedimid = -1 !< dim_id for the time coordinate
       integer :: layerdimid = -1 !< dim_id for the vertical coordinate
-      character(len=50) :: timeunit !< netcdf-convention time unit definition
       integer :: vertical_coordinate_id = -1 !< var_id for the vertical coordinate variable in the netcdf file
       logical :: is_vertical_coord_time_varying = .false. !< TRUE: vertical coordinate is time varying, FALSE: vertical coordinate is constant
       integer :: vptyp = -1 !< vertical coordinate type

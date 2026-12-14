@@ -61,6 +61,8 @@ contains
   !> Initialize BC instance
   function ecBCInit (instancePtr, fname, quantityName, plilabel, bc, iostat, funtype) result (success)
     use m_ec_netcdf_timeseries
+    use netcdf
+    use time_module, only: parse_ud_timeunit
     implicit none
     !   Open a .bc file with external forcings
     !   Scrolls the headers until it finds quantity, location and .... are matched
@@ -77,6 +79,10 @@ contains
 
     integer(kind=8)                                :: fhandle
     integer                                        :: nrVar    
+    integer :: dimid, varid, ndims, ierr, iunit, iyear, imonth, iday, ihour, imin, isec
+    integer, dimension(1) :: coordinate_dimids
+    character(len=NF90_MAX_NAME) :: dimname, standard_name, axis, units
+    logical :: is_time
     success = .false.
     bc%qname = quantityName
     bc%bcname = plilabel
@@ -107,6 +113,60 @@ contains
                               bc%dimvector, vectormax=bc%quantity%vectormax)) then
           return                                               ! quantityName-plilabel combination not found
        endif
+
+       do nrVar = 1, size(bc%dimvector)
+          dimid = bc%dimvector(nrVar)
+          ierr = nf90_inquire_dimension(bc%ncptr%ncid, dimid, name=dimname)
+          if (.not. ecSupportNetcdfCheckError(ierr, filename=bc%fname)) then
+             return
+          end if
+          ierr = nf90_inq_varid(bc%ncptr%ncid, dimname, varid)
+          if (ierr == NF90_ENOTVAR) then
+             cycle
+          end if
+          if (.not. ecSupportNetcdfCheckError(ierr, filename=bc%fname)) then
+             return
+          end if
+          ierr = nf90_inquire_variable(bc%ncptr%ncid, varid, ndims=ndims)
+          if (.not. ecSupportNetcdfCheckError(ierr, filename=bc%fname)) then
+             return
+          end if
+          if (ndims /= 1) then
+             cycle
+          end if
+          ierr = nf90_inquire_variable(bc%ncptr%ncid, varid, dimids=coordinate_dimids)
+          if (.not. ecSupportNetcdfCheckError(ierr, filename=bc%fname)) then
+             return
+          end if
+          if (coordinate_dimids(1) /= dimid) then
+             cycle
+          end if
+          standard_name = ''
+          axis = ''
+          units = ''
+          ierr = nf90_get_att(bc%ncptr%ncid, varid, 'standard_name', standard_name)
+          ierr = nf90_get_att(bc%ncptr%ncid, varid, 'axis', axis)
+          ierr = nf90_get_att(bc%ncptr%ncid, varid, 'units', units)
+          is_time = strcmpi(standard_name, 'time') .or. strcmpi(axis, 'T')
+          if (.not. is_time) then
+             iunit = -1
+             ierr = parse_ud_timeunit(trim(units), iunit, iyear, imonth, iday, ihour, imin, isec)
+             is_time = ierr == 0 .and. iunit > 0
+          end if
+          if (is_time) then
+             bc%nc_time_var_id = varid
+             bc%nc_time_dim_id = dimid
+             ierr = nf90_get_att(bc%ncptr%ncid, varid, 'units', bc%timeunit)
+             if (.not. ecSupportNetcdfCheckError(ierr, filename=bc%fname)) then
+                return
+             end if
+             exit
+          end if
+       end do
+       if (bc%nc_time_var_id < 0) then
+          call set_ec_message("ec_bcreader::ecBCInit: No time coordinate found for '"//trim(quantityName)//"' in "//trim(fname))
+          return
+       end if
        
        ! Find number of quantity, get dimension (2 or 3) and then decide TSERIES or TIM3D
        do nrVar = 1, size(bc%ncptr%variable_names)
@@ -124,7 +184,6 @@ contains
        
        ! TODO:
        ! Support specification of the time-interpolation type in the netcdf timeseries variable as an attribute
-       bc%timeunit         = bc%ncptr%timeunit
        bc%timeint          = BC_TIMEINT_LIN   
        bc%quantity%name    = quantityName
        bc%quantity%missing = bc%ncptr%fillvalues(bc%ncvarndx(1))
@@ -895,13 +954,13 @@ contains
        end select
 
     case (BC_FTYPE_NETCDF)
-       if (BCPtr%nctimndx>BCPtr%ncptr%dimlen(BCPtr%ncptr%timedimid)) then
+       if (BCPtr%nctimndx>BCPtr%ncptr%dimlen(BCPtr%nc_time_dim_id)) then
           call set_ec_message("Datablock end (eof) has been reached in file: "//trim(bcPtr%fname))
           return
        endif
                  
        if (.not.ecNetCDFGetTimeseriesValue (BCPtr%ncptr,BCPtr%ncvarndx,BCPtr%nclocndx,BCPtr%dimvector, &
-          BCPtr%nctimndx,ec_timesteps,values, BCPtr%buffer,BCPtr%func)) then
+          BCPtr%nctimndx,ec_timesteps,values, BCPtr%buffer,BCPtr%func,BCPtr%nc_time_var_id)) then
           call set_ec_message("Read failure in file: "//trim(BCPtr%fname))
           return
        else

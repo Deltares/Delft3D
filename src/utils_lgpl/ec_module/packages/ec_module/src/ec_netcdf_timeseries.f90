@@ -146,10 +146,10 @@ contains
    !> Initialize NetCDF instance
    !! Open a netCDF file, store ncid, standard names and long names ....
    !! Open only if this file is not already opened, so check the list of nc-objects first and return a pointer ....
+   !! Time coordinates are selected per data variable during ecBCInit.
    function ecNetCDFInit(ncname, ncptr, iostat) result(success)
       logical :: success
       logical :: station_id_found
-      logical :: time_found
       character(len=*), intent(in) :: ncname
       type(tEcNetCDF), pointer, intent(inout) :: ncptr
       integer, optional, intent(out) :: iostat
@@ -166,7 +166,6 @@ contains
 
       success = .false.
       station_id_found = .false.
-      time_found = .false.
       len_vectordef = 40
             
       allocate (character(len=0) :: positive)
@@ -288,17 +287,6 @@ contains
             station_id_found = .true.
          end if
 
-         ! Check for important var: was it time?
-         if (strcmpi(ncptr%variable_names(iVars),'time')) then 
-               ierr = nf90_get_att(ncptr%ncid, iVars, 'units', ncptr%timeunit) ! Store the unit string of the time variable
-               if (ierr /= NF90_NOERR) then
-                  return
-               end if
-               ncptr%timevarid = iVars ! For convenience also store the ID explicitly
-               ncptr%timedimid = var_dimids(1, iVars)
-               time_found = .true.
-         end if
-
          ! Check for important var: was it vertical layering?
          positive = ''
          zunits = ''
@@ -377,7 +365,7 @@ contains
       deallocate (positive)
       deallocate (zunits)
 
-      if (station_id_found .and. time_found) then
+      if (station_id_found) then
          success = .true.
       end if
    end function ecNetCDFInit
@@ -500,8 +488,8 @@ contains
    end function ecNetCDFScan
 
    ! =======================================================================
-   !> Reader of timeseries to be implemented here ....
-   function ecNetCDFGetTimeseriesValue(ncptr, q_id, l_id, dims, timelevel, nctime, ncvalue, buffer,func) result(success)
+   !> Read timeseries values using the time coordinate selected for the BC block.
+   function ecNetCDFGetTimeseriesValue(ncptr, q_id, l_id, dims, timelevel, nctime, ncvalue, buffer,func, time_var_id) result(success)
       logical :: success
       type(tEcNetCDF), pointer, intent(inout) :: ncptr
       integer, dimension(:), intent(in) :: q_id
@@ -512,6 +500,7 @@ contains
       real(dp), dimension(:), intent(out) :: ncvalue
       real(dp), dimension(:), intent(inout), allocatable :: buffer
       integer, intent(in) :: func !< should be a BC_FUNC_* enum value that specifies the type of timeseries
+      integer, intent(in) :: time_var_id !< Time coordinate variable for the requested quantity
 
       integer :: vectormax, iv, il, ierr
 
@@ -535,7 +524,7 @@ contains
          end do
       end if
 
-      ierr = nf90_get_var(ncptr%ncid, ncptr%timevarid, nctime(1:1), (/timelevel/), (/1/)) ! get one single time value
+      ierr = nf90_get_var(ncptr%ncid, time_var_id, nctime(1:1), (/timelevel/), (/1/)) ! get one single time value
       if (ierr /= NF90_NOERR) return
       success = .true.
    end function ecNetCDFGetTimeseriesValue
