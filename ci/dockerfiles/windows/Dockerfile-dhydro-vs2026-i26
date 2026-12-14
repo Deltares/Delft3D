@@ -13,7 +13,7 @@ RUN $installer = 'C:\vs_Community.exe'; \
     Invoke-WebRequest -Uri 'https://aka.ms/vs/18/Stable/vs_community.exe' -OutFile $installer -UseBasicParsing; \
     try { \
         # The double quotes around $installPath are necessary because of spaces in the path.
-        $installerArguments = '--passive --wait --norestart --nocache ' + \
+        $installerArguments = '--quiet --wait --norestart --nocache ' + \
             '--installPath \"' + $installPath + '\" ' + \
             '--add Microsoft.VisualStudio.Workload.NativeDesktop ' + \
             '--add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 ' + \
