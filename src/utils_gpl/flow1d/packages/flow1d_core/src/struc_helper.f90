@@ -33,8 +33,8 @@ module m_struc_helper
 
    private
    
-   public ComputeUpAndDownStreamParameters
-   public ComputeFuruForStructures
+   public computeUpAndDownStreamParameters
+   public computeFuruForStructures
 
 contains
 
@@ -42,7 +42,7 @@ contains
    !! All input parameters are oriented w.r.t. the flow link's orientation, i.e.,
    !! independent of left-right orientation of the structure itself.
    !! (Motivation: a single structure in 2D may be crossed by multiple flow links, with varying 1->2 orientation.)
-   subroutine ComputeUpAndDownStreamParameters( &
+   subroutine computeUpAndDownStreamParameters( &
          water_level_left_side, water_level_right_side, flow_area_left_side, flow_area_right_side, &
          total_discharge_through_flow_link, include_velocity_height, density_left_side, density_right_side, &
          crest_level, upstream_water_level, downstream_water_level, upstream_velocity, downstream_velocity, flow_direction &
@@ -127,10 +127,10 @@ contains
          downstream_velocity = temp
       end if
        
-   end subroutine ComputeUpAndDownStreamParameters
+   end subroutine computeUpAndDownStreamParameters
    
    !> Calculate FU and RU
-   subroutine ComputeFuruForStructures( &
+   subroutine computeFuruForStructures( &
          fu_component, ru_component, water_level_left_side, water_level_right_side, flow_velocity_on_flow_link, &
          structure_velocity, water_level_forcing_coef, structure_right_hand_side_correction, flow_link_length_over_time_step, &
          crest_length, upstream_water_depth, extra_resistance, chezy_coef &
@@ -168,6 +168,6 @@ contains
       ru_component = momentum_right_hand_side / momentum_denominator
       flow_velocity_on_flow_link = ru_component - fu_component * (water_level_left_side - water_level_right_side)
       
-   end subroutine ComputeFuruForStructures
+   end subroutine computeFuruForStructures
 
 end module m_struc_helper
