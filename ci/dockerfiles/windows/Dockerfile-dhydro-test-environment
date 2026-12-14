@@ -1,4 +1,4 @@
-FROM containers.deltares.nl/mcr-proxy/windows/server:ltsc2025
+FROM containers.deltares.nl/mcr-proxy/windows/servercore:ltsc2025
 
 # Set powershell as shell
 SHELL ["powershell", "-Command", "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'Continue'; $verbosePreference='Continue';"]
