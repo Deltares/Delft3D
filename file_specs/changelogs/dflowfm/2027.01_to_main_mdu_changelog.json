@@ -125,6 +125,14 @@
       }
     },
     {
+      "type": "added",
+      "target": {
+        "section": "geometry",
+        "property": "pillarType",
+        "enum_value": null
+      }
+    },
+    {
       "type": "changed",
       "target": {
         "section": "ice",
