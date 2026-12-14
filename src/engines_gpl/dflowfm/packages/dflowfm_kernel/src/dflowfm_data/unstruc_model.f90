@@ -664,11 +664,9 @@ contains
 
       call prop_get(md_ptr, 'geometry', 'FixedWeirFile', md_fixedweirfile, success)
       call prop_get(md_ptr, 'geometry', 'pillarFile', md_pillarfile, success)
-      md_pillar_type = 'flowlink'
-      pillar_type = PILLAR_DELFT3D_FLOWLINK
-      md_pillar_type = 'flownodetoflowlink' ! TO DO WO: Remove 
-      pillar_type = PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK ! TO DO WO: Remove 
-      call prop_get(md_ptr, 'geometry', 'pillarType', md_pillar_type, success)
+md_pillar_type = 'flowlink'
+pillar_type = PILLAR_DELFT3D_FLOWLINK
+call prop_get(md_ptr, 'geometry', 'pillarType', md_pillar_type, success)
       if (success) then
          call str_lower(md_pillar_type)
          select case (md_pillar_type)
