@@ -920,7 +920,7 @@ contains
       integer, dimension(2), intent(in) :: xy_start, xy_count !< Horizontal bounds in X/Y order.
       integer, intent(in) :: layer, timestep !< Selected layer and time record.
       integer, dimension(:), intent(out) :: start !< Start integers of the variable dimensions for input to nf90_put_var.
-      integer, dimension(:), intent(out) counts !< Count integers of the variable dimensions for input to nf90_put_var.
+      integer, dimension(:), intent(out) :: counts !< Count integers of the variable dimensions for input to nf90_put_var.
 
       start = 1
       counts = 1
