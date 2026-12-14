@@ -892,7 +892,7 @@ contains
       integer :: row, ncol, nrow, istat
 
       indices = item%nc_var_props%dimension_indices
-      call netcdf_layer_selection(indices, xy_start, xy_count, layer, timestep, start, counts)
+      call netcdf_get_dim_start_count(indices, xy_start, xy_count, layer, timestep, start, counts)
       ! If Y comes before X in NetCDF Fortran order, Y varies fastest. Reorder for the dense X-fastest output.
       if (indices%y_index > 0 .and. indices%y_index < indices%x_index) then
          ncol = xy_count(1)
@@ -915,11 +915,12 @@ contains
    end function read_netcdf_layer
 
    !> Build the start and count arguments for nf90_get_var or nf90_put_var in NetCDF Fortran dimension order.
-   subroutine netcdf_layer_selection(indices, xy_start, xy_count, layer, timestep, start, counts)
+   subroutine netcdf_get_dim_start_count(indices, xy_start, xy_count, layer, timestep, start, counts)
       type(tEcNCDimensionIndices), intent(in) :: indices !< Dimension positions in the variable.
       integer, dimension(2), intent(in) :: xy_start, xy_count !< Horizontal bounds in X/Y order.
       integer, intent(in) :: layer, timestep !< Selected layer and time record.
-      integer, dimension(:), intent(out) :: start, counts !< Subset in file order.
+      integer, dimension(:), intent(out) :: start !< Start integers for nf90_put_var of the variable dimensions.
+      integer, dimension(:), intent(out) counts !< Count integers for nf90_put_var of the variable dimensions.
 
       start = 1
       counts = 1
@@ -937,7 +938,7 @@ contains
       if (indices%time_index > 0) then
          start(indices%time_index) = timestep
       end if
-   end subroutine netcdf_layer_selection
+   end subroutine netcdf_get_dim_start_count
 
    ! =======================================================================
 
@@ -2267,7 +2268,7 @@ contains
 !                 read data
                block_ncol = mcolmax(j) - mcolmin(j) + 1
                block_nrow = nrowmax(j) - nrowmin + 1
-               call netcdf_layer_selection(indices, [mcolmin(j), nrowmin], [block_ncol, block_nrow], k, timesndx, start, counts)
+               call netcdf_get_dim_start_count(indices, [mcolmin(j), nrowmin], [block_ncol, block_nrow], k, timesndx, start, counts)
                ierror = nf90_get_var(filehandle, item%nc_var_props%varid, data_block, start=start, count=counts)
 
                if (ierror /= 0) then
