@@ -58,7 +58,7 @@ object ReportVerschilanalyse: BuildType({
         python {
             name = "Generate summaries"
             pythonVersion = customPython {
-                executable = "python3.11"
+                executable = "python3.12"
             }
             environment = venv {
                 requirementsFile = ""
@@ -85,7 +85,7 @@ object ReportVerschilanalyse: BuildType({
                 equals("send_email", "true")
             }
             pythonVersion = customPython {
-                executable = "python3.11"
+                executable = "python3.12"
             }
             environment = venv {
                 requirementsFile = ""
