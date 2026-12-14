@@ -131,13 +131,13 @@ contains
    
    !> Calculate FU and RU
    subroutine ComputeFuruForStructures( &
-         fu_component, velocity_intercept, water_level_left_side, water_level_right_side, flow_velocity_on_flow_link, &
+         fu_component, ru_component, water_level_left_side, water_level_right_side, flow_velocity_on_flow_link, &
          structure_velocity, water_level_forcing_coef, structure_right_hand_side_correction, flow_link_length_over_time_step, &
          crest_length, upstream_water_depth, extra_resistance, chezy_coef &
       )
       ! Arguments
       real(kind=dp), intent(out) :: fu_component !< Fu component of momentum equation.
-      real(kind=dp), intent(out) :: velocity_intercept !< Right hand side component of momentum equation.
+      real(kind=dp), intent(out) :: ru_component !< Right hand side component of momentum equation.
       real(kind=dp), intent(in) :: structure_velocity !< [m/s] Structure velocity (u_s).
       real(kind=dp), intent(in) :: water_level_forcing_coef !< Coefficient for calculating fu_component = water_level_forcing_coef/momentum_denominator.
       real(kind=dp), intent(in) :: structure_right_hand_side_correction !< Right hand side term in structure equation.
@@ -165,8 +165,8 @@ contains
       momentum_denominator = flow_link_length_over_time_step + (1 + chezy_resistance_factor) * structure_velocity
       momentum_right_hand_side = flow_velocity_on_flow_link * flow_link_length_over_time_step + structure_right_hand_side_correction
       fu_component = water_level_forcing_coef / momentum_denominator
-      velocity_intercept = momentum_right_hand_side / momentum_denominator
-      flow_velocity_on_flow_link = velocity_intercept - fu_component * (water_level_left_side - water_level_right_side)
+      ru_component = momentum_right_hand_side / momentum_denominator
+      flow_velocity_on_flow_link = ru_component - fu_component * (water_level_left_side - water_level_right_side)
       
    end subroutine ComputeFuruForStructures
 
