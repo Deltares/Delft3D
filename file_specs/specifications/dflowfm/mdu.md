@@ -98,6 +98,7 @@ In this section, the main entry comprises the specification of the grid (i.e. th
 | `thinDamFile` | Polyline file (\*_thd.pli), containing polyline(s) for tracing thin dams. | `<empty>` |  |  |  |
 | `fixedWeirFile` | Polyline file (\*_fxw.pliz), containing polyline(s) with x, y, z where z = fixed weir top levels (formerly fixed weir). | `<empty>` |  |  |  |
 | `pillarFile` | Polyline file (\*_pillar.pliz), containing four columns with x, y, diameter and Cd coefficient for bridge pillars. | `<empty>` |  |  |  |
+| `pillarType` 🔬 | Pillar type for bridge pillars. | `flowlink` | <ul><li>**`flowlink`**: flowlink method</li><li>**`flownodetoflowlink`**: flownode to flowlink method</li></ul> | [-] |  |
 | `useCaching` | Use caching for geometrical/network-related items. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `vertPlizFile` 🔬 | Polyline file (\*_vlay.pliz), containing x, y, Z where first Z = nr of layers, second Z = laytyp. For `layerType` = 3 (mixed layering in polygon regions). | `<empty>` |  |  |  |
 | `frictFile` | Files with roughness data for 1D (space separated). | `<empty>` |  |  |  |
@@ -960,6 +961,7 @@ The keyword and options listed below are available for research purposes.
 | `[geometry] keepZLay1BedVol` |  |
 | `[geometry] layerType=3` |  |
 | `[geometry] layerType=4` |  |
+| `[geometry] pillarType` |  |
 | `[geometry] pipeFile` |  |
 | `[geometry] removeSmallLinksTrsh` |  |
 | `[geometry] shipDefFile` |  |
