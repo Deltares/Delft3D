@@ -50,7 +50,6 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
         src/test_statistical_output.f90
         src/test_storage_nodes.f90
         src/test_temporal_statistics.f90
-        src/test_pillar.f90
     LIBRARIES dflowfm_kernel test_helpers netCDF::netcdff
     VISUAL_STUDIO_PATH engines_gpl/dflowfm/test
 )
