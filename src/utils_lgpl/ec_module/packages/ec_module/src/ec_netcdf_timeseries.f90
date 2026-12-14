@@ -47,6 +47,7 @@ module m_ec_netcdf_timeseries
    public :: ecNetCDFFree
    public :: ecNetCDFFree1dArray
    public :: ecNetCDFScan
+   public :: ecNetCDFFindTimeCoordinate
    public :: ecNetCDFGetTimeseriesValue
    public :: ecNetCDFGetAttrib
 
@@ -369,6 +370,91 @@ contains
          success = .true.
       end if
    end function ecNetCDFInit
+
+   !> Find the time coordinate among the dimensions of a data variable.
+   function ecNetCDFFindTimeCoordinate(ncptr, dimids, time_varid, time_dimid, timeunit) result(success)
+      use time_module, only: parse_ud_timeunit
+
+      type(tEcNetCDF), pointer, intent(in) :: ncptr !< Initialized NetCDF instance
+      integer, dimension(:), intent(in) :: dimids !< Dimensions of the data variable
+      integer, intent(out) :: time_varid !< Time coordinate variable ID, or -1 if not found
+      integer, intent(out) :: time_dimid !< Time coordinate dimension ID, or -1 if not found
+      character(len=*), intent(out) :: timeunit !< Units of the time coordinate
+      logical :: success !< Whether the time coordinate was found
+
+      integer :: i, dimid, varid, ierr, units_status
+      integer :: iunit, iyear, imonth, iday, ihour, imin, isec
+      integer, dimension(1) :: coordinate_dimids
+      character(len=NF90_MAX_NAME) :: dimname, standard_name, axis, units
+      logical :: is_time
+
+      success = .false.
+      time_varid = -1
+      time_dimid = -1
+      timeunit = ''
+      do i = 1, size(dimids)
+         dimid = dimids(i)
+         ierr = nf90_inquire_dimension(ncptr%ncid, dimid, name=dimname)
+         if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+            return
+         end if
+         ierr = nf90_inq_varid(ncptr%ncid, dimname, varid)
+         if (ierr == NF90_ENOTVAR) then
+            cycle
+         end if
+         if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+            return
+         end if
+         if (ncptr%variable_ndims(varid) /= 1) then
+            cycle
+         end if
+         ierr = nf90_inquire_variable(ncptr%ncid, varid, dimids=coordinate_dimids)
+         if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+            return
+         end if
+         if (coordinate_dimids(1) /= dimid) then
+            cycle
+         end if
+         standard_name = ''
+         axis = ''
+         units = ''
+         ierr = nf90_get_att(ncptr%ncid, varid, 'standard_name', standard_name)
+         if (ierr /= NF90_ENOTATT) then
+            if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+               return
+            end if
+         end if
+         ierr = nf90_get_att(ncptr%ncid, varid, 'axis', axis)
+         if (ierr /= NF90_ENOTATT) then
+            if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+               return
+            end if
+         end if
+         units_status = nf90_get_att(ncptr%ncid, varid, 'units', units)
+         if (units_status /= NF90_ENOTATT) then
+            if (.not. ecSupportNetcdfCheckError(units_status, filename=ncptr%ncfilename)) then
+               return
+            end if
+         end if
+         is_time = strcmpi(standard_name, 'time') .or. strcmpi(axis, 'T')
+         if (.not. is_time) then
+            iunit = -1
+            ierr = parse_ud_timeunit(trim(units), iunit, iyear, imonth, iday, ihour, imin, isec)
+            is_time = ierr == 0 .and. iunit > 0
+         end if
+         if (is_time) then
+            if (.not. ecSupportNetcdfCheckError(units_status, filename=ncptr%ncfilename)) then
+               return
+            end if
+            time_varid = varid
+            time_dimid = dimid
+            timeunit = units
+            success = .true.
+            return
+         end if
+      end do
+      call set_ec_message("ec_netcdf_timeseries::ecNetCDFFindTimeCoordinate: No time coordinate found in "//trim(ncptr%ncfilename))
+   end function ecNetCDFFindTimeCoordinate
 
    ! =======================================================================
    !> Scan netcdf instance for a specific quantity name and location label
