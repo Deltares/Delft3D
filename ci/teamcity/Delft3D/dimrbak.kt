@@ -180,6 +180,9 @@ object DIMRbak : BuildType({
                     --git-PAT '%github_deltares-service-account_access_token%' \
                     --ssh-username '%dimrbakker_username%' \
                     --ssh-password '%dimrbakker_password%'
+
+                # TEMPORARY probe: does git work in the container on the checkout? Must be the last command so its exit code fails the step.
+                git for-each-ref --sort=-creatordate --count=2 refs/tags
             """.trimIndent()
             executionMode = BuildStep.ExecutionMode.ALWAYS
         }
