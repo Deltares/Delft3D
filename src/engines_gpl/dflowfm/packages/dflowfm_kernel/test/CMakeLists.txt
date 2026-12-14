@@ -34,6 +34,7 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
         src/test_timespace_parameters.f90
         src/test_ec_module_block.f90
         src/test_ec_module_data_value.f90
+        src/test_ec_module_nesting.f90
         src/test_spiderweb.f90
         src/test_unstruc_inifields.f90
         src/test_unstruc_model.f90
