@@ -43,8 +43,7 @@ contains
       use fm_external_forcings_data, only: Cpil
       use m_flowgeom, only: lnx, ln, dx, acl
       use m_flow, only: u1, v, advi, kmx, ucx, ucy
-      use m_pillar, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, &
-                          PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK, pillar_numeric_scheme, PILLAR_NUMERIC_UPWIND, PILLAR_NUMERIC_CENTRAL, PILLAR_NUMERIC_LINKBASED
+      use m_pillar, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       use m_get_Lbot_Ltop, only: getLbotLtop
 
       integer :: L !< Link counter
@@ -68,23 +67,7 @@ contains
                if (CpilL == 0.0_dp) then
                   cycle
                end if
-               select case (pillar_numeric_scheme)
-               case (PILLAR_NUMERIC_UPWIND)
-                  if (u1(L) >= 0.0_dp) then
-                     k = ln(1, L)
-                  else
-                     k = ln(2, L)
-                  end if
-                  advi(L) = advi(L) + compute_pillar_advection_term(ucx(k), ucy(k), dx(L), CpilL)
-               case (PILLAR_NUMERIC_CENTRAL)
-                  k1 = ln(1, L)
-                  k2 = ln(2, L)
-                  ucx_local = acl(L) * ucx(k1) + (1.0_dp - acl(L)) * ucx(k2)
-                  ucy_local = acl(L) * ucy(k1) + (1.0_dp - acl(L)) * ucy(k2)
-                  advi(L) = advi(L) + compute_pillar_advection_term(ucx_local, ucy_local, dx(L), CpilL)
-               case default
-                  advi(L) = advi(L) + compute_pillar_advection_term(u1(L), v(L), dx(L), CpilL)
-               end select
+               advi(L) = advi(L) + compute_pillar_advection_term(u1(L), v(L), dx(L), CpilL)
             end do
          case (PILLAR_DELFT3D_FLOWLINK)
             do L = 1, lnx
@@ -99,23 +82,7 @@ contains
                if (Cpil(L) == 0.0_dp) then
                   cycle
                end if
-               select case (pillar_numeric_scheme)
-               case (PILLAR_NUMERIC_UPWIND)
-                  if (u1(L) >= 0.0_dp) then
-                     k = ln(1, L)
-                  else
-                     k = ln(2, L)
-                  end if
-                  advi(L) = advi(L) + compute_pillar_advection_term(ucx(k), ucy(k), dx(L), Cpil(L))
-               case (PILLAR_NUMERIC_CENTRAL)
-                  k1 = ln(1, L)
-                  k2 = ln(2, L)
-                  ucx_local = acl(L) * ucx(k1) + (1.0_dp - acl(L)) * ucx(k2)
-                  ucy_local = acl(L) * ucy(k1) + (1.0_dp - acl(L)) * ucy(k2)
-                  advi(L) = advi(L) + compute_pillar_advection_term(ucx_local, ucy_local, dx(L), Cpil(L))
-               case default
-                  advi(L) = advi(L) + compute_pillar_advection_term(u1(L), v(L), dx(L), Cpil(L))
-               end select
+               advi(L) = advi(L) + compute_pillar_advection_term(u1(L), v(L), dx(L), Cpil(L))
             end do
          end select
       else
