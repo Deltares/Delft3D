@@ -125,7 +125,9 @@ contains
             call timstop(handle_extra(87))
 
             call timstrt('Erosed_call         ', handle_extra(88))
+            call timstrt('fm_erosed only     ', handle_extra(90))
             call fm_erosed() ! source/sink, bedload/total load
+            call timstop(handle_extra(90))
             call timstop(handle_extra(88))
 
             call comp_bedload_fluxmba()

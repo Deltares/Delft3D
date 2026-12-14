@@ -31,6 +31,7 @@
 !
 
 module m_fm_erosed_sub
+   use precision, only: dp, fp
    use m_xbeachwaves, only: rollerturbulence
    use m_setucxucy_mor, only: setucxucy_mor
    use m_setucxqucyq_mor, only: setucxqucyq_mor
@@ -52,8 +53,97 @@ module m_fm_erosed_sub
    private
 
    public :: fm_erosed
+   public :: release_fm_erosed_workspace
+
+   type :: t_fm_erosed_workspace
+      real(dp), allocatable :: dzdx(:), dzdy(:), u1_tmp(:), ucxq_tmp(:), ucyq_tmp(:)
+      real(dp), allocatable :: z0rouk(:), z0curk(:), deltas(:), ua(:), va(:)
+      real(fp), allocatable :: localpar(:), evel(:)
+      integer :: ndx = -1
+      integer :: ndkx = -1
+      integer :: lnx = -1
+      integer :: lnkx = -1
+      integer :: npar = -1
+      integer :: lsed = -1
+   end type t_fm_erosed_workspace
+
+   type(t_fm_erosed_workspace), target, save :: workspace
 
 contains
+
+   subroutine ensure_fm_erosed_workspace(ndx, ndkx, lnx, lnkx, npar, lsed, ierr)
+      integer, intent(in) :: ndx, ndkx, lnx, lnkx, npar, lsed
+      integer, intent(out) :: ierr
+
+      if (workspace%ndx == ndx .and. workspace%ndkx == ndkx .and. workspace%lnx == lnx .and. &
+          & workspace%lnkx == lnkx .and. workspace%npar == npar .and. workspace%lsed == lsed) then
+         ierr = 0
+         return
+      end if
+
+      call release_fm_erosed_workspace()
+      allocate (workspace%dzdx(ndx), workspace%dzdy(ndx), workspace%u1_tmp(lnkx), &
+                & workspace%ucxq_tmp(ndkx), workspace%ucyq_tmp(ndkx), workspace%z0rouk(ndx), &
+                & workspace%z0curk(ndx), workspace%deltas(ndx), workspace%ua(ndx), workspace%va(ndx), &
+                & workspace%localpar(npar), workspace%evel(lsed), stat=ierr)
+      if (ierr /= 0) then
+         call release_fm_erosed_workspace()
+         return
+      end if
+
+      workspace%ndx = ndx
+      workspace%ndkx = ndkx
+      workspace%lnx = lnx
+      workspace%lnkx = lnkx
+      workspace%npar = npar
+      workspace%lsed = lsed
+   end subroutine ensure_fm_erosed_workspace
+
+   !> Releases retained scratch storage when the flow model is reset.
+   subroutine release_fm_erosed_workspace()
+      if (allocated(workspace%dzdx)) then
+         deallocate (workspace%dzdx)
+      end if
+      if (allocated(workspace%dzdy)) then
+         deallocate (workspace%dzdy)
+      end if
+      if (allocated(workspace%u1_tmp)) then
+         deallocate (workspace%u1_tmp)
+      end if
+      if (allocated(workspace%ucxq_tmp)) then
+         deallocate (workspace%ucxq_tmp)
+      end if
+      if (allocated(workspace%ucyq_tmp)) then
+         deallocate (workspace%ucyq_tmp)
+      end if
+      if (allocated(workspace%z0rouk)) then
+         deallocate (workspace%z0rouk)
+      end if
+      if (allocated(workspace%z0curk)) then
+         deallocate (workspace%z0curk)
+      end if
+      if (allocated(workspace%deltas)) then
+         deallocate (workspace%deltas)
+      end if
+      if (allocated(workspace%ua)) then
+         deallocate (workspace%ua)
+      end if
+      if (allocated(workspace%va)) then
+         deallocate (workspace%va)
+      end if
+      if (allocated(workspace%localpar)) then
+         deallocate (workspace%localpar)
+      end if
+      if (allocated(workspace%evel)) then
+         deallocate (workspace%evel)
+      end if
+      workspace%ndx = -1
+      workspace%ndkx = -1
+      workspace%lnx = -1
+      workspace%lnkx = -1
+      workspace%npar = -1
+      workspace%lsed = -1
+   end subroutine release_fm_erosed_workspace
 
    subroutine fm_erosed()
    !!--description-----------------------------------------------------------------
@@ -86,7 +176,7 @@ contains
       use m_sediment, only: stmpar, stm_included, jatranspvel, sbcx_raw, sbcy_raw, sswx_raw, sswy_raw, sbwx_raw, sbwy_raw
       use m_flowgeom, only: bl, dxi, csu, snu, wcx1, wcx2, wcy1, wcy2, acl, csu, snu, wcl
       use m_flow, only: s0, s1, u1, v, kmx, zws, hs, iturbulencemodel, z0urou, ifrcutp, hu, spirint, spiratx, spiraty, &
-                        u_to_umain, frcu_mor, javeg, jabaptist, cfuhi, taubxu, epsz0, &
+                        u_to_umain, frcu_mor, javeg, jabaptist, cfuhi, taubxu, epsz0, lnkx, &
                         TURBULENCE_MODEL_NONE, TURBULENCE_MODEL_CONSTANT, TURBULENCE_MODEL_ALGEBRAIC, TURBULENCE_MODEL_KEPS, TURBULENCE_MODEL_KTAU
       use m_flowtimes, only: julrefdat, dts, time1
       use unstruc_files, only: mdia
@@ -112,7 +202,7 @@ contains
                              frac_he, dm_he, mudfrac_he, dg_he, dgsd_he, dxx_he, spatial_d50, depflxf, eroflxf
       use m_fm_erosed, only: difparam, seddif_cal
       use m_fm_erosed, only: poros, tcrero_bed, eropar_bed, iconsolidate, CONSOL_NONE
-      use m_fm_erosed, only: ndx => ndx_mor
+      use m_fm_erosed, only: ndx => ndx_mor, ndkx => ndkx_mor
       use m_fm_erosed, only: lnx => lnx_mor
       use m_fm_erosed, only: ln => ln_mor
       use m_fm_erosed, only: nd => nd_mor
@@ -171,6 +261,7 @@ contains
       integer :: k1, k2
       logical :: suspfrac ! includes suspended transport via advection-diffusion equation
       logical :: javegczu
+      logical :: needs_erosion_slope
       real(fp) :: afluff
       real(fp) :: aks_ss3d
       real(fp) :: caks
@@ -222,7 +313,7 @@ contains
       real(fp) :: z0rou
       real(fp) :: zvelb
       real(fp) :: wstau ! dummy for erosilt
-      real(fp), dimension(:), allocatable :: evel ! erosion velocity [m/s]
+      real(fp), dimension(:), pointer :: evel ! erosion velocity [m/s]
       real(fp), dimension(0:kmax2d) :: dcww2d
       real(fp), dimension(0:kmax2d) :: sddf2d
       real(fp), dimension(0:kmax2d) :: ws2d
@@ -242,13 +333,13 @@ contains
       character(256) :: errmsg
       real(kind=dp) :: zcc, maxdepfrac
       real(kind=dp) :: ubot
-      integer :: ierr, kk, Lf, kmxvel, kb, kt
-      real(kind=dp), allocatable :: dzdx(:), dzdy(:), u1_tmp(:), ucxq_tmp(:), ucyq_tmp(:)
-      real(kind=dp), allocatable :: z0rouk(:), z0curk(:), deltas(:), ua(:), va(:)
+      integer :: kk, Lf, kmxvel, kb, kt
+      real(kind=dp), dimension(:), pointer :: dzdx, dzdy, u1_tmp, ucxq_tmp, ucyq_tmp
+      real(kind=dp), dimension(:), pointer :: z0rouk, z0curk, deltas, ua, va
       real(kind=dp) :: dzdn, dzds
       real(kind=dp) :: z0u, czu
       !
-      real(fp), dimension(:), allocatable :: localpar !< local array for sediment transport parameters
+      real(fp), dimension(:), pointer :: localpar !< local array for sediment transport parameters
 
       integer, parameter :: BED_LAYER_FROM = 1 !< Start index of the bed layer to compute mean grain size and derived variables. 
       integer, parameter :: BED_LAYER_TO = 2 !< End index of the bed layer to compute mean grain size and derived variables. 
@@ -264,30 +355,31 @@ contains
       timhr = time1 / 3600.0_fp
       !
       ! Allocate memory
-      allocate (dzdx(1:ndx), dzdy(1:ndx), stat=istat)
-      if (istat == 0) then
-         allocate (localpar(npar), stat=istat)
+      call ensure_fm_erosed_workspace(ndx, ndkx, lnx, lnkx, npar, lsed, istat)
+      if (istat /= 0) then
+         error = .true.
+         write (errmsg, '(a)') 'fm_erosed::error allocating memory.'
+         call mess(LEVEL_FATAL, errmsg)
+         return
       end if
-      if (istat == 0) then
-         allocate (ua(1:ndx), va(1:ndx), stat=istat)
-      end if
-      if (istat == 0) then
-         allocate (z0rouk(1:ndx), z0curk(1:ndx), deltas(1:ndx), stat=istat)
-      end if
-      if ((istat == 0) .and. (.not. allocated(u1_tmp))) then
-         allocate (u1_tmp(1:lnx), ucxq_tmp(1:ndx), ucyq_tmp(1:ndx), stat=ierr)
-      end if
+      dzdx => workspace%dzdx
+      dzdy => workspace%dzdy
+      localpar => workspace%localpar
+      ua => workspace%ua
+      va => workspace%va
+      z0rouk => workspace%z0rouk
+      z0curk => workspace%z0curk
+      deltas => workspace%deltas
+      u1_tmp => workspace%u1_tmp
+      ucxq_tmp => workspace%ucxq_tmp
+      ucyq_tmp => workspace%ucyq_tmp
+      evel => workspace%evel
 
       localpar = 0.0_fp
       ua = 0.0_dp
       va = 0.0_dp
       z0rouk = 0.0_dp
       z0curk = 0.0_dp
-      if (istat /= 0) then
-         error = .true.
-         write (errmsg, '(a)') 'fm_erosed::error allocating memory.'
-         call mess(LEVEL_FATAL, errmsg)
-      end if
       !
       wave = (jawave > NO_WAVES) .and. .not. flow_without_waves
       !
@@ -422,6 +514,14 @@ contains
             & mudfrac, 1, ndx)
       end if
       call getbedprop(stmpar%morlyr, 1, ndx, poros, tcrero_bed, eropar_bed)
+
+      needs_erosion_slope = .false.
+      do l = 1, lsedtot
+         if (.not. has_bedload(tratyp(l))) then
+            needs_erosion_slope = .true.
+            exit
+         end if
+      end do
 
       ! 3D:
       ! Calculate cell centre velocity components and magnitude
@@ -749,10 +849,12 @@ contains
          ! Slope taken from link, similar to Delft 3D
          !
          maxslope = 0.0_fp
-         do Lf = 1, nd(nm)%lnx
-            L = abs(nd(nm)%ln(Lf))
-            maxslope = max(maxslope, abs(e_dzdn(L)))
-         end do
+         if (needs_erosion_slope) then
+            do Lf = 1, nd(nm)%lnx
+               L = abs(nd(nm)%ln(Lf))
+               maxslope = max(maxslope, abs(e_dzdn(L)))
+            end do
+         end if
          !
          ! Compute depth-averaged velocity components at cell centre, discharge based cc velocities
          !
@@ -959,7 +1061,11 @@ contains
             ! on localpar, thus ensuring that the global array par is not
             ! messed up with specific, nm-/l-dependent data.
             !
-            call get_transport_parameters(stmpar%trapar, l, nm, timhr, localpar)
+            if (all(stmpar%trapar%iparfile(1:npar, l) == 0)) then
+               localpar = stmpar%trapar%par(1:npar, l)
+            else
+               call get_transport_parameters(stmpar%trapar, l, nm, timhr, localpar)
+            end if
             !
             ! fraction specific quantities
             !
@@ -1376,7 +1482,6 @@ contains
       !
       ! Update sourse fluxes due to sand-mud interaction
       !
-      allocate (evel(lsed), stat=istat)
       do nm = 1, ndx
          if (pmcrit(nm) < 0.0_fp) then
             cycle
@@ -1410,7 +1515,6 @@ contains
             sourse(nm, l) = frac(nm, l) * cdryb(l) * evel(l) + sour_im(nm, l) * constituents(ll, kmaxsd)
          end do
       end do
-      deallocate (evel, stat=istat)
       !
       ! Add implicit part of source term to sinkse
       !
@@ -1431,16 +1535,6 @@ contains
          sourse = 0.0_dp
       end if
       !
-
-      deallocate (dzdx, dzdy, stat=istat)
-      if (istat == 0) then
-         deallocate (localpar, stat=istat)
-      end if
-      if (istat /= 0) then
-         error = .true.
-         write (errmsg, '(a)') 'fm_erosed::error deallocating memory.'
-         call mess(LEVEL_FATAL, errmsg)
-      end if
 
    end subroutine fm_erosed
 

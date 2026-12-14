@@ -88,6 +88,7 @@ contains
       use fm_statistical_output
       use fm_deprecated_keywords, only: default_fm_deprecated_keywords
       use m_sediment, only: deallocgrains, default_sediment
+      use m_fm_erosed_sub, only: release_fm_erosed_workspace
       use m_flow_validatestate, only: default_flow_validatestate
       use m_prefetch, only: cleanup_prefetch_arrays
       use m_source_sink, only: source_sinks
@@ -97,6 +98,7 @@ contains
 
       call close_fm_statistical_output()
       call default_fm_deprecated_keywords()
+      call release_fm_erosed_workspace()
 
       call default_unstruc_netcdf_data()
       call init_unstruc_netcdf()

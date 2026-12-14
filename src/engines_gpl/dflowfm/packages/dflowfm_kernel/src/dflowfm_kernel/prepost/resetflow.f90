@@ -67,6 +67,7 @@ contains
       use m_nearfield, only: reset_nearfieldData
       use m_laterals, only: reset_lateral
       use m_flow_validatestate, only: reset_flow_validatestate
+      use m_fm_erosed_sub, only: release_fm_erosed_workspace
 
       implicit none
 
@@ -114,6 +115,8 @@ contains
       call reset_save_ugrid_state()
 
       call reset_sedtra()
+
+      call release_fm_erosed_workspace()
 
       call reset_nearfieldData()
 
