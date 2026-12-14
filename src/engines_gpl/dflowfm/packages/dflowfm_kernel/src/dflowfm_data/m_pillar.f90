@@ -35,12 +35,18 @@ module m_pillar
    private
 
    public :: initialize_pillar
+   !
    public :: pillar_type
    public :: PILLAR_NONE
    public :: PILLAR_DELFT3D_FLOWNODE
    public :: PILLAR_VEGETATION_BAPTIST
    public :: PILLAR_DELFT3D_FLOWLINK
    public :: PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+   !
+   public :: pillar_numeric_scheme
+   public :: PILLAR_NUMERIC_UPWIND
+   public :: PILLAR_NUMERIC_CENTRAL
+   public :: PILLAR_NUMERIC_LINKBASED
 
    integer :: pillar_type !< Switch for methods for computing bridge pillars
    integer, parameter :: PILLAR_NONE = 0 !< pillar_type not active
@@ -48,6 +54,11 @@ module m_pillar
    integer, parameter :: PILLAR_VEGETATION_BAPTIST = 2 !< pillar_type using vegetation approach of
    integer, parameter :: PILLAR_DELFT3D_FLOWLINK = 3 !< pillar_type based on reduced cross-sectional area (side view)
    integer, parameter :: PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK = 4 !< pillar_type based on reduced cross-sectional area (side view) 
+
+   integer, parameter :: PILLAR_NUMERIC_LINKBASED = 1
+   integer, parameter :: PILLAR_NUMERIC_UPWIND = 2
+   integer, parameter :: PILLAR_NUMERIC_CENTRAL = 3
+   integer :: pillar_numeric_scheme = PILLAR_NUMERIC_LINKBASED !< Flag indicating numeric scheme for pillar computation
 
    type t_pillar
        integer :: np !< number of pillars
