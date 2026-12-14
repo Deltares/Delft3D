@@ -258,6 +258,20 @@
                     "description": "Polyline file (*_pillar.pliz), containing four columns with x, y, diameter and Cd coefficient for bridge pillars."
                 },
                 {
+                    "key": "pillarType",
+                    "value_type": "enum",
+                    "default_value": "flowlink",
+                    "description": "Pillar type for bridge pillars.",
+                    "unit": "-",
+                    "enum_values": {
+                        "flowlink": "flowlink method",
+                        "flownodetoflowlink": "flownode to flowlink method"
+                    },
+                    "status": {
+                        "value": "research"
+                    }                    
+                },
+                {
                     "key": "useCaching",
                     "value_type": "intbool",
                     "default_value": 1,
