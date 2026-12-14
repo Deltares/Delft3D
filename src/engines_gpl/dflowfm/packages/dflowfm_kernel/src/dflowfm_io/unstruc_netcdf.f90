@@ -1465,7 +1465,7 @@ contains
          id_flowelemdomain, id_flowelemglobalnr, id_flowlink, id_netelemnode, id_netlink, &
          id_flowelemxzw, id_flowelemyzw, id_flowlinkxu, id_flowlinkyu, &
          id_flowelemxbnd, id_flowelemybnd, id_bl, id_s0bnd, id_s1bnd, id_blbnd, &
-         id_unorma, id_vicwwu, id_tureps1, id_turbulent_kinetic_energy_wu, id_qw, id_qa, id_squ, id_sqi, &
+         id_unorma, id_vicwwu, id_turbulence_dissipation_wu, id_turbulent_kinetic_energy_wu, id_qw, id_qa, id_squ, id_sqi, &
          id_squbnd, id_sqibnd, &
          id_weirdte, &
          id_jmax, id_flowelemcrsz, id_ncrs, id_morft, id_morCrsName, id_strlendim, &
@@ -1812,12 +1812,12 @@ contains
                                          standard_name='specific_turbulent_kinetic_energy_of_sea_water', fill_value=dmiss)
             if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
                call define_restart_variable(irstfile, 'tureps1', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], &
-                                            id_tureps1, coordinates='FlowLink_xu FlowLink_yu', &
+                                            id_turbulence_dissipation_wu, coordinates='FlowLink_xu FlowLink_yu', &
                                             long_name='turbulent energy dissipation', units='m2 s-3', &
                                             standard_name='specific_turbulent_kinetic_energy_dissipation_in_sea_water', fill_value=dmiss)
             else
                call define_restart_variable(irstfile, 'tureps1', nf90_double, [id_wdim, id_flowlinkdim, id_timedim], &
-                                            id_tureps1, coordinates='FlowLink_xu FlowLink_yu', &
+                                            id_turbulence_dissipation_wu, coordinates='FlowLink_xu FlowLink_yu', &
                                             long_name='turbulent time scale', units='s-1', &
                                             fill_value=dmiss)
             end if
@@ -2914,7 +2914,7 @@ contains
 
          if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
             call write_restart_layer_interfaces('vicwwu', id_vicwwu, UNC_LOC_WU, vicwwu)
-            call write_restart_layer_interfaces('tureps1', id_tureps1, UNC_LOC_WU, turbulent_kinetic_energy_dissipation_rate_wu)
+            call write_restart_layer_interfaces('tureps1', id_turbulence_dissipation_wu, UNC_LOC_WU, turbulent_kinetic_energy_dissipation_rate_wu)
             call write_restart_layer_interfaces('turkin1', id_turbulent_kinetic_energy_wu, UNC_LOC_WU, turbulent_kinetic_energy_wu)
          else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
             call write_restart_layer_interfaces(CELL_TURBULENCE_RESTART_NAMES(1), id_cell_turbulence(1), UNC_LOC_W, &
@@ -6874,7 +6874,7 @@ contains
          id_duneheight, id_dunelength, id_ksd, id_ksr, id_ksmr, id_ks, &
          id_taurat, id_dm, id_dg, id_dgsd, id_frac, id_mudfrac, id_sandfrac, id_fixfac, id_hidexp, id_mfluff, id_scrn, id_urmscc, id_Fxcc, id_Fycc, &
          id_sscx, id_sscy, id_sscx_reconstructed, id_sscy_reconstructed, &
-         id_turbulent_kinetic_energy_wu, id_tureps1, id_vicwwu, id_vicwws, id_vicwws_total, id_difwws_total, id_swanbl, &
+         id_turbulent_kinetic_energy_wu, id_turbulence_dissipation_wu, id_vicwwu, id_vicwws, id_vicwws_total, id_difwws_total, id_swanbl, &
          id_rnveg, id_diaveg, id_veg_stemheight
 
       integer, dimension(:, :), allocatable, save :: id_dxx ! fractions
@@ -7554,17 +7554,17 @@ contains
                   ierr = nf90_put_att(imapfile, id_difwws_total(iid), 'units', 'm2 s-1')
                   ierr = nf90_put_att(imapfile, id_difwws_total(iid), '_FillValue', dmiss)
 
-                  ierr = nf90_def_var(imapfile, 'tureps1', nf90_double, [id_wdim(iid), id_flowlinkdim(iid), id_timedim(iid)], id_tureps1(iid))
-                  ierr = nf90_put_att(imapfile, id_tureps1(iid), 'coordinates', 'FlowLink_xu FlowLink_yu')
-                  ierr = nf90_put_att(imapfile, id_tureps1(iid), '_FillValue', dmiss)
+                  ierr = nf90_def_var(imapfile, 'tureps1', nf90_double, [id_wdim(iid), id_flowlinkdim(iid), id_timedim(iid)], id_turbulence_dissipation_wu(iid))
+                  ierr = nf90_put_att(imapfile, id_turbulence_dissipation_wu(iid), 'coordinates', 'FlowLink_xu FlowLink_yu')
+                  ierr = nf90_put_att(imapfile, id_turbulence_dissipation_wu(iid), '_FillValue', dmiss)
 
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
-                     ierr = nf90_put_att(imapfile, id_tureps1(iid), 'standard_name', 'specific_turbulent_kinetic_energy_dissipation_in_sea_water')
-                     ierr = nf90_put_att(imapfile, id_tureps1(iid), 'long_name', 'turbulent energy dissipation')
-                     ierr = nf90_put_att(imapfile, id_tureps1(iid), 'units', 'm2 s-3')
+                     ierr = nf90_put_att(imapfile, id_turbulence_dissipation_wu(iid), 'standard_name', 'specific_turbulent_kinetic_energy_dissipation_in_sea_water')
+                     ierr = nf90_put_att(imapfile, id_turbulence_dissipation_wu(iid), 'long_name', 'turbulent energy dissipation')
+                     ierr = nf90_put_att(imapfile, id_turbulence_dissipation_wu(iid), 'units', 'm2 s-3')
                   else if (iturbulencemodel == TURBULENCE_MODEL_KTAU) then
-                     ierr = nf90_put_att(imapfile, id_tureps1(iid), 'long_name', 'turbulent time scale')
-                     ierr = nf90_put_att(imapfile, id_tureps1(iid), 'units', 's-1')
+                     ierr = nf90_put_att(imapfile, id_turbulence_dissipation_wu(iid), 'long_name', 'turbulent time scale')
+                     ierr = nf90_put_att(imapfile, id_turbulence_dissipation_wu(iid), 'units', 's-1')
                   end if
                end if
             end if
@@ -8459,7 +8459,7 @@ contains
             end if
             if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
                ierr = nf90_inq_varid(imapfile, 'turkin1', id_turbulent_kinetic_energy_wu(iid))
-               ierr = nf90_inq_varid(imapfile, 'tureps1', id_tureps1(iid))
+               ierr = nf90_inq_varid(imapfile, 'tureps1', id_turbulence_dissipation_wu(iid))
                ierr = nf90_inq_varid(imapfile, 'vicwwu', id_vicwwu(iid))
             end if
          else
@@ -9009,7 +9009,7 @@ contains
                      work0(L - Lb + nlaybL, LL) = turbulent_kinetic_energy_dissipation_rate_wu(L)
                   end do
                end do
-               ierr = nf90_put_var(imapfile, id_tureps1(iid), work0(0:kmx, 1:lnx), start=[1, 1, itim], count=[kmx + 1, lnx, 1])
+               ierr = nf90_put_var(imapfile, id_turbulence_dissipation_wu(iid), work0(0:kmx, 1:lnx), start=[1, 1, itim], count=[kmx + 1, lnx, 1])
                do LL = 1, lnx
                   work0(:, LL) = dmiss ! For proper fill values in z-model runs.
                   call getLbotLtopmax(LL, Lb, Ltx)
