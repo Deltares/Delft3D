@@ -534,8 +534,7 @@ contains
       use m_array_or_scalar, only: realloc
       use precision_basics, only: equal
       use m_pillar, only: pillar_type, PILLAR_NONE, PILLAR_DELFT3D_FLOWNODE, & 
-                          PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK, &
-                          pillar_numeric_scheme, PILLAR_NUMERIC_UPWIND, PILLAR_NUMERIC_CENTRAL, PILLAR_NUMERIC_LINKBASED
+                          PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       
       character(*), intent(in) :: filename !< Name of file to be read (the MDU file must be in current working directory).
       integer, intent(out) :: istat !< Return status (0=success)
@@ -1296,30 +1295,6 @@ contains
       end select
 
       call prop_get(md_ptr, 'numerics', 'PillarFarFieldVelocity', md_pillar_use_far_field_velocity, success)
-      md_pillar_numeric_scheme = 'linkbased'
-      pillar_numeric_scheme = PILLAR_NUMERIC_LINKBASED 
-      call prop_get(md_ptr, 'geometry', 'pillarScheme', md_pillar_numeric_scheme, success)
-      if (success) then
-         if (pillar_type == PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK) then
-            call str_lower(md_pillar_numeric_scheme)
-            select case (md_pillar_numeric_scheme)
-            case ('upwind')
-               pillar_numeric_scheme = PILLAR_NUMERIC_UPWIND
-            case ('central')
-               pillar_numeric_scheme = PILLAR_NUMERIC_CENTRAL
-            case ('linkbased')
-               pillar_numeric_scheme = PILLAR_NUMERIC_LINKBASED
-            case default
-               write (msgbuf, '(a,a)') 'Did not recognise pillarScheme value: ', trim(md_pillar_numeric_scheme)
-               call mess(LEVEL_ERROR, trim(msgbuf))
-               write (msgbuf, '(a)') 'Supported values are: upwind, central and linkbased'
-               call mess(LEVEL_ERROR, trim(msgbuf))
-            end select
-         else
-            write (msgbuf, '(a)') 'pillarScheme is only applicable for pillarType `flownodetoflowlink`'
-            call mess(LEVEL_WARN, trim(msgbuf))
-         end if
-      end if
 
       !implicit1d
       call prop_get(md_ptr, 'implicit1d', 'omega', f1dimppar%omega)
