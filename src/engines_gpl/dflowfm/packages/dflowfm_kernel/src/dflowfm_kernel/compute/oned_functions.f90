@@ -636,6 +636,7 @@ contains
       real(kind=dp) :: s1k2
       real(kind=dp) :: qp
       real(kind=dp) :: ap
+      real(kind=dp) :: average_weight
       real(kind=dp) :: vp1, vp2, vp
       integer :: L
       integer :: L0
@@ -652,6 +653,7 @@ contains
       s1k1 = 0.0_dp
       s1k2 = 0.0_dp
       ap = 0.0_dp
+      average_weight = 0.0_dp
       vp1 = 0.0_dp
       vp2 = 0.0_dp
       vp = 0.0_dp
@@ -672,21 +674,19 @@ contains
          end if
 
          if (hs(k1) > 1.0e-2_dp) then
-            ! NOTE: pump area-weighting across links is uniform for all links (au=1).
-            au(L) = 1.0_dp
-            hu(L) = 1.0_dp ! UNST-5835: restored original hu(L) = 1d0, originally set in furu(). Currently furu() resets it to 0d0 already while treating "old" structures.
-            ap = ap + au(L)
+            average_weight = average_weight + 1.0_dp
+            ap = ap + 1.0_dp
             vp1 = vp1 + vol1(k1)
             vp2 = vp2 + vol1(k2)
-            s1k1 = s1k1 + au(L) * s1(k1)
-            s1k2 = s1k2 + au(L) * s1(k2)
+            s1k1 = s1k1 + s1(k1)
+            s1k2 = s1k2 + s1(k2)
          end if
       end do
 
       ! With these average waterlevels, evaluate the pump discharge.
-      if (ap > 0.0_dp) then
-         s1k1 = s1k1 / ap
-         s1k2 = s1k2 / ap
+      if (average_weight > 0.0_dp) then
+         s1k1 = s1k1 / average_weight
+         s1k2 = s1k2 / average_weight
          call PrepareComputePump(struct%pump, s1k1, s1k2)
          qp = struct%pump%discharge ! Already in our local structure spatial orientation.
 
@@ -730,7 +730,7 @@ contains
             if (hs(k1) > 1.0e-2_dp) then
                struct%fu(L0) = 0.0_dp
                struct%ru(L0) = qp / ap
-               struct%au(L0) = ap
+               struct%au(L0) = au(L)
             else
                struct%fu(L0) = 0.0_dp
                struct%ru(L0) = 0.0_dp
