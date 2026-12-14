@@ -41,8 +41,8 @@ contains
    subroutine pillar_update()
       use precision, only: dp
       use fm_external_forcings_data, only: Cpil
-      use m_flowgeom, only: lnx, ln, dx, acl
-      use m_flow, only: u1, v, advi, kmx, ucx, ucy
+      use m_flowgeom, only: lnx, ln, dx
+      use m_flow, only: u1, v, advi, kmx
       use m_pillar, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       use m_get_Lbot_Ltop, only: getLbotLtop
 
@@ -53,9 +53,6 @@ contains
       integer :: Lb !< Bottom layer index of the link
       integer :: Lt !< Top layer index of the link
       real(kind=dp) :: CpilL !> Pillar drag factor as 0.5 * Cd * D * velocity_squared_correction_per_width
-      real(kind=dp) :: ucx_local, ucy_local
-      ! case worsened using upwind scheme for case e02_f010_c064 (6.1->7%) and e02_f010_c065 (3.19->3.55%). To do wo: Remove
-      integer :: k !< Node index for upwind scheme
       
       if (kmx == 0) then
          select case (pillar_type)

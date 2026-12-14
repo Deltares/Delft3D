@@ -35,6 +35,7 @@ module m_pillar
    private
 
    public :: initialize_pillar
+   public :: t_pillar
    !
    public :: pillar_type
    public :: PILLAR_NONE
