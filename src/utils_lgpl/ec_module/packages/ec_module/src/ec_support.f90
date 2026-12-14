@@ -574,12 +574,10 @@ contains
          ncvarnames(1) = 'secchi_depth'
          ncstdnames(1) = 'secchi_depth'
       case ('waterlevelbnd')
-         allocate (ncvarnames(2))
-         allocate (ncstdnames(2))
+         allocate (ncvarnames(1))
+         allocate (ncstdnames(1))
          ncvarnames(1) = 'waterlevel'
          ncstdnames(1) = 'sea_surface_height'
-         ncvarnames(2) = 'waterlevelbnd'
-         ncstdnames(2) = 'sea_surface_height'
       case ('wavesignificantheight')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
@@ -627,6 +625,7 @@ contains
             allocate (ncvarnames(1))
             allocate (ncstdnames(1))
             ncvarnames(1) = quantityName(14:)
+            ncstdnames(1) = quantityName(14:)
          else if (istarts_with(quantityName, 'tracerbnd')) then
             ! if (istarts_with(quantityname, 'tracerbnd')) then
             !    quantityname = quantityname(10:len(quantityname))
@@ -634,6 +633,7 @@ contains
             allocate (ncvarnames(1))
             allocate (ncstdnames(1))
             ncvarnames(1) = quantityName(10:)
+            ncstdnames(1) = quantityName(10:)
          end if
       end select
 
