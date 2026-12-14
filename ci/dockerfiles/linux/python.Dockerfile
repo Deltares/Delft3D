@@ -12,6 +12,9 @@ RUN --mount=type=cache,target=/var/cache/dnf,id=dnf-cache-python-${BASE_IMAGE_UR
     dnf update --assumeyes --refresh && \
     dnf install --assumeyes git
 
+# This avoids the 'dubious ownership' problems with git repositories bind-mounted into the container.
+RUN git config --system --add safe.directory '*'
+
 RUN curl -LsSf https://astral.sh/uv/0.13.6/install.sh | UV_INSTALL_DIR=/usr/bin sh
 
 RUN <<EOF
