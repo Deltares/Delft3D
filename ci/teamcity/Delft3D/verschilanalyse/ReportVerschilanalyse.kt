@@ -22,6 +22,7 @@ object ReportVerschilanalyse: BuildType({
         param("current_prefix", "output/weekly/development")
         param("reference_prefix", "output/release/2025.01")
         param("send_email", "true")
+        param("docker_image", "containers.deltares.nl/delft3d-dev/delft3d-python:alma8-python3.14")
 
         param("env.TEAMCITY_SERVER_URL", DslContext.serverUrl.replace(Regex("/+$"), ""))
         param("env.EMAIL_SERVER", "smtp.directory.intra")
@@ -55,53 +56,52 @@ object ReportVerschilanalyse: BuildType({
             val script = File(DslContext.baseDir, "verschilanalyse/scripts/unzip_reports.sh")
             scriptContent = Util.readScript(script)
         }
-        python {
+        script {
             name = "Generate summaries"
-            pythonVersion = customPython {
-                executable = "python3.11"
-            }
-            environment = venv {
-                requirementsFile = ""
-                pipArgs = "--editable ./ci/python[verschilanalyse]"
-            }
-            command = module {
-                module = "ci_tools.verschilanalyse.generate_summaries"
-                scriptArguments = """
-                    --current-log-dir=current_logs
-                    --reference-log-dir=reference_logs
-                    --verschillen-dir=verschillen
-                    --output-dir=summaries
-                    --s3-current-prefix=s3://devops-test-verschilanalyse/%current_prefix%
-                    --s3-reference-prefix=s3://devops-test-verschilanalyse/%reference_prefix%
-                    --report-build-url=%env.TEAMCITY_SERVER_URL%/buildConfiguration/%system.teamcity.buildType.id%/%teamcity.build.id%
+            scriptContent = """
+                #!/usr/bin/env bash
+                set -eo pipefail
+
+                uv sync --locked --project ci/python --extra verschilanalyse
+                uv run --no-sync --project ci/python python -m ci_tools.verschilanalyse.generate_summaries \
+                    --current-log-dir=current_logs \
+                    --reference-log-dir=reference_logs \
+                    --verschillen-dir=verschillen \
+                    --output-dir=summaries \
+                    --s3-current-prefix=s3://devops-test-verschilanalyse/%current_prefix% \
+                    --s3-reference-prefix=s3://devops-test-verschilanalyse/%reference_prefix% \
+                    --report-build-url=%env.TEAMCITY_SERVER_URL%/buildConfiguration/%system.teamcity.buildType.id%/%teamcity.build.id% \
                     --artifact-base-url=%env.TEAMCITY_SERVER_URL%/repository/download/%system.teamcity.buildType.id%/%teamcity.build.id%:id
-                """.trimIndent()
-            }
+            """.trimIndent()
+            dockerImage = "%docker_image%"
+            dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
+            dockerPull = true
+            dockerRunParameters = """
+                --mount type=volume,source=uv-cache-python-ci-tools,destination=/root/.cache/uv
+                --env UV_LINK_MODE=copy
+                --rm
+            """.trimIndent()
         }
-        python {
+        // This step reuses the virtual environment that "Generate summaries" created in ci/python/.venv.
+        // It is not merged into that step because it must also run when the summaries step fails.
+        script {
             name = "Send email"
             executionMode = BuildStep.ExecutionMode.RUN_ON_FAILURE
             conditions {
                 equals("send_email", "true")
             }
-            pythonVersion = customPython {
-                executable = "python3.11"
-            }
-            environment = venv {
-                requirementsFile = ""
-                pipArgs = "--editable ./ci/python[verschilanalyse]"
-            }
-            command = module {
-                module = "ci_tools.verschilanalyse.send_verschilanalyse_email"
-                scriptArguments = """
-                    --email-server=%env.EMAIL_SERVER%
-                    --email-port=%env.EMAIL_PORT%
-                    --email-from=%env.EMAIL_FROM%
-                    --email-to=%env.EMAIL_TO%
-                    --email-content=summaries/email_content.html
+            scriptContent = """
+                #!/usr/bin/env bash
+                uv run --no-sync --project ci/python python -m ci_tools.verschilanalyse.send_verschilanalyse_email \
+                    --email-server=%env.EMAIL_SERVER% \
+                    --email-port=%env.EMAIL_PORT% \
+                    --email-from=%env.EMAIL_FROM% \
+                    --email-to=%env.EMAIL_TO% \
+                    --email-content=summaries/email_content.html \
                     --attachment=summaries/verschillentool_summary.xlsx
-                """.trimIndent()
-            }
+            """.trimIndent()
+            dockerImage = "%docker_image%"
+            dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
         }
     }
 
