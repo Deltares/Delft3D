@@ -3,6 +3,9 @@ bin*/**
 build*/**
 install_*/**
 
+# local agent planning notes and debug patches
+.plans/
+
 # editor files
 .vscode
 .idea/*
