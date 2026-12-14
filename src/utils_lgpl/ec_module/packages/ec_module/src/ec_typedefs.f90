@@ -127,6 +127,7 @@ module m_ec_typedefs
       integer, dimension(:), allocatable :: ncvarndx !< varid(s) in the associated netcdf for the requested quantity
       integer :: nc_time_var_id = -1 !< Time coordinate variable for the requested quantity
       integer :: nc_time_dim_id = -1 !< Time coordinate dimension for the requested quantity
+      integer :: nc_station_var_id = -1 !< Station ID variable for the requested quantity
       integer :: nclocndx = -1 !< index in the timeseries_id dimension for the requested location
       integer :: nctimndx = 1 !< record number to be read
       integer, dimension(:), allocatable :: ncdimvector !< List of dimensions in NetCDF describing the chosen variable
@@ -178,6 +179,10 @@ module m_ec_typedefs
 
    !===========================================================================
 
+   type :: tEcNetCDFStationIds
+      character(len=maxNameLen), dimension(:), allocatable :: values !< Station IDs for one NetCDF variable
+   end type tEcNetCDFStationIds
+
    type :: tEcNetCDF
       integer :: id !< unique NCBlock number, set by ecInstanceCreateNCBlock
       integer :: ncid !< unique NetCDF ncid
@@ -192,12 +197,9 @@ module m_ec_typedefs
       real(hp), allocatable, dimension(:) :: scales !< multiplication scale factor for each variable
       real(hp), allocatable, dimension(:) :: offsets !< list of variable names
       integer :: nDims = 0 !< Number of dimensions
-      integer :: nTims = 0 !< Number of timeseries
       integer :: nLayer = -1 !< Number of vertical layers, default single layer
       integer :: nVars = 0 !< Number of variables
-      character(len=maxNameLen), allocatable, dimension(:) :: tsid !< list of timeseries identifiers
-      integer :: tsidvarid = -1 !< var_id for the timeseries ID variable
-      integer :: tsiddimid = -1 !< dim_id for the timeseries IDs coordinate
+      type(tEcNetCDFStationIds), allocatable, dimension(:) :: station_ids !< Station ID cache indexed by variable ID
       integer :: layerdimid = -1 !< dim_id for the vertical coordinate
       integer :: vertical_coordinate_id = -1 !< var_id for the vertical coordinate variable in the netcdf file
       logical :: is_vertical_coord_time_varying = .false. !< TRUE: vertical coordinate is time varying, FALSE: vertical coordinate is constant

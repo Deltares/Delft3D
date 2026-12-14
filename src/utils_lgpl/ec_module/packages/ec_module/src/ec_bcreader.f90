@@ -104,7 +104,7 @@ contains
     case (BC_FTYPE_NETCDF)
        allocate(bc%ncvarndx(1))
        if (.not.ecNetCDFscan(bc%ncptr, quantityName, plilabel, bc%ncvarndx, bc%nclocndx, &
-                              bc%dimvector, vectormax=bc%quantity%vectormax)) then
+                              bc%dimvector, vectormax=bc%quantity%vectormax, station_varid=bc%nc_station_var_id)) then
           return                                               ! quantityName-plilabel combination not found
        endif
 
