@@ -627,9 +627,6 @@ contains
             ncvarnames(1) = quantityName(14:)
             ncstdnames(1) = quantityName(14:)
          else if (istarts_with(quantityName, 'tracerbnd')) then
-            ! if (istarts_with(quantityname, 'tracerbnd')) then
-            !    quantityname = quantityname(10:len(quantityname))
-            ! end if
             allocate (ncvarnames(1))
             allocate (ncstdnames(1))
             ncvarnames(1) = quantityName(10:)
