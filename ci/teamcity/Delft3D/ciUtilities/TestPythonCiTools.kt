@@ -12,7 +12,7 @@ import Delft3D.linux.containers.*
 
 object TestPythonCiTools : BuildType({
     id("TestPythonCiTools")
-    name = "Lint Python CI tools"
+    name = "Python CI tools checks"
     buildNumberPattern = "%build.vcs.number%"
     description = "ruff, mypy, and pytest for ci/python."
 
@@ -39,7 +39,7 @@ object TestPythonCiTools : BuildType({
     }
 
     params {
-        param("docker_image", "containers.deltares.nl/delft3d-dev/delft3d-python:alma8-python3.12")
+        param("docker_image", "containers.deltares.nl/delft3d-dev/delft3d-python:alma8-python3.14")
     }  
 
     triggers {

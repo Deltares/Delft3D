@@ -8,9 +8,8 @@ FROM ${BASE_IMAGE_URL}
 
 ARG PYTHON_VERSION=3.14
 
-RUN dnf update --assumeyes --refresh && \
-    dnf clean all && \
-    rm --recursive --force /var/cache/dnf
+RUN --mount=type=cache,target=/var/cache/dnf,id=dnf-cache-python-${BASE_IMAGE_URL}-${PYTHON_VERSION} \
+    dnf update --assumeyes --refresh
 
 RUN curl -LsSf https://astral.sh/uv/0.13.6/install.sh | UV_INSTALL_DIR=/usr/bin sh
 

@@ -29,9 +29,9 @@ class ReferenceRunner(TestSetRunner):
             )
         if not os.path.exists(test_case_config.absolute_test_case_reference_path):
             os.makedirs(test_case_config.absolute_test_case_reference_path)
-        files = self.__findCharacteristicsChangedFiles__(
-            os.path.join(test_case_config.absolute_test_case_path, "_tb3_char.run")
-        )
+
+        files = [file_check.name for file_check in test_case_config.checks]
+
         for f in files:
             fl = os.path.join(test_case_config.absolute_test_case_path, f)
             fr = os.path.join(test_case_config.absolute_test_case_reference_path, f)
@@ -67,18 +67,6 @@ class ReferenceRunner(TestSetRunner):
                     result,
                 )
             )
-
-    # retrieve changed and added files from _tb3_char.run file
-    # input: path to _tb3_char.run
-    # output: changed and added file names
-    def __findCharacteristicsChangedFiles__(self, filename):
-        with open(filename) as f:
-            lines = []
-            for line in f:
-                if "Output_" in line:
-                    _, value = line.split(":")
-                    lines.append(value.strip())
-            return lines
 
     def create_error_result(self, test_case_config: TestCaseConfig, run_data: RunData) -> TestCaseResult:
         # the result of a reference run is only determined by whether an error was detected or not.
