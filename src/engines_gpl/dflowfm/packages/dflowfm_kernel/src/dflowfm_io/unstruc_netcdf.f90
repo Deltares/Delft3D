@@ -5565,7 +5565,18 @@ contains
                   vicwwu_total(L) = VISKIN + vicwwu(L) + background_vertical_eddy_viscosity%get(LL)
                end do
             end do
-            call links_to_centers(vicwws_total, vicwwu_total)
+
+            if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
+               call links_to_centers(vicwws_total, vicwwu_total)
+            else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+               do LL = 1, lnx
+                  call getLbotLtopmax(LL, Lb, Ltx)
+                  do L = Lb - 1, Ltx
+                     vicwws_total(L) = VISKIN + vicwws(L) + background_vertical_eddy_viscosity%get(LL)
+                  end do
+               end do
+            end if
+
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_turbulent_kinetic_energy_wu, UNC_LOC_WU, turbulent_kinetic_energy_wu, jabndnd=jabndnd_)
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwwu, UNC_LOC_WU, vicwwu, jabndnd=jabndnd_)
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_vicwws, UNC_LOC_W, vicwws, jabndnd=jabndnd_)
