@@ -965,6 +965,9 @@ subroutine rdtrt(lundia    ,error     ,lftrto    ,dt        , &
                  rttaru(i) = 1.0_fp
               enddo
            enddo
+           ittaru(i+1:nttaru, 1:3) = -1
+           ittaru(i+1:nttaru, 4) = TRACHY_NOT_IN_SUBDOMAIN
+           rttaru(i+1:nttaru) = -1.0_fp
         else
            call rdttar(filtmp    ,lundia    ,error     ,nttaru    ,ittaru    , &
                      & rttaru    ,rttxyz    ,nmax      ,ddbval)
@@ -1091,6 +1094,10 @@ subroutine rdtrt(lundia    ,error     ,lftrto    ,dt        , &
         nttaru => gdtrachy%dir(jdir)%nttaru
         ittaru => gdtrachy%dir(jdir)%ittaru
         rttaru => gdtrachy%dir(jdir)%rttaru
+        md_arlfile => gdtrachy%dir(jdir)%md_arlfile
+        if (md_arlfile == ' ') then
+           cycle
+        endif
         if (parll .and. nttaru > 0) then
            do it = 1,nttaru
               n1 = ittaru(it,1) - nfg + 1
