@@ -2432,7 +2432,7 @@
                         "value": "deprecated",
                         "comment": "Once the keyword is removed/becomes obsolete, `noDerivedTypes = 5` will be used.",
                         "date": "2026-12-14"
-                    }
+                    },
                     "enum_values": {
                         "0": "use derived types",
                         "1": "less",
