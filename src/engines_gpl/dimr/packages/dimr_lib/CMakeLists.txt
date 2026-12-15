@@ -11,7 +11,6 @@ if (UNIX)
     set(configFile "${CMAKE_CURRENT_SOURCE_DIR}/include/config.h") 
 
     add_definitions(-DD3D_PLUGIN_EXT=".so")
-    add_definitions(-DHAVE_STRUCT_TIMESPEC)
 endif(UNIX)
 
 
@@ -78,7 +77,6 @@ if(WIN32)
                                             "${mpi_c_library}"
                                             "wsock32.lib"
                                             "netapi32.lib")
-    target_link_libraries(${library_name} PUBLIC pthreads4w::pthreads4w)
 endif()
 
 # Create the vfproj structure
