@@ -214,6 +214,9 @@ contains
       call precicef_get_mesh_dimensions(self%sources_sinks_mesh_name, sources_sinks_mesh_dims, len(self%sources_sinks_mesh_name))
       if (sources_sinks_mesh_dims /= 2) then
          call mess(LEVEL_ERROR, 'preCICE mesh "'//trim(self%sources_sinks_mesh_name)//'" does not have 2 dimensions.')
+         call precice_adapter_finalize(self)
+         deallocate (self%vertex_ids_2d, self%vertex_ids_3d)
+         return
       end if
       self%sources_sinks_bounding_box = [-1.0, 1.0, -1.0, 1.0] ! All coupled_sources_sinks have coordinates 0.0,0.0
       call precicef_set_mesh_access_region(self%sources_sinks_mesh_name, self%sources_sinks_bounding_box, len(self%sources_sinks_mesh_name))
