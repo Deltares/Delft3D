@@ -354,10 +354,11 @@ thread-safety decision. Do not parallelize the existing loop with directives alo
 to rank work. No speed claim from the shared timer or a debug build.
 
 **Progress:** an exclusive `fm_erosed` timer was added as `handle_extra(90)`;
-the historical aggregate `Erosed_call` timer remains unchanged. No exclusive
-before/after timings, profiler breakdown, allocation profile, or large-mesh
-fixture has yet been collected. The previously recorded baseline uses the
-aggregate timer and cannot establish a speedup.
+the historical aggregate `Erosed_call` timer remains unchanged. Five paired
+baseline/candidate runs now show lower exclusive time on both selected cases
+and lower full time-loop time at the median. See the benchmark results below.
+No call/evaluation counts, allocation profile, peak RSS, phase breakdown, or
+large-mesh fixture has yet been collected, so Step 0 remains partial.
 
 ### [ ] Step 1 - Characterize missing branch/lifetime behavior
 
@@ -561,22 +562,22 @@ Current implementation validation:
 The final 2D run exercises morphology, cohesive sediment, graded fractions and
 bedload-only transport. Together with the 3D and wave cases, these are
 black-box regressions, not the missing focused workspace/parameter/predicate
-characterization tests. No same-toolchain paired performance comparison,
-exclusive timer result, heap/allocation profile, or large-mesh benchmark has
-established a speedup. Steps 0, 1, 2, 3, and 5 remain partial/open as indicated;
-Steps 4 and 6 have not started.
+characterization tests. The paired measurements below establish improvement
+for the two selected workloads, but do not establish general performance across
+larger meshes or other formulas. Heap/allocation profiling, peak RSS, and a
+large-mesh benchmark remain outstanding. Steps 0, 1, 2, 3, and 5 remain
+partial/open as indicated; Steps 4 and 6 have not started.
 
-### Benchmark handoff (in progress; no paired runs yet)
+### Paired benchmark results and continuation
 
-The candidate is the current branch build at
-`/workspaces/Delft3D/build_fm-suite_release/install`; its
-`data/engines/teamcity_artifacts/lnx64` symlink still points there. The baseline
-source is revision `5b421ddca43716e876c6936504c0cc20ea9c0466` in the detached
-worktree `/tmp/Delft3D-baseline`. Its only source modification is the same
-exclusive `handle_extra(90)` timer around `fm_erosed`; the baseline and candidate
-Fortran compiler flags were checked and match (`-O2 -assume recursion -qopenmp`).
+The candidate is commit `7611fd2f06` in this branch, built at
+`/workspaces/Delft3D/build_fm-suite_release/install`. The baseline source is
+revision `5b421ddca43716e876c6936504c0cc20ea9c0466` in the detached worktree
+`/tmp/Delft3D-baseline`. Its only source modification is the same exclusive
+`handle_extra(90)` timer around `fm_erosed`; the baseline and candidate Fortran
+compiler flags were checked and match (`-O2 -assume recursion -qopenmp`).
 
-Baseline configuration completed with:
+The baseline was configured and built with:
 
 ```bash
 cd /tmp/Delft3D-baseline
@@ -589,41 +590,69 @@ The target build succeeded and produced
 `ldd` found no unresolved dependencies. A plain `cmake --install
 build_fm-suite_release` was attempted but failed because the partial target build
 does not contain unrelated `dimr_lib/libdimr.so`; it did not alter the
-candidate installation. To create an isolated TestBench runtime, copy the
-candidate installation to a separate temporary directory, replace only its
-`lib/libdflowfm.so` with the baseline library above, and confirm the copied
-runtime resolves the baseline library and dependencies before running it. Do
-not repoint the shared TestBench engine symlink.
+candidate installation. An isolated baseline runtime was made by copying the
+candidate install to `/tmp/fm_erosed_benchmark/baseline_install` and replacing
+only `lib/libdflowfm.so`. Loader traces confirmed that TestBench loaded the
+baseline library for baseline runs and the candidate library for candidate
+runs. Their SHA-256 hashes were, respectively,
+`ad642c1098dcce45f7d5f6fb197bbddb9f56318d1bba0dc7e545dc5d9b0814cf` and
+`01afd073bc12aba9d53492d3e1e8ae95980ebcdb01a3fd89c1c9e9f118bbb1e7`. The
+shared TestBench engine symlink was not changed.
 
-The TestBench `--testcaselist` option accepted this runtime override syntax
-(that invocation only listed cases; it did not execute either engine):
+TestBench was run from `test/deltares_testbench` with its `.venv` active,
+`--skip-download all`, one thread for OMP/MKL/OpenBLAS, and this runtime
+override:
 
 ```text
 --override-paths 'root[local]=<runtime-install>,from[local]=.'
 ```
 
-Continue from `test/deltares_testbench` with its `.venv` active. First verify
-each runtime with a single `--compare` run; then, for each case, do one warm-up
-per runtime followed by five sequential pairs, alternating baseline/candidate
-order (`AB`, `BA`, `AB`, `BA`, `AB`). Keep these cases separate so their
-different model sizes and pathways remain interpretable:
+The experiment used one warm-up per runtime/case, followed by five sequential
+pairs, alternating baseline/candidate order (`AB`, `BA`, `AB`, `BA`, `AB`).
+All configured TestBench checks passed on every measured run: seven checks for
+the bedload-only case and eight for the mixed-transport case. The selected
+workloads were:
 
 - `e02_f022_c400_hanneke_struiksma_coarse` (bedload-only; target for the slope
   scan skip).
 - `e02_f022_c07_sedimentavailability` (suspended plus bedload; covers the
   constant-parameter path without the all-bedload slope-scan predicate).
 
-Use the same filter and runtime override for each individual run, with
-`--skip-download all` and `OMP_NUM_THREADS=1 OMP_NUM_THREADS_SWAN=1
-MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1`. For every run, retain the result
-table and extract `fm_erosed only` and `total time in timeloop (h)` from the
-case's `.dia` file; convert the latter to seconds. Record wall time as a
-separate end-to-end measure. Compare medians and ranges from the five paired
-runs, verify every configured comparison is `OK`, and capture peak RSS if it
-can be measured consistently. The current shared-host environment has no CPU
-affinity/exclusive reservation, so report host load and treat small differences
-as inconclusive. No baseline/candidate TestBench benchmark execution or
-before/after measurement has yet been completed.
+For each paired run, `fm_erosed only` and `total time in timeloop (h)` were
+read from the diagnostic file; the latter was converted to seconds. The table
+shows each variant's median and full range, plus the median and range of
+per-pair reductions (`(baseline - candidate) / baseline`):
+
+| Case | `fm_erosed` baseline s | `fm_erosed` candidate s | Paired reduction | Time-loop baseline s | Time-loop candidate s | Paired reduction |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| c400 bedload-only | 11.871 [11.058, 13.507] | 8.515 [7.717, 9.703] | 28.3% [24.8%, 32.2%] | 30.548 [28.026, 34.193] | 26.072 [23.722, 29.984] | 14.7% [10.9%, 16.7%] |
+| c07 mixed transport | 2.626 [2.535, 2.839] | 2.196 [2.124, 2.416] | 16.7% [4.7%, 19.7%] | 10.259 [9.764, 11.470] | 9.591 [9.297, 10.651] | 6.9% [-3.8%, 9.1%] |
+
+The median paired reduction in end-to-end TestBench process wall time was
+10.7% on c400 and 4.5% on c07; it includes TestBench startup, file handling
+and comparisons, so the timer and time-loop results are the primary measures.
+One of five c07 pairs had a 3.8% time-loop regression; the other four improved
+by 4.8%-9.1%, so no repeated >3% regression was observed. On c400, all five
+paired time-loop reductions were 10.9%-16.7%. The candidate meets the initial
+10% exclusive-time target on both cases and exceeds it for the c400 full
+time-loop; these results apply only to these test cases.
+
+For output equivalence, NetCDF outputs from the last candidate pair and a
+baseline verification rerun were retained under
+`/tmp/fm_erosed_benchmark/snapshots`. Baseline and candidate data were exactly
+equal across 159 variables in three NetCDF files (maximum absolute difference
+zero). The paired timing CSV and per-run TestBench logs are in
+`/tmp/fm_erosed_benchmark/`. The one-minute host load during measured pairs
+ranged from 1.02 to 1.24 on this shared host; no CPU affinity was set. Peak RSS
+and allocation counts were not measured. c400 has only 240 saved mesh faces, so
+a larger-mesh test is still needed before generalizing the result.
+
+Step 0 remains partial: the exclusive timer and controlled paired comparisons
+are complete, but allocation/peak-memory profiling, call/evaluation counts,
+coarse phase profiling, and the large-mesh fixture remain open. The next
+planned work is Step 1: add focused characterization coverage for workspace
+reuse/resize and both sides of the constant-parameter and slope-scan predicates
+before further optimization.
 
 [allocation]: ../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/fm_erosed.f90#L265
 [resets]: ../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/fm_erosed.f90#L356
