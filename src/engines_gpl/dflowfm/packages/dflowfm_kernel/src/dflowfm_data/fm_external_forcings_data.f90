@@ -454,6 +454,9 @@ contains
       use timespace_parameters, only: OPERAND_UNKNOWN
 
       call deallocate_water_level_boundary_data()
+      if (allocated(grainlayerthickness)) then
+         deallocate (grainlayerthickness)
+      end if
       jatimespace = 0 ! doen ja/nee 1/0
       mhis = 0 ! unit nr external forcings history *.exthis
       operand = OPERAND_UNKNOWN

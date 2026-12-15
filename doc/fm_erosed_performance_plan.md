@@ -6,8 +6,9 @@
 - Investigation date: 2026-12-14.
 - Source baseline: `5b421ddca43716e876c6936504c0cc20ea9c0466`.
 - Deliverable: measurements, source/compiler evidence, staged implementation, and
-  validation status. The implementation now includes selected Step 2, 3, and 5
-  changes; their full acceptance gates remain open.
+  validation status. The implementation includes selected Step 2, 3, and 5
+  changes plus conditional allocation of the pure-1D area workspace; their full
+  acceptance gates remain open.
 - The implementation proceeded before the proposed Step 1 characterization
   tests were added. Treat those tests and the remaining acceptance gates below
   as follow-up work, not as completed validation.
@@ -205,8 +206,10 @@ no-alias flags.
   have `lnkx`/`ndkx` entries in 3D. Whole-allocatable assignment can consequently
   resize them again. [Morphology velocities][velocity-allocation] are allocated
   at `ndkx`. Distinguish morphology and flow dimensions, including 1D extensions.
-- [setucxqucyq_mor][velocities] allocates `area(ndx)` before deciding whether the
-  pure-1D path requiring it is active.
+- Before the current candidate, [setucxqucyq_mor][velocities] allocated
+  `area(ndx)` and initialized active entries on every call. The candidate does
+  both only for the FM pure-1D branch that reads the array; FM 2D/3D and SRE
+  calls skip this unused workspace and initialization scan.
 
 Prefer FM-owned, model-lifetime allocatable scratch with explicit sizing and
 cleanup over unscoped `SAVE` locals. Reuse must cover initialize/finalize,
@@ -572,10 +575,49 @@ to rank work. No speed claim from the shared timer or a debug build.
 the historical aggregate `Erosed_call` timer remains unchanged. Five paired
 baseline/candidate runs now show lower exclusive time on both selected cases
 and lower full time-loop time at the median. See the benchmark results below.
-No call/evaluation counts, allocation profile, peak RSS, phase breakdown, or
-large-mesh fixture has yet been collected, so Step 0 remains partial.
+No call/evaluation counts, allocation profile, peak RSS or large-mesh fixture
+has yet been collected, so Step 0 remains partial.
 
-### [ ] Step 1 - Characterize missing branch/lifetime behavior
+**Temporary coarse phase profile:** a one-run instrumented build was exercised
+on c07 and c400; all 15 configured TestBench checks passed. The added timers
+were removed after profiling, and the normal library was rebuilt. The cell and
+fraction loop dominates both cases; the link roughness gather is only about 5%
+of c400's exclusive time, so optimizing it alone is unlikely to meet the 10%
+target.
+
+| Case | `fm_erosed` only (s) | Setup/velocity (s) | Shared bed prep (s) | Cell/fraction loop (s) | Postprocess (s) | Roughness gather (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| c07 mixed transport | 2.844 | 0.091 | 0.307 | 2.084 | 0.169 | not separately timed |
+| c400 bedload-only | 8.177 | 0.188 | 2.694 | 4.605 | 0.402 | 0.425 |
+
+These are coarse, single-run instrumented timings, not before/after evidence;
+phase sums do not fully account for the exclusive timer. A subsequent single
+uninstrumented run measured 2.298 s on c07 and 7.982 s on c400, but was not
+interleaved and cannot quantify instrumentation overhead or host variation.
+Detailed cell/fraction subphase timing, call counts, allocations/RSS and the
+large-mesh fixture are still outstanding.
+
+**Fine-grained sampled profile (inconclusive):** a temporary run sampled every
+tenth active `fm_erosed` call and every tenth cell. It reported parameter/formula
+timers of 0.046/0.061 s on c07 and 0.319/0.345 s on c400, with all 15 configured
+TestBench checks passing. These numbers are not valid estimates of the work: the
+`Timers::timstrt` implementation calls `system_clock` and then `date_and_time`
+before establishing its wall-clock start, so the latter call is included in
+each timed interval; `timstop` also performs work before taking its stop clock.
+Repeated per-fraction timer calls therefore contaminate the tiny sampled regions.
+Do not extrapolate or use these values to rank parameter preparation versus
+formula execution. The instrumentation has been removed. Finer profiling needs
+a lower-overhead sampling method or batched timing windows.
+
+The normal sources were rebuilt with
+`cmake --build build_fm-suite_release --target dflowfm_dll test_dflowfm_kernel_gtest --parallel 4`;
+the build passed. Focused validation with
+`ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_fm_erosed'`
+passed both tests. TestBench was not rerun after removing the temporary
+instrumentation; the latest instrumented TestBench run had passed all 15
+configured checks. The temporary sampled-profile install was removed.
+
+### [~] Step 1 - Characterize missing branch/lifetime behavior
 
 **Prerequisite:** Step 0 for final performance fixture choice.
 **Deliverable:** focused regression tests, before production changes.
@@ -619,11 +661,29 @@ and references. Do not rely on an untracked memo or plots as regression coverage
 characterized baseline. Numerical changes need explicit investigation, not
 silently regenerated reference files.
 
-**Progress:** no dedicated initialized-model characterization fixture was
-added. Existing TestBench coverage passes for representative 2D, 3D, bedload-
-only, cohesive, graded-fraction, and coupled-wave cases, but does not prove
-workspace resize/reuse across differently sized models in one process or
-intermediate-array behavior.
+**Progress:** a focused initialized sediment-model test now calls `fm_erosed`
+repeatedly, resets the model, initializes a larger mesh, and calls the routine
+again. It caught an unrelated-but-coupled reset omission: the external-forcing
+scratch array `grainlayerthickness` remained allocated, causing the next
+initialization to fail with allocation status 151. The existing external-forcing
+reset now deallocates it. A second fixture covers mixed bedload/mud on a sloping
+mesh and checks positive mud erosion in every cell while all mud transport
+parameters are constant. It then overrides `TcrEro` with alternating spatial
+field values and verifies that low values permit erosion while high values
+suppress it, then advances model time to verify a time-varying `TcrEro` table
+changes erosion as expected. The workspace lifecycle test also changes from one
+to two fractions while increasing mesh size. The tests do not yet cover the
+broader matrix above, intermediate-array values, or unequal active 3D layer
+counts.
+
+A third fixture initializes a three-layer sigma model, confirms `ndkx > ndx`,
+checks that packed `kbot`/`ktop` bounds vary across columns and fit within
+`ndkx`, then runs `fm_fallve` and `fm_erosed` with different water depths by
+cell. It checks finite sand source values and positive mud erosion in each cell.
+The focused `test_fm_erosed` CTest selector now passes all three tests. This
+covers the 3D scratch extent and varying packed offsets, but does not yet
+exercise columns with different active layer counts or compare internal arrays
+against legacy values.
 
 ### [~] Step 2 - Reuse and correctly size scratch
 
@@ -648,7 +708,9 @@ arrays, sizes velocity buffers to flow extents (`lnkx`/`ndkx`), resizes when
 dimensions change, and is released on flow and full-model reset. Allocation
 failure is checked before use. Heap-allocation counts, repeated-model RSS, and
 steady-state allocation behavior have not been measured; optional-path
-allocation has not been optimized.
+allocation has not been optimized. The new two-model test validates workspace
+reuse and resizing for both mesh and fraction-count growth, and exposed/fixed
+the `grainlayerthickness` reset leak described in Step 1.
 
 ### [~] Step 3 - Optimize parameter preparation
 
@@ -669,8 +731,15 @@ on this FM branch; coordinate any necessary shared API work separately.
 **Progress:** fractions whose transport parameters are all non-spatial now copy
 the configured parameter vector directly instead of calling the generic
 parameter getter. Spatial/time-dependent inputs retain the existing getter.
-No parameter-call counter or isolated timing has verified the expected benefit;
-the full parameter/output characterization matrix remains outstanding.
+The mixed-fraction test exercises constant mud parameters across multiple cells
+and checks that erosion remains positive in each, guarding against a mutated
+formula output contaminating the next evaluation. It also sets a spatial field
+for `TcrEro` and checks that different cell values produce the expected erosion
+threshold behavior through the generic getter path. Time-varying parameter
+behavior is also tested by reading a two-record `TcrEro` table and evaluating
+`fm_erosed` at both times. Broader multi-fraction/time combinations,
+plugin/output behavior, parameter-call counts and isolated timing remain
+outstanding.
 
 ### [ ] Step 4 - Give small array kernels useful argument contracts
 
@@ -702,9 +771,10 @@ before comparing cumulative results.
 work/count/bytes are actually removed; no conservation or output regression.
 
 **Progress:** the cell maximum-neighbour-slope scan is skipped when every
-sediment fraction uses bedload. No other formula-specific preparation is gated.
-Representative TestBench checks pass, but there is no dedicated test for both
-sides of this predicate or a measured count/time reduction.
+sediment fraction uses bedload. The workspace test exercises a single bedload
+fraction; the mixed-fraction test verifies a mud fraction with a slope above the
+wet-slope threshold produces positive erosion. No other formula-specific
+preparation is gated, and scan counts/time saved have not been measured.
 
 ### [ ] Step 6 - Reduce remaining reconstruction/formula cost
 
@@ -770,22 +840,37 @@ Current implementation validation:
   relinked runtime.
 - `ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_morphology\.'`
   passed all 4 morphology tests.
-- `ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_longculverts'`
-  passed all 29 selected kernel tests.
+- Before the `fm_erosed` tests were moved out of the culvert test module,
+  `ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_longculverts'`
+  passed all 31 tests, including the workspace resize and mixed-fraction slope
+  tests. These two sediment tests now live in `test_fm_erosed`; use the focused
+  CTest selector below to run them without running the unrelated culvert tests.
 - `ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_(longculverts|unstruc_model)\.'`
   passed all 39 selected model initialization and reset-lifecycle tests. These
   fixtures do not enable sediment and do not exercise `fm_erosed` workspace
-  allocation or resizing.
+  allocation or resizing; the dedicated sediment cases below were added later.
+- `cmake --build build_fm-suite_release --target test_dflowfm_kernel_gtest --parallel 8`
+  succeeded after moving the workspace and mixed-fraction sediment regressions
+  into the dedicated `test_fm_erosed` module.
+- `ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_fm_erosed'`
+  passed both focused sediment tests.
+- `ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_longculverts'`
+  passed all 29 long-culvert tests; these do not exercise `fm_erosed`.
 - `git diff --check` passed.
 
 The final 2D run exercises morphology, cohesive sediment, graded fractions and
 bedload-only transport. Together with the 3D and wave cases, these are
-black-box regressions, not the missing focused workspace/parameter/predicate
-characterization tests. The paired measurements below establish improvement
-for the two selected workloads, but do not establish general performance across
-larger meshes or other formulas. Heap/allocation profiling, peak RSS, and a
-large-mesh benchmark remain outstanding. Steps 0, 1, 2, 3, and 5 remain
-partial/open as indicated; Steps 4 and 6 have not started.
+black-box regressions. The new focused tests cover workspace resizing across
+mesh and fraction counts, constant mud parameters across cells, spatial and
+time-varying `TcrEro` overrides, and the mixed-fraction slope-dependent erosion
+path, and a three-layer 3D sigma model with varying packed bounds.
+Intermediate-array equivalence and unequal active 3D layer counts remain
+uncovered. The paired measurements below establish improvement for the two
+selected workloads, but
+do not establish general performance across larger meshes or other formulas.
+Heap/allocation profiling, peak RSS, and a large-mesh benchmark remain
+outstanding. Steps 0, 1, 2, 3, and 5 remain partial/open as indicated; Steps 4
+and 6 have not started.
 
 ### Paired benchmark results and continuation
 
@@ -868,10 +953,64 @@ a larger-mesh test is still needed before generalizing the result.
 
 Step 0 remains partial: the exclusive timer and controlled paired comparisons
 are complete, but allocation/peak-memory profiling, call/evaluation counts,
-coarse phase profiling, and the large-mesh fixture remain open. The next
-planned work is Step 1: add focused characterization coverage for workspace
-reuse/resize and both sides of the constant-parameter and slope-scan predicates
-before further optimization.
+fine-grained cell/fraction profiling, and the large-mesh fixture remain open.
+The temporary coarse profile identifies the cell/fraction loop as the dominant
+measured phase; the roughness gather is a smaller opportunity. Step 1 is
+partially advanced by workspace lifecycle, mesh/fraction resizing, and
+mixed-fraction coverage. Spatial and time-varying `TcrEro` inputs are now
+covered; 3D extents and internal-array/output equivalence remain open. Next, add
+those characterization cases, then use low-overhead profiling to break down
+the cell/fraction loop and prioritize work by measured cost.
+
+### Conditional area allocation in `setucxqucyq_mor`
+
+The candidate gates `area(ndx)` allocation and its zero-initialization loop on
+`flow_solver == FLOW_SOLVER_FM .and. pure1d`. Every access to `area` remains
+inside that branch. This removes one allocation/deallocation and one `ndx`
+initialization scan per call on the FM 2D/3D and SRE paths; the pure-1D
+calculation remains unchanged.
+
+The change built and passed:
+
+```bash
+cmake --build build_fm-suite_release --target dflowfm_dll test_dflowfm_kernel_gtest --parallel 4
+ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_fm_erosed'
+git diff --check
+```
+
+The focused CTest selector passed all 3 tests. The pure-1D TestBench case
+`e02_f037_c91_bifurcation_pure1d` passed its configured check with both runtime
+variants; a direct comparison of `Flow1D_map.nc` found exact equality across
+all 50 variables.
+
+For performance, one unmeasured warm-up per runtime was followed by five
+sequential, interleaved pairs for each case, with one thread for
+OMP/MKL/OpenBLAS. The baseline runtime library hash was
+`a0deb4b8921181bddf202c934cfa90150325d40f86f00c97e47929a39aa07881`; the
+candidate hash was
+`b03c5d870534b1c0d56c072f70771a9322635e8e546816abe0bea3766f5282ce`.
+All 15 configured checks passed in each warm-up and each of the 10 measured
+runs.
+
+| Case | `fm_erosed` baseline median [range] s | Candidate median [range] s | Paired reduction median [range] | Time-loop baseline median [range] s | Candidate median [range] s | Paired reduction median [range] |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| c07 mixed transport | 2.715 [2.341, 5.018] | 2.331 [2.206, 3.391] | 14.2% [-1.2%, 53.8%] | 12.185 [10.250, 22.284] | 10.359 [9.900, 15.064] | 15.0% [-1.6%, 53.9%] |
+| c400 bedload-only | 8.818 [8.217, 11.697] | 8.946 [8.245, 11.914] | -1.4% [-9.1%, 0.5%] | 26.875 [24.924, 35.921] | 27.288 [25.230, 36.641] | -1.5% [-8.8%, -0.1%] |
+
+The two cases disagree: c07's paired median improves, but has a large timing
+spread and one unusually slow baseline run; c400's `fm_erosed` time is slightly
+slower in four of five pairs, with a small median regression relative to the
+spread. Therefore the experiment does not establish a reliable general
+speedup or satisfy the initial 10% target. Retain the low-risk elimination of
+work that the non-pure-1D branches never use, but make no measured performance
+claim. These small-mesh runs did not measure allocation counts or RSS. The
+comparison logs and exact pure-1D output snapshots are in
+`/tmp/fm_erosed_benchmark/area_allocation/`.
+
+Next, obtain low-overhead allocation and cell/fraction profiling before
+attempting another micro-optimization. In particular, determine whether
+allocation churn is material relative to the already measured cell/fraction
+loop; retain the larger-mesh and memory measurements as open Step 0 gates.
 
 [allocation]: ../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/fm_erosed.f90#L265
 [resets]: ../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/fm_erosed.f90#L356

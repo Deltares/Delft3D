@@ -68,18 +68,26 @@ contains
       real(kind=dp) :: width_L
       real(kind=dp) :: perim_L
       integer :: nstruc
+      logical :: needs_area
 
       maximumwaterdepth => stmpar%morpar%mornum%maximumwaterdepth
       maximumwaterdepthfrac => stmpar%morpar%mornum%maximumwaterdepthfrac
 
-      allocate (area(ndx))
+      needs_area = flow_solver == FLOW_SOLVER_FM .and. stmpar%morpar%mornum%pure1d
+      if (needs_area) then
+         allocate (area(ndx))
+         do k = 1, ndx
+            if (kcs(k) == 1) then
+               area(k) = 0.0_dp
+            end if
+         end do
+      end if
 
       do k = 1, ndx
          hs_mor(k) = hs(k)
          if (kcs(k) == 1) then
             ucxq_mor(k) = 0.0_dp
             ucyq_mor(k) = 0.0_dp
-            area(k) = 0.0_dp
          else
             ucxq_mor(k) = ucxq(k)
             ucyq_mor(k) = ucyq(k)
