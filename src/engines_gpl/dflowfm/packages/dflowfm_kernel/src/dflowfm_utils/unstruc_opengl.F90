@@ -67,9 +67,9 @@ contains
       integer, intent(in) :: n !< num vertices
       real(kind=sp), intent(in) :: xs(n)
       real(kind=sp), intent(in) :: ys(n)
+#ifdef HAVE_OPENGL
       integer :: i
 
-#ifdef HAVE_OPENGL
       !draw solid polygon
       call fglPolygonMode(GL_FRONT, GL_FILL) !todo: do we have to call this every time?
       call fglBegin(GL_POLYGON)
@@ -77,6 +77,9 @@ contains
          call fglVertex2f(xs(i), ys(i))
       end do
       call fglEnd()
+#else
+      associate (xs => xs, ys => ys)
+      end associate
 #endif
 
    end subroutine
@@ -86,6 +89,9 @@ contains
       integer, intent(in) :: w
 #ifdef HAVE_OPENGL
       call fglLineWidth(real(w))
+#else
+      associate (w => w)
+      end associate
 #endif
    end subroutine
 
@@ -94,6 +100,9 @@ contains
       real(kind=sp), intent(in) :: r
 #ifdef HAVE_OPENGL
       call fglPointSize(r)
+#else
+      associate (r => r)
+      end associate
 #endif
    end subroutine
 
@@ -110,6 +119,9 @@ contains
       call fglVertex2f(x1, y1)
       call fglVertex2f(x2, y2)
       call fglEnd()
+#else
+      associate (x1 => x1, y1 => y1, x2 => x2, y2 => y2)
+      end associate
 #endif
 
    end subroutine
@@ -137,6 +149,9 @@ contains
 #ifdef HAVE_OPENGL
       call fglRasterPos2f(x, y)
       call fglCallLists(len(txt), GL_UNSIGNED_BYTE, LOC(txt)) ! now draw the characters in a string
+#else
+      associate (x => x, y => y, txt => txt)
+      end associate
 #endif
 
    end subroutine
@@ -144,11 +159,11 @@ contains
    subroutine SetColorFromColorNr(ncol) !interacter color nr.
       implicit none
       integer, intent(in) :: ncol
+#ifdef HAVE_OPENGL
       integer :: rgb, r, g, b
       real(kind=sp) :: rr, gg, bb
       integer, external :: InfoGrPalette !access interacter palette info
 
-#ifdef HAVE_OPENGL
       if (lastNCol == ncol) then
          return ! no change..
       end if
@@ -168,6 +183,9 @@ contains
 
       ! set OpenGl color
       call fglColor3f(rr, gg, bb) ! values from 0 - 255
+#else
+      associate (ncol => ncol)
+      end associate
 #endif
 
    end subroutine
@@ -180,6 +198,9 @@ contains
 #ifdef HAVE_OPENGL
       xlast = x
       ylast = y
+#else
+      associate (x => x, y => y)
+      end associate
 #endif
    end subroutine
 
@@ -400,6 +421,9 @@ contains
 
 res = DeleteObject(font) ! delete temporary font
 
+#else
+      associate (height => height)
+      end associate
 #endif
    end subroutine
 
