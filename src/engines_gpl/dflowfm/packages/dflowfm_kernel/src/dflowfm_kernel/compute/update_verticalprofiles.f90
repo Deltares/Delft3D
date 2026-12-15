@@ -98,7 +98,7 @@ contains
       real(kind=dp) :: cfuhi3D, vicwmax, zint, z1, vicwww, alfaT, tke, eps
       real(kind=dp) :: rhoLL, pkwmag, hrmsLL, wdep, dzwav, dis1, dis2, surdisLL
       integer :: k, ku, LL, L, Lb, Lt, kxL, Lu, Lb0, whit
-      integer :: k1, k2, n1, n2
+      integer :: k1, k2
       integer :: kk, kb, kb0, kt
 
       ! Initialization
@@ -119,7 +119,7 @@ contains
       case (TURBULENCE_MODEL_CONSTANT)
 
          !$OMP PARALLEL DO &
-         !$OMP PRIVATE(LL,Lb,Lt,kxL,dzu,L,k,hdzb,z00,ac1,ac2,n1,n2,k1,k2,womegu,cfuhi3D)
+         !$OMP PRIVATE(LL,Lb,Lt,kxL,dzu,L,k,hdzb,z00,ac1,ac2,k1,k2,womegu,cfuhi3D)
 
          do LL = 1, lnx
 
@@ -907,30 +907,16 @@ contains
             if (Lt < Lb) cycle
 
             kxL = Lt - Lb + 1 ! nr of layers
-            Lb0 = Lb - 1 ! bed interface index
-            n1 = ln(1, LL)
-            n2 = ln(2, LL)
             ac1 = acL(LL)
             ac2 = 1.0_dp - ac1
 
             call calculate_womegu(womegu, LL)
 
-            do L = Lb, Lt - 1 ! vertical omega velocity at layer interface u point
+            do L = Lb, Lt - 1 ! Eddy viscosity for the vertical momentum solve
                k1 = ln(1, L)
                k2 = ln(2, L)
-
                vicwwu(L) = ac1 * vicwws(k1) + ac2 * vicwws(k2)
-               turbulent_kinetic_energy_wu(L) = ac1 * turbulent_kinetic_energy_ws(k1) + ac2 * turbulent_kinetic_energy_ws(k2) ! for now for postprocessing
-               turbulent_kinetic_energy_dissipation_rate_wu(L) = ac1 * turbulent_kinetic_energy_dissipation_rate_ws(k1) + ac2 * turbulent_kinetic_energy_dissipation_rate_ws(k2) ! for now for postprocessing
             end do
-            k1 = ln(1, Lt)
-            k2 = ln(2, Lt) ! for now for postprocessing
-            turbulent_kinetic_energy_wu(Lt) = ac1 * turbulent_kinetic_energy_ws(k1) + ac2 * turbulent_kinetic_energy_ws(k2) ! for now for postprocessing
-            turbulent_kinetic_energy_dissipation_rate_wu(Lt) = ac1 * turbulent_kinetic_energy_dissipation_rate_ws(k1) + ac2 * turbulent_kinetic_energy_dissipation_rate_ws(k2) ! for now for postprocessing
-            k1 = ln(1, Lb) - 1
-            k2 = ln(2, Lb) - 1 ! for now for postprocessing
-            turbulent_kinetic_energy_wu(Lb0) = ac1 * turbulent_kinetic_energy_ws(k1) + ac2 * turbulent_kinetic_energy_ws(k2) ! for now for postprocessing
-            turbulent_kinetic_energy_dissipation_rate_wu(Lb0) = ac1 * turbulent_kinetic_energy_dissipation_rate_ws(k1) + ac2 * turbulent_kinetic_energy_dissipation_rate_ws(k2) ! for now for postprocessing
 
             do L = Lb, Lt ! vertical omega velocity at layer interface u point
                dzu(L - Lb + 1) = max(eps4, hu(L) - hu(L - 1))

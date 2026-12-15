@@ -2773,12 +2773,12 @@ contains
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_EPSWS), temp_pointer)
                end if
 
-               if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
+               if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TKINWU:IPNT_TKINWU + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_TKINWU), temp_pointer)
                end if
 
-               if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KEPS_CELL_CENTERS])) then
+               if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_TEPSWU:IPNT_TEPSWU + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_EPSWU), temp_pointer)
                end if
@@ -2792,6 +2792,9 @@ contains
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_DIFWWS), temp_pointer)
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_DIFWWS_TOTAL:IPNT_DIFWWS_TOTAL + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_DIFWWS_TOTAL), temp_pointer)
+               end if
+
+               if (any(iturbulencemodel == [TURBULENCE_MODEL_ALGEBRAIC, TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
                   temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_VICWWU:IPNT_VICWWU + kmx)
                   call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_VICWWU), temp_pointer)
                end if
