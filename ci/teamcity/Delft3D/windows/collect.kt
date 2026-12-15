@@ -91,7 +91,7 @@ object WindowsCollect : BuildType({
         }
         script {
             name = "Prepare artifact to upload"
-            dockerImage = "containers.deltares.nl/mcr-proxy/windows/server:ltsc2025"
+            dockerImage = "containers.deltares.nl/mcr-proxy/windows/servercore:ltsc2025"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Windows
             dockerPull = true
             scriptContent = """
