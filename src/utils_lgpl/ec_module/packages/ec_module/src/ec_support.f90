@@ -574,10 +574,12 @@ contains
          ncvarnames(1) = 'secchi_depth'
          ncstdnames(1) = 'secchi_depth'
       case ('waterlevelbnd')
-         allocate (ncvarnames(1))
-         allocate (ncstdnames(1))
+         allocate (ncvarnames(2))
+         allocate (ncstdnames(2))
          ncvarnames(1) = 'waterlevel'
          ncstdnames(1) = 'sea_surface_height'
+         ncvarnames(2) = 'waterlevelbnd'
+         ncstdnames(2) = 'sea_surface_height'
       case ('wavesignificantheight')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
