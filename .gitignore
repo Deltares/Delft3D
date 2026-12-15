@@ -3,8 +3,9 @@ bin*/**
 build*/**
 install_*/**
 
-# local agent planning notes and debug patches
+# local agent planning notes, debug patches and scratch runs
 .plans/
+local_test/
 
 # editor files
 .vscode
