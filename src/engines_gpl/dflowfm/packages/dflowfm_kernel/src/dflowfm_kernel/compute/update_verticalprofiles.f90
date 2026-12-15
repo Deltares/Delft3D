@@ -154,7 +154,7 @@ contains
 
          !$OMP END PARALLEL DO
 
-      case (TURBULENCE_MODEL_ALGEBRAIC) ! just testing 1D flow
+      case (TURBULENCE_MODEL_ALGEBRAIC)
 
          do LL = 1, lnx
 
@@ -500,7 +500,7 @@ contains
 
                   if (iturbulencemodel == TURBULENCE_MODEL_KEPS_FLOW_LINKS) then
 
-                     !c Source and sink terms                                                                epsilon
+                     ! Source and sink terms                                                                epsilon
                      if (bruva(k) > 0.0_dp) then ! stable stratification
                         dk(k) = dk(k) - CMUKEP * c3e_stable * bruva(k) * turbulent_kinetic_energy_wu(L)
                      elseif (bruva(k) < 0.0_dp) then ! unstable stratification
@@ -515,8 +515,8 @@ contains
 
                      sinktu = c2e * turbulent_kinetic_energy_dissipation_rate_wu_old(L) / turbulent_kinetic_energy_wu(L)
 
-                     !c Addition of production and of dissipation to matrix ;                               epsilon
-                     !c observe implicit treatment by Newton linearization.
+                     ! Addition of production and of dissipation to matrix ;                               epsilon
+                     ! observe implicit treatment by Newton linearization.
 
                      bk(k) = bk(k) + sinktu * 2.0_dp
                      dk(k) = dk(k) + sinktu * turbulent_kinetic_energy_dissipation_rate_wu_old(L) + sourtu
@@ -748,14 +748,14 @@ contains
                   call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L:Lu), turbulent_kinetic_energy_ws_old(L - 1:Lu), &
                                               real(SIGMA_TURBULENT_KINETIC_ENERGY_INVERSE, kind=dp), interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
-                  !c Source and sink terms                                                                           k turkin
+                  ! Source and sink terms turbulent kinetic energy (k)
                   if (use_density()) then
 
                      bruva(k) = brunt_vaisala_coefficient * drhodz(L) ! N.B., bruva = N**2 / sigrho
                      buoyancy_flux = max(vicwws(L), minimum_vertical_eddy_viscosity_for_production) * bruva(k)
 
-                     !c Production, dissipation, and buoyancy term in TKE equation;
-                     !c dissipation and positive buoyancy are split by Newton linearization:
+                     ! Production, dissipation, and buoyancy term in TKE equation;
+                     ! dissipation and positive buoyancy are split by Newton linearization:
                      if (bruva(k) > 0.0_dp) then
                         dk(k) = dk(k) + buoyancy_flux
                         bk(k) = bk(k) + 2.0_dp * buoyancy_flux / turbulent_kinetic_energy_ws_old(L)
@@ -765,11 +765,6 @@ contains
                         dk(k) = dk(k) - buoyancy_flux
                      end if
                   end if
-
-                  !c TKEPRO is the energy transfer flux from Internal Wave energy to
-                  !c Turbulent Kinetic energy and thus a source for the k-equation.
-                  !c TKEDIS is the energy transfer flux from Turbulent Kinetic energy to
-                  !c Internal Wave energy and thus a sink for the k-equation.
 
                   ! Production, dissipation, and buoyancy term in TKE equation;
                   ! dissipation and positive buoyancy are split by Newton linearization;
@@ -836,21 +831,19 @@ contains
                   call add_vertical_diffusion(dzs(k), dzs(k + 1), dzws(k), vicwws(L:Lu), turbulent_kinetic_energy_dissipation_rate_ws_old(L - 1:Lu), &
                                               SIGMA_TURBULENT_KINETIC_ENERGY_DISSIPATION_RATE_INVERSE, interface_diffusivity, ak(k), bk(k), ck(k), dk(k))
 
-                  !c Source and sink terms                                                                epsilon
-                  if (bruva(k) < 0.0_dp) then ! instable, increase rhs
-                     dk(k) = dk(k) - CMUKEP * c1e * bruva(k) * turbulent_kinetic_energy_ws(L)
+                  ! Source and sink terms                                                                epsilon
+                  if (bruva(k) > 0.0_dp) then ! stable stratification
+                     dk(k) = dk(k) - CMUKEP * c3e_stable * bruva(k) * turbulent_kinetic_energy_ws(L)
+                  elseif (bruva(k) < 0.0_dp) then ! unstable stratification
+                     dk(k) = dk(k) - CMUKEP * c3e_unstable * bruva(k) * turbulent_kinetic_energy_ws(L)
                   end if
-
-                  ! Similar to the k-equation, in the eps-equation the net IWE to TKE
-                  ! transfer rate (TKEPRO-TKEDIS) is added to the eps-production term, but
-                  ! split for implicit treatment for avoiding negative epsilon.
 
                   sourtu = c1e * CMUKEP * turbulent_kinetic_energy_ws_old(L) * dijdij(k)
 
                   sinktu = c2e * turbulent_kinetic_energy_dissipation_rate_ws_old(L) / turbulent_kinetic_energy_ws(L) ! yoeri has here : /turbulent_kinetic_energy_wu_old(L)
 
-                  !c Addition of production and of dissipation to matrix ;                               epsilon
-                  !c observe implicit treatment by Newton linearization.
+                  ! Addition of production and of dissipation to matrix ;                               epsilon
+                  ! observe implicit treatment by Newton linearization.
 
                   bk(k) = bk(k) + sinktu * 2.0_dp
                   dk(k) = dk(k) + sinktu * turbulent_kinetic_energy_dissipation_rate_ws_old(L) + sourtu
