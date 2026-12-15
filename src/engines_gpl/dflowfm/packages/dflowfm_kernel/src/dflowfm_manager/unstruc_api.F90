@@ -265,7 +265,7 @@ contains
    integer function to_gpu() result(iresult)
       use dfm_error
       use m_flow, only: lnkx, ndkx, kmx, kmxn, ktop, kbot, lbot, ltop, use_gpu
-      use m_flowgeom, only: lnx, ln, wcL, ndx
+      use m_flowgeom, only: lnx, ln, ndx
 
       iresult = DFM_NOERR
 
@@ -278,7 +278,7 @@ contains
    integer function clean_gpu() result(iresult)
       use dfm_error
       use m_flow, only: lnkx, ndkx, kmx, kmxn, ktop, kbot, lbot, ltop, use_gpu
-      use m_flowgeom, only: lnx, ln, wcL, ndx
+      use m_flowgeom, only: lnx, ln, ndx
 
       iresult = DFM_NOERR
 

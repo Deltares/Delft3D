@@ -19,14 +19,23 @@
             "type": "volume",
             "source": "delft3d-nvhpc-conan",
             "target": "/home/dev/.conan2"
-        }
+        },
+        // Bind mount for models directory
+        {
+            "type": "bind",
+            "source": "/mnt/c/checkouts/models",
+            "target": "/workspaces/models",
+        },
     ],
     // --ulimit stack=-1 matches the Intel devcontainer (FM needs a large stack).
     // For the GPU offload phase, add "--gpus", "all" below. This requires the
     // NVIDIA Container Toolkit on the host; leave it out for the CPU-only phase.
     "runArgs": [
         "--ulimit", "stack=-1:-1"
-        , "--gpus", "all"
+        , "--gpus", "all",
+                "--cap-add=SYS_PTRACE",
+                "--cap-add=SYS_ADMIN",
+        "--security-opt", "seccomp=unconfined"
     ],
     "customizations": {
         "vscode": {
