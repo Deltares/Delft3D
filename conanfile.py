@@ -30,6 +30,8 @@ class Delft3DRecipe(ConanFile):
         self.requires("gklib/5.1.1")
         self.requires("xerces-c/3.3.0")
         self.requires("codesynthesis-xsd/4.2.0")
+        if self.settings.os == "Linux":
+            self.requires("util-linux-libuuid/2.41.2")
 
     def generate(self):
         save(
