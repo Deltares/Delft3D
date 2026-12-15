@@ -1313,13 +1313,17 @@ subroutine compute_vegetation_phi(formulation, depth, stem_velocity, foliage_vel
       !`densit` = $n_baptist$ [1/m]
       phi = drag*densit*min(vheigh, depth) 
    else
-      !`densit` = $n_others$ [-]
+      !`densit` = area index for the full plant height `vheigh` [-]
       phi = drag*densit*(stem_velocity/uchistem)**expchistem
       if (use_foliage) then
          phi = phi + densitfoliage*dragfoliage * (foliage_velocity/uchifoliage)**expchifoliage
          if (apply_blockage) then
             phi = phi * blockage_factor**blockage_power
          endif
+      endif
+      if (vheigh > 0.0_fp) then
+         ! Scale by the submerged fraction of the plant, as in class 154.
+         phi = phi * min(vheigh, depth)/vheigh
       endif
    endif
    !
