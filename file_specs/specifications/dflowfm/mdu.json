@@ -1957,7 +1957,9 @@
                     "value_type": "intenum",
                     "description": "Water depth scheme at discharge boundaries.",
                     "status": {
-                        "value": "research"
+                        "value": "deprecated",
+                        "comment": "Once the keyword is removed/becomes obsolete, `jbasqbnddownwindhs = 1` will be used.",
+                        "date": "2026-12-10"
                     },
                     "enum_values": {
                         "0": "original hu",
