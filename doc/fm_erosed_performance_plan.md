@@ -557,6 +557,10 @@ Current implementation validation:
   passed all 4 morphology tests.
 - `ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_longculverts'`
   passed all 29 selected kernel tests.
+- `ctest --test-dir build_fm-suite_release --output-on-failure -R '^test_(longculverts|unstruc_model)\.'`
+  passed all 39 selected model initialization and reset-lifecycle tests. These
+  fixtures do not enable sediment and do not exercise `fm_erosed` workspace
+  allocation or resizing.
 - `git diff --check` passed.
 
 The final 2D run exercises morphology, cohesive sediment, graded fractions and
