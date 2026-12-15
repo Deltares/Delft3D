@@ -47,6 +47,7 @@ module m_ec_netcdf_timeseries
    public :: ecNetCDFFree
    public :: ecNetCDFFree1dArray
    public :: ecNetCDFScan
+   public :: ecNetCDFFindTimeCoordinate
    public :: ecNetCDFGetTimeseriesValue
    public :: ecNetCDFGetAttrib
 
@@ -98,8 +99,8 @@ contains
       if (allocated(netcdf%variable_names)) then
          deallocate (netcdf%variable_names)
       end if
-      if (allocated(netcdf%tsid)) then
-         deallocate (netcdf%tsid)
+      if (allocated(netcdf%station_ids)) then
+         deallocate (netcdf%station_ids)
       end if
       if (allocated(netcdf%vp)) then
          deallocate (netcdf%vp)
@@ -146,27 +147,22 @@ contains
    !> Initialize NetCDF instance
    !! Open a netCDF file, store ncid, standard names and long names ....
    !! Open only if this file is not already opened, so check the list of nc-objects first and return a pointer ....
+   !! Time and station coordinates are selected per data variable during ecBCInit.
    function ecNetCDFInit(ncname, ncptr, iostat) result(success)
       logical :: success
-      logical :: station_id_found
-      logical :: time_found
       character(len=*), intent(in) :: ncname
       type(tEcNetCDF), pointer, intent(inout) :: ncptr
       integer, optional, intent(out) :: iostat
 
       character(len=nf90_max_name) :: name
       character(len=:), allocatable :: positive, zunits
-      integer :: i_dim, n_dims, iVars, iTims, nVars, nTims, nGlobalAtts, unlimdimid, ierr
-      integer :: tslen
-      integer :: dimids_tsid(2)
+      integer :: i_dim, n_dims, iVars, nVars, nGlobalAtts, unlimdimid, ierr
       integer :: len_vectordef
       logical :: isVector
       integer, dimension(:, :), allocatable :: var_dimids
       integer, dimension(:), allocatable :: var_ndims
 
       success = .false.
-      station_id_found = .false.
-      time_found = .false.
       len_vectordef = 40
             
       allocate (character(len=0) :: positive)
@@ -181,6 +177,11 @@ contains
       ncptr%nDIms = n_dims
       ncptr%nVars = nVars
       allocate (ncptr%dimlen(n_dims))
+      allocate (ncptr%station_ids(nVars), stat=ierr)
+      if (ierr /= 0) then
+         call set_ec_message("ec_netcdf_timeseries::ecNetCDFInit: Unable to allocate station ID cache.")
+         return
+      end if
 
       ncptr%ncfilename = ncname
       iostat = 0 ! not yet used, placeholder
@@ -260,45 +261,6 @@ contains
          ierr = nf90_inquire_variable(ncptr%ncid, iVars, ndims=var_ndims(iVars), dimids=var_dimids(:, iVars))
          ncptr%variable_ndims(iVars) = var_ndims(iVars)
                   
-         ! Check for important var: was it the stations?
-         if (strcmpi(ncptr%variable_names(iVars),'station_id') .or. strcmpi(ncptr%variable_names(iVars),'location') ) then        
-            ! Compose an index timeseries id's 
-            ierr = nf90_inquire_variable(ncptr%ncid, iVars, dimids=dimids_tsid)
-            if (ierr /= NF90_NOERR) then
-               return
-            end if
-            tslen = ncptr%dimlen(dimids_tsid(1)) ! timeseries ID length
-            nTims = ncptr%dimlen(dimids_tsid(2)) ! number of timeseries IDs
-            ncptr%nTims = nTims
-            allocate (ncptr%tsid(nTims), stat=ierr)
-            if (ierr /= 0) then
-               return
-            end if
-            tslen = min(tslen, len(ncptr%tsid(1)))
-            ncptr%tsid = ''
-            do iTims = 1, nTims
-               ierr = nf90_get_var(ncptr%ncid, iVars, ncptr%tsid(iTims), (/1, iTims/), (/tslen, 1/))
-               if (ierr /= NF90_NOERR) then
-                  return
-               end if
-               call replace_char(ncptr%tsid(iTims), 0, 32) ! Replace NULL char by whitespace: iachar(' ') == 32
-            end do
-            ncptr%tsidvarid = iVars ! For convenience also store the Station ID explicitly
-            ncptr%tsiddimid = dimids_tsid(2) ! For convenience also store the Station's dimension ID explicitly
-            station_id_found = .true.
-         end if
-
-         ! Check for important var: was it time?
-         if (strcmpi(ncptr%variable_names(iVars),'time')) then 
-               ierr = nf90_get_att(ncptr%ncid, iVars, 'units', ncptr%timeunit) ! Store the unit string of the time variable
-               if (ierr /= NF90_NOERR) then
-                  return
-               end if
-               ncptr%timevarid = iVars ! For convenience also store the ID explicitly
-               ncptr%timedimid = var_dimids(1, iVars)
-               time_found = .true.
-         end if
-
          ! Check for important var: was it vertical layering?
          positive = ''
          zunits = ''
@@ -377,14 +339,203 @@ contains
       deallocate (positive)
       deallocate (zunits)
 
-      if (station_id_found .and. time_found) then
-         success = .true.
-      end if
+      success = .true.
    end function ecNetCDFInit
+
+   !> Find the time coordinate among the dimensions of a data variable.
+   function ecNetCDFFindTimeCoordinate(ncptr, dimids, time_varid, time_dimid, timeunit) result(success)
+      use time_module, only: parse_ud_timeunit
+
+      type(tEcNetCDF), pointer, intent(in) :: ncptr !< Initialized NetCDF instance
+      integer, dimension(:), intent(in) :: dimids !< Dimensions of the data variable
+      integer, intent(out) :: time_varid !< Time coordinate variable ID, or -1 if not found
+      integer, intent(out) :: time_dimid !< Time coordinate dimension ID, or -1 if not found
+      character(len=*), intent(out) :: timeunit !< Units of the time coordinate
+      logical :: success !< Whether the time coordinate was found
+
+      integer :: i, dimid, varid, ierr, units_status
+      integer :: iunit, iyear, imonth, iday, ihour, imin, isec
+      integer, dimension(1) :: coordinate_dimids
+      character(len=NF90_MAX_NAME) :: dimname, standard_name, axis, units
+      logical :: is_time
+
+      success = .false.
+      time_varid = -1
+      time_dimid = -1
+      timeunit = ''
+      do i = 1, size(dimids)
+         dimid = dimids(i)
+         ierr = nf90_inquire_dimension(ncptr%ncid, dimid, name=dimname)
+         if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+            return
+         end if
+         ierr = nf90_inq_varid(ncptr%ncid, dimname, varid)
+         if (ierr == NF90_ENOTVAR) then
+            cycle
+         end if
+         if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+            return
+         end if
+         if (ncptr%variable_ndims(varid) /= 1) then
+            cycle
+         end if
+         ierr = nf90_inquire_variable(ncptr%ncid, varid, dimids=coordinate_dimids)
+         if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+            return
+         end if
+         if (coordinate_dimids(1) /= dimid) then
+            cycle
+         end if
+         standard_name = ''
+         axis = ''
+         units = ''
+         ierr = nf90_get_att(ncptr%ncid, varid, 'standard_name', standard_name)
+         if (ierr /= NF90_ENOTATT) then
+            if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+               return
+            end if
+         end if
+         ierr = nf90_get_att(ncptr%ncid, varid, 'axis', axis)
+         if (ierr /= NF90_ENOTATT) then
+            if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+               return
+            end if
+         end if
+         units_status = nf90_get_att(ncptr%ncid, varid, 'units', units)
+         if (units_status /= NF90_ENOTATT) then
+            if (.not. ecSupportNetcdfCheckError(units_status, filename=ncptr%ncfilename)) then
+               return
+            end if
+         end if
+         is_time = strcmpi(standard_name, 'time') .or. strcmpi(axis, 'T')
+         if (.not. is_time) then
+            iunit = -1
+            ierr = parse_ud_timeunit(trim(units), iunit, iyear, imonth, iday, ihour, imin, isec)
+            is_time = ierr == 0 .and. iunit > 0
+         end if
+         if (is_time) then
+            if (.not. ecSupportNetcdfCheckError(units_status, filename=ncptr%ncfilename)) then
+               return
+            end if
+            time_varid = varid
+            time_dimid = dimid
+            timeunit = units
+            success = .true.
+            return
+         end if
+      end do
+      call set_ec_message("ec_netcdf_timeseries::ecNetCDFFindTimeCoordinate: No time coordinate found in "//trim(ncptr%ncfilename))
+   end function ecNetCDFFindTimeCoordinate
+
+   !> Find the station IDs associated with a data variable and cache their values.
+   function ecNetCDFFindStationCoordinate(ncptr, q_id, dimids, station_varid) result(success)
+      type(tEcNetCDF), pointer, intent(inout) :: ncptr !< Initialized NetCDF instance
+      integer, intent(in) :: q_id !< Data variable ID
+      integer, dimension(:), intent(in) :: dimids !< Data variable dimensions
+      integer, intent(out) :: station_varid !< Station ID variable, or -1 if not found
+      logical :: success !< Whether the station IDs were found and read
+
+      character(len=:), allocatable :: coordinates
+      character(len=NF90_MAX_NAME), dimension(:), allocatable :: coordinate_names
+      character(len=NF90_MAX_NAME) :: cf_role
+      integer, dimension(2) :: station_dimids
+      integer :: i, varid, ierr, xtype, nstations, tslen
+
+      success = .false.
+      station_varid = -1
+      ierr = ncu_get_att(ncptr%ncid, q_id, 'coordinates', coordinates)
+      if (ierr == NF90_NOERR) then
+         if (len_trim(coordinates) > 0) then
+            call strsplit(coordinates, 1, coordinate_names, 1)
+            do i = 1, size(coordinate_names)
+               ierr = nf90_inq_varid(ncptr%ncid, trim(coordinate_names(i)), varid)
+               if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+                  return
+               end if
+               cf_role = ''
+               ierr = nf90_get_att(ncptr%ncid, varid, 'cf_role', cf_role)
+               if (ierr == NF90_ENOTATT) then
+                  cycle
+               end if
+               if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+                  return
+               end if
+               if (strcmpi(cf_role, 'timeseries_id')) then
+                  station_varid = varid
+                  exit
+               end if
+            end do
+         end if
+      else if (ierr /= NF90_ENOTATT) then
+         if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+            return
+         end if
+      end if
+
+      ! Legacy timeseries files may not have a CF coordinates attribute.
+      if (station_varid < 0) then
+         do varid = 1, ncptr%nVars
+            if (strcmpi(ncptr%variable_names(varid), 'station_id') .or. &
+                strcmpi(ncptr%variable_names(varid), 'location')) then
+               if (ncptr%variable_ndims(varid) /= 2) then
+                  cycle
+               end if
+               ierr = nf90_inquire_variable(ncptr%ncid, varid, dimids=station_dimids)
+               if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+                  return
+               end if
+               if (any(dimids == station_dimids(2))) then
+                  station_varid = varid
+                  exit
+               end if
+            end if
+         end do
+      end if
+      if (station_varid < 0) then
+         call set_ec_message("ec_netcdf_timeseries: No station coordinate found for '"// &
+                             trim(ncptr%variable_names(q_id))//"' in "//trim(ncptr%ncfilename))
+         return
+      end if
+
+      if (ncptr%variable_ndims(station_varid) /= 2) then
+         call set_ec_message("ec_netcdf_timeseries: Station IDs must be a two-dimensional character array in "// &
+                             trim(ncptr%ncfilename))
+         return
+      end if
+      ierr = nf90_inquire_variable(ncptr%ncid, station_varid, xtype=xtype, dimids=station_dimids)
+      if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+         return
+      end if
+      if (xtype /= NF90_CHAR .or. .not. any(dimids == station_dimids(2))) then
+         call set_ec_message("ec_netcdf_timeseries: Invalid station coordinate for '"// &
+                             trim(ncptr%variable_names(q_id))//"' in "//trim(ncptr%ncfilename))
+         return
+      end if
+      if (.not. allocated(ncptr%station_ids(station_varid)%values)) then
+         nstations = ncptr%dimlen(station_dimids(2))
+         allocate (ncptr%station_ids(station_varid)%values(nstations), stat=ierr)
+         if (ierr /= 0) then
+            call set_ec_message("ec_netcdf_timeseries: Unable to allocate station IDs for "//trim(ncptr%ncfilename))
+            return
+         end if
+         tslen = min(ncptr%dimlen(station_dimids(1)), maxNameLen)
+         ncptr%station_ids(station_varid)%values = ''
+         do i = 1, nstations
+            ierr = nf90_get_var(ncptr%ncid, station_varid, ncptr%station_ids(station_varid)%values(i), &
+                                (/1, i/), (/tslen, 1/))
+            if (.not. ecSupportNetcdfCheckError(ierr, filename=ncptr%ncfilename)) then
+               deallocate (ncptr%station_ids(station_varid)%values)
+               return
+            end if
+            call replace_char(ncptr%station_ids(station_varid)%values(i), 0, 32)
+         end do
+      end if
+      success = .true.
+   end function ecNetCDFFindStationCoordinate
 
    ! =======================================================================
    !> Scan netcdf instance for a specific quantity name and location label
-   recursive function ecNetCDFScan(ncptr, quantity, location, q_id, l_id, dimids, vectormax) result(success)
+   recursive function ecNetCDFScan(ncptr, quantity, location, q_id, l_id, dimids, vectormax, station_varid) result(success)
       logical :: success
       type(tEcNetCDF), pointer, intent(inout) :: ncptr
       character(len=*), intent(in) :: quantity
@@ -393,9 +544,10 @@ contains
       integer, intent(out) :: l_id
       integer, dimension(:), allocatable, intent(out) :: dimids
       integer, intent(out), optional :: vectormax
+      integer, intent(out), optional :: station_varid !< Station ID variable for the selected data variable
 
       integer :: n_dims
-      integer :: ivar, itim, ltl, iv
+      integer :: ivar, itim, iv, station_id
       integer :: ierr, vmax
       character(len=30), dimension(:), allocatable :: elmnames
       integer, dimension(:), allocatable :: dimids_check
@@ -406,6 +558,10 @@ contains
 
       success = .false.
       vmax = 1
+      l_id = -1
+      if (present(station_varid)) then
+         station_varid = -1
+      end if
 
       !first check with the quantity name directly
       do ivar = 1, ncptr%nVars
@@ -454,17 +610,8 @@ contains
          q_id(1) = -1
       end if
 
-      do itim = 1, ncptr%nTims
-         ltl = len_trim(location)
-         if (strcmpi(ncptr%tsid(itim), location)) exit ! Found
-      end do
-      if (itim <= ncptr%nTims) then
-         l_id = itim
-      else
-         l_id = -1
-      end if
-      if (l_id <= 0 .or. q_id(1) <= 0) then
-         return ! l_id<0 means : location not found, q_id<0 means quantity not found
+      if (q_id(1) <= 0) then
+         return
       end if
       ierr = nf90_Inquire_Variable(ncptr%ncid, q_id(1), ndims=n_dims)
       if (ierr /= NF90_NOERR) return
@@ -491,6 +638,21 @@ contains
             return ! unsuccessfully
          end if
       end if
+      if (.not. ecNetCDFFindStationCoordinate(ncptr, q_id(1), dimids, station_id)) then
+         return
+      end if
+      if (present(station_varid)) then
+         station_varid = station_id
+      end if
+      do itim = 1, size(ncptr%station_ids(station_id)%values)
+         if (strcmpi(ncptr%station_ids(station_id)%values(itim), location)) then
+            l_id = itim
+            exit
+         end if
+      end do
+      if (l_id <= 0) then
+         return
+      end if
       !  TODO: Retrieve relevant variable attributes and store them in the bc-instance this netcdf is connected to
 
       if (present(vectormax)) then
@@ -500,8 +662,8 @@ contains
    end function ecNetCDFScan
 
    ! =======================================================================
-   !> Reader of timeseries to be implemented here ....
-   function ecNetCDFGetTimeseriesValue(ncptr, q_id, l_id, dims, timelevel, nctime, ncvalue, buffer,func) result(success)
+   !> Read timeseries values using the time coordinate selected for the BC block.
+   function ecNetCDFGetTimeseriesValue(ncptr, q_id, l_id, dims, timelevel, nctime, ncvalue, buffer,func, time_var_id) result(success)
       logical :: success
       type(tEcNetCDF), pointer, intent(inout) :: ncptr
       integer, dimension(:), intent(in) :: q_id
@@ -512,6 +674,7 @@ contains
       real(dp), dimension(:), intent(out) :: ncvalue
       real(dp), dimension(:), intent(inout), allocatable :: buffer
       integer, intent(in) :: func !< should be a BC_FUNC_* enum value that specifies the type of timeseries
+      integer, intent(in) :: time_var_id !< Time coordinate variable for the requested quantity
 
       integer :: vectormax, iv, il, ierr
 
@@ -535,7 +698,7 @@ contains
          end do
       end if
 
-      ierr = nf90_get_var(ncptr%ncid, ncptr%timevarid, nctime(1:1), (/timelevel/), (/1/)) ! get one single time value
+      ierr = nf90_get_var(ncptr%ncid, time_var_id, nctime(1:1), (/timelevel/), (/1/)) ! get one single time value
       if (ierr /= NF90_NOERR) return
       success = .true.
    end function ecNetCDFGetTimeseriesValue

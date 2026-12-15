@@ -104,9 +104,14 @@ contains
     case (BC_FTYPE_NETCDF)
        allocate(bc%ncvarndx(1))
        if (.not.ecNetCDFscan(bc%ncptr, quantityName, plilabel, bc%ncvarndx, bc%nclocndx, &
-                              bc%dimvector, vectormax=bc%quantity%vectormax)) then
+                              bc%dimvector, vectormax=bc%quantity%vectormax, station_varid=bc%nc_station_var_id)) then
           return                                               ! quantityName-plilabel combination not found
        endif
+
+       if (.not. ecNetCDFFindTimeCoordinate(bc%ncptr, bc%dimvector, bc%nc_time_var_id, &
+                                            bc%nc_time_dim_id, bc%timeunit)) then
+          return
+       end if
        
        ! Find number of quantity, get dimension (2 or 3) and then decide TSERIES or TIM3D
        do nrVar = 1, size(bc%ncptr%variable_names)
@@ -124,7 +129,6 @@ contains
        
        ! TODO:
        ! Support specification of the time-interpolation type in the netcdf timeseries variable as an attribute
-       bc%timeunit         = bc%ncptr%timeunit
        bc%timeint          = BC_TIMEINT_LIN   
        bc%quantity%name    = quantityName
        bc%quantity%missing = bc%ncptr%fillvalues(bc%ncvarndx(1))
@@ -895,13 +899,13 @@ contains
        end select
 
     case (BC_FTYPE_NETCDF)
-       if (BCPtr%nctimndx>BCPtr%ncptr%dimlen(BCPtr%ncptr%timedimid)) then
+       if (BCPtr%nctimndx>BCPtr%ncptr%dimlen(BCPtr%nc_time_dim_id)) then
           call set_ec_message("Datablock end (eof) has been reached in file: "//trim(bcPtr%fname))
           return
        endif
                  
        if (.not.ecNetCDFGetTimeseriesValue (BCPtr%ncptr,BCPtr%ncvarndx,BCPtr%nclocndx,BCPtr%dimvector, &
-          BCPtr%nctimndx,ec_timesteps,values, BCPtr%buffer,BCPtr%func)) then
+          BCPtr%nctimndx,ec_timesteps,values, BCPtr%buffer,BCPtr%func,BCPtr%nc_time_var_id)) then
           call set_ec_message("Read failure in file: "//trim(BCPtr%fname))
           return
        else
