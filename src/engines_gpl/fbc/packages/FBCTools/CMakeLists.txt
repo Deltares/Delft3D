@@ -136,3 +136,5 @@ set(FBC_SUPPORT_FILES
      install(FILES $<TARGET_RUNTIME_DLLS:FBCTools> DESTINATION bin)
      install(FILES $<TARGET_RUNTIME_DLLS:FBCTools_BMI> DESTINATION bin)
   endif()
+
+add_subdirectory(test)

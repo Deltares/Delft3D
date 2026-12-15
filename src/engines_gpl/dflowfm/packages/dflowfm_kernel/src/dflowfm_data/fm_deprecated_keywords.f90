@@ -45,6 +45,10 @@ contains
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'LocSaltMin', DEPRECATED)
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'LocSaltLev', DEPRECATED)
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'noDerivedTypes', DEPRECATED, 'Once the keyword is removed/becomes obsolete, noDerivedTypes = 5 will be used.')
+      call add_deprecated_keyword(deprecated_mdu_keywords, 'Numerics', 'Jbasqbnddownwindhs', DEPRECATED,&
+                                  'Implementation, and hence results, has changed.' // new_line('a') //&
+                                  '            This only applies to 3D simulations in combination with Jbasqbnddownwindhs = 1.' // new_line('a') //&
+                                  '            Future implementation will be only that belonging with Jbasqbnddownwindhs = 1 (better results in vicinity of a discharge boundary).')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'Jadelvappos', DEPRECATED)
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'SecchiDepth2', DEPRECATED, 'Use SecchiDepthNonPenetrative instead.')
       call add_deprecated_keyword(deprecated_mdu_keywords, 'Physics', 'SecchiDepth2Fraction', DEPRECATED, 'Use SecchiDepthNonPenetrativeFraction instead.')

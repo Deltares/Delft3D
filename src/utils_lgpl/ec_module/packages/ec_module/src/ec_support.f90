@@ -61,6 +61,8 @@ module m_ec_support
    public :: ecSupportFindNetCDFByFilename
    public :: ecSupportFindBCFileByFilename
    public :: ecSupportNetcdfGetQuantityCandidateNames
+   public :: ecSupportNCInquireVariable
+   public :: ecSupportNCFindDimIds
    public :: ecSupportNetcdfCheckError
    public :: ecSupportNCFindCFCoordinates
    public :: ecSupportTimestringToRefdate
@@ -548,11 +550,32 @@ contains
          allocate (ncstdnames(1))
          ncvarnames(1) = 'so'
          ncstdnames(1) = 'sea_water_salinity'
+      case ('salinitybnd')
+         allocate (ncvarnames(1:2))
+         allocate (ncstdnames(1:2))
+         ncvarnames(1) = 'so'
+         ncstdnames(1) = 'sea_water_salinity'
+         ncvarnames(2) = 'salinity'
+         ncstdnames(2) = 'sea_water_salinity'
       case ('initialtemperature')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
          ncvarnames(1) = 'thetao'
          ncstdnames(1) = 'sea_water_potential_temperature'
+      case ('temperaturebnd')
+         allocate (ncvarnames(1:2))
+         allocate (ncstdnames(1:2))
+         ncvarnames(1) = 'thetao'
+         ncstdnames(1) = 'sea_water_potential_temperature'
+         ncvarnames(2) = 'temperature'
+         ncstdnames(2) = 'sea_water_potential_temperature'
+      case ('uxuyadvectionvelocitybnd')
+         allocate (ncvarnames(1:2))
+         allocate (ncstdnames(1:2))
+         ncvarnames(1) = 'x_velocity'
+         ncstdnames(1) = 'sea_water_x_velocity'
+         ncvarnames(2) = 'ux'
+         ncstdnames(2) = 'sea_water_x_velocity'
       case ('initialvelocityx')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
@@ -583,10 +606,12 @@ contains
          ncvarnames(1) = 'secchi_depth'
          ncstdnames(1) = 'secchi_depth'
       case ('waterlevelbnd')
-         allocate (ncvarnames(1))
-         allocate (ncstdnames(1))
+         allocate (ncvarnames(2))
+         allocate (ncstdnames(2))
          ncvarnames(1) = 'waterlevel'
          ncstdnames(1) = 'sea_surface_height'
+         ncvarnames(2) = 'waterlevelbnd'
+         ncstdnames(2) = 'sea_surface_height'
       case ('wavesignificantheight')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
@@ -635,6 +660,11 @@ contains
             allocate (ncstdnames(1))
             ncvarnames(1) = quantityName(14:)
             ncstdnames(1) = quantityName(14:)
+         else if (istarts_with(quantityName, 'tracerbnd')) then
+            allocate (ncvarnames(1))
+            allocate (ncstdnames(1))
+            ncvarnames(1) = quantityName(10:)
+            ncstdnames(1) = quantityName(10:)
          end if
       end select
 
@@ -1399,12 +1429,39 @@ contains
 
    ! =======================================================================
 
-   !> Find the CF-compliant longitude and latitude dimensions and associated variables
+   !> Return a resolved NetCDF variable's name and dimension IDs in Fortran order.
+   function ecSupportNCInquireVariable(ncid, varid, name, dimids) result(status)
+      use netcdf
+      integer, intent(in) :: ncid !< Open NetCDF file ID.
+      integer, intent(in) :: varid !< Already-resolved variable ID.
+      character(len=*), intent(out) :: name !< Exact variable name on success.
+      integer, dimension(:), allocatable, intent(out) :: dimids !< Ordered dimension IDs on success.
+      integer :: status, rank
+      integer, dimension(NF90_MAX_VAR_DIMS) :: ids
+
+      status = nf90_inquire_variable(ncid, varid, name=name, ndims=rank, dimids=ids)
+      if (status == NF90_NOERR) then
+         dimids = ids(:rank)
+      end if
+   end function ecSupportNCInquireVariable
+
+   !> Find positions of requested dimension IDs in the original dimension ID array.
+   pure function ecSupportNCFindDimIds(dimids, requested_dimids) result(positions)
+      integer, dimension(:), intent(in) :: dimids !< Variable dimension IDs in Fortran order.
+      integer, dimension(:), intent(in) :: requested_dimids !< Requested dimension IDs in caller order.
+      integer, dimension(size(requested_dimids)) :: positions !< Array of positions of the requested dimids in the original dimid array, zero if not found.
+      integer :: i
+
+      do i = 1, size(requested_dimids)
+         positions(i) = findloc(dimids, requested_dimids(i), dim=1)
+      end do
+   end function ecSupportNCFindDimIds
+
+   !> Find spatial coordinate variables and their dimensions in a NetCDF file.
    function ecSupportNCFindCFCoordinates(ncid, lon_varid, lon_dimid, lat_varid, lat_dimid, &
                                          grid_lon_varid, grid_lat_varid, &
                                          x_varid, x_dimid, y_varid, y_dimid, &
                                          z_varid, z_dimid, &
-                                         tim_varid, tim_dimid, &
                                          series_varid, series_dimid) result(success)
       use netcdf
       logical :: success
@@ -1416,14 +1473,12 @@ contains
       integer, intent(out) :: x_varid !< One dimensional coordinate variable recognized as X
       integer, intent(out) :: y_varid !< One dimensional coordinate variable recognized as Y
       integer, intent(out) :: z_varid !< One dimensional coordinate variable recognized as Z
-      integer, intent(out) :: tim_varid !< One dimensional coordinate variable recognized as time
       integer, intent(out) :: series_varid !< Series variable dimensions
       integer, intent(out) :: lon_dimid !< Longitude dimension
       integer, intent(out) :: lat_dimid !< Latitude dimension
       integer, intent(out) :: x_dimid !< X dimension
       integer, intent(out) :: y_dimid !< Y dimension
       integer, intent(out) :: z_dimid !< Z dimension
-      integer, intent(out) :: tim_dimid !< Time dimension
       integer, intent(out) :: series_dimid !< Series dimension
       integer :: ndim, nvar, ivar, nglobatts, unlimdimid, ierr
       integer, allocatable :: dimids(:)
@@ -1435,7 +1490,6 @@ contains
       x_varid = -1
       y_varid = -1
       z_varid = -1
-      tim_varid = -1
       series_varid = -1
 
       lon_dimid = -1
@@ -1443,7 +1497,6 @@ contains
       x_dimid = -1
       y_dimid = -1
       z_dimid = -1
-      tim_dimid = -1
       series_dimid = -1
 
       allocate (dimids(NF90_MAX_VAR_DIMS))
@@ -1525,15 +1578,6 @@ contains
                if (ierr /= 0) then
                   ierr = nf90_inquire_variable(ncid, ivar, name=varname)
                   call set_ec_message("attribute 'axis' not found for variable "//trim(varname)//", nor 'projection_x/y_coordinate' was found.")
-               end if
-            case default
-               ! see if is the time dimension
-               if ((index(units, 'seconds since') > 0) &
-                   .or. (index(units, 'minutes since') > 0) &
-                   .or. (index(units, 'hours since') > 0) &
-                   .or. (index(units, 'days since') > 0)) then
-                  tim_varid = ivar
-                  tim_dimid = dimids(1)
                end if
             end select
          end if
