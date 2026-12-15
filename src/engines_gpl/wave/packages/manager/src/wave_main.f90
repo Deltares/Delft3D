@@ -396,10 +396,47 @@ function wave_init(mode_in, online_in, com_file_type_in, mdw_file) result(retval
    ! ====================================================================================
    !
    call check_input(swan_run, wavedata)
-
-
+   !
+   ! preCICE: only the master process takes part in the coupling (the other processes only run SWAN)
+   !
+   if (online_in == ONLINE_PRECICE) then
+      call wave_init_precice()
+   end if
 
 end function wave_init
+
+
+!
+! ====================================================================================
+! Enable preCICE, build and register the adapter and initialize the coupling
+subroutine wave_init_precice()
+   use precice_adapter_facade, only: precice_adapter_enable, precice_adapter_register, &
+                                     precice_adapter_initialize, precice_adapter_interface_t
+   use wave_precice_adapter_builder, only: precice_adapter_builder_t
+!
+! Local variables
+!
+   integer                                      :: precice_status ! zero means success
+   type(precice_adapter_builder_t)              :: precice_adapter_builder
+   class(precice_adapter_interface_t), pointer  :: precice_adapter
+!
+!! executable statements -----------------------------------------------
+!
+   call precice_adapter_enable()
+   ! TODO: Move name and config file to more appropriate places
+   call precice_adapter_builder%set_name("waves")
+   call precice_adapter_builder%set_config_file("../precice_config.xml")
+   ! pseudo code: set the meshes of the flow grids on the builder (not supported by the builder yet)
+   precice_adapter => precice_adapter_builder%build()
+   call precice_adapter_register(precice_adapter) ! The facade takes ownership of the precice_adapter.
+   precice_status = 0
+   call precice_adapter_initialize(precice_status, 1)
+   if (precice_status /= 0) then
+      write(*,'(a)') '*** ERROR: Initialization of the preCICE adapter failed'
+      call wavestop(1, '*** ERROR: Initialization of the preCICE adapter failed')
+   end if
+end subroutine wave_init_precice
+
 
 
 
@@ -453,128 +490,228 @@ function wave_master_step(stepsize) result(retval)
 !
 ! Locals
 !
+   integer :: ierr
+!
+!! executable statements -----------------------------------------------
+!
+   select case (wavedata%wave_flow_mode%online)
+   case (ONLINE_NONE)
+      retval = wave_master_step_standalone(stepsize)
+   case (ONLINE_PRECICE)
+      retval = wave_master_step_precice(stepsize)
+   case default
+      retval = wave_master_step_flow(stepsize)
+   end select
+   if (numranks > 1) call wave_mpi_bcast(SWAN_DONE, ierr)
+end function wave_master_step
+
+
+!
+! ====================================================================================
+! Step of D-Waves coupled to Delft3D-FLOW (DelftIO) or D-Flow FM (DIMR)
+function wave_master_step_flow(stepsize) result(retval)
+!
+! return value
+!
+   integer :: retval
+!
+! Globals
+!
+   real(hp) :: stepsize
+!
+! Locals
+!
    logical                                      :: mud
    logical                                      :: success      ! flag indicating whether delftio communication went correct
    integer                                      :: command
-   integer                                      :: i
-   integer                                      :: ierr
-   integer                                      :: iold
    integer                                      :: timtscale    ! time in tscale units, integer representation
+!
+!! executable statements -----------------------------------------------
+!
+   retval = 0
+   !
+   ! In combination with flow, perform the swan computation (including mapping etc.)
+   !
+   command = flow_wave_comm_perform_step
+   do while (command == flow_wave_comm_perform_step)
+      if (wavedata%wave_flow_mode%online == ONLINE_DELFTIO) then
+         write(*,'(a)') 'Waiting for communication with Delft3D-FLOW ...'
+         mud     = .false.
+         success = wave_from_flow_command(command, mud, timtscale)
+         if ( .not. success ) then
+            write(*,'(a)') '*** ERROR: Communication with Delft3D-FLOW failed.'
+            call wavestop(1, '*** ERROR: Communication with Delft3D-FLOW failed.')
+         endif
+         if (swan_run%mudfile_deprecated /= ' ') then
+            write(*,'(a)') 'Waiting for communication with MUD ...'
+            mud     = .true.
+            success = wave_from_flow_command(command, mud, timtscale)
+            if ( .not. success ) then
+               write(*,'(a)') '*** ERROR: Communication with MUD layer failed.'
+               call wavestop(1, '*** ERROR: Communication with MUD layer failed.')
+            endif
+         endif
+      else
+         command = 0
+      endif
+      !
+      ! Update wave and wind conditions
+      !
+      if (wavedata%wave_flow_mode%online == ONLINE_DELFTIO) then
+         call settimtscale(wavedata%time, timtscale, swan_run%modsim, swan_run%nonstat_interval)
+      else
+         call wave_advance_time(stepsize)
+      endif
+      !
+      ! Run n_swan nested SWAN runs
+      !
+      call wave_run_swan_online()
+      !
+      if (wavedata%wave_flow_mode%online == ONLINE_DELFTIO) then
+         mud = .false.
+         call wave_to_flow_status(flow_wave_comm_result_ok, mud)
+         if (swan_run%mudfile_deprecated /= ' ') then
+            mud = .true.
+            call wave_to_flow_status(flow_wave_comm_result_ok, mud)
+         endif
+      endif
+   enddo
+   call deallocate_flow_data()
+end function wave_master_step_flow
+
+
+!
+! ====================================================================================
+! Step of D-Waves coupled to D-Flow FM via preCICE.
+! D-Waves computes a steady state solution per coupling window, so the order is read -> run -> write.
+! The facade only reads and writes at a synchronization moment.
+function wave_master_step_precice(stepsize) result(retval)
+   use precice_adapter_facade, only: precice_adapter_check_sync_moment, precice_adapter_read, precice_adapter_write
+!
+! return value
+!
+   integer :: retval
+!
+! Globals
+!
+   real(hp) :: stepsize
+!
+!! executable statements -----------------------------------------------
+!
+   retval = 0
+   !
+   call precice_adapter_check_sync_moment(real(stepsize, dp))
+   call precice_adapter_read()
+   call wave_advance_time(stepsize)
+   call wave_run_swan_online()
+   call precice_adapter_write()
+end function wave_master_step_precice
+
+
+!
+! ====================================================================================
+! Step of stand alone D-Waves
+function wave_master_step_standalone(stepsize) result(retval)
+!
+! return value
+!
+   integer :: retval
+!
+! Globals
+!
+   real(hp) :: stepsize
+!
+! Locals
+!
+   integer                                      :: i
+   integer                                      :: iold
    real(hp)                                     :: tend
 !
 !! executable statements -----------------------------------------------
 !
    retval = 0
    !
-   if (wavedata%wave_flow_mode%online /= ONLINE_NONE) then
+   ! Standalone swan computation
+   !
+   if (wavedata%wave_flow_mode%com_file /= COM_NETCDF) then
+      call swan_tot(n_swan_grids, n_flow_grids, wavedata, 0)
+   elseif (swan_run%timwav(1) < 0.0) then
       !
-      ! In combination with flow, perform the swan computation (including mapping etc.)
+      ! No times specified in mdw file: just do one computation with specified timestep
       !
-      command = flow_wave_comm_perform_step
-      do while (command == flow_wave_comm_perform_step)
-         if (wavedata%wave_flow_mode%online == ONLINE_DELFTIO) then
-            write(*,'(a)') 'Waiting for communication with Delft3D-FLOW ...'
-            mud     = .false.
-            success = wave_from_flow_command(command, mud, timtscale)
-            if ( .not. success ) then
-               write(*,'(a)') '*** ERROR: Communication with Delft3D-FLOW failed.'
-               call wavestop(1, '*** ERROR: Communication with Delft3D-FLOW failed.')
-            endif
-            if (swan_run%mudfile_deprecated /= ' ') then
-               write(*,'(a)') 'Waiting for communication with MUD ...'
-               mud     = .true.
-               success = wave_from_flow_command(command, mud, timtscale)
-               if ( .not. success ) then
-                  write(*,'(a)') '*** ERROR: Communication with MUD layer failed.'
-                  call wavestop(1, '*** ERROR: Communication with MUD layer failed.')
-               endif
-            endif
-         else
-            command = 0
-         endif
-         !
-         write(*,'(a)')'*****************************************************************'
-         write(*,'(a)')'*  Start of Delft3D-WAVE ...'
-         !
-         ! Update wave and wind conditions
-         !
-         if (wavedata%wave_flow_mode%online == ONLINE_DELFTIO) then
-            call settimtscale(wavedata%time, timtscale, swan_run%modsim, swan_run%nonstat_interval)
-         else
-            call settimsec(wavedata%time, wavedata%time%timsec + real(stepsize,hp), swan_run%modsim, swan_run%nonstat_interval)
-         endif
-         !
-         ! Run n_swan nested SWAN runs
-         !
-         call swan_tot(n_swan_grids, n_flow_grids, wavedata, 0)
-         write(*,'(a)')'*  End of Delft3D-WAVE'
-         write(*,'(a)')'*****************************************************************'
-         !
-         if (wavedata%wave_flow_mode%online == ONLINE_DELFTIO) then
-            mud = .false.
-            call wave_to_flow_status(flow_wave_comm_result_ok, mud)
-            if (swan_run%mudfile_deprecated /= ' ') then
-               mud = .true.
-               call wave_to_flow_status(flow_wave_comm_result_ok, mud)
-            endif
-         endif
-      enddo
-      call deallocate_flow_data()
+      swan_run%timwav(1) = wavedata%time%timsec + stepsize / 60.0_hp
+      swan_run%nttide    = 1
+      call swan_tot(n_swan_grids, n_flow_grids, wavedata, 0)
    else
       !
-      ! Standalone swan computation
+      ! Times specified in mdw file: compute all specified times between tcur en tcur+tstep
       !
-      if (wavedata%wave_flow_mode%com_file /= COM_NETCDF) then
-         call swan_tot(n_swan_grids, n_flow_grids, wavedata, 0)
-      elseif (swan_run%timwav(1) < 0.0) then
+      tend = wavedata%time%timmin + stepsize / 60.0_hp
+      iold = 0
+      do while (wavedata%time%timmin <= tend)
          !
-         ! No times specified in mdw file: just do one computation with specified timestep
+         ! Search an i for which timwav(i) lies between the "current time" and the "step_end_time",
+         ! including the boundaries "current time" and the "step_end_time":
+         ! This is needed when timwav(1)=0
          !
-         swan_run%timwav(1) = wavedata%time%timsec + stepsize / 60.0_hp
-         swan_run%nttide    = 1
-         call swan_tot(n_swan_grids, n_flow_grids, wavedata, 0)
-      else
-         !
-         ! Times specified in mdw file: compute all specified times between tcur en tcur+tstep
-         !
-         tend = wavedata%time%timmin + stepsize / 60.0_hp
-         iold = 0
-         do while (wavedata%time%timmin <= tend)
-            !
-            ! Search an i for which timwav(i) lies between the "current time" and the "step_end_time",
-            ! including the boundaries "current time" and the "step_end_time":
-            ! This is needed when timwav(1)=0
-            !
-            i = iold + 1
-            do while (i <= swan_run%nttide)
-               if (swan_run%timwav(i) >= wavedata%time%timmin .and. swan_run%timwav(i) <= tend) then
-                  exit
-               else
-                  i = i + 1
-               endif
-            enddo
-            if (i <= swan_run%nttide .and. i /= iold) then
-               !
-               ! Found an i to do a computation
-               ! iold is needed when timwav(i)="current time" or "step_end_time",
-               ! to avoid doing the same computation twice
-               !
-               call swan_tot(n_swan_grids, n_flow_grids, wavedata, i)
-               iold = i
-            else
-               !
-               ! No computation left to be done
-               ! Set the current time to "step_end_time" (to be sure it has the correct value)
-               ! and exit the do-loop
-               !
-               call settimmin(wavedata%time, real(tend,hp), swan_run%modsim, swan_run%nonstat_interval)
+         i = iold + 1
+         do while (i <= swan_run%nttide)
+            if (swan_run%timwav(i) >= wavedata%time%timmin .and. swan_run%timwav(i) <= tend) then
                exit
+            else
+               i = i + 1
             endif
          enddo
-      endif
+         if (i <= swan_run%nttide .and. i /= iold) then
+            !
+            ! Found an i to do a computation
+            ! iold is needed when timwav(i)="current time" or "step_end_time",
+            ! to avoid doing the same computation twice
+            !
+            call swan_tot(n_swan_grids, n_flow_grids, wavedata, i)
+            iold = i
+         else
+            !
+            ! No computation left to be done
+            ! Set the current time to "step_end_time" (to be sure it has the correct value)
+            ! and exit the do-loop
+            !
+            call settimmin(wavedata%time, real(tend,hp), swan_run%modsim, swan_run%nonstat_interval)
+            exit
+         endif
+      enddo
    endif
-   if (numranks > 1) call wave_mpi_bcast(SWAN_DONE, ierr)
-end function wave_master_step
+end function wave_master_step_standalone
+
+
+!
+! ====================================================================================
+! Advance the wave time by the step size
+subroutine wave_advance_time(stepsize)
+!
+! Globals
+!
+   real(hp) :: stepsize
+!
+!! executable statements -----------------------------------------------
+!
+   call settimsec(wavedata%time, wavedata%time%timsec + real(stepsize,hp), swan_run%modsim, swan_run%nonstat_interval)
+end subroutine wave_advance_time
+
+
+!
+! ====================================================================================
+! Run the n_swan nested SWAN runs of one step when coupled to flow
+subroutine wave_run_swan_online()
+!
+!! executable statements -----------------------------------------------
+!
+   write(*,'(a)')'*****************************************************************'
+   write(*,'(a)')'*  Start of Delft3D-WAVE ...'
+   call swan_tot(n_swan_grids, n_flow_grids, wavedata, 0)
+   write(*,'(a)')'*  End of Delft3D-WAVE'
+   write(*,'(a)')'*****************************************************************'
+end subroutine wave_run_swan_online
 
 
 
@@ -608,6 +745,7 @@ end function wave_main_finish
 function wave_master_finish() result(retval)
    use swan_input
    use wave_mpi
+   use precice_adapter_facade, only: precice_adapter_finalize
 !
 ! return value
 !
@@ -620,6 +758,10 @@ function wave_master_finish() result(retval)
 !! executable statements -----------------------------------------------
 !
    retval = 0
+   !
+   ! Does nothing if preCICE is not enabled
+   !
+   call precice_adapter_finalize()
    !
    call del_temp_files(n_swan_grids)
    !

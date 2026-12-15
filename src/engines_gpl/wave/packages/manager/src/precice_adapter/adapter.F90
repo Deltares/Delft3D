@@ -3,11 +3,12 @@
 !!
 !! This module implements a concrete adapter that extends the
 !! `precice_adapter_interface_t` and provides routines to construct,
-!! initialize, update (advance) and finalize a preCICE coupling instance.
+!! initialize, read, write (which also advances) and finalize a preCICE coupling instance.
 !! It is a stripped down copy of the D-Flow FM adapter: it contains no meshes
 !! and no reading or writing of model data yet.
 module wave_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
+   use precision, only: dp
    use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 
    implicit none(type, external)
@@ -27,7 +28,9 @@ module wave_precice_adapter
       integer(kind=c_int) :: number_of_ranks = 1_c_int
    contains
       procedure :: initialize => precice_adapter_initialize
-      procedure :: update => precice_adapter_update
+      procedure :: check_sync_moment => precice_adapter_check_sync_moment
+      procedure :: read_data => precice_adapter_read
+      procedure :: write_data => precice_adapter_write
       procedure :: finalize => precice_adapter_finalize
    end type precice_adapter_t
 
@@ -88,28 +91,48 @@ contains
    end subroutine precice_adapter_initialize
 
    !===========================================================================
-   !> Advance the preCICE coupling by one D-Waves timestep.
-   subroutine precice_adapter_update(self, timestep)
-      use precice, only: precicef_advance, precicef_is_coupling_ongoing
-      use precision, only: dp
+   !> D-Waves computes a steady state solution per coupling window: every time step is a synchronization moment.
+   subroutine precice_adapter_check_sync_moment(self, timestep, is_sync_moment)
+      implicit none(type, external)
+
+      class(precice_adapter_t), intent(inout) :: self
+      real(kind=dp), intent(in) :: timestep !< D-Waves time step [s], not needed for a steady state solution.
+      logical, intent(out) :: is_sync_moment !< Always true.
+
+      if (loc(self) >= 0 .and. loc(timestep) >= 0) continue ! Suppress unused error.
+
+      is_sync_moment = .true.
+   end subroutine precice_adapter_check_sync_moment
+
+   !===========================================================================
+   !> Read the flow data of the new time window from preCICE.
+   subroutine precice_adapter_read(self)
+      implicit none(type, external)
+
+      class(precice_adapter_t), intent(inout) :: self
+
+      if (loc(self) >= 0) continue ! Suppress unused error.
+
+      ! pseudo code: read the flow data from preCICE and store it in the D-Waves flow data (not implemented yet)
+   end subroutine precice_adapter_read
+
+   !===========================================================================
+   !> Write the wave results of the completed time window to preCICE and advance preCICE by one time window.
+   subroutine precice_adapter_write(self)
+      use precice, only: precicef_get_max_time_step_size, precicef_advance
 
       implicit none(type, external)
 
       class(precice_adapter_t), intent(inout) :: self
-      real(kind=dp), intent(in) :: timestep
 
-      integer(kind=c_int) :: is_ongoing
+      real(kind=c_double) :: max_timestep
 
       if (loc(self) >= 0) continue ! Suppress unused error.
 
-      call precicef_is_coupling_ongoing(is_ongoing)
-      if (is_ongoing == 0) then
-         return ! Skip if the connection is no longer ongoing.
-      end if
-
-      call precicef_advance(real(timestep, kind=c_double))
-
-   end subroutine precice_adapter_update
+      ! pseudo code: write the wave results to preCICE (not implemented yet)
+      call precicef_get_max_time_step_size(max_timestep)
+      call precicef_advance(max_timestep)
+   end subroutine precice_adapter_write
 
    !===========================================================================
    !> Finalize the preCICE adapter and perform preCICE shutdown.

@@ -3,7 +3,7 @@
 !!
 !! This module implements a concrete adapter that extends the
 !! `precice_adapter_interface_t` and provides routines to construct,
-!! initialize, update (advance) and finalize a preCICE coupling instance.
+!! initialize, read, write (which also advances) and finalize a preCICE coupling instance.
 !! It also contains utilities to publish model quantities to preCICE meshes.
 module fm_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
@@ -106,10 +106,12 @@ module fm_precice_adapter
       real(kind=c_double), dimension(:), allocatable :: sources_velocity_magnitude
       real(kind=c_double), dimension(:), allocatable :: sources_velocity_direction
       real(kind=c_double), dimension(:, :), allocatable :: sources_sinks_constituents
-      real(kind=dp) :: summed_time_progress !> Cumulative time progress since the last preCICE advance, used to determine when to call precicef_advance.
+      real(kind=dp) :: summed_time_progress = 0.0_dp !> Cumulative time progress since the last preCICE advance, used to determine the synchronization moment.
    contains
       procedure :: initialize => precice_adapter_initialize
-      procedure :: update => precice_adapter_update
+      procedure :: check_sync_moment => precice_adapter_check_sync_moment
+      procedure :: read_data => precice_adapter_read
+      procedure :: write_data => precice_adapter_write
       procedure :: finalize => precice_adapter_finalize
    end type precice_adapter_t
 
@@ -230,73 +232,95 @@ contains
       ! In case FM needs to read initial data (Initialize=true in precice config file),
       ! we are required do  read call here.
       ! If there is no initial data from the other participant, everything will be 0 (mesh and quantities)
-      call precice_adapter_read_source_sink_data(self, 0.0_dp)
-      call precice_adapter_read_wave_data(self, 0.0_dp)
-      call precice_adapter_add_to_fm_administration(self)
+      call precice_adapter_read(self)
       self%summed_time_progress = 0.0_dp
       success = .true.
    end subroutine precice_adapter_initialize
 
    !===========================================================================
-   !> Advance the coupling when the accumulated model_time reaches the preCICE time_window.
-   !! Accumulate timesteps, if the preCICE time_window is reached:
-   !! - Remesh the 3D mesh
-   !! - Write data (2D and 3D) to preCICE
-   !! - Advance preCICE
-   !! - Read and install the new window's source/sink forcing at relative time zero
-   subroutine precice_adapter_update(self, timestep)
-      use precice, only: precicef_get_max_time_step_size, precicef_advance, &
-                         precicef_is_coupling_ongoing, precicef_is_time_window_complete, &
-                         precicef_write_data, precicef_reset_mesh, precicef_set_vertices
-      use fm_precice_adapter_utils, only: set_cell_center_mesh_zcoords
+   !> Add the model time step to the time of the current preCICE time window and check whether its end is reached.
+   !! At the end of the time window (synchronization moment) data must be exchanged.
+   subroutine precice_adapter_check_sync_moment(self, timestep, is_sync_moment)
+      use precice, only: precicef_get_max_time_step_size, precicef_is_coupling_ongoing
       use precision, only: dp
       use MessageHandling, only: mess, LEVEL_ERROR
-      use m_flow, only: kmx, zws
 
       implicit none(type, external)
 
       class(precice_adapter_t), intent(inout) :: self
-      real(kind=dp), intent(in) :: timestep
+      real(kind=dp), intent(in) :: timestep !< Model time step [s].
+      logical, intent(out) :: is_sync_moment !< True if the end of the preCICE time window is reached.
 
       real(kind=c_double), parameter :: min_user_timestep = 1.0_dp !< Minimum allowed user timestep
       real(kind=c_double), parameter :: eps = 1.0e-5_dp !< Tolerance for comparing summed_time_progress with max_timestep
       integer(kind=c_int) :: is_ongoing
-      integer(kind=c_int) :: is_time_window_complete
       real(kind=c_double) :: max_timestep
+
+      is_sync_moment = .false.
 
       call precicef_is_coupling_ongoing(is_ongoing)
       if (is_ongoing == 0) then
          return ! Skip if the connection is no longer ongoing.
       end if
 
-      ! Update summed time progress and check if we need to advance preCICE
       call precicef_get_max_time_step_size(max_timestep)
       self%summed_time_progress = self%summed_time_progress + timestep
       if (self%summed_time_progress > max_timestep + min_user_timestep) then
          call mess(LEVEL_ERROR, "Summed user time steps are beyond the preCICE coupling window!")
          return
       end if
-      if (self%summed_time_progress > max_timestep - eps) then
-         ! Remesh the 3D mesh; that only works if the time window is complete (i.e. preCICE is ready for a new mesh).
-         call precicef_is_time_window_complete(is_time_window_complete)
-         if (is_time_window_complete == 1) then
-            call precicef_reset_mesh(self%cell_center_mesh_3d_name, len(self%cell_center_mesh_3d_name))
-            call set_cell_center_mesh_zcoords(self%mesh_2d_size, kmx, zws, self%cell_center_mesh_coordinates_3d)
-            call precicef_set_vertices(self%cell_center_mesh_3d_name, self%mesh_3d_size, self%cell_center_mesh_coordinates_3d, self%vertex_ids_3d, len(self%cell_center_mesh_3d_name))
-         end if
-         call precice_adapter_write_data(self)
-         call precicef_advance(max_timestep)
-         ! Read after the exchange so the next FM interval uses the newly received data.
-         call precice_adapter_read_source_sink_data(self, 0.0_dp)
-         call precice_adapter_read_wave_data(self, 0.0_dp)
-         call precice_adapter_add_to_fm_administration(self)
-         ! Reset summed_time_progress after advancing
-         self%summed_time_progress = 0.0_dp
-      else
-         write (*, *) "Not advancing preCICE yet, summed_time_progress = ", self%summed_time_progress, " max_timestep = ", max_timestep
-      end if
+      is_sync_moment = self%summed_time_progress > max_timestep - eps
+   end subroutine precice_adapter_check_sync_moment
 
-   end subroutine precice_adapter_update
+   !===========================================================================
+   !> Write the model data to preCICE and advance preCICE by one time window.
+   !! Called at the end of a time window (synchronization moment, see the facade):
+   !! - Remesh the 3D mesh
+   !! - Write data (2D and 3D) to preCICE
+   !! - Advance preCICE
+   subroutine precice_adapter_write(self)
+      use precice, only: precicef_get_max_time_step_size, precicef_advance, &
+                         precicef_is_time_window_complete, precicef_reset_mesh, precicef_set_vertices
+      use fm_precice_adapter_utils, only: set_cell_center_mesh_zcoords
+      use m_flow, only: kmx, zws
+
+      implicit none(type, external)
+
+      class(precice_adapter_t), intent(inout) :: self
+
+      integer(kind=c_int) :: is_time_window_complete
+      real(kind=c_double) :: max_timestep
+
+      call precicef_get_max_time_step_size(max_timestep)
+      ! Remesh the 3D mesh; that only works if the time window is complete (i.e. preCICE is ready for a new mesh).
+      call precicef_is_time_window_complete(is_time_window_complete)
+      if (is_time_window_complete == 1) then
+         call precicef_reset_mesh(self%cell_center_mesh_3d_name, len(self%cell_center_mesh_3d_name))
+         call set_cell_center_mesh_zcoords(self%mesh_2d_size, kmx, zws, self%cell_center_mesh_coordinates_3d)
+         call precicef_set_vertices(self%cell_center_mesh_3d_name, self%mesh_3d_size, self%cell_center_mesh_coordinates_3d, self%vertex_ids_3d, len(self%cell_center_mesh_3d_name))
+      end if
+      call precice_adapter_write_data(self)
+      call precicef_advance(max_timestep)
+      self%summed_time_progress = 0.0_dp ! The next time window starts
+   end subroutine precice_adapter_write
+
+   !===========================================================================
+   !> Read the data of the other participants from preCICE and install it in the FM administration.
+   !! Called at the start of a time window (synchronization moment, see the facade):
+   !! - Read the source/sink forcing and the wave data at relative time zero
+   !! - Install the sources/sinks in the FM administration
+   !! Also used after preCICE initialization to read initial data.
+   subroutine precice_adapter_read(self)
+      use precision, only: dp
+
+      implicit none(type, external)
+
+      class(precice_adapter_t), intent(inout) :: self
+
+      call precice_adapter_read_source_sink_data(self, 0.0_dp)
+      call precice_adapter_read_wave_data(self, 0.0_dp)
+      call precice_adapter_add_to_fm_administration(self)
+   end subroutine precice_adapter_read
 
    !===========================================================================
    !> Finalize the preCICE adapter and perform preCICE shutdown.
