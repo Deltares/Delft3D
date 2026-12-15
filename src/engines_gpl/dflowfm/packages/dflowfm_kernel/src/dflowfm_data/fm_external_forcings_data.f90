@@ -29,7 +29,7 @@
 module fm_external_forcings_data
    use precision, only: dp
    use m_bnd, only: bndtype
-   use m_pillar, only: t_pillar
+   use m_pillars, only: t_pillars
 
    implicit none
 
@@ -267,7 +267,7 @@ module fm_external_forcings_data
    integer, allocatable :: kdryarea(:) !< dry area net links index array
    integer :: nDryLinks !< number of net linls of dry are
 
-   type(t_pillar), dimension(:), allocatable :: pillar
+   type(t_pillars), dimension(:), allocatable :: pillars_collection
    real(kind=dp), dimension(:), allocatable :: Cpil
 
    integer :: ncgen !< nr of controllable generalstr points

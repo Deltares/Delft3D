@@ -207,7 +207,7 @@ contains
       use m_alloc
       use m_cross_helper
       use m_flow1d_reader
-      use fm_external_forcings_data, only: pillar
+      use fm_external_forcings_data, only: pillars_collection
       use m_sferic
       use unstruc_caching
       use m_longculverts, only: initialize_long_culverts
@@ -404,27 +404,27 @@ contains
       if (len_trim(md_pillarfile) > 0) then
          call strsplit(md_pillarfile, 1, fnames, 1)
          i = size(fnames)
-         if (allocated(pillar)) then
-            deallocate (pillar)
+         if (allocated(pillars_collection)) then
+            deallocate (pillars_collection)
          end if
-         allocate (pillar(i))
+         allocate(pillars_collection(i))
          do ifil = 1, size(fnames)
             call oldfil(minp, fnames(ifil))
             call reapol(minp, 0)
-            allocate (pillar(ifil)%xcor(npl))
-            pillar(ifil)%xcor = dmiss
-            allocate (pillar(ifil)%ycor(npl))
-            pillar(ifil)%ycor = dmiss
-            allocate (pillar(ifil)%dia(npl))
-            pillar(ifil)%dia = dmiss
-            allocate (pillar(ifil)%cd(npl))
-            pillar(ifil)%cd = dmiss
-            pillar(ifil)%np = npl
+            allocate (pillars_collection(ifil)%xcor(npl))
+            pillars_collection(ifil)%xcor = dmiss
+            allocate (pillars_collection(ifil)%ycor(npl))
+            pillars_collection(ifil)%ycor = dmiss
+            allocate (pillars_collection(ifil)%dia(npl))
+            pillars_collection(ifil)%dia = dmiss
+            allocate (pillars_collection(ifil)%cd(npl))
+            pillars_collection(ifil)%cd = dmiss
+            pillars_collection(ifil)%np = npl
             do i = 1, npl
-               pillar(ifil)%xcor(i) = xpl(i)
-               pillar(ifil)%ycor(i) = ypl(i)
-               pillar(ifil)%dia(i) = zpl(i)
-               pillar(ifil)%cd(i) = dzl(i)
+               pillars_collection(ifil)%xcor(i) = xpl(i)
+               pillars_collection(ifil)%ycor(i) = ypl(i)
+               pillars_collection(ifil)%dia(i) = zpl(i)
+               pillars_collection(ifil)%cd(i) = dzl(i)
             end do
          end do
          deallocate (fnames)
@@ -533,7 +533,7 @@ contains
       use m_flow_validatestate_data
       use m_array_or_scalar, only: realloc
       use precision_basics, only: equal
-      use m_pillar, only: pillar_type, PILLAR_NONE, PILLAR_DELFT3D_FLOWNODE, & 
+      use m_pillars, only: pillar_type, PILLAR_NONE, PILLAR_DELFT3D_FLOWNODE, & 
                           PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       
       character(*), intent(in) :: filename !< Name of file to be read (the MDU file must be in current working directory).

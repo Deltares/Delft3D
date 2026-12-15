@@ -27,15 +27,15 @@
 !
 !-------------------------------------------------------------------------------
 
-module m_pillar
+module m_pillars
    use precision, only: dp
 
    implicit none(type, external)
 
    private
 
-   public :: initialize_pillar
-   public :: t_pillar
+   public :: initialize_pillars
+   public :: t_pillars
    !
    public :: pillar_type
    public :: PILLAR_NONE
@@ -51,7 +51,7 @@ module m_pillar
    integer, parameter :: PILLAR_DELFT3D_FLOWLINK = 3 !< pillar_type based on reduced cross-sectional area (side view)
    integer, parameter :: PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK = 4 !< pillar_type based on reduced cross-sectional area (side view) 
 
-   type t_pillar
+   type t_pillars
        integer :: np !< number of pillars
        real(kind=dp), dimension(:), allocatable :: xcor !< x-coordinates of pillars
        real(kind=dp), dimension(:), allocatable :: ycor !< y-coordinates of pillars
@@ -59,20 +59,20 @@ module m_pillar
        real(kind=dp), dimension(:), allocatable :: cd !< Cd coefficient of pillars
 
           contains
-       procedure :: initialize => initialize_pillar
-   end type t_pillar
+       procedure :: initialize => initialize_pillars
+   end type t_pillars
 
    contains
 
-   subroutine initialize_pillar(self, np)
+   subroutine initialize_pillars(self, np)
       ! Parameters
-       class(t_pillar), intent(out) :: self
+       class(t_pillars), intent(out) :: self
        integer, intent(in) :: np
        self%np = np
        allocate(self%xcor(np))
        allocate(self%ycor(np))
        allocate(self%dia(np))
        allocate(self%cd(np))
-   end subroutine initialize_pillar
+   end subroutine initialize_pillars
 
-end module m_pillar
+end module m_pillars

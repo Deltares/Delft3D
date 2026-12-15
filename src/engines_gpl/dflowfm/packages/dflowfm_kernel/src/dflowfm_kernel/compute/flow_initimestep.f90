@@ -75,7 +75,7 @@ contains
       use m_fm_icecover, only: update_icecover
       use m_physcoef, only: dynamic_vegetation_roughness_enabled
       use m_update_dynveg, only: update_dynveg
-      use m_pillar, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+      use m_pillars, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
 
       implicit none
 

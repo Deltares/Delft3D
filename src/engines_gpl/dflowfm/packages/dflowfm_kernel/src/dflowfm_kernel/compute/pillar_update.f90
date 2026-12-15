@@ -43,7 +43,7 @@ contains
       use fm_external_forcings_data, only: Cpil
       use m_flowgeom, only: lnx, ln, dx
       use m_flow, only: u1, v, advi, kmx
-      use m_pillar, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+      use m_pillars, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       use m_get_Lbot_Ltop, only: getLbotLtop
 
       integer :: L !< Link counter

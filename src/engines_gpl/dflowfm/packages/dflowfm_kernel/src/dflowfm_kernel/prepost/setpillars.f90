@@ -43,14 +43,15 @@ contains
    subroutine setpillars()
       use precision, only: dp
       use m_flowgeom, only: ndx, lnx, ba, wu, nd, acl
-      use fm_external_forcings_data, only: pillar, Cpil
+      use fm_external_forcings_data, only: pillars_collection, Cpil
       use m_vegetation, only: rnveg, diaveg, stemheight
       use gridoperations
-      use m_pillar, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+      use m_pillars, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       use m_crspath
       use m_crspath_on_flowgeom
       use unstruc_model, only: md_pillar_use_far_field_velocity
       use m_mathconstants, only: PI_HP
+      use m_alloc, only: realloc
 
       integer :: i, j, k, L, Lf, La, m, n
       integer, dimension(:), allocatable :: npil
@@ -93,17 +94,17 @@ contains
          allocate (npil(ndx))
          cdeq = 0.0_dp
          npil = 0
-         do m = 1, size(pillar)
-            do i = 1, pillar(m)%np
-               if (pillar(m)%dia(i) == -999.0_dp .or. pillar(m)%cd(i) == -999.0_dp) then
+         do m = 1, size(pillars_collection)
+            do i = 1, pillars_collection(m)%np
+               if (pillars_collection(m)%dia(i) == -999.0_dp .or. pillars_collection(m)%cd(i) == -999.0_dp) then
                   cycle
                end if
-               call incells(pillar(m)%xcor(i), pillar(m)%ycor(i), j)
+               call incells(pillars_collection(m)%xcor(i), pillars_collection(m)%ycor(i), j)
                if (j == 0) then
                   cycle
                end if
-               rnveg(j) = rnveg(j) + pillar(m)%dia(i)**2 * PI_HP * 0.25_dp / ba(j)
-               cdeq(j) = cdeq(j) + pillar(m)%cd(i) * pillar(m)%dia(i)
+               rnveg(j) = rnveg(j) + pillars_collection(m)%dia(i)**2 * PI_HP * 0.25_dp / ba(j)
+               cdeq(j) = cdeq(j) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i)
                npil(j) = npil(j) + 1
             end do
          end do
@@ -130,17 +131,17 @@ contains
             ba_pillar(j) = ba(j)
          end do
          cdeq = 0.0_dp
-         do m = 1, size(pillar)
-            do i = 1, pillar(m)%np
-               if (pillar(m)%dia(i) == -999.0_dp .or. pillar(m)%cd(i) == -999.0_dp) then
+         do m = 1, size(pillars_collection)
+            do i = 1, pillars_collection(m)%np
+               if (pillars_collection(m)%dia(i) == -999.0_dp .or. pillars_collection(m)%cd(i) == -999.0_dp) then
                   cycle
                end if
-               call incells(pillar(m)%xcor(i), pillar(m)%ycor(i), j)
+               call incells(pillars_collection(m)%xcor(i), pillars_collection(m)%ycor(i), j)
                if (j == 0) then
                   cycle
                end if
-               cdeq(j) = cdeq(j) + pillar(m)%cd(i) * pillar(m)%dia(i)
-               ba_pillar(j) = ba_pillar(j) - pillar(m)%dia(i)**2 * PI_HP * 0.25_dp
+               cdeq(j) = cdeq(j) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i)
+               ba_pillar(j) = ba_pillar(j) - pillars_collection(m)%dia(i)**2 * PI_HP * 0.25_dp
             end do
          end do
          Cpil = 0.0_dp
@@ -173,8 +174,8 @@ contains
          linktype = 0
          wu_pillar = wu
          cdeq = 0.0_dp
-         do m = 1, size(pillar)
-            call pol_to_flowlinks(pillar(m)%xcor, pillar(m)%ycor, pillar(m)%xcor * 0.0_dp, pillar(m)%np, nPath, Path)
+         do m = 1, size(pillars_collection)
+            call pol_to_flowlinks(pillars_collection(m)%xcor, pillars_collection(m)%ycor, pillars_collection(m)%xcor * 0.0_dp, pillars_collection(m)%np, nPath, Path)
             do n = 1, nPath
                call crspath_on_flowgeom(Path(n), 1, 0, 1, idum, 0, 1)
                do L = 1, Path(n)%lnx
@@ -183,11 +184,11 @@ contains
                   linktype(La) = 1
                end do
             end do
-            do i = 1, pillar(m)%np
-               if (pillar(m)%dia(i) == -999.0_dp .or. pillar(m)%cd(i) == -999.0_dp) then
+            do i = 1, pillars_collection(m)%np
+               if (pillars_collection(m)%dia(i) == -999.0_dp .or. pillars_collection(m)%cd(i) == -999.0_dp) then
                   cycle
                end if
-               call incells(pillar(m)%xcor(i), pillar(m)%ycor(i), k)
+               call incells(pillars_collection(m)%xcor(i), pillars_collection(m)%ycor(i), k)
                if (k == 0) then
                   cycle
                end if
@@ -197,8 +198,8 @@ contains
                   if (linktype(La) /= 1) then
                      cycle
                   end if
-                  cdeq(La) = cdeq(La) + pillar(m)%cd(i) * pillar(m)%dia(i)
-                  wu_pillar(La) = wu_pillar(La) - pillar(m)%dia(i)
+                  cdeq(La) = cdeq(La) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i)
+                  wu_pillar(La) = wu_pillar(La) - pillars_collection(m)%dia(i)
                end do
             end do
          end do
@@ -222,43 +223,31 @@ contains
          deallocate (cdeq)
          deallocate (linktype)
       case(PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
-         if (allocated(wu_pillar)) then
-            deallocate (wu_pillar)
-         end if
-         if (allocated(wu_blocked)) then
-            deallocate (wu_blocked)
-         end if
-         if (allocated(cdeq)) then
-            deallocate (cdeq)
-         end if
-         if (allocated(cdeq_blocked)) then
-            deallocate (cdeq_blocked)
-         end if
-         allocate (wu_pillar(lnx))
-         allocate (wu_blocked(lnx, 2))
-         allocate (cdeq(lnx))
-         allocate (cdeq_blocked(lnx, 2))
+         call realloc (wu_pillar, lnx)
+         call realloc (wu_blocked, lnx, 2)
+         call realloc (cdeq, lnx)
+         call realloc (cdeq_blocked, lnx, 2)
          cdeq_blocked = 0.0_dp
          wu_pillar = wu
          wu_blocked = 0.0_dp
-         do m = 1, size(pillar)
-            do i = 1, pillar(m)%np
-               if (pillar(m)%dia(i) == -999.0_dp .or. pillar(m)%cd(i) == -999.0_dp) then
+         do m = 1, size(pillars_collection)
+            do i = 1, pillars_collection(m)%np
+               if (pillars_collection(m)%dia(i) == -999.0_dp .or. pillars_collection(m)%cd(i) == -999.0_dp) then
                   cycle
                end if
-               call incells(pillar(m)%xcor(i), pillar(m)%ycor(i), j)
+               call incells(pillars_collection(m)%xcor(i), pillars_collection(m)%ycor(i), j)
                if (j == 0) then
                   cycle
                end if
                do L = 1, nd(j)%lnx
                   Lf = nd(j)%ln(L)
                   if (Lf > 0) then
-                     wu_blocked(Lf, 1) = wu_blocked(Lf, 1) + pillar(m)%dia(i) 
-                     cdeq_blocked(Lf, 1) = cdeq_blocked(Lf, 1) + pillar(m)%cd(i) * pillar(m)%dia(i) * (1.0_dp - acl(Lf))
+                     wu_blocked(Lf, 1) = wu_blocked(Lf, 1) + pillars_collection(m)%dia(i) 
+                     cdeq_blocked(Lf, 1) = cdeq_blocked(Lf, 1) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i) * (1.0_dp - acl(Lf))
                   else if (Lf < 0) then
                      La = abs(Lf)
-                     wu_blocked(La, 2) = wu_blocked(La, 2) + pillar(m)%dia(i) 
-                     cdeq_blocked(La, 2) = cdeq_blocked(La, 2) + pillar(m)%cd(i) * pillar(m)%dia(i) * acl(La)
+                     wu_blocked(La, 2) = wu_blocked(La, 2) + pillars_collection(m)%dia(i) 
+                     cdeq_blocked(La, 2) = cdeq_blocked(La, 2) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i) * acl(La)
                   end if
                end do
             end do

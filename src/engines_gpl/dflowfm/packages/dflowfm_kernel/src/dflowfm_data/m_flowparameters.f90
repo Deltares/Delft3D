@@ -35,7 +35,7 @@ module m_flowparameters
    use messagehandling, only: idlen
    use m_array_or_scalar, only: t_array_or_scalar
    use string_module, only: str_tolower
-   use m_pillar, only: pillar_type, PILLAR_NONE
+   use m_pillars, only: pillar_type, PILLAR_NONE
 
    implicit none(type, external)
 
@@ -60,7 +60,7 @@ module m_flowparameters
    !< bed level of the channel.
    integer :: lincontin !< 0 = no, 1 = yes linear continuity
 
-   integer :: Perot_type !< Perot weigthing type of cell center velocities ucx, ucy
+   integer :: Perot_type !< Perot weighting type of cell center velocities ucx, ucy
                         !! in vectors:
                         !! 0 : uc*sum(w) = sum (u W)
                         !! 1 : uc*A      = sum(u dxa W)
