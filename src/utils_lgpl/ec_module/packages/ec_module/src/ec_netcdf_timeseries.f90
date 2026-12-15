@@ -414,7 +414,6 @@ contains
 
       success = .false.
       vmax = 1
-      direct_found = .false.
 
       ivar = find_candidates_in_targets(ncptr%variable_names, [quantity])
 
