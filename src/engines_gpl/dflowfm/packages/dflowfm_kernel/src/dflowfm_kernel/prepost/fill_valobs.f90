@@ -709,7 +709,7 @@ contains
                         valobs(i, IPNT_TKINWU + klay - 1) = turbulent_kinetic_energy_wu(L)
                         valobs(i, IPNT_TEPSWU + klay - 1) = turbulent_kinetic_energy_dissipation_rate_wu(L)
                      end if
-                     if (idensform > 0 .and. jaRichardsononoutput > 0) then
+                     if (idensform > 0 .and. jaRichardsononoutput > 0 .and. iturbulencemodel /= TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
                         valobs(i, IPNT_RICH + klay - 1) = rich(L)
                      end if
                   end do

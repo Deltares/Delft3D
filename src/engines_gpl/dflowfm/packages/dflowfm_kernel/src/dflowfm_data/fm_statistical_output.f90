@@ -2805,8 +2805,10 @@ contains
                end if
             end if
             if (idensform > 0 .and. jaRichardsononoutput > 0) then
-               temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_RICH:IPNT_RICH + kmx)
-               call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_RICH), temp_pointer)
+               if (iturbulencemodel /= TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+                  temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_RICH:IPNT_RICH + kmx)
+                  call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_RICH), temp_pointer)
+               end if
                temp_pointer(1:(kmx + 1) * ntot) => valobs(:, IPNT_RICHS:IPNT_RICHS + kmx)
                call add_stat_output_items(output_set, output_config_set%configs(IDX_HIS_RICHS), temp_pointer)
             end if
