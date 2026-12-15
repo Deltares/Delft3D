@@ -22,7 +22,11 @@ namespace BMI
     #define BMI_API_VERSION_MINOR 0
 
     #if defined _WIN32
-        #define BMI_API __declspec(dllexport)
+        #ifdef FBCTools_BMI_EXPORTS
+            #define BMI_API __declspec(dllexport)
+        #else
+            #define BMI_API __declspec(dllimport)
+        #endif
         /* Calling convention, stdcall in windows, cdecl in the rest of the world */
         #define BMI_CALLCONV __stdcall
     #else
@@ -37,7 +41,7 @@ namespace BMI
     extern "C" {
     #endif
 
-    /* control functions. These return an error code. */
+     /* control functions. These return an error code. */
     BMI_API int initialize(const char* config_file);
 
     BMI_API int update(double dt);
