@@ -112,7 +112,7 @@ contains
                cycle
             end if
             diaveg(j) = diaveg(j) + cdeq(j) / npil(j)
-            stemheight(j) = 1.0e30_dp
+            stemheight(j) = huge(1.0_dp)
          end do
          deallocate (cdeq)
          deallocate (npil)
@@ -149,7 +149,7 @@ contains
                cycle
             end if
             if (ba_pillar(j) <= 0.0_dp) then
-               Cpil(j) = 1.0e30_dp
+               Cpil(j) = huge(1.0_dp)
                cycle
             end if
             Cpil(j) = cdeq(j) * 0.25_dp / ba_pillar(j) * sqrt(ba(j) * PI_HP)
@@ -208,7 +208,7 @@ contains
                cycle
             end if
             if (wu_pillar(L) <= 0.0_dp) then
-               Cpil(L) = 1.0e30_dp
+               Cpil(L) = huge(1.0_dp)
                cycle
             end if
             if (md_pillar_use_far_field_velocity == 1) then
@@ -276,7 +276,7 @@ contains
                cycle
             end if
             if (wu_pillar(L) <= 0.0_dp) then
-               Cpil(L) = 1.0e30_dp
+               Cpil(L) = huge(1.0_dp)
                cycle
             end if
             if (md_pillar_use_far_field_velocity == 1) then
