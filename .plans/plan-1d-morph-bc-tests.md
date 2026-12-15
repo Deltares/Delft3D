@@ -359,3 +359,37 @@ Note: at the downstream end, generic has `sbcx` ghost 0.8411 vs inside 0.8185 (n
 1. Which outlet WL convention is correct for implicit1d (SRE places the BC at node 41; generic one link further)? Compare against the kernel boundary treatment in `m_initialize_flow1d_implicit.f90` and the WL BC handling in the generic path.
 2. Why the SRE ghost bed is not updated with node 1 and whether the generic ghost bed is updated.
 3. Whether the sx sign flip is a consequence of (1) and (2), or an independent index problem.
+
+## 21. Time-aligned ghost vs node-1 comparison (`DBGT`, `fm_erosed.f90` after `sxtot`)
+
+- Records keyed by `time1` (not call index). Ghost is cell 43, node 1 is cell 1.
+- t = 120 s: `sbcx` ghost = node 1 in both solvers (SRE 0.577060, generic 1.75281). Ghost and node 1 `ust2` are equal.
+- Bed-slope reflection: `dzdx(ghost)` is 0 under SRE and −dzdx(node 1) under generic. The reflection loop `do L = Lnxi+1, Lnx` (`fm_erosed.f90` 656) is dead under SRE because `lnxi_mor = lnx_mor` (`m_initialize_flow1d_implicit.f90` 681). This confirms item 3 above.
+- **Rejected as the cause (scratch experiment):** restoring the flow-side `lnxi` in that loop gives `dzdx(ghost) = −5.2e-3` under SRE. Node 1 still erodes to −1.719 m and the transport values are unchanged. The source was reverted (`git checkout --`) and the binary rebuilt.
+- Late times (t ≈ 5.18e6 s, SRE): `sbcx` ghost 0.0975 vs node 1 0.1284, so node 1 loses sediment. `ust2` ghost 0.00187 vs node 1 0.00203. Generic: ghost 1.1029 = node 1 1.1027, `ust2` equal.
+- Interpretation: the ghost/node-1 hydraulic and transport state stays equal until node 1 erodes, then the two diverge. The first small imbalance is the open question, not the late-time feedback.
+
+## 22. Current assessment: implicit1D fixed-upstream erosion
+
+This section supersedes the unverified explanations in sections 17-21 where they conflict. The original generic-solver boundary-condition test plan remains a separate scope; this investigation concerns the additional implicit1D-specific failure.
+
+**Assessment:** the fixed-bed condition is applied to the upstream ghost cell, but that does not prevent the adjacent interior cell from changing under the sediment-flux divergence. The implicit1D failure is not explained by `fm_apply_bed_boundary_condition` simply neglecting the condition or by a nonzero sediment source at node 1. The evidence instead points to inconsistent ghost-cell state used to calculate sediment transport when the fixed ghost bed differs from the eroding interior bed.
+
+For implicit1D, `flow_finalize_fm1dimp_timestep.f90` copies the free-surface elevation from the mapped SRE node into `s1` for the FM node and its ghost. `setucxqucyq_mor.f90` likewise obtains the ghost's `ucxq_mor` and `hs_mor` from that mapped node. The ghost bed `bl(ghost)`, however, remains fixed. In `fm_erosed.f90`, the local depth `h1 = s1 - bl` and the Chézy coefficient are calculated using the ghost's own bed, while the copied velocity/depth-derived state follows the interior node. Once the interior bed erodes, these quantities no longer describe one consistent hydraulic state. Generic1d2d3d does not show the same growing mismatch in the pilot.
+
+**Evidence from the 60-day pilot and debug output:**
+- With a fixed upstream bed, implicit1D node 1 erodes from 1.000 m to -1.719 m; generic1d2d3d remains at 0.9998 m. With a free upstream bed, the two solvers agree closely.
+- At node 1, `sedflx` and `eroflx` are zero; the balance is the bedload link-flux divergence (`trndiv`). The initial link-flux mismatch is small and has the same sign in both solvers. It grows under implicit1D as node 1 erodes, but decays under generic1d2d3d.
+- At late time, the implicit1D ghost has lower `sbcx` than node 1 (0.0975 vs 0.1284) and lower `ust2` (0.00187 vs 0.00203). This is consistent with the growing erosion feedback, but these late-time differences alone do not identify what first creates the mismatch.
+- A scratch experiment that supplied a depth-consistent ghost state (`hs_mor = s1 - bl(ghost)`, with velocity adjusted for depth) kept node 1 at 0.9998 m and balanced the boundary flux to about 1e-7. This supports the inconsistent-state diagnosis, but the experiment was reverted and has not been rerun as a controlled regression.
+- The bed-slope reflection difference at the ghost was tested and rejected as the cause: restoring that reflection did not change node 1 erosion or transport.
+
+**Still unresolved:** the first small link-flux mismatch at the initial fixed-bed state, and the precise code-level change that removes it without disturbing other implicit1D boundary behaviour. Therefore, treat the mixed ghost state as the leading mechanism for the growing error, not yet as a fully proven root cause. Do not fix this by blindly zeroing `blchg(nm)`: the fixed condition applies to the ghost bed, while the interior sediment budget is distinct.
+
+**Proposed next steps:**
+1. Reproduce the depth-consistent ghost experiment from a clean baseline and record the exact code change, case inputs, and output comparison.
+2. Trace the initial link-flux mismatch under both solvers before choosing the permanent implementation; retain the boundary-state and flux diagnostics in the investigation.
+3. Add a focused implicit1D regression based on the fixed-upstream pilot. Keep it separate from the generic1d2d3d equilibrium-slope case, which currently passes and does not reproduce the implicit1D failure.
+4. Re-run the regression and relevant kernel tests after the fix; no source fix or regression test is implemented by this plan update.
+
+**Separate unverified lead:** `fm_change_in_sediment_thickness` may skip additional implicit1D junction nodes because a condition uses `ndx` after it is renamed to `ndx_mor`. This is not established as related to the upstream-boundary failure; check it independently against the junction-node loop bounds and a junction case before changing it.
