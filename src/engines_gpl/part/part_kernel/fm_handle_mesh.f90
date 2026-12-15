@@ -707,14 +707,14 @@ contains
           ilayfrom = int((ipoint(1, ilink) - 1) / nosegl) + 1
        else if (ipoint(1, ilink) < 0) then
           ifrom = mod(ipoint(1, ilink) + 1, nobndl) - 1
-          ilayfrom = -int(ipoint(1, ilink) / nobndl)
+          ilayfrom = (abs(ipoint(1, ilink)) - 1) / nobndl + 1
        end if
        if (ipoint(2, ilink) > 0) then
           ito = mod(ipoint(2, ilink) - 1, nosegl) + 1
           ilayto = int((ipoint(2, ilink) - 1) / nosegl) + 1
        else if (ipoint(2, ilink) < 0) then
           ito = mod(ipoint(2, ilink) + 1, nobndl) - 1
-          ilayto = -int(ipoint(2, ilink) / nobndl)
+          ilayto = (abs(ipoint(2, ilink)) - 1) / nobndl + 1
        end if
        if (ifrom == 0 .or. ito == 0 .or. ilayfrom == 0 .or. ilayto /= ilayfrom) cycle
        
