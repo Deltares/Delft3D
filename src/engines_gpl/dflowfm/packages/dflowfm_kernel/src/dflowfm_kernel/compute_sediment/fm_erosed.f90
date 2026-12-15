@@ -71,6 +71,32 @@ module m_fm_erosed_sub
 
 contains
 
+   !> Experimental modes: 0=generic, 1=PK, 2=compact PK, 3=compact PK with floor replay.
+   integer function pk_experiment_mode() result(mode)
+      use MessageHandling, only: LEVEL_FATAL, mess
+      logical, save :: initialized = .false.
+      integer, save :: requested = 0
+      character(len=8) :: value
+      integer :: length
+      integer :: status
+
+      if (.not. initialized) then
+         call get_environment_variable('DFM_EROSED_PK_ONLY', value, length, status)
+         if (status == 0 .and. length > 0) then
+            select case (trim(value))
+            case ('0', '1', '2', '3')
+               read (value, '(i1)') requested
+            case default
+               call mess(LEVEL_FATAL, 'DFM_EROSED_PK_ONLY must be 0, 1, 2 or 3.')
+            end select
+         else if (status /= 1) then
+            call mess(LEVEL_FATAL, 'Cannot read DFM_EROSED_PK_ONLY.')
+         end if
+         initialized = .true.
+      end if
+      mode = requested
+   end function pk_experiment_mode
+
    subroutine ensure_fm_erosed_workspace(ndx, ndkx, lnx, lnkx, npar, lsed, ierr)
       integer, intent(in) :: ndx, ndkx, lnx, lnkx, npar, lsed
       integer, intent(out) :: ierr
@@ -189,7 +215,7 @@ contains
       use m_missing
       use m_turbulence, only: vicwws, turkinws, rhowat
       use m_flowparameters, only: jasal, temperature_model, TEMPERATURE_MODEL_NONE, jawave, jasecflow, jasourcesink, v2dwbl, &
-                                  flow_without_waves, epshu
+                                  flow_without_waves, epshu, jawriteDetailedTimers
       use m_fm_erosed, only: bsskin, varyingmorfac, npar, iflufflyr, rca, anymud, frac, lsedtot, seddif, sedthr, ust2, kfsed, &
                              kmxsed, taub, uuu, vvv, e_sbcn, e_sbct, e_sbwn, e_sbwt, e_sswn, e_sswt, e_dzdn, e_dzdt, sbcx, sbcy, &
                              sbwx, sbwy, sswx, sswy, sxtot, sytot, ucxq_mor, ucyq_mor, sourf, sourse, sour_im, sinkf, sinkse, hs_mor, &
@@ -221,6 +247,7 @@ contains
       use m_compdiam, only: compdiam
       use m_comphidexp, only: comphidexp
       use m_getfixfac, only: getfixfac
+      use timers, only: timstrt, timstop
       !
       implicit none
       !
@@ -262,6 +289,13 @@ contains
       logical :: suspfrac ! includes suspended transport via advection-diffusion equation
       logical :: javegczu
       logical :: needs_erosion_slope
+      logical :: pk_only !< only compute what Partheniades-Krone (iform -3) mud fractions consume
+      logical :: pk_compact
+      logical :: pk_profile
+      integer :: pk_mode, replay
+      integer, parameter :: floor_repeats = 16
+      integer, dimension(6), save :: pk_timers = 0
+      logical, save :: pk_only_reported = .false.
       real(fp) :: afluff
       real(fp) :: aks_ss3d
       real(fp) :: caks
@@ -350,6 +384,11 @@ contains
       error = .false.
       if (.not. stm_included) then
          return
+      end if
+      pk_mode = pk_experiment_mode()
+      pk_profile = pk_mode > 0 .and. jawriteDetailedTimers > 0
+      if (pk_profile) then
+         call timstrt('PK setup', pk_timers(1))
       end if
       ubot_from_com = jauorbfromswan > 0
       timhr = time1 / 3600.0_fp
@@ -523,6 +562,47 @@ contains
          end if
       end do
 
+      pk_only = pk_mode > 0
+      if (pk_only) then
+         pk_only = kmx == 0 .and. .not. wave .and. .not. bsskin .and. iflufflyr == 0 .and. &
+                 & .not. stmpar%morpar%duneavalan .and. .not. stmpar%morpar%bermslopetransport .and. &
+                 & .not. stmpar%morpar%moroutput%uuuvvv .and. .not. stmpar%morpar%moroutput%umod .and. &
+                 & .not. stmpar%morpar%moroutput%zumod .and. .not. stmpar%morpar%moroutput%dzduuvv
+         do l = 1, lsedtot
+            if (has_bedload(tratyp(l)) .or. iform(l) /= -3) then
+               pk_only = .false.
+            end if
+         end do
+         if (.not. pk_only_reported) then
+            if (pk_only) then
+               write (mdia, '(a)') '** INFO   : fm_erosed: experimental Partheniades-Krone-only path active.'
+            else
+               write (mdia, '(a)') '** INFO   : fm_erosed: Partheniades-Krone-only path requested but model does not qualify.'
+            end if
+            pk_only_reported = .true.
+         end if
+      end if
+      pk_compact = pk_only .and. pk_mode >= 2
+      if (pk_mode >= 2) then
+         if (.not. pk_only .or. stmpar%morpar%moroutput%sedpar .or. npar < 18 .or. &
+             any(stmpar%trapar%iparfile /= 0)) then
+            call mess(LEVEL_FATAL, 'Compact PK experiment requires qualifying physics, constant parameters and no sedpar output.')
+            return
+         end if
+         if (max_reals < MAX_RP .or. max_integers < MAX_IP .or. max_strings < MAX_SP) then
+            call mess(LEVEL_FATAL, 'Compact PK experiment: insufficient space to pass transport parameters.')
+            return
+         end if
+         if (pk_mode == 3 .and. .not. pk_profile) then
+            call mess(LEVEL_FATAL, 'PK floor measurement requires WriteDetailedTimers = 1.')
+            return
+         end if
+      end if
+      if (pk_profile) then
+         call timstop(pk_timers(1))
+         call timstrt('PK roughness and shear', pk_timers(2))
+      end if
+
       ! 3D:
       ! Calculate cell centre velocity components and magnitude
       ! based on velocity in the bottom computational layer
@@ -533,6 +613,7 @@ contains
       !
       javegczu = (javeg == 1 .and. jabaptist > 1 .and. kmx == 0)
       !
+      if (.not. pk_only) then
       do k = 1, ndx ! This interpolation is done by considering constant waterdepth per each flow-cell
          h1 = s1(k) - bl(k) ! To ensure to get the same results from interpolation based on constant frcu and ifrcutp in the cell centre
          ! with considering hs
@@ -568,8 +649,17 @@ contains
          end do
          z0curk(k) = max(epsz0, z0curk(k))
       end do
+      end if
       !
       taub = 0.0_dp
+      if (pk_only) then
+         do L = 1, lnx
+            k1 = ln(1, L)
+            k2 = ln(2, L)
+            taub(k1) = taub(k1) + wcl(1, L) * taubxu(L)
+            taub(k2) = taub(k2) + wcl(2, L) * taubxu(L)
+         end do
+      else
       do L = 1, lnx
          k1 = ln(1, L)
          k2 = ln(2, L)
@@ -578,8 +668,15 @@ contains
          taub(k1) = taub(k1) + wcl(1, L) * taubxu(L)
          taub(k2) = taub(k2) + wcl(2, L) * taubxu(L)
       end do
+      end if
+      if (pk_profile) then
+         call timstop(pk_timers(2))
+         call timstrt('PK bed preparation', pk_timers(3))
+      end if
       !
-      if (kmx > 0) then ! 3D
+      if (pk_only) then
+         ! characteristic velocities are not consumed by Partheniades-Krone
+      else if (kmx > 0) then ! 3D
          deltas = 0.05_dp
          maxdepfrac = 0.05_dp
          if (jawave > NO_WAVES .and. v2dwbl > 0) then
@@ -631,6 +728,7 @@ contains
       !
       ! set velocities to zero if not active point for transport
       !
+      if (.not. pk_only) then
       do nm = 1, ndx
          if (kfsed(nm) == 0) then
             uuu(nm) = 0.0_fp
@@ -639,6 +737,7 @@ contains
             zumod(nm) = 0.0_fp
          end if
       end do
+      end if
       !
       ! Get the reduction factor if thickness of sediment at bed is less than
       ! user specified threshold. Also get maximum erosion source SRCMAX
@@ -737,6 +836,14 @@ contains
       !
       ! compute normal component of bed slopes at edges    (e_xxx refers to edges)
 
+      if (pk_only) then
+         ! Partheniades-Krone only uses e_dzdn, for the WetSlope criterion
+         do L = 1, lnx
+            k1 = ln(1, L)
+            k2 = ln(2, L)
+            e_dzdn(L) = -dxi(L) * (bl(k2) - bl(k1))
+         end do
+      else
       dzdx = 0.0_dp
       dzdy = 0.0_dp
 
@@ -777,6 +884,11 @@ contains
          e_dzdn(L) = -dxi(L) * (bl(k2) - bl(k1)) ! more accurate near boundaries
          e_dzdt(L) = acl(L) * (-snu(L) * dzdx(k1) + csu(L) * dzdy(k1)) + (1.0_dp - acl(L)) * (-snu(L) * dzdx(k2) + csu(L) * dzdy(k2)) ! affected near boundaries due to interpolation
       end do
+      end if
+      if (pk_profile) then
+         call timstop(pk_timers(3))
+         call timstrt('PK flux loop', pk_timers(4))
+      end if
       !
       !================================================================
       !    Start of sand part
@@ -787,6 +899,9 @@ contains
       ! coefficients, and bed-load transport vector components at water
       ! level points
       !
+      if (pk_compact) then
+         call compute_pk_fluxes()
+      else
       do nm = 1, ndx
          !
          ! do not calculate sediment sources, sinks, and bed load
@@ -855,6 +970,7 @@ contains
                maxslope = max(maxslope, abs(e_dzdn(L)))
             end do
          end if
+         if (.not. pk_only) then
          !
          ! Compute depth-averaged velocity components at cell centre, discharge based cc velocities
          !
@@ -956,6 +1072,7 @@ contains
          ! (may be used when water depth becomes very small)
          !
          taks0 = min(taks0, 0.2_dp * h1)
+         end if
          !
          ! Input parameters are passed via dll_reals/integers/strings-arrays
          !
@@ -965,6 +1082,9 @@ contains
             error = .true.
             return
          end if
+         if (pk_only) then
+            dll_reals(RP_TAUB) = real(taub(nm), hp)
+         else
          dll_reals(RP_TIME) = real(time1, hp)
          dll_reals(RP_EFUMN) = real(ulocal, hp)
          dll_reals(RP_EFVMN) = real(vlocal, hp)
@@ -1028,6 +1148,7 @@ contains
          dll_reals(RP_DZDY) = real(dzdy(nm), hp) ! for dilatancy
          dll_reals(RP_ZB) = real(bl(nm), hp)
          dll_reals(RP_TAUCR) = real(tcrero_bed(nm), hp)
+         end if
          !
          if (max_integers < MAX_IP) then
             write (errmsg, '(a)') 'fm_erosed::Insufficient space to pass integer values to transport routine.'
@@ -1415,6 +1536,29 @@ contains
          va(nm) = real(dll_reals(RP_VAU), fp) ! values checked 20230310 JRE
          !
       end do ! next nm point
+      end if
+      if (pk_profile) then
+         call timstop(pk_timers(4))
+      end if
+      if (pk_mode == 3) then
+         ! Re-evaluate the same instantaneous state, before source/sink limiting.
+         ! Divide this batched timer by floor_repeats; do not time the whole routine.
+         call timstrt('PK floor replay x16', pk_timers(6))
+         do replay = 1, floor_repeats
+            taub = 0.0_dp
+            do L = 1, lnx
+               k1 = ln(1, L)
+               k2 = ln(2, L)
+               taub(k1) = taub(k1) + wcl(1, L) * taubxu(L)
+               taub(k2) = taub(k2) + wcl(2, L) * taubxu(L)
+            end do
+            call compute_pk_fluxes()
+         end do
+         call timstop(pk_timers(6))
+      end if
+      if (pk_profile) then
+         call timstrt('PK postprocessing', pk_timers(5))
+      end if
       !
       ! Distribute velocity asymmetry to links
       !
@@ -1459,7 +1603,7 @@ contains
       ! Upwind scheme for bed load and wave driven transport
       ! Convert sand bed load transport to velocity points using upwind scheme
       !
-      if (bed > 0.0_fp) then
+      if (bed > 0.0_fp .and. .not. pk_only) then
          !
          ! Upwind bed load transport
          !
@@ -1534,7 +1678,51 @@ contains
       elseif (jasourcesink == 3) then
          sourse = 0.0_dp
       end if
+      if (pk_profile) then
+         call timstop(pk_timers(5))
+      end if
       !
+
+   contains
+
+      !> Minimal caller of the unchanged erosilt formula for this experiment.
+      subroutine compute_pk_fluxes()
+         integer :: cell, fraction, edge_index, edge
+         real(fp) :: depth, slope
+
+         thicklc = 1.0_fp
+         do fraction = 1, lsedtot
+            dll_reals(RP_RHOSL) = real(rhosol(fraction), hp)
+            do cell = 1, ndx
+               if (s1(cell) - bl(cell) <= epshu .or. kfsed(cell) == 0) then
+                  cycle
+               end if
+               depth = max(0.01_fp, s1(cell) - bl(cell))
+               slope = 0.0_fp
+               do edge_index = 1, nd(cell)%lnx
+                  edge = abs(nd(cell)%ln(edge_index))
+                  slope = max(slope, abs(e_dzdn(edge)))
+               end do
+               ! erosilt overwrites par, but only entries 11:18 are PK inputs.
+               localpar(11:18) = stmpar%trapar%par(11:18, fraction)
+               dll_reals(RP_TAUB) = real(taub(cell), hp)
+               wslc(1) = ws(cell, fraction)
+               call erosilt(thicklc, 1, wslc, mdia, depth, depth, &
+                            fixfac(cell, fraction), srcmax(cell, fraction), frac(cell, fraction), &
+                            oldmudfrac, flmd2l, iform(fraction), npar, localpar, &
+                            max_integers, max_reals, max_strings, dll_function(fraction), dll_handle(fraction), &
+                            dll_integers, dll_reals, dll_strings, iflufflyr, 0.0_fp, 0.0_fp, &
+                            tcrero_bed(cell), eropar_bed(cell), slope, wetslope, error, wstau, &
+                            sinkse(cell, fraction), sourse(cell, fraction), sourfluff)
+               if (error) then
+                  call mess(LEVEL_FATAL, 'Compact PK experiment: erosilt returned an error.')
+                  return
+               end if
+               ua(cell) = real(dll_reals(RP_UAU), fp)
+               va(cell) = real(dll_reals(RP_VAU), fp)
+            end do
+         end do
+      end subroutine compute_pk_fluxes
 
    end subroutine fm_erosed
 

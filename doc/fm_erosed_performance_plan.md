@@ -11,6 +11,9 @@
 - The implementation proceeded before the proposed Step 1 characterization
   tests were added. Treat those tests and the remaining acceptance gates below
   as follow-up work, not as completed validation.
+- Step PK now includes the compact PK caller and a batched kernel-floor
+  measurement. Next: transfer the proven savings into general predicates before
+  further general changes; the remaining Step PK validation gates stay open.
 - Check off a step only after recording its revision, exact validation commands,
   comparison results, timings, and remaining limitations in this document.
 
@@ -327,6 +330,218 @@ dependencies. External routines/plugins and time-table caches need a separate
 thread-safety decision. Do not parallelize the existing loop with directives alone.
 
 ## 3. Staged implementation and test-first gates
+
+### [~] Step PK (first) - Partheniades-Krone-only upper bound
+
+**Prerequisite:** the exclusive `handle_extra(90)` timer from Step 0.
+**Deliverable:** measured answers to two questions, before further general work:
+
+1. How fast is `fm_erosed` on a mud-only Partheniades-Krone model if it computes
+   only the quantities that formulation needs?
+2. What would be gained if `fm_erosed` supported **only** this transport
+   relation, i.e. what is the cost of the generic machinery for such a model?
+
+**Test cases.** `e02_f022_c34_erosilt` (primary) and `e02_f022_c65_erosilt_unstruc`,
+both in `configs/include/dimr_dflowfm_all_but_validation_cases.xml`
+(run via `configs/dimr/dimr_dflowfm_lnx64.xml`). Each has one `SedTyp = mud`
+fraction with the default cohesive formula `iform = -3`, 2D, no waves, no fluff
+layer and no bedload. c34 has 250 faces; its measured `Erosed_call` aggregate
+is 0.66-0.78 s of a 4.7-6.2 s time loop (about 13%). Restart variants
+`e02_f422_c34_erosilt` and `e02_f422_c65_erosilt_unstruc` cover restart.
+Both meshes are small and cache-resident, so also derive a refined-mesh variant
+of c34 (same physics, duration, output and timestep policy) whose sediment time
+is several seconds.
+
+**What Partheniades-Krone actually consumes.** In the [PK branch][pk] of
+`erosilt`, per cell and fraction: `taub` (via `RP_TAUB`), `rhosol`, settling
+velocity `ws`, bottom-layer thickness from `h1`, `fixfac`, `srcmax`, `frac`,
+`tcrero_bed`/`eropar_bed`, transport parameters `par` (`tcrsed`, multipliers,
+`powern`), and `maxslope` **only** when `wetslope` is active. In 2D, `taub` is
+the cell gather of flow's `taubxu` in the [roughness loop][roughness]. After the
+loop, `sourse`/`sinkse`, `kmxsed`, and the mud-fraction update are still needed.
+
+**Candidate work that PK does not need**, for this case configuration
+(verify every row before skipping; some feed output or `fm_bott3d`):
+
+| Work in `fm_erosed` | Needed for PK-only? |
+| --- | --- |
+| `z0curk`/`z0rouk` link roughness (`get_chezy`, `exp`) | No, unless `bsskin` or output needs it; keep only the `taub` gather |
+| `setucxqucyq_mor` and `uuu`/`vvv`/`umod`/`zumod` | No for the formula; check `bsskin`, map/his output and `fm_bott3d` |
+| `compdiam`, `dxx`/`dg`/`dgsd`, `sandfrac`, `comphidexp` | No for one mud fraction; check output |
+| Centre/link slopes (`dzdx`, `dzdy`, `e_dzdn`) | Only when `wetslope` is active |
+| Per-cell Chezy, `ustarc`, `utot`, `taks0`, salinity/temperature | No |
+| Filling ~40 `dll_reals` per cell; per-fraction `localpar` copy | Only `RP_TAUB`/`RP_RHOSL`/`RP_MUDFR` and the PK `par` entries |
+| Bedload resets, edge transports, `upwbed` preparation | No (no bedload fraction) |
+
+**Method.**
+
+1. On a throwaway experiment branch, add a guarded fast path at the start of
+   `fm_erosed`. The guard holds only if all fractions are mud with `iform = -3`
+   and there are no waves, `bsskin`, fluff layer, user/DLL routine, 3D,
+   spatially varying transport parameters, or sediment output that reads skipped
+   arrays. The path performs the existing resets, the `taub` gather, the
+   `erosilt` loop with the same arguments, and the required postprocessing.
+   Leave everything else untouched and fall back to the generic path otherwise.
+2. Correctness: c34, c65 and the two restart cases must pass TestBench. They
+   should also be bitwise identical to the generic path at unchanged output
+   precision, because the same arithmetic is executed for every consumed value.
+   Any difference means the guard or the "not needed" table is wrong.
+3. Timing: use Step 4 of the acceptance protocol (warm-up, at least five
+   interleaved pairs, one thread). Record exclusive `fm_erosed` time,
+   `Erosed_call` aggregate, full time loop and peak RSS for:
+   **(a)** the current generic path, **(b)** the PK fast path, and **(c)** an
+   intrinsic floor that times only the `taub` gather plus `erosilt` loop.
+4. Answer question 1 with (a) vs (b). Answer question 2 with (b) and (c):
+   (b) is what a PK-only `fm_erosed` would cost, and (b)-(c) is the remaining
+   dispatch/reset overhead. Report the whole-run effect as well. With c34's
+   ~13% sediment share, even removing all of `fm_erosed` bounds the time-loop
+   gain at about 13%, and `fm_bott3d`'s share of `Erosed_call` is unaffected.
+
+**Gate/decision.** The outcome steers Steps 2-6; this experiment is not merged
+as-is. If (b) is much faster than (a), prefer generic per-predicate skipping
+(Step 5) that reproduces most of that gain for every formula. Consider a
+dedicated cohesive path only if generic skipping cannot get close to (b) and the
+whole-run gain is material on representative mud models. Do not restrict
+`fm_erosed` to one transport relation: the measured gain applies only to
+PK-only models and would drop supported functionality for all others.
+
+**Initial results (question 1, (a) vs (b)).** The experiment was measured on
+top of merge `39e4213712`. The fast path is enabled by the environment variable
+`DFM_EROSED_PK_ONLY=1` and guarded by: `kmx == 0`, no waves, no `bsskin`, no fluff
+layer, no dune avalanching or bermslope transport, `uuuvvv`/`umod`/`zumod`/`dzduuvv`
+output disabled, and every fraction non-bedload with `iform = -3`.
+
+What the fast path skips:
+
+- the `z0curk` link-roughness loop; it gathers `taub` only;
+- `uuu`/`vvv`/`umod`/`zumod` and their dry/shallow-cell zeroing;
+- `dzdx`/`dzdy`/`e_dzdt`; `e_dzdn` is kept for `maxslope`;
+- the per-cell Chezy/`ustarc`/`utot`/`taks0` block and the `dll_reals` fill (only `RP_TAUB` is set);
+- `fm_upwbed`.
+
+Kept: `setucxqucyq_mor` (`hs_mor`/`ucxq_mor` feed `fm_bott3d`), the `uau` loop, and all resets and postprocessing.
+
+- Build: `cmake --build build_fm-suite_release --target dflowfm-cli dflowfm_dll`,
+  then `cmake --install build_fm-suite_release`. `bin/dflowfm` links the
+  kernel statically, so rebuilding only `dflowfm_dll` does not change the CLI.
+- Correctness: generic vs PK map and his files are bitwise identical for c34 and
+  c65 (128 variables each, values and masks).
+- Timing: Release, one thread, one warm-up, 7 interleaved pairs per case;
+  `fm_erosed only` (`handle_extra(90)`), median [range]:
+
+| Case | (a) generic [s] | (b) PK path [s] | Paired reduction |
+| --- | --- | --- | --- |
+| c34 (250 faces) | 0.392 [0.330-0.435] | 0.180 [0.167-0.214] | 54% [36-59%] |
+| c65 (unstructured) | 0.679 [0.618-0.791] | 0.325 [0.308-0.344] | 51% [48-60%] |
+
+  So for a PK-only model, roughly half of the exclusive `fm_erosed` time is spent
+  on work that the formulation does not consume. The whole time loop is noisy on
+  this shared host. Changes in its total time should not be read from these runs.
+- At this stage, the core-floor measurement and remaining validation gates
+  were still open; see the follow-up below for the floor measurement.
+
+**Floor and further speedup (2026-12-15).** The follow-up experiment retains
+the unchanged `erosilt` implementation, but adds a compact 2D caller. It
+hoists fraction-invariant work, restores only transport parameters 11:18
+(`erosilt` overwrites `par`), and removes the generic per-cell parameter-file
+scan, DLL string/integer setup, unused DLL real entries and 3D preparation.
+Besides the original PK guard, this caller requires constant transport
+parameters, at least 18 parameter entries and disabled `sedpar` output.
+It still evaluates the wet-cell mask and maximum adjacent bed slope and uses
+the same depth, settling velocity, erosion limiter and bed properties as the
+generic caller. All setup, resets, velocity reconstruction and postprocessing
+outside the flux loop remain in place.
+
+Experimental `DFM_EROSED_PK_ONLY` modes:
+
+| Value | Mode |
+| --- | --- |
+| unset / `0` | Generic |
+| `1` | Original PK preparation-skipping path |
+| `2` | Compact PK caller as well |
+| `3` | Compact PK plus 16 core replays per timestep, for floor measurement only |
+
+With `WriteDetailedTimers = 1`, coarse timers split setup, shear gather,
+bed preparation, flux loop and postprocessing. These timers noticeably
+increase the cost of these small cases, so they are **disabled in the normal
+timing comparisons below**, and enabled only for profiling and replay runs.
+Mode 3 also times `PK floor replay x16`: on every timestep, after the normal
+flux loop but before source/sink limiting, zero and re-gather `taub`, then
+recompute the compact flux loop 16 times on the unchanged instantaneous state.
+Divide that timer's accumulated wall time by 16. Replaying into the source/sink
+arrays is idempotent here; the subsequent limiting/postprocessing runs only
+once. This amortizes timer overhead without putting timers around individual
+cell calls.
+
+Fresh Release measurements, one thread, one warm-up per mode, seven
+interleaved triplets per case (order `0,1,2` alternating with `2,1,0`):
+
+| Case | Generic [s] | Original PK [s] | Compact PK [s] | Further paired reduction, PK to compact |
+| --- | --- | --- | --- | --- |
+| c34 | 0.406 [0.389-0.438] | 0.198 [0.190-0.207] | 0.143 [0.139-0.146] | 28% [24-31%] |
+| c65 | 0.861 [0.771-0.998] | 0.437 [0.388-0.571] | 0.306 [0.291-0.418] | 26% [8-33%] |
+
+Times are median [min-max] exclusive `fm_erosed only` totals for the full
+simulation. The compact path reduces that total by a median paired **65% on
+c34 and 62% on c65 relative to generic**. Paired percentage medians need not
+equal the percentage calculated from two independent time medians.
+
+Five replay runs per case, after a replay warm-up:
+
+| Case | Empirical core floor [s], median [min-max] |
+| --- | --- |
+| c34 | 0.0756 [0.0745-0.0776] |
+| c65 | 0.1965 [0.1881-0.2333] |
+
+This is a **hot-cache core-cost estimate, not an achievable whole-routine
+runtime or a mathematical lower bound**. It includes the shear gather, wet-cell
+checks, adjacent-slope scan, minimal parameter restoration and unchanged
+`erosilt` calls. It excludes array resets, velocity reconstruction, bed-property
+and erosion-limiter updates, edge-slope preparation and postprocessing, some of
+which are necessary for the coupled model. Do not compare the inflated
+mode-3 `fm_erosed only` total with normal runs: it includes all 16 replays.
+Shared-host contention remains visible, particularly for c65; the floor runs
+are separate from the interleaved triplets.
+
+**Validation and reproduction.**
+
+- `cmake --build build_fm-suite_release --target dflowfm-cli dflowfm_dll --parallel 8`
+  and `cmake --install build_fm-suite_release`: passed.
+- All seven original-PK and seven compact-PK output pairs per case, and all
+  five floor-replay runs per case, were compared with generic output:
+  **38 comparisons passed**, each covering both NetCDF files and all 128
+  variables. Comparison uses stored dtype, shape and raw bytes, with automatic
+  mask/scale conversion disabled, including fill values and signed zeros;
+  volatile global attributes are not compared.
+- After hoisting the transport-array capacity checks to the compact-mode guard,
+  the final build and install passed again; four additional compact/replay
+  smoke comparisons (both cases) also passed bitwise. `git diff --check` passed.
+- Session scripts `pk_floor_bench.sh` and `pk_compare.py`, together with the
+  complete run log `pk-floor-runs.log`, are retained under
+  `/home/dev/.copilot/session-state/f9a18999-ae11-4907-8e73-0b484290ec5a/files`.
+  The runner copies input, sets `OMP_NUM_THREADS`, `MKL_NUM_THREADS` and
+  `OPENBLAS_NUM_THREADS` to 1, then invokes
+  `build_fm-suite_release/install/bin/dflowfm --autostartstop <mdu> -t 1`.
+  Its invocation and comparison commands are:
+
+  ```sh
+  S=/home/dev/.copilot/session-state/f9a18999-ae11-4907-8e73-0b484290ec5a/files
+  C=test/deltares_testbench/data/cases/e02_dflowfm/f022_morphology_2D
+  # Example baseline and compact runs (0/1/2 for normal runs; 3 for replay):
+  bash "$S/pk_floor_bench.sh" "$C/c34_erosilt/input" /tmp/pk-floor-repeat/c34 0 r1
+  bash "$S/pk_floor_bench.sh" "$C/c34_erosilt/input" /tmp/pk-floor-repeat/c34 2 r1
+  test/deltares_testbench/.venv/bin/python "$S/pk_compare.py" \
+      /tmp/pk-floor-repeat/c34/mode0/r1 /tmp/pk-floor-repeat/c34/mode2/r1
+  ```
+
+**Conclusion.** Yes: simplifying the caller saves another 26-28% of the
+remaining `fm_erosed` time without changing the formula or the tested output.
+There is a gap to the empirical core floor, but eliminating that gap would
+require proving which remaining resets, reconstructions and bed updates can be
+skipped or shared; it is not all dispatch overhead. Prefer generalizing the
+proven checks rather than restricting supported sediment relations. The
+experiment remains opt-in and is not intended for merge as-is. Refined-mesh, peak-RSS, full TestBench
+reference and restart checks remain outstanding.
 
 ### [~] Step 0 - Obtain trustworthy exclusive timings
 
@@ -666,6 +881,7 @@ before further optimization.
 [cells]: ../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/fm_erosed.f90#L690
 [parameters]: ../src/utils_gpl/morphology/packages/morphology_data/src/morphology_data_module.f90#L2120
 [tranb4]: ../src/utils_gpl/morphology/packages/morphology_kernel/src/tranb4.f90#L35
+[pk]: ../src/utils_gpl/morphology/packages/morphology_kernel/src/erosilt.f90#L170
 [velocities]: ../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/setucxqucyq_mor.f90#L43
 [velocity-allocation]: ../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/flow_allocflow.f90#L639
 [sedtra]: ../src/utils_gpl/morphology/packages/morphology_data/src/morphology_data_module.f90#L779
