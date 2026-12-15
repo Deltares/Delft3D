@@ -23,6 +23,7 @@ object ReportVerschilanalyse: BuildType({
         param("reference_prefix", "output/release/2025.01")
         param("send_email", "true")
         param("docker_image", "containers.deltares.nl/delft3d-dev/delft3d-python:alma8-python3.14")
+        param("deps_installed", "false")  // Keeps track of whether or not the python depencencies have been installed.
 
         param("env.TEAMCITY_SERVER_URL", DslContext.serverUrl.replace(Regex("/+$"), ""))
         param("env.EMAIL_SERVER", "smtp.directory.intra")
@@ -57,12 +58,29 @@ object ReportVerschilanalyse: BuildType({
             scriptContent = Util.readScript(script)
         }
         script {
-            name = "Generate summaries"
+            name = "Install dependencies"
             scriptContent = """
                 #!/usr/bin/env bash
                 set -eo pipefail
 
                 uv sync --locked --project ci/python --extra verschilanalyse
+                echo "##teamcity[setParameter name='deps_installed' value='true']"
+            """.trimIndent()
+            dockerImage = "%docker_image%"
+            dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
+            dockerPull = true
+            dockerRunParameters = """
+                --mount type=volume,source=uv-cache-python-ci-tools,destination=/root/.cache/uv
+                --env UV_LINK_MODE=copy
+                --rm
+            """.trimIndent()
+        }
+        script {
+            name = "Generate summaries"
+            scriptContent = """
+                #!/usr/bin/env bash
+                set -eo pipefail
+
                 uv run --no-sync --project ci/python python -m ci_tools.verschilanalyse.generate_summaries \
                     --current-log-dir=current_logs \
                     --reference-log-dir=reference_logs \
@@ -75,20 +93,15 @@ object ReportVerschilanalyse: BuildType({
             """.trimIndent()
             dockerImage = "%docker_image%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
-            dockerPull = true
-            dockerRunParameters = """
-                --mount type=volume,source=uv-cache-python-ci-tools,destination=/root/.cache/uv
-                --env UV_LINK_MODE=copy
-                --rm
-            """.trimIndent()
         }
-        // This step reuses the virtual environment that "Generate summaries" created in ci/python/.venv.
-        // It is not merged into that step because it must also run when the summaries step fails.
+        // This step reuses the virtual environment that "Install dependencies" created in ci/python/.venv.
+        // It runs when an earlier step failed, but only if the dependencies were installed.
         script {
             name = "Send email"
             executionMode = BuildStep.ExecutionMode.RUN_ON_FAILURE
             conditions {
                 equals("send_email", "true")
+                equals("deps_installed", "true")
             }
             scriptContent = """
                 #!/usr/bin/env bash

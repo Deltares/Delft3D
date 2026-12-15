@@ -66,6 +66,7 @@ object DIMRbak : BuildType({
         password("dimrbakker_jira_pat", DslContext.getParameter("dimrbakker_jira_pat"))
         param("dry_run", if (DslContext.getParameter("enable_dimrbak").lowercase() == "true") "" else "--dry-run")
         param("docker_image", "containers.deltares.nl/delft3d-dev/delft3d-python:alma8-python3.14")
+        param("deps_installed", "false")  // Keeps track of whether or not the python depencencies have been installed.
     }
 
     steps {
@@ -83,12 +84,17 @@ object DIMRbak : BuildType({
             workingDir = "ci/python"
             scriptContent = """
                 #!/usr/bin/env bash
+                set -eo pipefail
+
                 uv sync --locked --extra dimrset_delivery
+                echo "##teamcity[setParameter name='deps_installed' value='true']"
             """.trimIndent()
         }
-        // The steps below all use ExecutionMode.ALWAYS so the pipeline continues even if an earlier step fails.
+        // The steps below all use ExecutionMode.ALWAYS so the pipeline continues even if an earlier step fails,
+        // but only run if the dependencies were installed.
         script {
             name = "Assert access rights"
+            conditions { equals("deps_installed", "true") }
             dockerImage = "%docker_image%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
             workingDir = "ci/python"
@@ -108,6 +114,7 @@ object DIMRbak : BuildType({
         }
         script {
             name = "Download artifacts from TeamCity and deliver on file share using H7"
+            conditions { equals("deps_installed", "true") }
             dockerImage = "%docker_image%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
             workingDir = "ci/python"
@@ -124,6 +131,7 @@ object DIMRbak : BuildType({
         }
         script {
             name = "Generate test report summary"
+            conditions { equals("deps_installed", "true") }
             dockerImage = "%docker_image%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
             workingDir = "ci/python"
@@ -138,6 +146,7 @@ object DIMRbak : BuildType({
         }
         script {
             name = "Update Excel sheet"
+            conditions { equals("deps_installed", "true") }
             dockerImage = "%docker_image%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
             workingDir = "ci/python"
@@ -154,6 +163,7 @@ object DIMRbak : BuildType({
         }
         script {
             name = "Prepare email template"
+            conditions { equals("deps_installed", "true") }
             dockerImage = "%docker_image%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
             workingDir = "ci/python"
@@ -168,6 +178,7 @@ object DIMRbak : BuildType({
         }
         script {
             name = "Generate DIMRset release notes"
+            conditions { equals("deps_installed", "true") }
             dockerImage = "%docker_image%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
             workingDir = "ci/python"

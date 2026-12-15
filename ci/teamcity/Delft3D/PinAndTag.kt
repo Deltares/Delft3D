@@ -35,6 +35,7 @@ object PinAndTag : BuildType({
 
     params {
         param("docker_image", "containers.deltares.nl/delft3d-dev/delft3d-python:alma8-python3.14")
+        param("deps_installed", "false")  // Keeps track of whether or not the python depencencies have been installed.
         param("release_version", "%dep.${Publish.id}.release_version%")
         param("DIMRset_ver", "%dep.${Publish.id}.release_version%")
         param("dimrbakker_username", DslContext.getParameter("dimrbakker_username"))
@@ -50,7 +51,10 @@ object PinAndTag : BuildType({
             workingDir = "ci/python"
             scriptContent = """
                 #!/usr/bin/env bash
+                set -eo pipefail
+
                 uv sync --locked --extra dimrset_delivery
+                echo "##teamcity[setParameter name='deps_installed' value='true']"
             """.trimIndent()
             dockerImage = "%docker_image%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
@@ -61,9 +65,11 @@ object PinAndTag : BuildType({
                 --rm
             """.trimIndent()
         }
-        // The steps below use ExecutionMode.ALWAYS so the pipeline continues even if an earlier step fails.
+        // The steps below use ExecutionMode.ALWAYS so the pipeline continues even if an earlier step fails,
+        // but only run if the dependencies were installed.
         script {
             name = "Pin and tag TeamCity builds"
+            conditions { equals("deps_installed", "true") }
             workingDir = "ci/python"
             scriptContent = """
                 #!/usr/bin/env bash
@@ -78,6 +84,7 @@ object PinAndTag : BuildType({
         }
         script {
             name = "Tag DIMRset release in Git"
+            conditions { equals("deps_installed", "true") }
             workingDir = "ci/python"
             scriptContent = """
                 #!/usr/bin/env bash
