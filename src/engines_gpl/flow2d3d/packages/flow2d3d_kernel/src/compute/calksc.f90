@@ -158,6 +158,7 @@ subroutine calksc(nmmax     ,dps       ,s1        ,lsedtot   , &
     real(fp) :: uwc
     real(fp) :: z0rou
     real(fp) :: zcc
+    logical :: use_dxx
 !
 !! executable statements -------------------------------------------------------
 !
@@ -187,9 +188,9 @@ subroutine calksc(nmmax     ,dps       ,s1        ,lsedtot   , &
     i50                     => gdp%gdmorpar%i50
     i90                     => gdp%gdmorpar%i90
     xx                      => gdp%gdmorpar%xx
-    ntrt                    => gdp%gdtrachy%ntrt
-    ittdef                  => gdp%gdtrachy%ittdef
-    rttdef                  => gdp%gdtrachy%rttdef
+    ntrt                    => gdp%gdtrachy%gen%ntrt
+    ittdef                  => gdp%gdtrachy%gen%ittdef
+    rttdef                  => gdp%gdtrachy%gen%rttdef
     !
     ! Main loop over area data
     !
@@ -286,7 +287,12 @@ subroutine calksc(nmmax     ,dps       ,s1        ,lsedtot   , &
                 uw    = 0.0_fp
                 uwbih = 0.0_fp
              endif
-             if (lsedtot > 0 .and. dxx(nm, i50) > 0.0_fp) then
+             ! Test lsedtot first: Fortran .and. need not short-circuit, and dxx is unassociated without sediment.
+             use_dxx = .false.
+             if (lsedtot > 0) then
+                use_dxx = dxx(nm, i50) > 0.0_fp
+             end if
+             if (use_dxx) then
                 d50 = dxx(nm, i50)
                 d90 = dxx(nm, i90)
              else if (spatial_bedform) then
