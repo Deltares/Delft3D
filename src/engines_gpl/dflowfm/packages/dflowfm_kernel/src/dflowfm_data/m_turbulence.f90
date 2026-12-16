@@ -82,7 +82,7 @@ module m_turbulence
    real(kind=dp) :: eps_min
 
    real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_wu_old ! [m2/s2] Old turbulent kinetic energy (k) at horizontal flow links at layer interface. {size=lnkx}
-   real(kind=dp), allocatable, dimension(:), target :: turbulent_kinetic_energy_wu !< [m2/s2] Turbulent kinetic energy (k) at horizontal flow links at layer interface. {size=lnkx}
+   real(kind=dp), allocatable, dimension(:), target :: turbulent_kinetic_energy_wu !< [m2/s2] Turbulent kinetic energy at layer interface u {"location": "edge", "shape": ["lnkx"], "type": "double", "aliases": ["turkin1"]}
    real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_dissipation_rate_wu_old ! [m2/s3] Old turbulent kinetic energy dissipation rate (epsilon) at horizontal flow links at layer interface. {size=lnkx}
    real(kind=dp), allocatable, dimension(:) :: turbulent_kinetic_energy_dissipation_rate_wu ! [m2/s3] Turbulent kinetic energy dissipation rate (epsilon) at horizontal flow links at layer interface. {size=lnkx}
 
