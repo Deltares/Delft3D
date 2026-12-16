@@ -267,7 +267,6 @@ module fm_external_forcings_data
    integer, allocatable :: kdryarea(:) !< dry area net links index array
    integer :: nDryLinks !< number of net linls of dry are
 
-   type(t_pillars), dimension(:), allocatable :: pillars_collection
    real(kind=dp), dimension(:), allocatable :: Cpil
 
    integer :: ncgen !< nr of controllable generalstr points

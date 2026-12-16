@@ -207,7 +207,6 @@ contains
       use m_alloc
       use m_cross_helper
       use m_flow1d_reader
-      use fm_external_forcings_data, only: pillars_collection
       use m_sferic
       use unstruc_caching
       use m_longculverts, only: initialize_long_culverts
@@ -222,6 +221,7 @@ contains
       use unstruc_messages, only: threshold_abort
       use m_default1d2d, only: add_default_cross_sections_for_1d2d_links
       use m_readCrossSections, only: readCrossSectionDefinitions
+      use m_pillars, only: pillars_collection
 
       character(*), intent(inout) :: filename !< Name of file to be read (in current directory or with full path).
 
@@ -230,7 +230,6 @@ contains
 
       integer :: istat, minp, ifil, jadoorladen
 
-      integer :: i
       integer :: L, k1, k2
       integer :: ntot_lb
       integer :: handle_loadModel
@@ -402,32 +401,10 @@ contains
 
       ! Load pillar polygons from file.
       if (len_trim(md_pillarfile) > 0) then
-         call strsplit(md_pillarfile, 1, fnames, 1)
-         i = size(fnames)
-         if (allocated(pillars_collection)) then
-            deallocate (pillars_collection)
-         end if
-         allocate(pillars_collection(i))
-         do ifil = 1, size(fnames)
-            call oldfil(minp, fnames(ifil))
-            call reapol(minp, 0)
-            allocate (pillars_collection(ifil)%xcor(npl))
-            pillars_collection(ifil)%xcor = dmiss
-            allocate (pillars_collection(ifil)%ycor(npl))
-            pillars_collection(ifil)%ycor = dmiss
-            allocate (pillars_collection(ifil)%dia(npl))
-            pillars_collection(ifil)%dia = dmiss
-            allocate (pillars_collection(ifil)%cd(npl))
-            pillars_collection(ifil)%cd = dmiss
-            pillars_collection(ifil)%np = npl
-            do i = 1, npl
-               pillars_collection(ifil)%xcor(i) = xpl(i)
-               pillars_collection(ifil)%ycor(i) = ypl(i)
-               pillars_collection(ifil)%dia(i) = zpl(i)
-               pillars_collection(ifil)%cd(i) = dzl(i)
-            end do
-         end do
-         deallocate (fnames)
+         if (.not. associated(pillars_collection)) then
+            allocate (pillars_collection)
+         end if         
+         call pillars_collection%initialize(md_pillarfile)
       end if
       ! Load cross sections polygons from file, and load observation cross sections from *.ini files
       if (len_trim(md_crsfile) > 0) then
@@ -664,24 +641,24 @@ contains
 
       call prop_get(md_ptr, 'geometry', 'FixedWeirFile', md_fixedweirfile, success)
       call prop_get(md_ptr, 'geometry', 'pillarFile', md_pillarfile, success)
-      md_pillar_type = 'flowlink'
-      pillar_type = PILLAR_DELFT3D_FLOWLINK
-      call prop_get(md_ptr, 'geometry', 'pillarType', md_pillar_type, success)
-      if (success) then
-         call str_lower(md_pillar_type)
-         select case (md_pillar_type)
-         case ('flowlink')
-            pillar_type = PILLAR_DELFT3D_FLOWLINK
-         case ('flownodetoflowlink')
-            pillar_type = PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
-         case default
-            write (msgbuf, '(a,a)') 'Did not recognise pillarType value: ', trim(md_pillar_type)
-            call mess(LEVEL_ERROR, trim(msgbuf))
-            write (msgbuf, '(a)') 'Supported values are: flowlink and flownodetoflowlink'
-            call mess(LEVEL_ERROR, trim(msgbuf))
-         end select
-      end if
       if (len_trim(md_pillarfile) > 0) then
+         md_pillar_type = 'flowlink'
+         pillar_type = PILLAR_DELFT3D_FLOWLINK
+         call prop_get(md_ptr, 'geometry', 'pillarType', md_pillar_type, success)
+         if (success) then
+            call str_lower(md_pillar_type)
+            select case (md_pillar_type)
+            case ('flowlink')
+               pillar_type = PILLAR_DELFT3D_FLOWLINK
+            case ('flownodetoflowlink')
+               pillar_type = PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+            case default
+               write (msgbuf, '(a,a)') 'Did not recognise pillarType value: ', trim(md_pillar_type)
+               call mess(LEVEL_ERROR, trim(msgbuf))
+               write (msgbuf, '(a)') 'Supported values are: flowlink and flownodetoflowlink'
+               call mess(LEVEL_ERROR, trim(msgbuf))
+            end select
+         end if
          if (pillar_type /= PILLAR_DELFT3D_FLOWLINK .and. pillar_type /= PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK) then
             call mess(LEVEL_ERROR, 'pillarFile and pillarType are inconsistent. PillarFile can only used in combination with pillarType `flowlink` or `flownodetoflowlink`.')
          end if

@@ -29,13 +29,19 @@
 
 module m_pillars
    use precision, only: dp
-
+   use m_reapol, only: reapol
+   use m_filez, only: oldfil      
+   use m_polygon, only: npl, xpl, ypl, zpl, dzl
+   use m_missing, only: dmiss
    implicit none(type, external)
 
    private
 
    public :: initialize_pillars
    public :: t_pillars
+   public :: t_pillars_collection
+   public :: pillars_collection
+   public :: initialize_pillars_collection
    !
    public :: pillar_type
    public :: PILLAR_NONE
@@ -44,35 +50,79 @@ module m_pillars
    public :: PILLAR_DELFT3D_FLOWLINK
    public :: PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
 
+   public :: PILLAR_UNDEFINED
+
    integer :: pillar_type !< Switch for methods for computing bridge pillars
    integer, parameter :: PILLAR_NONE = 0 !< pillar_type not active
    integer, parameter :: PILLAR_DELFT3D_FLOWNODE = 1 !< pillar_type based on reduced surface area (top view)
    integer, parameter :: PILLAR_VEGETATION_BAPTIST = 2 !< pillar_type using vegetation approach of
    integer, parameter :: PILLAR_DELFT3D_FLOWLINK = 3 !< pillar_type based on reduced cross-sectional area (side view)
-   integer, parameter :: PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK = 4 !< pillar_type based on reduced cross-sectional area (side view) 
-
+   integer, parameter :: PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK = 4 !< pillar_type based on reduced cross-sectional area (side view)
+   real(kind=dp), parameter :: PILLAR_UNDEFINED = 1.0e30_dp !< undefined pillar value
    type t_pillars
-       integer :: np !< number of pillars
-       real(kind=dp), dimension(:), allocatable :: xcor !< x-coordinates of pillars
-       real(kind=dp), dimension(:), allocatable :: ycor !< y-coordinates of pillars
-       real(kind=dp), dimension(:), allocatable :: dia !< radius od pillars
-       real(kind=dp), dimension(:), allocatable :: cd !< Cd coefficient of pillars
-
-          contains
-       procedure :: initialize => initialize_pillars
+      real(kind=dp), dimension(:), allocatable :: xcor !< x-coordinates of pillars
+      real(kind=dp), dimension(:), allocatable :: ycor !< y-coordinates of pillars
+      real(kind=dp), dimension(:), allocatable :: diameter !< pillar diameter
+      real(kind=dp), dimension(:), allocatable :: cd !< Cd coefficient of pillars
+   contains
+      procedure :: initialize => initialize_pillars
    end type t_pillars
 
+   type t_pillars_collection
+      type(t_pillars), dimension(:), allocatable :: pillars !< array of pillars
    contains
+      procedure :: initialize => initialize_pillars_collection
+   end type t_pillars_collection
 
-   subroutine initialize_pillars(self, np)
+   type(t_pillars_collection), pointer :: pillars_collection => null()
+
+contains
+
+   subroutine initialize_pillars_collection(self, pillar_file)
+      use string_module, only: strsplit
+      character(len=200), dimension(:), allocatable :: fnames
+      class(t_pillars_collection), intent(out) :: self
+      character(len=*), intent(in) :: pillar_file
+      integer :: nfil
+      integer :: ifil
+      integer :: minp
+      !
+      call strsplit(pillar_file, 1, fnames, 1)
+      nfil = size(fnames)
+      if (allocated(self%pillars)) then
+         deallocate (self%pillars)
+      end if
+      allocate (self%pillars(nfil))
+      do ifil = 1, nfil
+         call oldfil(minp, fnames(ifil))
+         call reapol(minp, 0)
+         call initialize_pillars(self%pillars(ifil), npl, xpl, ypl, zpl, dzl)
+      end do
+      deallocate (fnames)
+
+   end subroutine initialize_pillars_collection
+
+   subroutine initialize_pillars(self, npil, xcor, ycor, diameter, cd)
       ! Parameters
-       class(t_pillars), intent(out) :: self
-       integer, intent(in) :: np
-       self%np = np
-       allocate(self%xcor(np))
-       allocate(self%ycor(np))
-       allocate(self%dia(np))
-       allocate(self%cd(np))
+      integer :: ipil
+      class(t_pillars), intent(out) :: self
+      integer, intent(in) :: npil
+      real(kind=dp), dimension(:), intent(in) :: xcor, ycor, diameter, cd
+      allocate (self%xcor(npil))
+      allocate (self%ycor(npil))
+      allocate (self%diameter(npil))
+      allocate (self%cd(npil))
+      self%xcor = dmiss
+      self%ycor = dmiss
+      self%diameter = dmiss
+      self%cd = dmiss
+      do ipil = 1, size(self%xcor)
+         self%xcor(ipil) = xcor(ipil)
+         self%ycor(ipil) = ycor(ipil)
+         self%diameter(ipil) = diameter(ipil)
+         self%cd(ipil) = cd(ipil)
+      end do
+
    end subroutine initialize_pillars
 
 end module m_pillars

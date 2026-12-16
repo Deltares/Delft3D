@@ -43,10 +43,11 @@ contains
    subroutine setpillars()
       use precision, only: dp
       use m_flowgeom, only: ndx, lnx, ba, wu, nd, acl
-      use fm_external_forcings_data, only: pillars_collection, Cpil
+      use fm_external_forcings_data, only: Cpil
       use m_vegetation, only: rnveg, diaveg, stemheight
       use gridoperations
-      use m_pillars, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+      use m_pillars, only: pillars_collection, pillar_type, PILLAR_UNDEFINED, & 
+                           PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       use m_crspath
       use m_crspath_on_flowgeom
       use unstruc_model, only: md_pillar_use_far_field_velocity
@@ -81,17 +82,17 @@ contains
          call realloc (npil, ndx)
          cdeq = 0.0_dp
          npil = 0
-         do m = 1, size(pillars_collection)
-            do i = 1, pillars_collection(m)%np
-               if (pillars_collection(m)%dia(i) == -999.0_dp .or. pillars_collection(m)%cd(i) == -999.0_dp) then
+         do m = 1, size(pillars_collection%pillars)
+            do i = 1, size(pillars_collection%pillars(m)%xcor)
+               if (pillars_collection%pillars(m)%diameter(i) == -999.0_dp .or. pillars_collection%pillars(m)%cd(i) == -999.0_dp) then
                   cycle
                end if
-               call incells(pillars_collection(m)%xcor(i), pillars_collection(m)%ycor(i), j)
+               call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), j)
                if (j == 0) then
                   cycle
                end if
-               rnveg(j) = rnveg(j) + pillars_collection(m)%dia(i)**2 * PI_HP * 0.25_dp / ba(j)
-               cdeq(j) = cdeq(j) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i)
+               rnveg(j) = rnveg(j) + pillars_collection%pillars(m)%diameter(i)**2 * PI_HP * 0.25_dp / ba(j)
+               cdeq(j) = cdeq(j) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i)
                npil(j) = npil(j) + 1
             end do
          end do
@@ -100,7 +101,7 @@ contains
                cycle
             end if
             diaveg(j) = diaveg(j) + cdeq(j) / npil(j)
-            stemheight(j) = huge(1.0_dp)
+            stemheight(j) = PILLAR_UNDEFINED
          end do
       case (PILLAR_DELFT3D_FLOWNODE) ! Delft3D implimentation, but modified version on flow cells
          call realloc (ba_pillar, ndx)
@@ -109,17 +110,17 @@ contains
             ba_pillar(j) = ba(j)
          end do
          cdeq = 0.0_dp
-         do m = 1, size(pillars_collection)
-            do i = 1, pillars_collection(m)%np
-               if (pillars_collection(m)%dia(i) == -999.0_dp .or. pillars_collection(m)%cd(i) == -999.0_dp) then
+         do m = 1, size(pillars_collection%pillars)
+            do i = 1, size(pillars_collection%pillars(m)%xcor)
+               if (pillars_collection%pillars(m)%diameter(i) == -999.0_dp .or. pillars_collection%pillars(m)%cd(i) == -999.0_dp) then
                   cycle
                end if
-               call incells(pillars_collection(m)%xcor(i), pillars_collection(m)%ycor(i), j)
+               call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), j)
                if (j == 0) then
                   cycle
                end if
-               cdeq(j) = cdeq(j) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i)
-               ba_pillar(j) = ba_pillar(j) - pillars_collection(m)%dia(i)**2 * PI_HP * 0.25_dp
+               cdeq(j) = cdeq(j) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i)
+               ba_pillar(j) = ba_pillar(j) - pillars_collection%pillars(m)%diameter(i)**2 * PI_HP * 0.25_dp
             end do
          end do
          Cpil = 0.0_dp
@@ -128,7 +129,7 @@ contains
                cycle
             end if
             if (ba_pillar(j) <= 0.0_dp) then
-               Cpil(j) = huge(1.0_dp)
+               Cpil(j) = PILLAR_UNDEFINED
                cycle
             end if
             Cpil(j) = cdeq(j) * 0.25_dp / ba_pillar(j) * sqrt(ba(j) * PI_HP)
@@ -140,8 +141,8 @@ contains
          linktype = 0
          wu_pillar = wu
          cdeq = 0.0_dp
-         do m = 1, size(pillars_collection)
-            call pol_to_flowlinks(pillars_collection(m)%xcor, pillars_collection(m)%ycor, pillars_collection(m)%xcor * 0.0_dp, pillars_collection(m)%np, nPath, Path)
+         do m = 1, size(pillars_collection%pillars)
+            call pol_to_flowlinks(pillars_collection%pillars(m)%xcor, pillars_collection%pillars(m)%ycor, pillars_collection%pillars(m)%xcor * 0.0_dp, size(pillars_collection%pillars(m)%xcor), nPath, Path)
             do n = 1, nPath
                call crspath_on_flowgeom(Path(n), 1, 0, 1, idum, 0, 1)
                do L = 1, Path(n)%lnx
@@ -150,11 +151,11 @@ contains
                   linktype(La) = 1
                end do
             end do
-            do i = 1, pillars_collection(m)%np
-               if (pillars_collection(m)%dia(i) == -999.0_dp .or. pillars_collection(m)%cd(i) == -999.0_dp) then
+            do i = 1, size(pillars_collection%pillars(m)%xcor)
+               if (pillars_collection%pillars(m)%diameter(i) == -999.0_dp .or. pillars_collection%pillars(m)%cd(i) == -999.0_dp) then
                   cycle
                end if
-               call incells(pillars_collection(m)%xcor(i), pillars_collection(m)%ycor(i), k)
+               call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), k)
                if (k == 0) then
                   cycle
                end if
@@ -164,8 +165,8 @@ contains
                   if (linktype(La) /= 1) then
                      cycle
                   end if
-                  cdeq(La) = cdeq(La) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i)
-                  wu_pillar(La) = wu_pillar(La) - pillars_collection(m)%dia(i)
+                  cdeq(La) = cdeq(La) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i)
+                  wu_pillar(La) = wu_pillar(La) - pillars_collection%pillars(m)%diameter(i)
                end do
             end do
          end do
@@ -175,7 +176,7 @@ contains
                cycle
             end if
             if (wu_pillar(L) <= 0.0_dp) then
-               Cpil(L) = huge(1.0_dp)
+               Cpil(L) = PILLAR_UNDEFINED
                cycle
             end if
             if (md_pillar_use_far_field_velocity == 1) then
@@ -193,24 +194,24 @@ contains
          cdeq_blocked = 0.0_dp
          wu_pillar = wu
          wu_blocked = 0.0_dp
-         do m = 1, size(pillars_collection)
-            do i = 1, pillars_collection(m)%np
-               if (pillars_collection(m)%dia(i) == -999.0_dp .or. pillars_collection(m)%cd(i) == -999.0_dp) then
+         do m = 1, size(pillars_collection%pillars)
+            do i = 1, size(pillars_collection%pillars(m)%xcor)
+               if (pillars_collection%pillars(m)%diameter(i) == -999.0_dp .or. pillars_collection%pillars(m)%cd(i) == -999.0_dp) then
                   cycle
                end if
-               call incells(pillars_collection(m)%xcor(i), pillars_collection(m)%ycor(i), j)
+               call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), j)
                if (j == 0) then
                   cycle
                end if
                do L = 1, nd(j)%lnx
                   Lf = nd(j)%ln(L)
                   if (Lf > 0) then
-                     wu_blocked(Lf, 1) = wu_blocked(Lf, 1) + pillars_collection(m)%dia(i) 
-                     cdeq_blocked(Lf, 1) = cdeq_blocked(Lf, 1) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i) * (1.0_dp - acl(Lf))
+                     wu_blocked(Lf, 1) = wu_blocked(Lf, 1) + pillars_collection%pillars(m)%diameter(i) 
+                     cdeq_blocked(Lf, 1) = cdeq_blocked(Lf, 1) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i) * (1.0_dp - acl(Lf))
                   else if (Lf < 0) then
                      La = abs(Lf)
-                     wu_blocked(La, 2) = wu_blocked(La, 2) + pillars_collection(m)%dia(i) 
-                     cdeq_blocked(La, 2) = cdeq_blocked(La, 2) + pillars_collection(m)%cd(i) * pillars_collection(m)%dia(i) * acl(La)
+                     wu_blocked(La, 2) = wu_blocked(La, 2) + pillars_collection%pillars(m)%diameter(i) 
+                     cdeq_blocked(La, 2) = cdeq_blocked(La, 2) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i) * acl(La)
                   end if
                end do
             end do
@@ -228,7 +229,7 @@ contains
                cycle
             end if
             if (wu_pillar(L) <= 0.0_dp) then
-               Cpil(L) = huge(1.0_dp)
+               Cpil(L) = PILLAR_UNDEFINED
                cycle
             end if
             if (md_pillar_use_far_field_velocity == 1) then
