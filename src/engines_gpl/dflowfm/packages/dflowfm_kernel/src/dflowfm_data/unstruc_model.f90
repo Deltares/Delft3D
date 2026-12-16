@@ -1912,6 +1912,11 @@ contains
             istat = -1
             return
          end if
+         if (trim(md_specific) == 'splitter') then
+            call mess(LEVEL_ERROR, 'Turbulencemodel=5 with ModelSpecific=splitter is not yet implemented.')
+            istat = -1
+            return
+         end if
       end if
 
       if (jawave == WAVE_NC_OFFLINE) then
