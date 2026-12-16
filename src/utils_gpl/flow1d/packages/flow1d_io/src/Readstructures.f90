@@ -232,6 +232,8 @@ contains
                cycle
             end if
 
+            call prop_get(md_ptr%child_nodes(i)%node_ptr, '', 'useDensity', pstru%useDensity)
+
             call prop_get(md_ptr%child_nodes(i)%node_ptr, '', 'branchId', branchID, success1)
             if (success1) call prop_get(md_ptr%child_nodes(i)%node_ptr, '', 'chainage', pstru%chainage, success1)
 
