@@ -13,7 +13,6 @@ if (UNIX)
     
     add_definitions(-DHAVE_CONFIG_H)
     add_definitions(-DD3D_PLUGIN_EXT=".so")
-    add_definitions(-DHAVE_STRUCT_TIMESPEC)
 endif(UNIX)
 
 # Gather source files

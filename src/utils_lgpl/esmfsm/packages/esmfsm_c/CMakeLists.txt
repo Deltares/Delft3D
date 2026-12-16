@@ -13,7 +13,6 @@ if (UNIX)
     
     add_definitions(-DHAVE_CONFIG_H)
     add_definitions(-DD3D_PLUGIN_EXT=".so")
-    add_definitions(-DHAVE_STRUCT_TIMESPEC)
 endif(UNIX)
 
 # Gather source files
@@ -38,9 +37,6 @@ if(UNIX)
     target_compile_options(${library_name} PRIVATE ${cpp_compiler_flags})        
 endif(UNIX)
 target_link_libraries(${library_name} PRIVATE ${oss_dependencies})
-if(WIN32)
-    target_link_libraries(${library_name} PRIVATE pthreads4w::pthreads4w)
-endif(WIN32)
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${esm_files}

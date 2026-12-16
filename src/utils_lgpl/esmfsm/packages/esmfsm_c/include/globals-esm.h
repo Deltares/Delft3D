@@ -35,9 +35,6 @@
 //
 //------------------------------------------------------------------------------
 
-// The following definition is needed since VisualStudio2015 before including <pthread.h>:
-#define HAVE_STRUCT_TIMESPEC
-
 #include "esm.h"
 #include <stdlib.h>
 
@@ -51,7 +48,6 @@
 #endif
 
 #include <math.h>
-#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -108,13 +104,9 @@ typedef void* shmem_t;
 //  which contexts are attached, etc.
 
 Extern int Flags;                 // global flags (for before thread init)
-Extern int InitFails;             // non-zero if ESM_Init fails early on
 Extern int NumThreads;            // number of threads that have called ESM_Init
 Extern int NumContexts;           // number of contexts we know about
 Extern char Error[ESM_ERROR_LEN]; // error message of last failed operation
-
-Extern pthread_mutex_t Mutex; // mutual exclusion for global variables
-Extern pthread_key_t Self;    // set to thread ID
 
 Extern struct esm_thread
 {

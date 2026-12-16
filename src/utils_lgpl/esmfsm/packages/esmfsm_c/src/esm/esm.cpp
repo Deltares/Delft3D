@@ -44,34 +44,41 @@
 #define ESM_MAIN
 #include "globals-esm.h"
 
+#include <mutex>
+#include <system_error>
+
 #if (defined(WIN32))
 static int getpid() { return 0; }
 #endif
 
-static pthread_once_t ThreadInit = PTHREAD_ONCE_INIT;
+static std::once_flag ThreadInit;
+static std::mutex Mutex;            // mutual exclusion for global variables
+static thread_local int ThisThreadIndex = -1; // index into Threads[], -1 until ESM_Init is called on this thread
 
 extern "C" {
 extern void getFullVersionString_ESMFSM(char*);
 }
 //------------------------------------------------------------------------------
 //  Internal macro functions
+//  LOCK and UNLOCK operate on a function-local std::unique_lock named lock,
+//  which also releases the mutex when the function returns.
 
 #define LOCK(E)                                  \
     {                                            \
-        if (pthread_mutex_lock(&Mutex) != 0)     \
+        try                                      \
+        {                                        \
+            lock.lock();                         \
+        }                                        \
+        catch (const std::system_error&)         \
         {                                        \
             SetError(thid, "Cannot lock mutex"); \
             RETURN(E)                            \
         }                                        \
     }
 
-#define UNLOCK(E)                                  \
-    {                                              \
-        if (pthread_mutex_unlock(&Mutex) != 0)     \
-        {                                          \
-            SetError(thid, "Cannot unlock mutex"); \
-            RETURN(E)                              \
-        }                                          \
+#define UNLOCK(E)                             \
+    {                                         \
+        if (lock.owns_lock()) lock.unlock(); \
     }
 
 #define GETTHREADLOCK(I, F, E)                                   \
@@ -83,14 +90,13 @@ extern void getFullVersionString_ESMFSM(char*);
             UNLOCK(E)                                            \
             RETURN(E)                                            \
         }                                                        \
-        int* idp;                                                \
-        if ((idp = (int*)pthread_getspecific(Self)) == NULL)     \
+        if (ThisThreadIndex < 0)                                 \
         {                                                        \
             SetError(thid, "Cannot get thread ID in %s", F);     \
             UNLOCK(E)                                            \
             RETURN(E)                                            \
         }                                                        \
-        I = *idp;                                                \
+        I = ThisThreadIndex;                                     \
     }
 
 #define LOOKUP_CONTEXT(C, I, T, F, E)                                                        \
@@ -134,28 +140,8 @@ static void InitProcess(void)
 {
     //  This routine is called once to initialize ESM for this process
 
-    InitFails = 0;
     NumThreads = 0;
     NumContexts = 0;
-    Self = (pthread_key_t)NULL;
-
-    //  Create mutual exclusion object for controlling access to global data
-
-    if (pthread_mutex_init(&Mutex, NULL) != 0)
-    {
-        SetError(-1, "ESM_Init cannot create thread mutex");
-        InitFails = 1;
-        return;
-    }
-
-    //  Create thread-specific pointer to thread ID
-
-    if (pthread_key_create(&Self, NULL) != 0)
-    {
-        SetError(-1, "ESM_Init cannot create thread-specific key");
-        InitFails = 1;
-        return;
-    }
 }
 
 void SetError(int thid, const char* message, ...)
@@ -190,8 +176,7 @@ int ESM_Init(int flags)
 {
     int return_value = -999;
     int thid = -999;
-    int* thidp = new int;
-    int* testp;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
 
     Flags = flags;
     if ((Flags & ESM_TRACE) && (Flags & ESM_SILENT)) // let trace prevail
@@ -199,39 +184,18 @@ int ESM_Init(int flags)
 
     ESM_DEBUG((output, "Entering ESM_Init (flags=0x%x)", flags))
 
-    pthread_once(&ThreadInit, InitProcess);
-
-    if (InitFails)
-    {
-        InitFails = 0;
-        RETURN(ESM_ERROR)
-    }
+    std::call_once(ThreadInit, InitProcess);
 
     //  Determine and set the thread ID
 
     LOCK(ESM_ERROR)
-    thid = *thidp = NumThreads++;
-
-    if (pthread_setspecific(Self, (void*)thidp) != 0)
+    if (NumThreads >= ESM_MAX_THREADS)
     {
-        SetError(thid, "ESM_Init cannot set thread ID");
+        SetError(thid, "Too many threads (%d) for process; ESM_Init fails", ESM_MAX_THREADS);
         UNLOCK(ESM_ERROR)
         RETURN(ESM_ERROR)
     }
-
-    if ((testp = (int*)pthread_getspecific(Self)) == NULL)
-    {
-        SetError(thid, "ESM_Init cannot get thread ID");
-        UNLOCK(ESM_ERROR)
-        RETURN(ESM_ERROR)
-    }
-
-    if (thid != *testp)
-    {
-        SetError(thid, "ESM_Init thread ID doesn't match self");
-        UNLOCK(ESM_ERROR)
-        RETURN(ESM_ERROR)
-    }
+    thid = ThisThreadIndex = NumThreads++;
 
     //  Initialize thread-specific ESM information
 
@@ -251,6 +215,7 @@ int ESM_Create(int shared, int pagesize)
 {
     int return_value = -999;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
 
     GETTHREADLOCK(thid, "ESM_Create", 0)
     ESM_DEBUG((output, "Entering ESM_Create (shared=%d, pagesize=%d)", shared, pagesize))
@@ -285,6 +250,7 @@ int ESM_Delete(int contextid)
 {
     int return_value = -999;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
     int ci; // context table index
 
     GETTHREADLOCK(thid, "ESM_Delete", ESM_ERROR)
@@ -315,6 +281,7 @@ void* ESM_Alloc(int contextid, const char* name, size_t size)
 {
     void* return_value = NULL;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
     int ci; // context table index
 
     GETTHREADLOCK(thid, "ESM_Alloc", NULL)
@@ -352,6 +319,7 @@ int ESM_Free(int contextid, const char* name)
 {
     int return_value = -999;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
     int ci; // context table index
 
     GETTHREADLOCK(thid, "ESM_Free", ESM_ERROR)
@@ -388,6 +356,7 @@ int ESM_ListContexts(FILE* output)
 {
     int return_value = -999;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
     char* version = (char*)malloc(256 * sizeof(char));
 
     GETTHREADLOCK(thid, "ESM_ListContexts", ESM_ERROR)
@@ -426,6 +395,7 @@ int ESM_ListRegions(int contextid, FILE* output)
 {
     int return_value = -999;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
     int ci; // context table index
 
     GETTHREADLOCK(thid, "ESM_ListRegions", ESM_ERROR)
@@ -455,18 +425,16 @@ return_label: {
 
 const char* ESM_Error(void)
 {
-    const char* return_value = "ESM Error";
-    int* thidp;
+    if (ThisThreadIndex < 0) return "Cannot get thread ID in ESM_Error";
 
-    if ((thidp = (int*)pthread_getspecific(Self)) == NULL) return "Cannot get thread ID in ESM_Error";
-
-    return Threads[*thidp].error;
+    return Threads[ThisThreadIndex].error;
 }
 
 int ESM_TraceFile(const char* filename)
 {
     int return_value = -999;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
 
     GETTHREADLOCK(thid, "ESM_TraceFile", ESM_ERROR)
     ESM_DEBUG((output, "Entering ESM_TraceFile (filename=\"%s\")", filename))

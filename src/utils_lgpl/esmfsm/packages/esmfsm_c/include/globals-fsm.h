@@ -35,14 +35,10 @@
 //
 //------------------------------------------------------------------------------
 
-// The following definition is needed since VisualStudio2015 before including <pthread.h>:
-#define HAVE_STRUCT_TIMESPEC
-
 #ifndef FSM_H
     #define FSM_H
 
     #include <errno.h>
-    #include <pthread.h>
     #include <stdarg.h>
     #include <stdlib.h>
     #include <string.h>
@@ -218,13 +214,9 @@ void STDCALL FSM_CHECK_ALIGNMENT(void);
 struct globals
 {
     int Flags;                 // global flags (for before thread init)
-    int InitFails;             // non-zero if FSM_Init fails early on
     int NumThreads;            // number of threads that have called FSM_Init
     int NumContexts;           // number of contexts we know about
     char Error[ESM_ERROR_LEN]; // error message of last failed operation
-
-    pthread_mutex_t Mutex; // mutual exclusion for global variables
-    pthread_key_t Self;    // set to thread ID
 
     pointer Pointer[FSM_MAX_REGIONS];
 

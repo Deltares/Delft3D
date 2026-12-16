@@ -497,10 +497,6 @@
             "issuedTo": "Stichting Deltares"
         },
         {
-            "file": "bin\\pthreadVC3.dll",
-            "issuedTo": "Stichting Deltares"
-        },
-        {
             "file": "bin\\pugixml.dll",
             "issuedTo": "Stichting Deltares"
         },
