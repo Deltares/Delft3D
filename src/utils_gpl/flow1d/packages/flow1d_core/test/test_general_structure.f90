@@ -149,7 +149,9 @@ contains
                                       Cz = cz, &
                                       dxL = dxl, &
                                       dt = dt, &
-                                      SkipDimensionChecks = SkipDimensionChecks)
+                                      SkipDimensionChecks = SkipDimensionChecks, &
+                                      density_left_side = 1000.0_dp, &
+                                      density_right_side = 1000.0_dp)
          u = ru - fu * (s1_down - s1_up)
          q_prev = q
          q = u * flow_area
