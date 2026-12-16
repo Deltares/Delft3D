@@ -168,6 +168,23 @@ contains
    end subroutine test_mesh_zcoords_inactive_top_layers
 
    !$gtest
+   !> Check that a 2D model (no layers) leaves the empty 3D mesh untouched and does not need the layer administration.
+   subroutine test_mesh_3d_without_layers() bind(C)
+      use fm_precice_adapter_utils, only: pack_cell_center_mesh_data, set_cell_center_mesh_zcoords
+
+      real(kind=dp), dimension(3) :: flow_values = [1.0_dp, 2.0_dp, 3.0_dp]
+      real(kind=dp), dimension(0) :: mesh_values
+      real(kind=dp), dimension(0) :: coordinates
+
+      ! The layer arrays (laydefnr, laytyp) are not allocated: accessing them would crash.
+      call set_cell_center_mesh_zcoords(3, 0, flow_values, coordinates)
+      call pack_cell_center_mesh_data(3, 0, flow_values, mesh_values)
+
+      call f90_expect_eq(size(coordinates), 0, "A 2D model has an empty 3D mesh")
+      call f90_expect_eq(size(mesh_values), 0, "A 2D model has an empty 3D mesh")
+   end subroutine test_mesh_3d_without_layers
+
+   !$gtest
    subroutine test_pack_3d_sigma_fields() bind(C)
       use m_flow, only: kmx, kbot, ktop, laydefnr, laytyp, laymx, LAYTP_SIGMA
       use fm_precice_adapter_utils, only: pack_cell_center_mesh_data

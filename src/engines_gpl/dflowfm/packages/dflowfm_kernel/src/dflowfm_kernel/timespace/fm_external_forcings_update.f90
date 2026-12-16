@@ -739,6 +739,14 @@ contains
 
    !> set wave parameters for jawave==3 (online wave coupling) and jawave==6 (SWAN data for D-WAQ)
    subroutine set_all_wave_parameters()
+      use precice_adapter_facade, only: precice_adapter_is_enabled
+
+      ! With preCICE the wave data is received by the preCICE adapter, there is no com-file to read from.
+      if (precice_adapter_is_enabled()) then
+         success = .true.
+         return
+      end if
+
       ! This part must be skipped during initialization
       if (jawave == WAVE_SWAN_ONLINE) then
          ! Finally the delayed external forcings can be initialized

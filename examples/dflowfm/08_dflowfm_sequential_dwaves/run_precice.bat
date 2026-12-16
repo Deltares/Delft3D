@@ -39,18 +39,17 @@ if %usePreCICE% EQU 1 (
     if %startDWaves% EQU 1 (
         cd dwaves
         set PATH=..\%bindir%
-	rem TODO: Update the next line once wave.exe actually supports preCICE.
-        rem start ..\%bindir%\wave f34.mdw --online=precice ..\precice_config.xml
+        rem The preCICE config file (..\precice_config.xml) is hardcoded in wave_init_precice, so it is not passed here.
+        start "D-Waves" cmd /c "..\%bindir%\wave f34_precice.mdw --online=precice || pause"
         cd ..
     ) else (
         echo Please start D-Waves
     )
-    
+
     if %startFM% EQU 1 (
         cd dflowfm
         set PATH=..\%bindir%
-	rem TODO: Uncomment the next line when 2D-only works.
-        rem call ..\%bindir%\run_dflowfm.bat f34.mdu --precice
+        call ..\%bindir%\run_dflowfm.bat f34.mdu --precice
         cd ..
     ) else (
         echo Please start D-Flow FM

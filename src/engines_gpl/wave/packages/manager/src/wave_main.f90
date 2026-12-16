@@ -419,14 +419,22 @@ subroutine wave_init_precice()
    integer                                      :: precice_status ! zero means success
    type(precice_adapter_builder_t)              :: precice_adapter_builder
    class(precice_adapter_interface_t), pointer  :: precice_adapter
+   real(kind=dp), dimension(:), allocatable :: x_active ! x-coordinates of the active points of the first SWAN grid
+   real(kind=dp), dimension(:), allocatable :: y_active ! y-coordinates of the active points of the first SWAN grid
+   logical, dimension(:, :), allocatable        :: is_active
 !
 !! executable statements -----------------------------------------------
 !
    call precice_adapter_enable()
    ! TODO: Move name and config file to more appropriate places
-   call precice_adapter_builder%set_name("waves")
+   call precice_adapter_builder%set_name("dwaves")
    call precice_adapter_builder%set_config_file("../precice_config.xml")
-   ! pseudo code: set the meshes of the flow grids on the builder (not supported by the builder yet)
+   ! The mesh consists of the active points of the first SWAN grid. Nested grids are not coupled yet.
+   is_active = swan_grids(1)%kcs /= 0
+   x_active = pack(swan_grids(1)%x, is_active)
+   y_active = pack(swan_grids(1)%y, is_active)
+   call precice_adapter_builder%set_mesh_2d("dwaves_2d_nodes", x_active, y_active)
+   call precice_adapter_builder%set_sources_sinks_mesh_name("sources_sinks_nodes")
    precice_adapter => precice_adapter_builder%build()
    call precice_adapter_register(precice_adapter) ! The facade takes ownership of the precice_adapter.
    precice_status = 0
@@ -498,7 +506,7 @@ function wave_master_step(stepsize) result(retval)
    case (ONLINE_NONE)
       retval = wave_master_step_standalone(stepsize)
    case (ONLINE_PRECICE)
-      retval = wave_master_step_precice(stepsize)
+      retval = wave_master_step_precice()
    case default
       retval = wave_master_step_flow(stepsize)
    end select
@@ -583,28 +591,39 @@ end function wave_master_step_flow
 !
 ! ====================================================================================
 ! Step of D-Waves coupled to D-Flow FM via preCICE.
+! Unlike the other online modes, D-Waves is not driven by a time loop outside of it (DIMR or D-Flow FM),
+! so it loops over the preCICE time windows until the coupling ends.
 ! D-Waves computes a steady state solution per coupling window, so the order is read -> run -> write.
 ! The facade only reads and writes at a synchronization moment.
-function wave_master_step_precice(stepsize) result(retval)
+function wave_master_step_precice() result(retval)
+   use precice, only: precicef_is_coupling_ongoing, precicef_get_max_time_step_size
    use precice_adapter_facade, only: precice_adapter_check_sync_moment, precice_adapter_read, precice_adapter_write
+   use, intrinsic :: iso_c_binding, only: c_int, c_double
 !
 ! return value
 !
    integer :: retval
 !
-! Globals
+! Local variables
 !
-   real(hp) :: stepsize
+   integer(kind=c_int) :: is_coupling_ongoing
+   real(kind=c_double) :: stepsize ! size of the preCICE time window [s], received from the preCICE API
 !
 !! executable statements -----------------------------------------------
 !
    retval = 0
-   !
-   call precice_adapter_check_sync_moment(real(stepsize, dp))
-   call precice_adapter_read()
-   call wave_advance_time(stepsize)
-   call wave_run_swan_online()
-   call precice_adapter_write()
+   do
+      call precicef_is_coupling_ongoing(is_coupling_ongoing)
+      if (is_coupling_ongoing == 0) then
+         exit
+      end if
+      call precicef_get_max_time_step_size(stepsize)
+      call precice_adapter_check_sync_moment(stepsize)
+      call precice_adapter_read()
+      call wave_advance_time(stepsize)
+      call wave_run_swan_online()
+      call precice_adapter_write()
+   end do
 end function wave_master_step_precice
 
 
@@ -691,7 +710,7 @@ subroutine wave_advance_time(stepsize)
 !
 ! Globals
 !
-   real(hp) :: stepsize
+   real(hp), intent(in) :: stepsize
 !
 !! executable statements -----------------------------------------------
 !

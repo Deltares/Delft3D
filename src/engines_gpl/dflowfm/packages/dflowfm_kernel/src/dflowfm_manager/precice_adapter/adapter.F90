@@ -183,7 +183,7 @@ contains
                          precicef_create_with_communicator, precicef_create, &
                          precicef_requires_initial_data, precicef_get_mesh_dimensions, &
                          precicef_set_mesh_access_region
-      use MessageHandling
+      use MessageHandling, only: mess, LEVEL_ERROR
       use m_unstruc_model_data, only: md_restartfile
       implicit none(type, external)
       class(precice_adapter_t), intent(inout) :: self
@@ -220,7 +220,7 @@ contains
          deallocate (self%vertex_ids_2d, self%vertex_ids_3d)
          return
       end if
-      self%sources_sinks_bounding_box = [-1.0, 1.0, -1.0, 1.0] ! All coupled_sources_sinks have coordinates 0.0,0.0
+      self%sources_sinks_bounding_box = [-1.0_c_double, 1.0_c_double, -1.0_c_double, 1.0_c_double] ! All coupled_sources_sinks have coordinates 0.0,0.0
       call precicef_set_mesh_access_region(self%sources_sinks_mesh_name, self%sources_sinks_bounding_box, len(self%sources_sinks_mesh_name))
 
       call precicef_requires_initial_data(is_initial_data_required)
@@ -251,8 +251,8 @@ contains
       real(kind=dp), intent(in) :: timestep !< Model time step [s].
       logical, intent(out) :: is_sync_moment !< True if the end of the preCICE time window is reached.
 
-      real(kind=c_double), parameter :: min_user_timestep = 1.0_dp !< Minimum allowed user timestep
-      real(kind=c_double), parameter :: eps = 1.0e-5_dp !< Tolerance for comparing summed_time_progress with max_timestep
+      real(kind=dp), parameter :: min_user_timestep = 1.0_dp !< Minimum allowed user timestep
+      real(kind=dp), parameter :: eps = 1.0e-5_dp !< Tolerance for comparing summed_time_progress with max_timestep
       integer(kind=c_int) :: is_ongoing
       real(kind=c_double) :: max_timestep
 
@@ -418,6 +418,9 @@ contains
          call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%bl%standard_name, &
                                   size(self%vertex_ids_2d), self%vertex_ids_2d, &
                                   -1 * bl(1:ndx2d), len(self%cell_center_mesh_2d_name), len_trim(self%quantities%bl%standard_name))
+      end if
+      if (self%mesh_3d_size < 1) then
+         return ! 2D model: there are no 3D data to write.
       end if
       if (self%quantities%rho%is_active) then
          allocate (scalar_3d_buffer(self%mesh_3d_size))
