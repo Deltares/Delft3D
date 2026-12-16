@@ -265,7 +265,7 @@
         <mxCell id="wave_write_body" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="wsbodyu, wsbodyv (derived on SN)" vertex="1">
           <mxGeometry height="28" width="242" x="40" y="114" as="geometry" />
         </mxCell>
-        <mxCell id="wave_write_mass" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="mass flux x, y (derive on SN)" vertex="1">
+        <mxCell id="wave_write_mass" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="mass flux x, y (derived on SN)" vertex="1">
           <mxGeometry height="28" width="242" x="40" y="142" as="geometry" />
         </mxCell>
         <mxCell id="wave_write_diss2" parent="wave_write" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=12;fontColor=#111827;fillColor=#ffffff;strokeColor=#333333;" value="sof%dissip(:,:,2)" vertex="1">
