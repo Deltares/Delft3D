@@ -66,32 +66,19 @@ contains
       type(tcrspath), dimension(:), allocatable :: Path
       integer, dimension(:), allocatable :: idum
 
-      if (allocated(Cpil)) then
-         deallocate (Cpil)
-      end if
       select case (pillar_type)
       case (PILLAR_DELFT3D_FLOWNODE)
-         allocate (Cpil(ndx))
+         call realloc (Cpil, ndx)
       case (PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
-         allocate (Cpil(lnx))
+         call realloc (Cpil, lnx)
       end select
-
-      if (allocated(idum)) then
-         deallocate (idum)
-      end if
-      allocate (idum(1))
+      call realloc (idum, 1)
       idum = 0
 
       select case (pillar_type)
       case (PILLAR_VEGETATION_BAPTIST)
-         if (allocated(cdeq)) then
-            deallocate (cdeq)
-         end if
-         if (allocated(npil)) then
-            deallocate (npil)
-         end if
-         allocate (cdeq(ndx))
-         allocate (npil(ndx))
+         call realloc (cdeq, ndx)
+         call realloc (npil, ndx)
          cdeq = 0.0_dp
          npil = 0
          do m = 1, size(pillars_collection)
@@ -115,18 +102,9 @@ contains
             diaveg(j) = diaveg(j) + cdeq(j) / npil(j)
             stemheight(j) = huge(1.0_dp)
          end do
-         deallocate (cdeq)
-         deallocate (npil)
-
       case (PILLAR_DELFT3D_FLOWNODE) ! Delft3D implimentation, but modified version on flow cells
-         if (allocated(ba_pillar)) then
-            deallocate (ba_pillar)
-         end if
-         if (allocated(cdeq)) then
-            deallocate (cdeq)
-         end if
-         allocate (ba_pillar(ndx))
-         allocate (cdeq(ndx))
+         call realloc (ba_pillar, ndx)
+         call realloc (cdeq, ndx)
          do j = 1, ndx
             ba_pillar(j) = ba(j)
          end do
@@ -155,22 +133,10 @@ contains
             end if
             Cpil(j) = cdeq(j) * 0.25_dp / ba_pillar(j) * sqrt(ba(j) * PI_HP)
          end do
-         deallocate (ba_pillar)
-         deallocate (cdeq)
-
       case (PILLAR_DELFT3D_FLOWLINK) ! Based on D3D approach on flow links
-         if (allocated(wu_pillar)) then
-            deallocate (wu_pillar)
-         end if
-         if (allocated(cdeq)) then
-            deallocate (cdeq)
-         end if
-         if (allocated(linktype)) then
-            deallocate (linktype)
-         end if
-         allocate (wu_pillar(lnx))
-         allocate (cdeq(lnx))
-         allocate (linktype(lnx))
+         call realloc (wu_pillar, lnx)
+         call realloc (cdeq, lnx)
+         call realloc (linktype, lnx)
          linktype = 0
          wu_pillar = wu
          cdeq = 0.0_dp
@@ -219,9 +185,6 @@ contains
             end if
             Cpil(L) = cdeq(L) * 0.5_dp * velocity_squared_correction_per_width
          end do
-         deallocate (wu_pillar)
-         deallocate (cdeq)
-         deallocate (linktype)
       case(PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
          call realloc (wu_pillar, lnx)
          call realloc (wu_blocked, lnx, 2)
@@ -275,10 +238,6 @@ contains
             end if
             Cpil(L) = cdeq(L) * 0.5_dp * velocity_squared_correction_per_width
          end do
-         deallocate (wu_pillar)
-         deallocate (cdeq)
-         deallocate (wu_blocked)
-         deallocate (cdeq_blocked)
       end select
 
    end subroutine setpillars
