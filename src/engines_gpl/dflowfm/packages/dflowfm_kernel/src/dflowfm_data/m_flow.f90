@@ -74,7 +74,7 @@ module m_flow
    integer, parameter :: STRETCH_UNDEFINED = -999 !< [-] Undefined stretching type.
    integer :: stretch_type = STRETCH_UNDEFINED !< [-] Stretching type for layers.
 
-   integer :: iturbulencemodel !< [-] Turbulence model to be used (0 = none, 1 = constant, 2 = algebraic, 3 = k-eps, 4 = k-tau).
+   integer :: iturbulencemodel !< [-] Turbulence model (0=none, 1=constant, 2=algebraic, 3=k-eps, 4=k-tau, 5=cell-centered k-eps).
    integer, parameter :: TURBULENCE_MODEL_NONE = 0 !< [-] No turbulence model.
    integer, parameter :: TURBULENCE_MODEL_CONSTANT = 1 !< [-] Constant turbulence model.
    integer, parameter :: TURBULENCE_MODEL_ALGEBRAIC = 2 !< [-] Algebraic turbulence model.
@@ -153,8 +153,8 @@ module m_flow
    real(kind=dp), allocatable, target, dimension(:) :: s1 !< [m] Waterlevel at end of timestep. {"location": "face", "shape": ["ndx"]}
    real(kind=dp), allocatable, target, dimension(:) :: s1max !< [m] Maximum waterlevel at end of timestep for Fourier output. {"location": "face", "shape": ["ndx"]}
    real(kind=dp), allocatable, dimension(:) :: s00 !< [m] Waterlevel for checking iteration in nonlinear solver.
-   real(kind=dp), allocatable, target, dimension(:) :: a0 !< [m2] Storage area at start of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
-   real(kind=dp), allocatable, target, dimension(:) :: a1 !< [m2] Storage area at end of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
+   real(kind=dp), allocatable, target, dimension(:) :: a0 !< [m2] Storage area at start of timestep. {"location": "face", "shape": ["ndx"]}
+   real(kind=dp), allocatable, target, dimension(:) :: a1 !< [m2] Storage area at end of timestep. {"location": "face", "shape": ["ndx"]}
    real(kind=dp), allocatable, target, dimension(:) :: vol1 !< [m3] total volume at end of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
    real(kind=dp), allocatable, target, dimension(:) :: vol0 !< [m3] total volume at start of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
    real(kind=dp), allocatable, target, dimension(:) :: vol1_f !< [m3] Flow volume at end of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx

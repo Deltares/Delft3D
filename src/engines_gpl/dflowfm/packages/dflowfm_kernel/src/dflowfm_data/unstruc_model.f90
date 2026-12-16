@@ -1907,6 +1907,11 @@ contains
             istat = -1
             return
          end if
+         if (t_spinup_turb_log_prof > 0.0_dp .or. jaLogprofkepsbndin /= 0) then
+            call mess(LEVEL_ERROR, 'Turbulencemodel=5 with tSpinupTurbLogProf or Logprofkepsbndin is not yet implemented.')
+            istat = -1
+            return
+         end if
       end if
 
       if (jawave == WAVE_NC_OFFLINE) then

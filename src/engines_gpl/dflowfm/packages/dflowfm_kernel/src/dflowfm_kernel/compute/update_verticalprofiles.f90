@@ -719,6 +719,7 @@ contains
             if (kt < kb) cycle
             kb0 = kb - 1 ! bed interface index
 
+            turbulent_kinetic_energy_ws(kb0:kt) = max(tke_min, turbulent_kinetic_energy_ws(kb0:kt))
             turbulent_kinetic_energy_ws_old(kb0:kt) = turbulent_kinetic_energy_ws(kb0:kt)
             turbulent_kinetic_energy_dissipation_rate_ws_old(kb0:kt) = turbulent_kinetic_energy_dissipation_rate_ws(kb0:kt)
 
@@ -886,13 +887,16 @@ contains
                vicwmax = 0.1_dp * hs(kk) ! 0.009UH, Elder, uavmax=
                vicwws(kb0:kt) = min(vicwmax, CMUKEP * turbulent_kinetic_energy_ws(kb0:kt) * turbulent_kinetic_energy_ws(kb0:kt) / turbulent_kinetic_energy_dissipation_rate_ws(kb0:kt))
 
-               vicwws(kt) = min(vicwws(kt), vicwws(kt - 1) * Eddyviscositysurfacmax)
-               vicwws(kb0) = min(vicwws(kb0), vicwws(kb) * Eddyviscositybedfacmax)
+               if (kxL > 1) then
+                  vicwws(kt) = min(vicwws(kt), vicwws(kt - 1) * Eddyviscositysurfacmax)
+                  vicwws(kb0) = min(vicwws(kb0), vicwws(kb) * Eddyviscositybedfacmax)
+               end if
 
             else ! dry
 
                turbulent_kinetic_energy_dissipation_rate_ws(kb0:kb + kmxn(kk) - 1) = eps_min
                turbulent_kinetic_energy_ws(kb0:kb + kmxn(kk) - 1) = tke_min
+               vicwws(kb0:kb + kmxn(kk) - 1) = 0.0_dp
 
             end if ! if (hs(kk) > epshu) then
          end do ! do kk = 1, ndx
@@ -1138,6 +1142,15 @@ contains
          rhs(k) = rhs(k) + sum_q_times_quantity(L) * inverse_volume
          diagonal(k) = diagonal(k) + sum_of_inflowing_discharges_ws(L) * inverse_volume
       end do
+      if (top_layer > bottom_layer) then
+         k = top_layer - bottom_layer + 1
+         center_velocity = 0.5_dp * omega(k - 1)
+         if (center_velocity < 0.0_dp) then
+            advection = -center_velocity / interface_spacing(k - 1)
+            diagonal(k - 1) = diagonal(k - 1) + advection
+            upper(k - 1) = upper(k - 1) - advection
+         end if
+      end if
    end subroutine add_cell_center_turbulence_advection
 
    !> Calculates vertical density gradient for Brunt-Vaisala frequency

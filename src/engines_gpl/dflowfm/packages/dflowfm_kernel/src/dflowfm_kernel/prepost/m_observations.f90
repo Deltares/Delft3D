@@ -422,10 +422,13 @@ contains
       if (kmx > 0) then
          IVAL_BRUV = next_index(i)
          if (any(iturbulencemodel == [TURBULENCE_MODEL_CONSTANT, TURBULENCE_MODEL_ALGEBRAIC, TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS]) .and. his_write_settings%tur > 0) then
-            IVAL_TKINWU = next_index(i)
-            IVAL_TKINWS = next_index(i)
-            IVAL_TEPSWU = next_index(i)
-            IVAL_TEPSWS = next_index(i)
+            if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+               IVAL_TKINWS = next_index(i)
+               IVAL_TEPSWS = next_index(i)
+            else
+               IVAL_TKINWU = next_index(i)
+               IVAL_TEPSWU = next_index(i)
+            end if
             IVAL_VICWWS = next_index(i)
             IVAL_VICWWS_TOTAL = next_index(i)
             IVAL_DIFWWS = next_index(i)

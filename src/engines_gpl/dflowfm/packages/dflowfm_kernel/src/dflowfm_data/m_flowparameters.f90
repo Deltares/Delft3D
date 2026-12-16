@@ -394,6 +394,7 @@ module m_flowparameters
                                          !! 0, 1, 2: no advection (1 and 2 are not implemented).
                                          !! 3: horizontally explicit upwind and vertically implicit upwind.
                                          !! 4: as 3, with weighted horizontal transport for flow-link models.
+                                         !!    For cell-center model 5, schemes 3 and 4 are equivalent.
 
    character(len=Idlen) :: vertical_advection_type !< Vertical advection type for turbulence quantities: CentralImplicit, HigherOrderUpwindExplicit
    integer, parameter :: VERTICAL_ADVECTION_CENTRAL_IMPLICIT = 4

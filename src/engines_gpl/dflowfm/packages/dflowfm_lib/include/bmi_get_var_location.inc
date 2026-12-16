@@ -178,8 +178,6 @@ select case(var_name)
     location_name = "edge"
   case("turkin1")
     location_name = "edge"
-  case("turbulent_kinetic_energy_wu")
-    location_name = "edge"
   case("vicwws")
     location_name = "face"
   case("rnveg")
@@ -370,6 +368,8 @@ select case(var_name)
     location_name = "face"
   case("ndx1d")
     location_name = ""
+  case("turbulent_kinetic_energy_wu")
+    location_name = "edge"
   case default
     location_name = ""
 end select

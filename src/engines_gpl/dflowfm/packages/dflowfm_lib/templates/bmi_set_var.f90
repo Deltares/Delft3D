@@ -39,6 +39,7 @@ contains
 
   select case(var_name)
 %for var in variables:
+%if var['writable']:
   case("${var['name']}")
      %if var['rank']==0:
          %if var['type']=='char':
@@ -52,6 +53,7 @@ contains
      call c_f_pointer(xptr, x_${var['rank']}d_${var['type']}_ptr, shape(${var.get('internal', var['name'])}))
      %endif
      ${var.get('internal', var['name'])}${dimstr(":"*var['rank'])} = x_${var['rank']}d_${var['type']}_ptr
+%endif
 %endfor
   end select
 

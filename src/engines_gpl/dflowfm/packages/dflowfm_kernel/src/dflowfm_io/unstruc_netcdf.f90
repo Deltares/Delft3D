@@ -11942,7 +11942,8 @@ contains
 !! and that will yield only 'own' nodes, not ghostnodes. All these values need to be 'spread' into the current
 !! s1/u1, etc. arrays, with some empty ghost values in between here and there.
 !! The calling routine should later call update_ghosts, such that ghost locations are filled as well.
-   function get_var_and_shift(ncid, varname, targetarr, tmparr, loctype, kmx, locstart, loccount, it_read, jamergedmap, iloc_own, iloc_merge, target_shift) result(ierr)
+   function get_var_and_shift(ncid, varname, targetarr, tmparr, loctype, kmx, locstart, loccount, it_read, jamergedmap, iloc_own, &
+                              iloc_merge, target_shift, active_layers_only) result(ierr)
       use precision, only: dp
       use dfm_error
       use fm_location_types
@@ -11964,6 +11965,7 @@ contains
       integer, intent(in) :: iloc_own(:) !< Mapping array from the unique own (i.e. non-ghost) nodes/links to the actual ndxi/lnx numbering. Should be filled from index 1:loccount (e.g. 1:ndxi_own).
       integer, intent(in) :: iloc_merge(:) !< Mapping array from the unique own (i.e. non-ghost) nodes/links to the global/merged ndxi/lnx numbering. Should be filled from index 1:loccount (e.g. 1:ndxi_own).
       integer, intent(in), optional :: target_shift !< shift of the index where the array is to be written (1:ndx), default = 0
+      logical, intent(in), optional :: active_layers_only !< Read only the active layers written by the interface restart writer.
       integer :: ierr !< Result, DFM_NOERR if successful
       integer :: id_var
       integer :: i, ib, it, is, imap, numDims, d1, d2, nlayb, nrlay
@@ -12091,6 +12093,11 @@ contains
                !goto 999
             end if
 !         call getLbotLtopmax(LL,Lb,Lt)
+            if (present(active_layers_only)) then
+               if (active_layers_only) then
+                  nrlay = it - ib + 1
+               end if
+            end if
             if (loctype == UNC_LOC_WU .or. loctype == UNC_LOC_W) then
                ib = ib - 1
                nrlay = nrlay + 1
@@ -12831,14 +12838,17 @@ contains
                end do
 
                ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(1), turbulent_kinetic_energy_ws, tmpvar1, UNC_LOC_W, &
-                                        kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
+                                        kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge, &
+                                        active_layers_only=.true.)
                call check_error(ierr, CELL_TURBULENCE_RESTART_NAMES(1))
                if (ierr /= nf90_noerr) then
                   goto 999
                end if
                if (um%jafillghost == 1) then
                   ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(1), turbulent_kinetic_energy_ws, tmpvar1, UNC_LOC_W, &
-                                           kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
+                                           kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, &
+                                           um%inode_ghost, um%inodeghost_merge, &
+                                           active_layers_only=.true.)
                   call check_error(ierr, trim(CELL_TURBULENCE_RESTART_NAMES(1))//'_ghost_cells')
                   if (ierr /= nf90_noerr) then
                      goto 999
@@ -12846,14 +12856,17 @@ contains
                end if
 
                ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(2), turbulent_kinetic_energy_dissipation_rate_ws, tmpvar1, UNC_LOC_W, &
-                                        kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
+                                        kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge, &
+                                        active_layers_only=.true.)
                call check_error(ierr, CELL_TURBULENCE_RESTART_NAMES(2))
                if (ierr /= nf90_noerr) then
                   goto 999
                end if
                if (um%jafillghost == 1) then
                   ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(2), turbulent_kinetic_energy_dissipation_rate_ws, tmpvar1, UNC_LOC_W, &
-                                           kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
+                                           kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, &
+                                           um%inode_ghost, um%inodeghost_merge, &
+                                           active_layers_only=.true.)
                   call check_error(ierr, trim(CELL_TURBULENCE_RESTART_NAMES(2))//'_ghost_cells')
                   if (ierr /= nf90_noerr) then
                      goto 999
@@ -12861,14 +12874,17 @@ contains
                end if
 
                ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(3), vicwws, tmpvar1, UNC_LOC_W, &
-                                        kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
+                                        kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge, &
+                                        active_layers_only=.true.)
                call check_error(ierr, CELL_TURBULENCE_RESTART_NAMES(3))
                if (ierr /= nf90_noerr) then
                   goto 999
                end if
                if (um%jafillghost == 1) then
                   ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(3), vicwws, tmpvar1, UNC_LOC_W, &
-                                           kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, um%inode_ghost, um%inodeghost_merge)
+                                           kmx, kstart, um%ndxi_ghost, it_read, um%jamergedmap, &
+                                           um%inode_ghost, um%inodeghost_merge, &
+                                           active_layers_only=.true.)
                   call check_error(ierr, trim(CELL_TURBULENCE_RESTART_NAMES(3))//'_ghost_cells')
                   if (ierr /= nf90_noerr) then
                      goto 999
