@@ -111,16 +111,16 @@ contains
                   k1 = ln(1, L)
                   k2 = ln(2, L)
 
-                  if (pstru%useDensity .and. use_density()) then
-                     density_left_side = rho(k1)
-                     density_right_side = rho(k2)
-                  else
-                     density_left_side = rhomean
-                     density_right_side = rhomean
-                  end if
-
                   select case (network%sts%struct(istru)%type)
                   case (ST_GENERAL_ST)
+                     if (pstru%generalst%useDensity .and. use_density()) then
+                        density_left_side = rho(k1)
+                        density_right_side = rho(k2)
+                     else
+                        density_left_side = rhomean
+                        density_right_side = rhomean
+                     end if
+
                      firstiter = .true.
                      ! The upstream flow area is necessary for computing the upstream velocity height
                      ! For 1d the flow area is computed, using the upstream water depth

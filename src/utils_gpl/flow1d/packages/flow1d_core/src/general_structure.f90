@@ -116,6 +116,7 @@ module m_general_structure
       logical :: uselimitFlowPos !< flag for limiting the maximum discharge through an orifice for positive flow
       real(kind=dp) :: limitFlowNeg !< maximal discharge in positive direction (in case useLimitFLowPos is true)
       real(kind=dp) :: limitFlowpos !< maximal discharge in negative direction (in case useLimitFLowNeg is true
+      logical :: useDensity = .false. !< Indicates whether to use density in calculations.
    end type
 
    interface dealloc
@@ -150,14 +151,11 @@ contains
       real(kind=dp), intent(in) :: dxL !< Length of the flow link.
       real(kind=dp), intent(in) :: dt !< Time step (s).
       logical, intent(in) :: SkipDimensionChecks !< Flag indicating whether the dimensions of the structure is to be limited
+                                                 !< by the cross sectional dimensions of the channel and correct, or not.
       real(kind=dp), intent(in) :: density_left_side !< Density on the left side of the structure.
       real(kind=dp), intent(in) :: density_right_side !< Density on the right side of the structure.
 
-      !< by the cross sectional dimensions of the channel and correct, or not.
-      !
-      !
       ! Local variables
-      !
       real(kind=dp) :: alm
       real(kind=dp) :: arm
       real(kind=dp) :: s1ml

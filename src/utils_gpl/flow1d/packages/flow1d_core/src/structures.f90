@@ -133,7 +133,6 @@ module m_1d_structures
       integer                          :: numCoordinates !< number of coordinates in the location polygon
       double precision, pointer, dimension(:) :: xCoordinates => null() !< x-coordinates of the location polygon
       double precision, pointer, dimension(:) :: yCoordinates => null() !< y-coordinates of the location polygon
-      logical                          :: useDensity = .false. !< Indicates whether to use density in calculations.
       
       integer                          :: numlinks       !< number of links in structure
       integer, pointer, dimension(:)   :: linknumbers => null() !< link numbers of structure (length = numlinks)
