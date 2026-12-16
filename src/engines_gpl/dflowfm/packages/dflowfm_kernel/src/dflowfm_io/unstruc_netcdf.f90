@@ -2913,15 +2913,15 @@ contains
          ierr = nf90_put_var(irstfile, id_unorma, u1(1:lnx), start=[1, itim], count=[lnx, 1])
 
          if (any(iturbulencemodel == [TURBULENCE_MODEL_KEPS_FLOW_LINKS, TURBULENCE_MODEL_KTAU])) then
-            call write_restart_layer_interfaces('vicwwu', id_vicwwu, UNC_LOC_WU, vicwwu)
-            call write_restart_layer_interfaces('tureps1', id_turbulence_dissipation_wu, UNC_LOC_WU, turbulent_kinetic_energy_dissipation_rate_wu)
-            call write_restart_layer_interfaces('turkin1', id_turbulent_kinetic_energy_wu, UNC_LOC_WU, turbulent_kinetic_energy_wu)
+            call write_restart_layer_interfaces(irstfile, itim, 'vicwwu', id_vicwwu, UNC_LOC_WU, vicwwu)
+            call write_restart_layer_interfaces(irstfile, itim, 'tureps1', id_turbulence_dissipation_wu, UNC_LOC_WU, turbulent_kinetic_energy_dissipation_rate_wu)
+            call write_restart_layer_interfaces(irstfile, itim, 'turkin1', id_turbulent_kinetic_energy_wu, UNC_LOC_WU, turbulent_kinetic_energy_wu)
          else if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
-            call write_restart_layer_interfaces(CELL_TURBULENCE_RESTART_NAMES(1), id_cell_turbulence(1), UNC_LOC_W, &
+            call write_restart_layer_interfaces(irstfile, itim, CELL_TURBULENCE_RESTART_NAMES(1), id_cell_turbulence(1), UNC_LOC_W, &
                                           turbulent_kinetic_energy_ws)
-            call write_restart_layer_interfaces(CELL_TURBULENCE_RESTART_NAMES(2), id_cell_turbulence(2), UNC_LOC_W, &
+            call write_restart_layer_interfaces(irstfile, itim, CELL_TURBULENCE_RESTART_NAMES(2), id_cell_turbulence(2), UNC_LOC_W, &
                                           turbulent_kinetic_energy_dissipation_rate_ws)
-            call write_restart_layer_interfaces(CELL_TURBULENCE_RESTART_NAMES(3), id_cell_turbulence(3), UNC_LOC_W, vicwws)
+            call write_restart_layer_interfaces(irstfile, itim, CELL_TURBULENCE_RESTART_NAMES(3), id_cell_turbulence(3), UNC_LOC_W, vicwws)
          end if
 
          ! qw
@@ -3693,51 +3693,52 @@ contains
          end if
       end if
 
-   contains
-
-      subroutine write_restart_layer_interfaces(name, varid, location, values)
-         ! Arguments
-         character(len=*), intent(in) :: name !< Variable name
-         integer, intent(in) :: varid !< Variable ID
-         integer, intent(in) :: location !< Location type
-         real(kind=dp), dimension(:), intent(in) :: values !< Values to write
-
-         ! Local variables
-         integer :: column
-         integer :: column_count
-         integer :: bottom
-         integer :: top
-         integer :: layer_bottom
-         integer :: layer_count
-         integer :: status
-
-         select case (location)
-         case (UNC_LOC_W)
-            column_count = ndxi
-         case (UNC_LOC_WU)
-            column_count = lnx
-         case default
-            call mess(LEVEL_FATAL, 'Unsupported layer-interface location for restart variable '//trim(name))
-            return
-         end select
-
-         work0 = dmiss
-         do column = 1, column_count
-            if (location == UNC_LOC_W) then
-               call getkbotktop(column, bottom, top)
-               call getlayerindices(column, layer_bottom, layer_count)
-            else
-               call getLbotLtopmax(column, bottom, top)
-               call getlayerindicesLmax(column, layer_bottom, layer_count)
-            end if
-            work0(layer_bottom - 1:layer_bottom + top - bottom, column) = values(bottom - 1:top)
-         end do
-         status = nf90_put_var(irstfile, varid, work0(0:kmx, 1:column_count), &
-                               start=[1, 1, itim], count=[kmx + 1, column_count, 1])
-         call check_error(status, 'writing restart variable '//trim(name), LEVEL_FATAL)
-      end subroutine write_restart_layer_interfaces
-
    end subroutine unc_write_rst_filepointer
+
+   !> Write interface values using the restart file's vertical layer indices.
+   subroutine write_restart_layer_interfaces(irstfile, itim, name, varid, location, values)
+      use messagehandling, only: LEVEL_FATAL
+      use m_flow, only: kmx, dmiss, work0
+      use m_flowgeom, only: ndxi, lnx
+      use fm_location_types, only: UNC_LOC_W, UNC_LOC_WU
+      use m_get_kbot_ktop, only: getkbotktop
+      use m_get_layer_indices, only: getlayerindices
+      use m_get_layer_indices_l_max, only: getlayerindicesLmax
+
+      integer, intent(in) :: irstfile !< Open restart file
+      integer, intent(in) :: itim !< Time index
+      character(len=*), intent(in) :: name !< Variable name
+      integer, intent(in) :: varid !< Variable ID
+      integer, intent(in) :: location !< Location type
+      real(kind=dp), dimension(:), intent(in) :: values !< Values to write
+
+      integer :: column, column_count, bottom, top, layer_bottom, layer_count, status
+
+      select case (location)
+      case (UNC_LOC_W)
+         column_count = ndxi
+      case (UNC_LOC_WU)
+         column_count = lnx
+      case default
+         call mess(LEVEL_FATAL, 'Unsupported layer-interface location for restart variable '//trim(name))
+         return
+      end select
+
+      work0 = dmiss
+      do column = 1, column_count
+         if (location == UNC_LOC_W) then
+            call getkbotktop(column, bottom, top)
+            call getlayerindices(column, layer_bottom, layer_count)
+         else
+            call getLbotLtopmax(column, bottom, top)
+            call getlayerindicesLmax(column, layer_bottom, layer_count)
+         end if
+         work0(layer_bottom - 1:layer_bottom + top - bottom, column) = values(bottom - 1:top)
+      end do
+      status = nf90_put_var(irstfile, varid, work0(0:kmx, 1:column_count), &
+                            start=[1, 1, itim], count=[kmx + 1, column_count, 1])
+      call check_error(status, 'writing restart variable '//trim(name), LEVEL_FATAL)
+   end subroutine write_restart_layer_interfaces
 
    subroutine define_restart_variable(ncid, name, xtype, dimids, varid, coordinates, standard_name, long_name, units, fill_value)
       use messagehandling, only: LEVEL_FATAL
@@ -12185,6 +12186,9 @@ contains
                  id_ucxqbnd, id_ucyqbnd
 
       integer :: id_tmp
+      integer :: cell_turbulence_rank, cell_turbulence_layer_count
+      integer, dimension(nf90_max_var_dims) :: cell_turbulence_dims
+      integer, dimension(3) :: expected_cell_turbulence_dims
       logical :: has_cell_turbulence
       integer :: layerfrac, layerthk
       integer, allocatable :: id_ttrabnd(:), id_ztrabnd(:)
@@ -12784,6 +12788,48 @@ contains
             end do
 
             if (has_cell_turbulence) then
+               ierr = nf90_inq_dimid(imapfile, 'wdim', expected_cell_turbulence_dims(1))
+               call check_error(ierr, 'wdim')
+               if (ierr /= nf90_noerr) then
+                  goto 999
+               end if
+               ierr = nf90_inquire_dimension(imapfile, expected_cell_turbulence_dims(1), len=cell_turbulence_layer_count)
+               call check_error(ierr, 'wdim')
+               if (ierr /= nf90_noerr) then
+                  goto 999
+               end if
+               if (cell_turbulence_layer_count /= kmx + 1) then
+                  ierr = nf90_einval
+                  call mess(LEVEL_ERROR, 'Invalid wdim length for model 5 turbulence restart fields.')
+                  goto 999
+               end if
+               ierr = nf90_inq_dimid(imapfile, 'nFlowElem', expected_cell_turbulence_dims(2))
+               call check_error(ierr, 'nFlowElem')
+               if (ierr /= nf90_noerr) then
+                  goto 999
+               end if
+               expected_cell_turbulence_dims(3) = id_timedim
+               do i = 1, size(CELL_TURBULENCE_RESTART_NAMES)
+                  ierr = nf90_inq_varid(imapfile, CELL_TURBULENCE_RESTART_NAMES(i), id_tmp)
+                  if (ierr == nf90_noerr) then
+                     ierr = nf90_inquire_variable(imapfile, id_tmp, ndims=cell_turbulence_rank, dimids=cell_turbulence_dims)
+                  end if
+                  call check_error(ierr, CELL_TURBULENCE_RESTART_NAMES(i))
+                  if (ierr /= nf90_noerr) then
+                     goto 999
+                  end if
+                  if (cell_turbulence_rank /= 3) then
+                     ierr = nf90_einval
+                  else if (any(cell_turbulence_dims(1:3) /= expected_cell_turbulence_dims)) then
+                     ierr = nf90_einval
+                  end if
+                  if (ierr /= nf90_noerr) then
+                     call mess(LEVEL_ERROR, 'Invalid dimensions for restart variable '//trim(CELL_TURBULENCE_RESTART_NAMES(i))// &
+                               '; expected (wdim, nFlowElem, time).')
+                     goto 999
+                  end if
+               end do
+
                ierr = get_var_and_shift(imapfile, CELL_TURBULENCE_RESTART_NAMES(1), turbulent_kinetic_energy_ws, tmpvar1, UNC_LOC_W, &
                                         kmx, kstart, um%ndxi_own, it_read, um%jamergedmap, um%inode_own, um%inode_merge)
                call check_error(ierr, CELL_TURBULENCE_RESTART_NAMES(1))

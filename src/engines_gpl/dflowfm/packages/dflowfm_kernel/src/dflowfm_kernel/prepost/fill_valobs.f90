@@ -175,10 +175,16 @@ contains
          do LL = 1, lnx
             call getLbotLtop(LL, Lb, Lt)
             do L = Lb - 1, Lt
-               vicwwu_total(L) = VISKIN + vicwwu(L) + background_vertical_eddy_viscosity%get(LL)
+               vicwwu_total(L) = VISKIN + background_vertical_eddy_viscosity%get(LL)
+               if (iturbulencemodel /= TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+                  vicwwu_total(L) = vicwwu_total(L) + vicwwu(L)
+               end if
             end do
          end do
          call links_to_centers(vicwws_total, vicwwu_total)
+         if (iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+            vicwws_total = vicwws_total + vicwws
+         end if
       end if
 
       if (his_write_settings%taucurrent > 0) then
