@@ -1,3 +1,16 @@
+# preCICE
+# =======
+# precice::precice comes from the Conan package, see src/cmake/CMakeLists.txt.
+# precicef (preCICE fortran bindings)
+if (NOT TARGET precicef)
+    add_subdirectory(${checkout_src_root}/${precicef_module} precicef)
+endif()
+
+# preCICE adapter (generic parts of all preCICE adapters)
+if (NOT TARGET precice_adapter_common)
+    add_subdirectory(${checkout_src_root}/${precice_adapter_common_module} precice_adapter_common)
+endif()
+
 # Wave modules
 # ============
 add_subdirectory(${checkout_src_root}/${wave_data_module} wave_data)

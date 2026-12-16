@@ -264,15 +264,12 @@ contains
       do while ((.not. update_umag .or. .not. trachy_resistance) .and. &
                 (itrt < trachy_fl%gen%ntrt))
          itrt = itrt + 1
-         select case (trachy_fl%gen%ittdef(itrt, 2))
-         case (103, 104)
-            update_umag = .true.
-         case (154, 156)
+         if (accumulates_lambda(trachy_fl%gen%ittdef(itrt, 2))) then
             trachy_resistance = .true.
-         case (155, 160, 162)
+         end if
+         if (uses_velocity(trachy_fl%gen%ittdef(itrt, 2))) then
             update_umag = .true.
-            trachy_resistance = .true.
-         end select
+         end if
       end do
       if (trachy_resistance .and. (jabaptist >= 2)) then
          call mess(LEVEL_ERROR, 'Trachytopes and Vegetationmodelnr >= 2 cannot be used in the same simulation', mdia)
