@@ -45,7 +45,6 @@ contains
    !! Update vicww (iturbulencemodel>=2)
    subroutine update_verticalprofiles()
       use m_getustbcfuhi, only: get_ustb_cfuhi
-      use m_doaddksources, only: doaddksources
       use m_flow, only: iturbulencemodel, kmx, iadvec, javau, hu, lbot, ltop, ustb, cfuhi, advi, jawave, jawavestokes, flow_without_waves, adve, u1, &
                         a1, vicwwu, VON_KARMAN, c2e, ndkx, turbulent_advection_scheme, turbulent_kinetic_energy_ws, turbulent_kinetic_energy_ws_old, &
                         turbulent_kinetic_energy_dissipation_rate_ws, turbulent_kinetic_energy_dissipation_rate_ws_old, turbulent_kinetic_energy_wu, turbulent_kinetic_energy_wu_old, &
@@ -58,7 +57,6 @@ contains
                         rhomean, minimum_vertical_eddy_viscosity_for_production, dijdij, v, eddyviscositysurfacmax, use_density, &
                         TURBULENCE_MODEL_NONE, TURBULENCE_MODEL_CONSTANT, TURBULENCE_MODEL_ALGEBRAIC, TURBULENCE_MODEL_KEPS_FLOW_LINKS, &
                         TURBULENCE_MODEL_KTAU, TURBULENCE_MODEL_KEPS_CELL_CENTERS, minimum_vertical_eddy_viscosity_for_production
-      use m_source_sink, only: source_sinks
       use m_flowgeom, only: ndx, lnx, acl, ln, lnxi
       use m_waves, only: hwav, gammax, ustokes, vstokes, fbreak, fwavpendep
       use m_partitioninfo, only: jampi, itype_sall3d, update_ghosts
@@ -940,10 +938,6 @@ contains
       subroutine prepare_horizontal_advection()
          integer :: link, layer, bottom, top, cell1, cell2, ierror
          real(kind=dp) :: discharge_at_layer_interface
-
-         if (source_sinks%num_total > 0 .and. source_sinks%add_k_to_turkin) then
-            call doaddksources()
-         end if
 
          if (jampi == 1) then
             call update_ghosts(ITYPE_Sall3D, 1, Ndkx, turbulent_kinetic_energy_ws, ierror)
