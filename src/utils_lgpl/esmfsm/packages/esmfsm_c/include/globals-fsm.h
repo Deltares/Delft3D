@@ -87,12 +87,6 @@ typedef struct
 } KeyTable;
 
 //------------------------------------------------------------------------------
-//  Utility macros
-
-    #define max(a, b) (((a) > (b)) ? (a) : (b))
-    #define min(a, b) (((a) < (b)) ? (a) : (b))
-
-//------------------------------------------------------------------------------
 //  In order to simplify the implementation of the ESM_TRACE flag,
 //  each API routine has exactly one exit point: the end of the
 //  function.  The RETURN macro uses "goto" to enfore this without

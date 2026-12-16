@@ -124,12 +124,6 @@ Extern struct esm_context
 } Contexts[ESM_MAX_CONTEXTS];
 
 //------------------------------------------------------------------------------
-//  Utility macros
-
-#define max(a, b) (((a) > (b)) ? (a) : (b))
-#define min(a, b) (((a) < (b)) ? (a) : (b))
-
-//------------------------------------------------------------------------------
 //  Internal Functions
 
 static void InitProcess(void);

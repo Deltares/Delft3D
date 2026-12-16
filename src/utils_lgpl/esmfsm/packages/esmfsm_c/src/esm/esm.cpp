@@ -48,7 +48,8 @@
 #include <system_error>
 
 #if (defined(WIN32))
-static int getpid() { return 0; }
+#include <process.h>
+#define getpid _getpid
 #endif
 
 static std::once_flag ThreadInit;
