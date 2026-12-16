@@ -914,10 +914,10 @@ contains
             call realloc(turbulent_kinetic_energy_dissipation_rate_ws_old, ndkx, stat=ierr, fill=eps_min, keepexisting=.false.)
             call aerr('turbulent_kinetic_energy_dissipation_rate_ws_old(ndkx)', ierr, ndkx)
             turbulent_kinetic_energy_dissipation_rate_ws = eps_min
-            call realloc(ustbs, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
-            call aerr('ustbs(ndkx)', ierr, ndkx)
-            call realloc(ustws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
-            call aerr('ustws(ndkx)', ierr, ndkx)
+            call realloc(ustbs, ndx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
+            call aerr('ustbs(ndx)', ierr, ndx)
+            call realloc(ustws, ndx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
+            call aerr('ustws(ndx)', ierr, ndx)
          end if
 
          call realloc(sum_of_inflowing_discharges_ws, ndkx, stat=ierr, fill=0.0_dp, keepexisting=.false.)
