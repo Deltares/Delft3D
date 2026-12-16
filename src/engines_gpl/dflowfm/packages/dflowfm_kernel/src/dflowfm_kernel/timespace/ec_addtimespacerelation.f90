@@ -39,7 +39,7 @@ contains
                                                    dtnodal, quiet, varname, varname2, data_value, targetMaskSelect, &
                                                    tgt_data1, tgt_data2, tgt_data3, tgt_data4, &
                                                    tgt_item1, tgt_item2, tgt_item3, tgt_item4, &
-                                                   multuni1, multuni2, multuni3, multuni4)
+                                                   multuni1, multuni2, multuni3, multuni4, additionalScaleFactor)
       use m_fm_wq_processes_sub, only: get_waqinputname
       use m_ec_module, only: ecFindFileReader, ec_filetype_to_conv_type ! TODO: Refactor this private data access (UNST-703).
       use m_ec_filereader_read, only: ecParseARCinfoMask
@@ -94,6 +94,7 @@ contains
       integer, optional, intent(inout), target :: multuni2 !< multiple uni item ID 2
       integer, optional, intent(inout), target :: multuni3 !< item ID 3
       integer, optional, intent(inout), target :: multuni4 !< item ID 4
+      real(kind=dp), optional, intent(in) :: additionalScaleFactor !< Additional scale factor for the relation
       !
       integer :: ec_filetype !< EC-module's enumeration.
       integer :: ec_convtype !< EC-module's convType_ enumeration.
@@ -241,6 +242,39 @@ contains
                else
                   success = ecSetFileReaderProperties(ecInstancePtr, fileReaderId, ec_filetype, filename, refdate_mjd, tzone, ec_second, name, forcingfile=forcingfile)
                end if
+               ! if (present(additionalScaleFactor)) then
+               !    fileReaderPtr%items(1)%ptr%quantityPtr%factor = fileReaderPtr%items(1)%ptr%quantityPtr%factor * additionalScaleFactor
+               !    if (success) then
+               !       if (fileReaderPtr%ofType == provFile_poly_tim .and. fileReaderPtr%nItems > 0) then
+               !          block
+               !             integer :: connectionNdx, childItemNdx, childFileReaderId
+               !             type(tEcFileReader), pointer :: childFileReaderPtr
+
+               !             do connectionNdx = 1, fileReaderPtr%items(1)%ptr%nConnections
+               !                if (fileReaderPtr%items(1)%ptr%connectionsPtr(connectionNdx)%ptr%nSourceItems < 1) cycle
+               !                childFileReaderId = fileReaderPtr%items(1)%ptr%connectionsPtr(connectionNdx)%ptr%sourceItemsPtr(1)%ptr%providerId
+               !                childFileReaderPtr => ecFindFileReader(ecInstancePtr, childFileReaderId)
+               !                if (.not. associated(childFileReaderPtr)) then
+               !                   call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Unable to find child FileReader.')
+               !                   goto 1234
+               !                end if
+
+               !                if (associated(childFileReaderPtr%bc)) then
+               !                   if (associated(childFileReaderPtr%bc%quantity)) then
+               !                      childFileReaderPtr%bc%quantity%factor = childFileReaderPtr%bc%quantity%factor * additionalScaleFactor
+               !                   end if
+               !                end if
+               !                do childItemNdx = 1, childFileReaderPtr%nItems
+               !                   if (associated(childFileReaderPtr%items(childItemNdx)%ptr%quantityPtr)) then
+               !                      childFileReaderPtr%items(childItemNdx)%ptr%quantityPtr%factor = &
+               !                         childFileReaderPtr%items(childItemNdx)%ptr%quantityPtr%factor * additionalScaleFactor
+               !                   end if
+               !                end do
+               !             end do
+               !          end block
+               !       end if
+               !    end if
+               ! end if
                !message = dump_ec_message_stack(LEVEL_WARN,callback_msg)
                if (.not. success) then
                   goto 1234

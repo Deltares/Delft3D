@@ -628,11 +628,11 @@ contains
                         call det_net2pli_position(location_file, facdis, position_success)
                         is_successful = is_successful .and. position_success
                      end if
-                     if (is_successful .and. facdis /= 1) then
-                        is_successful = addtimespacerelation_boundaries(quantity, location_file, filetype=DATAVALUE, method=JUSTUPDATE, &
-                                                                        operand=OPERAND_MULTIPLY, data_value=real(facdis, dp), &
-                                                                        target_mask=merge(1, 0, kbndu(7, :) == ib))
-                     end if
+                     ! if (is_successful .and. facdis /= 1) then
+                     !    is_successful = addtimespacerelation_boundaries(quantity, location_file, filetype=DATAVALUE, method=JUSTUPDATE, &
+                     !                                                    operand=OPERAND_MULTIPLY, data_value=real(facdis, dp), &
+                     !                                                    target_mask=merge(1, 0, kbndu(7, :) == ib))
+                     ! end if
 
                   end if
                end if

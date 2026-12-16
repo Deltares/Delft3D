@@ -908,6 +908,7 @@ contains
           BCPtr%nctimndx = BCPtr%nctimndx + 1
           time_steps = ecSupportThisTimeToMJD(fileReaderPtr%tframe, ec_timesteps(1))
        endif
+      !  values = values * BCPtr%quantity%factor
     case default
        call set_ec_message("Invalid filetype set for file: "//trim(bcPtr%fname)//' (internal EC-error)')
        return
