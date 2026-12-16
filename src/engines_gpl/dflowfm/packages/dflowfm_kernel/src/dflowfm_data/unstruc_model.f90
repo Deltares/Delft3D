@@ -1896,6 +1896,19 @@ contains
          end if
       end block
 
+      if (kmx > 0 .and. iturbulencemodel == TURBULENCE_MODEL_KEPS_CELL_CENTERS) then
+         if (jawave > NO_WAVES .and. .not. flow_without_waves) then
+            call mess(LEVEL_ERROR, 'Turbulencemodel=5 with waves is not yet implemented.')
+            istat = -1
+            return
+         end if
+         if (javeg > 0) then
+            call mess(LEVEL_ERROR, 'Turbulencemodel=5 with vegetation is not yet implemented.')
+            istat = -1
+            return
+         end if
+      end if
+
       if (jawave == WAVE_NC_OFFLINE) then
          offline_wave_input_requirements = get_offline_wave_input_requirements(waveforcing, jawaveforces, jawaveStokes, &
                                                                                jawavestreaming, jawavedelta, &
@@ -3303,12 +3316,12 @@ contains
       if (writeall .or. kmx > 0) then
          call prop_set(prop_ptr, 'numerics', 'Turbulencemodel', Iturbulencemodel, 'Turbulence model (0: none, 1: constant, 2: algebraic, 3: k-epsilon on flow links, 4: k-tau, 5: k-epsilon on cell centers [research])')
          call prop_set(prop_ptr, 'numerics', 'c1e', c1e, 'c1e coefficient in turbulence model')
-         call prop_set(prop_ptr, 'numerics', 'c3eStable', c3e_stable, 'c3e coefficient (for stable stratification) in k-epsilon on flow links turbulence model')
-         call prop_set(prop_ptr, 'numerics', 'c3eUnstable', c3e_unstable, 'c3e coefficient (for unstable stratification) in k-epsilon on flow links turbulence model')
+         call prop_set(prop_ptr, 'numerics', 'c3eStable', c3e_stable, 'c3e coefficient (for stable stratification) in k-epsilon turbulence models')
+         call prop_set(prop_ptr, 'numerics', 'c3eUnstable', c3e_unstable, 'c3e coefficient (for unstable stratification) in k-epsilon turbulence models')
       end if
 
       if (writeall .or. (turbulent_advection_scheme /= 3 .and. kmx > 0)) then
-         call prop_set(prop_ptr, 'numerics', 'Turbulenceadvection', turbulent_advection_scheme, 'Turbulence advection (0: none, 1: upwind explicit, 2: central explicit, 3: horizontally explicit and vertically implicit, 4: central implicit)')
+         call prop_set(prop_ptr, 'numerics', 'Turbulenceadvection', turbulent_advection_scheme, 'Turbulence advection (0: none; 3: horizontal explicit upwind, vertical implicit upwind; 4: as 3, with weighted horizontal transport for flow-link models)')
       end if
 
       if (writeall .or. (tur_time_int_factor > 0 .and. kmx > 0)) then
