@@ -254,9 +254,10 @@ contains
       
       call flgtar(genstr, L0, maxWidth, bobstru, direction * flowDir, zs, wstr, w2, wsd, zb2, ds1, ds2, cgf, cgd, cwf, cwd, mugf, lambda)
       
-      density_ratio = density_left_side / density_right_side
-      if (flowDir < 0.0_dp) then
-         density_ratio = 1.0_dp / density_ratio
+      if (flowDir > 0.0_dp) then
+         density_ratio = density_right_side / density_left_side
+      else
+         density_ratio = density_left_side / density_right_side
       end if
       
       gatefraction = genstr%gateclosedfractiononlink(L0)
