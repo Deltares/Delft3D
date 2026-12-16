@@ -373,6 +373,28 @@
       }
     },
     {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "c3eStable",
+        "enum_value": null
+      },
+      "field": "description",
+      "old_value": "c3e coefficient (for stable stratification) in k-eps turbulence model.",
+      "new_value": "c3e coefficient (for stable stratification) in k-eps turbulence models."
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "c3eUnstable",
+        "enum_value": null
+      },
+      "field": "description",
+      "old_value": "c3e coefficient (for unstable stratification) in k-eps turbulence model.",
+      "new_value": "c3e coefficient (for unstable stratification) in k-eps turbulence models."
+    },
+    {
       "type": "added",
       "target": {
         "section": "numerics",
@@ -628,6 +650,33 @@
         "property": "pure1D",
         "enum_value": "5"
       }
+    },
+    {
+      "type": "removed",
+      "target": {
+        "section": "numerics",
+        "property": "turbulenceAdvection",
+        "enum_value": "1"
+      }
+    },
+    {
+      "type": "removed",
+      "target": {
+        "section": "numerics",
+        "property": "turbulenceAdvection",
+        "enum_value": "2"
+      }
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "turbulenceAdvection",
+        "enum_value": "4"
+      },
+      "field": "description",
+      "old_value": "central implicit",
+      "new_value": "as 3, with weighted horizontal transport for flow-link models"
     },
     {
       "type": "added",
