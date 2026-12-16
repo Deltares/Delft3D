@@ -430,9 +430,9 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
     character(8)                       :: stage        ! First or second half time step
                                                        ! Stage = 'both' means that in F0ISF1 the layering administration
                                                        ! is copied for both the U- and the V-direction
-    real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub) :: umod
-    real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub) :: uuu
-    real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub) :: vvv
+    real(fp), dimension(:), allocatable :: umod
+    real(fp), dimension(:), allocatable :: uuu
+    real(fp), dimension(:), allocatable :: vvv
     
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0) , target :: wrk
     real(fp), dimension(gdp%d%lsedtot) , target :: wrk2
@@ -785,7 +785,6 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
         dxx_tmp=>dxx
         rhosol_tmp=>rhosol
     else
-        !real(fp), dimension(nmlbc:nmubc, nxx)
         nxx=0
         dxx_tmp=>wrk
         rhosol_tmp=>wrk2
@@ -1131,6 +1130,9 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
     !         called for U/V-direction.
     !
     if (lftrto) then
+          allocate(umod(gdp%d%nmlb:gdp%d%nmub))
+          allocate(uuu(gdp%d%nmlb:gdp%d%nmub))
+          allocate(vvv(gdp%d%nmlb:gdp%d%nmub))
           call compute_umod(nmmax , kmax , icx       , &
                           & i(kcs)   , i(kfu)  , i(kfv)       , i(kcu)    , i(kcv), &
                           & d(dps)   , r(s1)   , r(deltau)    , r(deltav) , &
@@ -1138,7 +1140,6 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
                           & gdp      , &
                           !output
                           & umod     , uuu     , vvv) 
-          !write(*,*) umod
           call trtrou(lundia    ,kmax      ,nmmax   , &
                     & r(cfurou) ,rouflo    ,.true.   ,r(gvu)    , &
                     & r(hu)     ,i(kcu)    ,r(sig)    , &
@@ -1149,10 +1150,6 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
                     & rksr      ,rksmr     ,rksd      ,error, & 
                     & assoc_dxx ,nxx       ,lsedtot   ,dxx_tmp       ,gdp%gdmorpar%i50       ,gdp%gdmorpar%i90,       &
                     & rhosol_tmp        )
-       !call trtrou(lundia    ,nmax      ,mmax      ,nmaxus    ,kmax      , &
-       !          & r(cfurou) ,rouflo    ,.true.    ,r(guu)    ,r(gvu)    , &
-       !          & r(hu)     ,i(kcu)    ,r(u1)     ,r(v1)     ,r(sig)    , &
-       !          & r(z0urou) ,r(deltau) ,1         ,gdp       )
        if (error) goto 9999
           call trtrou(lundia    ,kmax      ,nmmax   , &
                     & r(cfvrou) ,rouflo    ,.true.   ,r(guv)    , &
@@ -1164,10 +1161,6 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
                     & rksr      ,rksmr     ,rksd      ,error, & 
                     & assoc_dxx ,nxx       ,lsedtot   ,dxx_tmp       ,gdp%gdmorpar%i50       ,gdp%gdmorpar%i90,       &
                     & rhosol_tmp        )
-       !call trtrou(lundia    ,nmax      ,mmax      ,nmaxus    ,kmax      , &
-       !          & r(cfvrou) ,rouflo    ,.true.    ,r(gvv)    ,r(guv)    , &
-       !          & r(hv)     ,i(kcv)    ,r(v1)     ,r(u1)     ,r(sig)    , &
-       !          & r(z0vrou) ,r(deltav) ,2         ,gdp       )
        if (error) goto 9999
     endif
     !

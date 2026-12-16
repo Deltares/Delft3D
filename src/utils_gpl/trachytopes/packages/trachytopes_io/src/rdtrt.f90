@@ -103,10 +103,8 @@ subroutine rdtrt(lundia    ,error     ,lftrto    ,dt        , &
     real(fp), dimension(:)     , pointer :: rgcalu
     real(fp), dimension(:)     , pointer :: rttaru
     real(fp), dimension(:,:)   , pointer :: rttxyz
-!    real(fp), dimension(:)     , pointer :: rttarv
     real(fp), dimension(:,:)   , pointer :: rttdef
     real(fp), dimension(:,:)   , pointer :: rttfu
-!    real(fp), dimension(:,:)   , pointer :: rttfv
     real(fp), dimension(:)     , pointer :: rttacLin
     real(fp), dimension(:)     , pointer :: vegh2d
     real(fp), dimension(:)     , pointer :: vden2d

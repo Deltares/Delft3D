@@ -340,8 +340,6 @@ subroutine inchki(lundia    ,error     ,runid     ,sferic    ,filrgf    , &
     fltd        => gdp%gdtmpfil%fltd
     flbdfh      => gdp%gdbedformpar%flbdfh
     duneheight  => gdp%gdbedformpar%duneheight
-    !flnmD50     => gdp%gdbedformpar%flnmD50
-    !flnmD90     => gdp%gdbedformpar%flnmD90
     spatial_bedform     => gdp%gdbedformpar%spatial_bedform
     bedformD50          => gdp%gdbedformpar%bedformD50
     bedformD90          => gdp%gdbedformpar%bedformD90
@@ -349,7 +347,6 @@ subroutine inchki(lundia    ,error     ,runid     ,sferic    ,filrgf    , &
     rksmr               => gdp%gdbedformpar%rksmr
     rksd                => gdp%gdbedformpar%rksd
 
-    !lfbedfrmrou => gdp%gdbedformpar%lfbedfrmrou
     solrad_read => gdp%gdheat%solrad_read
     swrf_file   => gdp%gdheat%swrf_file
     !

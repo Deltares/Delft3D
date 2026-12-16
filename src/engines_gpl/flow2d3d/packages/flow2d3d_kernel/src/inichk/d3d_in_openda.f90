@@ -1080,14 +1080,6 @@ subroutine compute_secundary_state(gdp       )
                     & rksr      ,rksmr     ,rksd      ,error, & 
                     & assoc_dxx ,nxx       ,lsedtot   ,gdp%gderosed%dxx       ,gdp%gdmorpar%i50       ,gdp%gdmorpar%i90,       &
                     & rhosol        )
-       !call trtrou(lundia    ,nmax      ,mmax      ,nmaxus    ,kmax      , &
-       !          & r(cfurou) ,rouflo    ,.true.    ,r(guu)    ,r(gvu)    , &
-       !          & r(hu)     ,i(kcu)    ,r(u1)     ,r(v1)     ,r(sig)    , &
-       !          & r(z0urou) ,r(deltau) ,1         ,gdp       )
-       !call trtrou(lundia    ,nmax      ,mmax      ,nmaxus    ,kmax      , &
-       !          & r(cfvrou) ,rouflo    ,.true.    ,r(gvv)    ,r(guv)    , &
-       !          & r(hv)     ,i(kcv)    ,r(v1)     ,r(u1)     ,r(sig)    , &
-       !          & r(z0vrou) ,r(deltav) ,2         ,gdp       )
     endif
     !
     ! INITAU: calculate inital roughness heights Z0U(V)ROU

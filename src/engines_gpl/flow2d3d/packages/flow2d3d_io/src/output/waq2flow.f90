@@ -160,10 +160,6 @@ subroutine waq2flow(dps, mmax, nmaxus, kmax, lundia, mlb, mub, nlb, nub, gdp)
        do m=1,mmax
           do n=1,nmaxus
              iseg=iseg+1
-             !vegh2d(n,m)=parval(1,iseg)
-             !vden2d(n,m)=parval(2,iseg)
-          !enddo
-          !do mn=1,nmmax
               call n_and_m_to_nm(n, m, nm, gdp)
               vegh2d(nm)=parval(1,iseg)
               vden2d(nm)=parval(2,iseg)
