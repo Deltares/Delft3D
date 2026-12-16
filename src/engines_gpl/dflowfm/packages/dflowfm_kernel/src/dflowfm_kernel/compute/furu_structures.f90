@@ -113,7 +113,7 @@ contains
 
                   select case (network%sts%struct(istru)%type)
                   case (ST_GENERAL_ST)
-                     if (pstru%generalst%useDensity .and. use_density()) then
+                     if (pstru%generalst%useDensity .and. use_density() .and. kmx == 0) then
                         density_left_side = rho(k1)
                         density_right_side = rho(k2)
                      else
