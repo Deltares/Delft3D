@@ -48,6 +48,10 @@ set_target_properties (${library_name} PROPERTIES FOLDER utils_lgpl/deltares_com
 #Set preprocessor definitions
 target_compile_definitions(${library_name} PRIVATE _LIB;_CRT_SECURE_NO_DEPRECATE)
 
+if (UNIX)
+    target_link_libraries(${library_name} PRIVATE libuuid::libuuid)
+endif()
+
 if (WIN32)
     add_library(pthreadsVC2 SHARED IMPORTED GLOBAL)
     set_target_properties(pthreadsVC2 PROPERTIES

@@ -172,7 +172,6 @@ target_link_libraries(${library_name} PRIVATE
 if (UNIX)
     target_link_libraries(${library_name} PRIVATE
                           interacter_stub
-                          uuid
     )
 endif(UNIX)
 
@@ -260,10 +259,10 @@ set_target_properties(${library_name} PROPERTIES COMPILE_FLAGS ${openmp_flag})
 target_compile_definitions(${library_name} PRIVATE DFLOWFM_STACK_SIZE_BYTES=${DFLOWFM_STACK_SIZE_BYTES})
 if (WIN32)
     if(WITH_INTERACTER)
-        # Add HAVE_DISPLAY=1
+        # Add HAVE_DISPLAY=1 and HAVE_OPENGL
         target_compile_definitions(${library_name} PUBLIC "WIN32;HAVE_METIS;HAVE_MPI;HAVE_PETSC;HAVE_OPENGL;HAVE_DISPLAY=1")
     else()
-        target_compile_definitions(${library_name} PUBLIC "WIN32;HAVE_METIS;HAVE_MPI;HAVE_PETSC;HAVE_OPENGL;HAVE_DISPLAY=0")
+        target_compile_definitions(${library_name} PUBLIC "WIN32;HAVE_METIS;HAVE_MPI;HAVE_PETSC;HAVE_DISPLAY=0")
     endif()
 
     add_warnings_as_errors_post_build_windows(${library_name})
@@ -282,4 +281,7 @@ source_group("src\\generated" FILES ${unc_put_var_map_output})
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${library_source_list})
 set_target_properties (${library_name} PROPERTIES FOLDER engines_gpl/dflowfm)
 
-add_subdirectory(test)
+# No unit tests with Interacter: test discovery runs the test executable, which then requires opengl32.dll
+if(NOT WITH_INTERACTER)
+    add_subdirectory(test)
+endif()
