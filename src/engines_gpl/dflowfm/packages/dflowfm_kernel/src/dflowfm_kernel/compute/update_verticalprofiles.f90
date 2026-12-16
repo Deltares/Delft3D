@@ -696,6 +696,9 @@ contains
                Lb = Lbot(LL)
                Lt = Ltop(LL)
 
+               if (Lb == Lt) then
+                  vicwwu(Lb) = acL(LL) * vicwws(ln(1, Lb)) + (1.0_dp - acL(LL)) * vicwws(ln(2, Lb))
+               end if
                call get_ustb_cfuhi(LL, Lb, ustb(LL), cfuhi(LL), hdzb, bed_roughness_at_links(LL), cfuhi3D)
 
                if (hu(LL) < trsh_u1Lb) then
@@ -905,7 +908,7 @@ contains
 
             call calculate_womegu(womegu, LL)
 
-            do L = Lb, Lt - 1 ! Eddy viscosity for the vertical momentum solve
+            do L = Lb, max(Lb, Lt - 1) ! Eddy viscosity for the vertical momentum solve
                k1 = ln(1, L)
                k2 = ln(2, L)
                vicwwu(L) = ac1 * vicwws(k1) + ac2 * vicwws(k2)
