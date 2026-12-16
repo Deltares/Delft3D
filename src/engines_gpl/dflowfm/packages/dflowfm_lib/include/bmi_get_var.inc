@@ -176,9 +176,9 @@
      x = c_loc(zbndu)
   case("zbndq") !<  [m3/s] discharge  boundary points function {"location": "edge", "shape": ["nbndu"]}
      x = c_loc(zbndq)
-  case("turkin1") !<  [m2/s2] turbulent kinectic energy at layer interface u {"location": "edge", "shape": ["lnkx"]}
+  case("turkin1") !<  [m2/s2] Turbulent kinetic energy at layer interface u {"location": "edge", "shape": ["lnkx"], "type": "double", "aliases": ["turkin1"]}
      x = c_loc(turbulent_kinetic_energy_wu)
-  case("turbulent_kinetic_energy_wu") !<  [m2/s2] turbulent kinectic energy at layer interface u {"location": "edge", "shape": ["lnkx"]}
+  case("turbulent_kinetic_energy_wu") !<  [m2/s2] Turbulent kinetic energy at layer interface u {"location": "edge", "shape": ["lnkx"], "type": "double", "aliases": ["turkin1"]}
      x = c_loc(turbulent_kinetic_energy_wu)
   case("vicwws") !<  [m2/s] vertical eddy viscosity at layer interface at s point {"location": "face", "shape": ["ndkx"]}
      x = c_loc(vicwws)

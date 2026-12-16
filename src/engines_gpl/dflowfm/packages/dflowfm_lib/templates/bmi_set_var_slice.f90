@@ -53,7 +53,7 @@ slice_expr = '(' + ",".join(
 ) + ')'
 %>
      call c_f_pointer(xptr, ${tempvar}, ${size_expr})
-     ${var['name']}${slice_expr} = ${tempvar}
+     ${var.get('internal', var['name'])}${slice_expr} = ${tempvar}
   %endif
 %endfor
   end select
