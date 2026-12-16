@@ -65,44 +65,80 @@ module m_pillars
       real(kind=dp), dimension(:), allocatable :: diameter !< pillar diameter
       real(kind=dp), dimension(:), allocatable :: cd !< Cd coefficient of pillars
    contains
-      procedure :: initialize => initialize_pillars
+      procedure, private :: initialize_array => initialize_pillars_real_array
+      procedure, private :: initialize_scalar => initialize_pillars_real
+      generic :: initialize => initialize_array, initialize_scalar
    end type t_pillars
 
    type t_pillars_collection
       type(t_pillars), dimension(:), allocatable :: pillars !< array of pillars
+      integer :: pillar_type !< type of pillars in the collection
    contains
       procedure :: initialize => initialize_pillars_collection
    end type t_pillars_collection
 
    type(t_pillars_collection), pointer :: pillars_collection => null()
 
+   interface initialize_pillars
+      module procedure initialize_pillars_real_array
+      module procedure initialize_pillars_real
+   end interface initialize_pillars
+
 contains
 
-   subroutine initialize_pillars_collection(self, pillar_file)
+   subroutine initialize_pillars_collection(self, pillar_file, pillar_type)
       use string_module, only: strsplit
       character(len=200), dimension(:), allocatable :: fnames
       class(t_pillars_collection), intent(out) :: self
       character(len=*), intent(in) :: pillar_file
+      integer, intent(in) :: pillar_type
       integer :: nfil
       integer :: ifil
       integer :: minp
+      integer :: ipil
+      integer :: pillar_count
       !
+      self%pillar_type = pillar_type
+
       call strsplit(pillar_file, 1, fnames, 1)
       nfil = size(fnames)
       if (allocated(self%pillars)) then
          deallocate (self%pillars)
       end if
-      allocate (self%pillars(nfil))
-      do ifil = 1, nfil
+      call oldfil(minp, fnames(1))
+      call reapol(minp, 0)
+      do ifil = 2, nfil
          call oldfil(minp, fnames(ifil))
-         call reapol(minp, 0)
-         call initialize_pillars(self%pillars(ifil), npl, xpl, ypl, zpl, dzl)
+         call reapol(minp, 1)
       end do
+
+      select case (pillar_type)
+      case (PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
+         pillar_count = 0
+         do ipil = 1, npl
+            if (zpl(ipil) == dmiss .and. dzl(ipil) == dmiss) then
+               cycle
+            end if
+            pillar_count = pillar_count + 1
+         end do
+         allocate (self%pillars(pillar_count))
+         pillar_count = 0
+         do ipil = 1, npl
+            if (zpl(ipil) == dmiss .and. dzl(ipil) == dmiss) then
+               cycle
+            end if
+            pillar_count = pillar_count + 1
+            call self%pillars(pillar_count)%initialize(xpl(ipil), ypl(ipil), zpl(ipil), dzl(ipil))
+         end do
+      case default
+         allocate (self%pillars(1))
+         call self%pillars(1)%initialize(npl, xpl, ypl, zpl, dzl)
+      end select
       deallocate (fnames)
 
    end subroutine initialize_pillars_collection
 
-   subroutine initialize_pillars(self, npil, xcor, ycor, diameter, cd)
+   subroutine initialize_pillars_real_array(self, npil, xcor, ycor, diameter, cd)
       ! Parameters
       integer :: ipil
       class(t_pillars), intent(out) :: self
@@ -122,7 +158,12 @@ contains
          self%diameter(ipil) = diameter(ipil)
          self%cd(ipil) = cd(ipil)
       end do
+   end subroutine initialize_pillars_real_array
 
-   end subroutine initialize_pillars
+   subroutine initialize_pillars_real(self, xcor, ycor, diameter, cd)
+      class(t_pillars), intent(out) :: self
+      real(kind=dp), intent(in) :: xcor, ycor, diameter, cd
+      call initialize_pillars_real_array(self, 1, [xcor], [ycor], [diameter], [cd])
+   end subroutine initialize_pillars_real
 
 end module m_pillars

@@ -221,7 +221,7 @@ contains
       use unstruc_messages, only: threshold_abort
       use m_default1d2d, only: add_default_cross_sections_for_1d2d_links
       use m_readCrossSections, only: readCrossSectionDefinitions
-      use m_pillars, only: pillars_collection
+      use m_pillars, only: pillars_collection, pillar_type
 
       character(*), intent(inout) :: filename !< Name of file to be read (in current directory or with full path).
 
@@ -404,7 +404,7 @@ contains
          if (.not. associated(pillars_collection)) then
             allocate (pillars_collection)
          end if         
-         call pillars_collection%initialize(md_pillarfile)
+         call pillars_collection%initialize(md_pillarfile, pillar_type)
       end if
       ! Load cross sections polygons from file, and load observation cross sections from *.ini files
       if (len_trim(md_crsfile) > 0) then
