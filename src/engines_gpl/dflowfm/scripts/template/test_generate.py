@@ -32,9 +32,9 @@ class AliasGenerationTest(unittest.TestCase):
         output = self.generate(
             'real :: field(:) !< (native-name) [m] Field '
             '{"location": "edge", "type": "double", "internal": "storage%field", '
-            '"aliases": ["legacy", "older"]}\n'
+            '"aliases": ["legacy", "older"], "writable": true}\n'
             '!$BMIEXPORT real :: existing(:) !< [m] Field '
-            '{"type": "double", "shape": ["n"], "internal": "storage%field"}\n'
+            '{"type": "double", "shape": ["n"], "internal": "storage%field", "writable": true}\n'
         )
         self.assertIn("var_count = 4", output["bmi_get_var_count.inc"])
         for name in ("field", "legacy", "older", "existing"):
@@ -74,15 +74,14 @@ class AliasGenerationTest(unittest.TestCase):
         source_lines = TEMPLATES.parents[1].joinpath(
             "dflowfm_kernel", "src", "dflowfm_data", "m_turbulence.f90"
         ).read_text().splitlines()
-        source = "\n".join(
-            line for line in source_lines if ":: turbulent_kinetic_energy_wu " in line or ":: turkin1" in line
-        )
+        source = "\n".join(line for line in source_lines if ":: turbulent_kinetic_energy_wu " in line)
         output = self.generate(source)
         for name in ("turbulent_kinetic_energy_wu", "turkin1"):
             self.assertIn(f'var_name = "{name}"', output["bmi_get_var_name.inc"])
             self.assertIn("c_loc(turbulent_kinetic_energy_wu)", self.case(output["bmi_get_var.inc"], name))
-            self.assertIn("turbulent_kinetic_energy_wu(:) = ", self.case(output["bmi_set_var.inc"], name))
+            self.assertIn('location_name = "edge"', self.case(output["bmi_get_var_location.inc"], name))
             self.assertIn("shape(1) = lnkx", self.case(output["bmi_get_var_shape.inc"], name))
+            self.assertIn("turbulent_kinetic_energy_wu(:) = ", self.case(output["bmi_set_var.inc"], name))
 
 
 if __name__ == "__main__":

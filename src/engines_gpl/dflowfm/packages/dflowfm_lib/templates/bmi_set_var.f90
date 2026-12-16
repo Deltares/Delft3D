@@ -39,7 +39,7 @@ contains
 
   select case(var_name)
 %for var in variables:
-%if var['writable']:
+%if var.get('writable', False):
   case("${var['name']}")
      %if var['rank']==0:
          %if var['type']=='char':
