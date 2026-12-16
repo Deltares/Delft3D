@@ -63,6 +63,7 @@ object Publish : BuildType({
             display = ParameterDisplay.PROMPT)
         param("reverse.dep.*.product", "all-testbench")
         param("is_latest_development", "false")
+        param("docker_image", "containers.deltares.nl/delft3d-dev/delft3d-python:alma8-python3.14")
         param("commit_id_short", "%dep.${LinuxBuild.id}.commit_id_short%")
         param("source_image", "containers.deltares.nl/delft3d-dev/delft3d-runtime-container:alma10-%dep.${LinuxBuild.id}.product%-%build.vcs.number%")
         param("new_tag", "%release_version%-%release_type%")
@@ -159,22 +160,27 @@ object Publish : BuildType({
             }
             executionMode = BuildStep.ExecutionMode.ALWAYS
         }
-        python {
+        script {
             name = "Set latest development tag parameter"
-            pythonVersion = customPython { executable = "python3.11" }
-            command = module {
-                module = "ci_tools.harbor.harbor_version_checker"
-                scriptArguments = """
-                    --harbor-username '%delft3d-user%'
-                    --harbor-password '%delft3d-secret%'
-                    --new-tag '%new_tag%'
-                """.trimIndent()
-            }
             workingDir = "ci/python"
-            environment = venv {
-                requirementsFile = ""
-                pipArgs = "--editable .[all]"
-            }
+            scriptContent = """
+                #!/usr/bin/env bash
+                set -eo pipefail
+
+                uv sync --locked --extra dimrset_delivery
+                uv run --no-sync python -m ci_tools.harbor.harbor_version_checker \
+                    --harbor-username '%delft3d-user%' \
+                    --harbor-password '%delft3d-secret%' \
+                    --new-tag '%new_tag%'
+            """.trimIndent()
+            dockerImage = "%docker_image%"
+            dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
+            dockerPull = true
+            dockerRunParameters = """
+                --mount type=volume,source=uv-cache-python-ci-tools,destination=/root/.cache/uv
+                --env UV_LINK_MODE=copy
+                --rm
+            """.trimIndent()
         }
         dockerCommand {
             conditions {

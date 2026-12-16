@@ -43,6 +43,7 @@ pain.
   `real(kind=dp), intent(in) :: values(:)`.
 - Do not use single-line `if` statements. Use a block `if ... then` construct terminated
   by `end if`, even when the body contains only one statement.
+- Declare each dummy argument with `intent(in)`, `intent(out)`, or `intent(inout)` on its own line, even when arguments share a type and intent. For example, write `integer, intent(in) :: layer` and `integer, intent(in) :: timestep` as separate declarations, not `integer, intent(in) :: layer, timestep`.
 
 ## Documentation
 
