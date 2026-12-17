@@ -199,28 +199,28 @@ contains
          call resetFullFlowModel()
          call resetMaxErrorLevel()
          lines = [character(len=80) :: &
-                  '[General]', 'Program = D-Flow FM', '[Numerics]', 'Tlfsmo = 3600', &
-                  '[Time]', 'TStart = 7200', '']
+                  '[General]', 'program = D-Flow FM', '[Numerics]', 'tlfSmo = 3600', &
+                  '[Time]', 'tStart = 7200', '']
          select case (i)
          case (2)
-            lines(4) = 'Tlfsmo = 0'
+            lines(4) = 'tlfSmo = 0'
          case (3)
-            lines(7) = 'TStartTlfsmo = 0'
+            lines(7) = 'tStartTlfSmo = 0'
          case (4)
-            lines(7) = 'StartDateTimeTlfsmo = 20010101010000'
+            lines(7) = 'startDateTimeTlfSmo = 20010101010000'
          case (5)
-            lines(7) = 'StartDateTimeTlfsmo = invalid'
+            lines(7) = 'startDateTimeTlfSmo = invalid'
          case (6)
-            lines(7) = 'StartDateTimeTlfsmo = '
+            lines(7) = 'startDateTimeTlfSmo = '
          case (8)
-            lines(7) = 'TStartTlfsmo = '
+            lines(7) = 'tStartTlfSmo = '
          case (9)
-            lines(7) = 'TStartTlfsmo = invalid'
+            lines(7) = 'tStartTlfSmo = invalid'
          end select
          call create_file(filename, lines)
          if (i /= 7) then
             open (newunit=unit, file=filename, status='old', position='append', action='write')
-            write (unit, '(a)') '[Restart]', 'RestartFile = restart_rst.nc'
+            write (unit, '(a)') '[Restart]', 'restartFile = restart_rst.nc'
             close (unit)
          end if
 
