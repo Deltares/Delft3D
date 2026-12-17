@@ -178,4 +178,67 @@ contains
 
    end subroutine test_read_stretch_coef
 
+   !$gtest
+   subroutine test_restart_smoothing_start_required() bind(C)
+      use unstruc_model, only: readMDUFile
+      use dfm_error, only: DFM_NOERR
+      use m_partitioninfo, only: jampi
+      use m_resetfullflowmodel, only: resetFullFlowModel
+      use m_flowtimes, only: tstart_tlfsmo_user
+      use m_file_helpers, only: create_file
+      use messagehandling, only: getMaxErrorLevel, resetMaxErrorLevel, LEVEL_ERROR
+
+      character(len=*), parameter :: filename = 'test_restart_smoothing.mdu'
+      type(t_abort_threshold_guard) :: abort_threshold
+      character(len=80), dimension(8) :: lines
+      integer :: i, ierr, unit
+
+      jampi = 0
+      call abort_threshold%set(LEVEL_FATAL)
+      do i = 1, 9
+         call resetFullFlowModel()
+         call resetMaxErrorLevel()
+         lines = [character(len=80) :: &
+                  '[General]', 'fileVersion = 1.09', 'program = D-Flow FM', '[Numerics]', &
+                  'tlfSmo = 3600', '[Time]', 'tStart = 7200', '']
+         select case (i)
+         case (2)
+            lines(5) = 'tlfSmo = 0'
+         case (3)
+            lines(8) = 'tStartTlfSmo = 0'
+         case (4)
+            lines(8) = 'startDateTimeTlfSmo = 20010101010000'
+         case (5)
+            lines(8) = 'startDateTimeTlfSmo = invalid'
+         case (6)
+            lines(8) = 'startDateTimeTlfSmo = '
+         case (8)
+            lines(8) = 'tStartTlfSmo = '
+         case (9)
+            lines(8) = 'tStartTlfSmo = invalid'
+         end select
+         call create_file(filename, lines)
+         if (i /= 7) then
+            open (newunit=unit, file=filename, status='old', position='append', action='write')
+            write (unit, '(a)') '[Restart]', 'restartFile = restart_rst.nc'
+            close (unit)
+         end if
+
+         call readMDUFile(filename, ierr)
+         if (i == 1 .or. i == 5 .or. i == 6 .or. i == 8 .or. i == 9) then
+            call f90_expect_eq(ierr, -1, 'Restart smoothing without a valid start must fail')
+            call f90_expect_true(getMaxErrorLevel() >= LEVEL_ERROR, 'Missing smoothing start must produce an error')
+         else
+            call f90_expect_eq(ierr, DFM_NOERR, 'Valid smoothing settings must be accepted')
+            if (i == 3) then
+               call f90_expect_near(tstart_tlfsmo_user, 0.0_dp, 1.0e-12_dp, 'Explicit numeric start')
+            else if (i == 4) then
+               call f90_expect_near(tstart_tlfsmo_user, 3600.0_dp, 1.0e-12_dp, 'Explicit datetime start')
+            end if
+         end if
+      end do
+      open (newunit=unit, file=filename, status='old')
+      close (unit, status='delete')
+   end subroutine test_restart_smoothing_start_required
+
 end module test_mdu_file_read_write

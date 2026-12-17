@@ -540,6 +540,7 @@ contains
       character(len=32) :: program
       logical :: success, ex, value_parsed
       logical :: has_charnock_coefficient, has_air_viscous_momentum_coefficient
+      logical :: has_tlfsmo_start
       character(len=1), dimension(1) :: dummychar
       logical :: dummylog
       character(len=1000) :: charbuf = ' '
@@ -550,7 +551,7 @@ contains
       integer :: jadum
       real(hp) :: ti_rst_array(3), ti_map_array(3), ti_his_array(3), ti_wav_array(3), ti_waq_array(3), ti_classmap_array(3), ti_st_array(3), ti_com_array(3)
       character(len=200), dimension(:), allocatable :: fnames
-      real(kind=dp) :: tim
+      real(kind=dp) :: tim, tlfsmo_start_check
       real(kind=dp) :: sumlaycof
       real(kind=dp), parameter :: tolSumLay = 1.0e-12_dp
       integer, parameter :: maxLayers = 300
@@ -946,24 +947,31 @@ contains
       end if
 
       ! Set default tstart_tlfsmo_user after possible start_date_time
-      call prop_get(md_ptr, 'Time', 'tStartTlfsmo', tstart_tlfsmo_user, success)
+      call prop_get(md_ptr, 'Time', 'tStartTlfSmo', tstart_tlfsmo_user, success)
+      has_tlfsmo_start = success
       if (success) then
          tstart_tlfsmo_user = tstart_tlfsmo_user * tfac
+         tmpstr = ' '
+         call prop_get(md_ptr, 'Time', 'tStartTlfSmo', tmpstr)
+         tlfsmo_start_check = 0.0_dp
+         call prop_get(md_ptr, 'Time', 'tStartTlfSmo', tlfsmo_start_check, success, valuesfirst=.true.)
+         has_tlfsmo_start = success .and. scan(tmpstr, '0123456789') > 0
       else
          tstart_tlfsmo_user = tstart_user
       end if
 
-      call prop_get(md_ptr, 'Time', 'startDateTimeTlfsmo', start_date_time_tlfsmo, success)
+      call prop_get(md_ptr, 'Time', 'startDateTimeTlfSmo', start_date_time_tlfsmo, success)
       if (len_trim(start_date_time_tlfsmo) > 0 .and. success) then
          call datetimestring_to_seconds(start_date_time_tlfsmo, refdat, tim, iostat)
          if (iostat == 0) then
             tstart_tlfsmo_user = tim
+            has_tlfsmo_start = .true.
          end if
       end if
 
       if (tstart_tlfsmo_user > tstart_user) then
          tstart_tlfsmo_user = tstart_user
-         call mess(LEVEL_WARN, 'tStartTlfsmo should be <= tStart. tStartTlfsmo has been reset to tStart.')
+         call mess(LEVEL_WARN, 'tStartTlfSmo should be <= tStart. tStartTlfSmo has been reset to tStart.')
       end if
 
       call prop_get(md_ptr, 'Time', 'stopDateTime', stop_date_time, success)
@@ -1131,7 +1139,7 @@ contains
             call mess(LEVEL_ERROR, 'unstruc_model::readMDUFile: Conveyance2D /= -1 and jaextrapbl == 1. It is not possible to extrapolate bed level if conveyance is not calculated as HU. [geometry] ExtrBl = 0.')
          end if
       end if !jaextrapbl
-      call prop_get(md_ptr, 'numerics', 'Tlfsmo', Tlfsmo)
+      call prop_get(md_ptr, 'numerics', 'tlfSmo', Tlfsmo)
       call prop_get(md_ptr, 'numerics', 'Keepstbndonoutflow', keepstbndonoutflow, success)
       if (kmx > 0) then
          call notify_default_change('numerics', 'keepSTBndOnOutflow', '2026.01', 1, keepstbndonoutflow, success)
@@ -1940,6 +1948,13 @@ contains
       call prop_get(md_ptr, 'restart', 'RestartDateTime', restart_date_time, success)
       call prop_get(md_ptr, 'restart', 'RstIgnoreBl', jarstignorebl, success)
 
+      if (len_trim(md_restartfile) > 0 .and. tlfsmo > 0.0_dp .and. .not. has_tlfsmo_start) then
+         istat = -1
+         call mess(LEVEL_ERROR, 'A restart with tlfSmo > 0 requires [Time] tStartTlfSmo or startDateTimeTlfSmo. '// &
+                   'Specify the smoothing start time, or set tlfSmo = 0 to disable smoothing.')
+         return
+      end if
+
 ! External forcings
       call prop_get(md_ptr, 'external forcing', 'ExtForceFile', md_extfile, success)
       call prop_get(md_ptr, 'external forcing', 'ExtForceFileNew', md_extfile_new, success)
@@ -2597,7 +2612,7 @@ contains
       end if
 
       if (len_trim(md_restartfile) > 0 .and. Tlfsmo > 0.0_dp) then
-         write (msgbuf, '(a,g16.9,a)') 'MDU settings combine a restart file and a smoothing time: Tlfsmo = ', Tlfsmo, '. Be aware that you need to adjust TStartTlfsmo to obtain the same results between the original and restart simulations.'
+         write (msgbuf, '(a,g16.9,a)') 'MDU settings combine a restart file and a smoothing time: tlfSmo = ', Tlfsmo, '. Be aware that you need to adjust tStartTlfSmo to obtain the same results between the original and restart simulations.'
          call warn_flush()
       end if
 
@@ -3234,7 +3249,7 @@ contains
          call prop_set(prop_ptr, 'numerics', 'Izbndpos', Izbndpos, 'Position of z boundary (0: mirroring of closest cell (as in Delft3D-FLOW), 1: on net boundary)')
       end if
 
-      call prop_set(prop_ptr, 'numerics', 'Tlfsmo', Tlfsmo, 'Fourier smoothing time (s) on water level boundaries')
+      call prop_set(prop_ptr, 'numerics', 'tlfSmo', Tlfsmo, 'Fourier smoothing duration (s) on water level boundaries; for a restart with tlfSmo > 0, specify tStartTlfSmo or startDateTimeTlfSmo explicitly')
       if (writeall .or. keepstbndonoutflow /= 1) then
          call prop_set(prop_ptr, 'numerics', 'Keepstbndonoutflow', keepstbndonoutflow, 'Keep salinity and temperature signals on boundary cells at outflow (0: no (like Thatcher-Harleman), 1: yes (use prescribed boundary conditions)')
       end if
@@ -3874,7 +3889,7 @@ contains
       end select
       call prop_set(prop_ptr, 'Time', 'tStart', tstart_user / tfac, 'Start time w.r.t. refDate (in tUnit)')
       call prop_set(prop_ptr, 'Time', 'tStop', tstop_user / tfac, 'Stop time w.r.t. refDate (in tUnit)')
-      call prop_set(prop_ptr, 'Time', 'tStartTlfsmo', tstart_tlfsmo_user / tfac, 'Start time for smoothing boundary conditions (Tlfsmo) w.r.t. refDate (in tUnit)')
+      call prop_set(prop_ptr, 'Time', 'tStartTlfSmo', tstart_tlfsmo_user / tfac, 'Start time of Fourier smoothing on water level boundaries w.r.t. refDate (in tUnit); for a restart with tlfSmo > 0, specify tStartTlfSmo or startDateTimeTlfSmo explicitly')
 
       if (len_trim(start_date_time) > 0) then
          call prop_set(prop_ptr, 'Time', 'startDateTime', trim(start_date_time), 'Computation start datetime (yyyymmddhhmmss). When specified, it overrides tStart')
@@ -3885,7 +3900,7 @@ contains
       end if
 
       if (len_trim(start_date_time_tlfsmo) > 0) then
-         call prop_set(prop_ptr, 'Time', 'startDateTimeTlfsmo', trim(start_date_time_tlfsmo), 'Computation start datetime for smoothing boundary conditions (Tlfsmo) (yyyymmddhhmmss). When specified, it overrides tStartTlfsmo')
+         call prop_set(prop_ptr, 'Time', 'startDateTimeTlfSmo', trim(start_date_time_tlfsmo), 'Start date and time of Fourier smoothing on water level boundaries (yyyymmddhhmmss); overrides tStartTlfSmo when specified; for a restart with tlfSmo > 0, specify tStartTlfSmo or startDateTimeTlfSmo explicitly')
       end if
 
       if (writeall .or. dt_update_roughness /= 86400.0_dp) then
