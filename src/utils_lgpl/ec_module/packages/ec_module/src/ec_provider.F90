@@ -2009,7 +2009,7 @@ contains
          end if
 
          ! if it is a discharge from the history file, remove the pli point number
-         if (strcmpi(quantityname,'CROSS_SECTION_DISCHARGE') ) then
+         if (bctfiletype == BC_FTYPE_NETCDF .and. strcmpi(quantityname, 'dischargebnd')) then
               plipointlbl = plipointlbl (1:len(plipointlbl) - 5)
          end if                         
          

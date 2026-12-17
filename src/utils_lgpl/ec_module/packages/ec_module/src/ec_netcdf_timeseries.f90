@@ -439,16 +439,6 @@ contains
       vmax = 1
 
       ! Distinguish between stations and crossections 
-      if (.not. strcmpi(quantity,'CROSS_SECTION_DISCHARGE') ) then
-         ! Stations, waterlevels, salinity etc
-         no_stat_crs  = size(ncptr%tsid)
-         allocate(character(len=len(ncptr%tsid(1))):: name_stat_crs(1:no_stat_crs))
-         name_stat_crs = ncptr%tsid
-     else
-        no_stat_crs  = size(ncptr%tsid_q)
-        allocate(character(len=len(ncptr%tsid_q(1))):: name_stat_crs(1:no_stat_crs))
-        name_stat_crs = ncptr%tsid_q
-     end if
       ivar = find_candidates_in_targets(ncptr%variable_names, [quantity])
 
       if (ivar < 0) then
@@ -475,6 +465,17 @@ contains
       if (ivar < 1) then
          call set_EC_Message("ec_netcdf_timeseries::ecNetCDFScan: Quantity '"//trim(quantity)//"' not found in file '"//trim(ncptr%ncfilename)//"'.")
          return
+      end if
+
+      if (.not. strcmpi(ncstdnames(1),'CROSS_SECTION_DISCHARGE') ) then
+         ! Stations, waterlevels, salinity etc
+         no_stat_crs  = size(ncptr%tsid)
+         allocate(character(len=len(ncptr%tsid(1))):: name_stat_crs(1:no_stat_crs))
+         name_stat_crs = ncptr%tsid
+      else
+         no_stat_crs  = size(ncptr%tsid_q)
+         allocate(character(len=len(ncptr%tsid_q(1))):: name_stat_crs(1:no_stat_crs))
+         name_stat_crs = ncptr%tsid_q
       end if
 
       l_id = find_candidates_in_targets(name_stat_crs, [location])
