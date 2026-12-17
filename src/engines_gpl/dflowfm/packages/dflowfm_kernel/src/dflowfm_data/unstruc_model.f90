@@ -540,6 +540,7 @@ contains
       character(len=32) :: program
       logical :: success, ex, value_parsed
       logical :: has_charnock_coefficient, has_air_viscous_momentum_coefficient
+      logical :: has_tlfsmo_start
       character(len=1), dimension(1) :: dummychar
       logical :: dummylog
       character(len=1000) :: charbuf = ' '
@@ -550,7 +551,7 @@ contains
       integer :: jadum
       real(hp) :: ti_rst_array(3), ti_map_array(3), ti_his_array(3), ti_wav_array(3), ti_waq_array(3), ti_classmap_array(3), ti_st_array(3), ti_com_array(3)
       character(len=200), dimension(:), allocatable :: fnames
-      real(kind=dp) :: tim
+      real(kind=dp) :: tim, tlfsmo_start_check
       real(kind=dp) :: sumlaycof
       real(kind=dp), parameter :: tolSumLay = 1.0e-12_dp
       integer, parameter :: maxLayers = 300
@@ -947,8 +948,14 @@ contains
 
       ! Set default tstart_tlfsmo_user after possible start_date_time
       call prop_get(md_ptr, 'Time', 'tStartTlfsmo', tstart_tlfsmo_user, success)
+      has_tlfsmo_start = success
       if (success) then
          tstart_tlfsmo_user = tstart_tlfsmo_user * tfac
+         tmpstr = ' '
+         call prop_get(md_ptr, 'Time', 'tStartTlfsmo', tmpstr)
+         tlfsmo_start_check = 0.0_dp
+         call prop_get(md_ptr, 'Time', 'tStartTlfsmo', tlfsmo_start_check, success, valuesfirst=.true.)
+         has_tlfsmo_start = success .and. scan(tmpstr, '0123456789') > 0
       else
          tstart_tlfsmo_user = tstart_user
       end if
@@ -958,6 +965,7 @@ contains
          call datetimestring_to_seconds(start_date_time_tlfsmo, refdat, tim, iostat)
          if (iostat == 0) then
             tstart_tlfsmo_user = tim
+            has_tlfsmo_start = .true.
          end if
       end if
 
@@ -1939,6 +1947,13 @@ contains
       call prop_get(md_ptr, 'restart', 'RestartFile', md_restartfile, success)
       call prop_get(md_ptr, 'restart', 'RestartDateTime', restart_date_time, success)
       call prop_get(md_ptr, 'restart', 'RstIgnoreBl', jarstignorebl, success)
+
+      if (len_trim(md_restartfile) > 0 .and. tlfsmo > 0.0_dp .and. .not. has_tlfsmo_start) then
+         istat = -1
+         call mess(LEVEL_ERROR, 'A restart with Tlfsmo > 0 requires [Time] TStartTlfsmo or StartDateTimeTlfsmo. '// &
+                   'Specify the smoothing start time, or set Tlfsmo = 0 to disable smoothing.')
+         return
+      end if
 
 ! External forcings
       call prop_get(md_ptr, 'external forcing', 'ExtForceFile', md_extfile, success)
@@ -3874,7 +3889,7 @@ contains
       end select
       call prop_set(prop_ptr, 'Time', 'tStart', tstart_user / tfac, 'Start time w.r.t. refDate (in tUnit)')
       call prop_set(prop_ptr, 'Time', 'tStop', tstop_user / tfac, 'Stop time w.r.t. refDate (in tUnit)')
-      call prop_set(prop_ptr, 'Time', 'tStartTlfsmo', tstart_tlfsmo_user / tfac, 'Start time for smoothing boundary conditions (Tlfsmo) w.r.t. refDate (in tUnit)')
+      call prop_set(prop_ptr, 'Time', 'tStartTlfsmo', tstart_tlfsmo_user / tfac, 'Start time for smoothing boundary conditions (Tlfsmo) w.r.t. refDate (in tUnit); required for restart if Tlfsmo > 0 unless startDateTimeTlfsmo is specified')
 
       if (len_trim(start_date_time) > 0) then
          call prop_set(prop_ptr, 'Time', 'startDateTime', trim(start_date_time), 'Computation start datetime (yyyymmddhhmmss). When specified, it overrides tStart')
