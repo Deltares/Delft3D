@@ -72,6 +72,14 @@ find_package(SWAN_MPI CONFIG REQUIRED)
 find_package(SWAN_OMP CONFIG REQUIRED)
 find_package(inja CONFIG REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
+find_package(XercesC CONFIG REQUIRED)
+find_package(codesynthesis-xsd CONFIG REQUIRED)
+if(UNIX)
+    find_package(libuuid CONFIG REQUIRED)
+endif()
+if(WIN32)
+    find_package(pthreads4w CONFIG REQUIRED)
+endif()
 
 # main repository directory
 cmake_path(GET CMAKE_CURRENT_SOURCE_DIR PARENT_PATH PARENT_DIR)
@@ -108,6 +116,14 @@ if(NOT "${CMAKE_CXX_COMPILER_ID}" MATCHES "^(MSVC|GNU)$")
     message(FATAL_ERROR "Only MSVC or g++ are supported C++ compilers")
 endif()
 
+# The MKLConfig defaults are ilp64 (64-bit integers) and intel_thread, so set them explicitly.
+if("${CMAKE_Fortran_COMPILER_ID}" MATCHES "^(Intel|IntelLLVM)$")
+    set(MKL_INTERFACE lp64)
+    set(MKL_THREADING sequential)
+    set(MKL_LINK dynamic)
+    find_package(MKL CONFIG REQUIRED HINTS "$ENV{ONEAPI_ROOT}/mkl/latest")
+endif()
+
 # DFlowFM stack size in bytes, used for OpenMP thread stack and Windows linker /STACK flag
 set(DFLOWFM_STACK_SIZE_BYTES 20000000 CACHE STRING "DFlowFM stack size in bytes")
 
@@ -127,10 +143,6 @@ set(OSS_MPI "IntelMPI" CACHE STRING "MPI library is IntelMPI")
 if(WIN32)
     message(CHECK_START "Setting paths for windows")
     list(APPEND CMAKE_MESSAGE_INDENT "  ")
-
-    # Set pthreads library
-    set(pthreads_path ${checkout_src_root}/third_party_open/pthreads/include/x64)
-    message(STATUS "pthreads set to ${pthreads_path}")
 
     # Set mpi_include_path
     if("${OSS_MPI}" STREQUAL "IntelMPI")

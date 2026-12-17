@@ -4,6 +4,7 @@ from typing import Optional
 from pyfakefs.fake_filesystem import FakeFilesystem
 from pytest_mock import MockerFixture
 
+from src.config.file_check import FileCheck
 from src.config.location import Location
 from src.config.test_case_config import TestCaseConfig
 from src.config.test_case_path import TestCasePath
@@ -92,6 +93,10 @@ class TestReferenceRunner:
         config.absolute_test_case_reference_path = f"/reference/{platform}/{name}"
         config.run_time = 1.238615243
         config.ref_run_time = 100.0
+
+        file_check = FileCheck()
+        file_check.name = "output"
+        config.checks.append(file_check)
 
         location = TestReferenceRunner.create_location(name, path_type)
         config.locations = [location]

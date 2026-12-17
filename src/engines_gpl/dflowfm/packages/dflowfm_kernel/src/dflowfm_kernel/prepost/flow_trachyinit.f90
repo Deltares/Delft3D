@@ -102,14 +102,14 @@ contains
       logical :: error
       logical :: trt_in_arl = .false. ! is trachytope in arl definitions (used for error logging of discharge and waterlevel dependent trachytopes)
       !
-      character(256), pointer :: flnmD50
-      character(256), pointer :: flnmD90
+      character(256), pointer :: flnmD50_description
+      character(256), pointer :: flnmD90_description
       logical, pointer :: lfbedfrmrou
       !
       ! Pointers to module vars
       !
-      flnmD50 => bfmpar%flnmD50
-      flnmD90 => bfmpar%flnmD90
+      flnmD50_description => bfmpar%flnmD50_description
+      flnmD90_description => bfmpar%flnmD90_description
       lfbedfrmrou => bfmpar%lfbedfrmrou
       !
       if (allocated(sig)) then
@@ -204,7 +204,7 @@ contains
 
       ! Check if trachytopes are defined
       call chktrt(mdia, error, trachy_griddim, &
-                & trachy_fl, flnmD50, flnmD50, lfbedfrmrou, stm_included, ddbval)
+                & trachy_fl, flnmD50_description, flnmD90_description, lfbedfrmrou, stm_included, ddbval)
       if (error) then
          call SetMessage(LEVEL_FATAL, 'unstruc::flow_trachyinit - Error reading trachytope definitions')
       end if
@@ -264,15 +264,12 @@ contains
       do while ((.not. update_umag .or. .not. trachy_resistance) .and. &
                 (itrt < trachy_fl%gen%ntrt))
          itrt = itrt + 1
-         select case (trachy_fl%gen%ittdef(itrt, 2))
-         case (103, 104)
-            update_umag = .true.
-         case (154, 156)
+         if (accumulates_lambda(trachy_fl%gen%ittdef(itrt, 2))) then
             trachy_resistance = .true.
-         case (155, 160, 162)
+         end if
+         if (uses_velocity(trachy_fl%gen%ittdef(itrt, 2))) then
             update_umag = .true.
-            trachy_resistance = .true.
-         end select
+         end if
       end do
       if (trachy_resistance .and. (jabaptist >= 2)) then
          call mess(LEVEL_ERROR, 'Trachytopes and Vegetationmodelnr >= 2 cannot be used in the same simulation', mdia)

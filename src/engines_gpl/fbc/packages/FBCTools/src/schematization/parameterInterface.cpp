@@ -28,6 +28,7 @@
 #include "utilities/utils.h"
 #include <iostream>
 #include <fstream>
+#include <memory>
 #include <stdexcept>
 #ifdef _WIN32
     #include <codecvt>
@@ -58,7 +59,7 @@ void parameterInterface::addFileContent(string schemaDir, string filename, fileT
         ::xml_schema::Properties properties;
         properties.schema_location("http://www.openda.org",
                                    utils::xsd_filename(utils::getAbsoluteFilename(schemaDir, "treeVector.xsd")));
-        auto_ptr<TreeVectorFileXML> root;
+        unique_ptr<TreeVectorFileXML> root;
         try
         {
             root = parseTreeVectorFile(filename, 0, properties);
@@ -84,7 +85,7 @@ void parameterInterface::addFileContent(string schemaDir, string filename, fileT
         ::xml_schema::Properties properties;
         properties.schema_location("http://www.wldelft.nl/fews/PI", utils::xsd_filename(utils::getAbsoluteFilename(
                                                                         schemaDir, "pi_modelparameters.xsd")));
-        auto_ptr<ModelParametersComplexType> root;
+        unique_ptr<ModelParametersComplexType> root;
         try
         {
             root = parseParameters(filename, 0, properties);
