@@ -141,13 +141,14 @@ namespace dflowfm_io::conversion
             for (const auto& propertySchema : sectionSchema.properties)
             {
                 const auto* iniProperty = iniData.FindProperty(sectionSchema.name, propertySchema.key);
-                const std::string key = FormatKey(sectionSchema.name, propertySchema.key);
 
                 if (!iniProperty || !iniProperty->HasValue())
                     continue;
 
                 if (schema.IsObsolete(propertySchema, iniProperty->GetValue()))
                     continue;
+
+                const std::string key = FormatKey(sectionSchema.name, propertySchema.key);
 
                 try
                 {

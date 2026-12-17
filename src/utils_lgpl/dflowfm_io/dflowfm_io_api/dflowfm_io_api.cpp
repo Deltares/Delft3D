@@ -381,6 +381,7 @@ dflowfm_io_result_t mdu_set_path_list(mdu_handle_t* handle, const char* key, con
     return exceptionToResult([&]()
     {
         std::vector<std::filesystem::path> vec;
+        vec.reserve(size);
         for (uint64_t i = 0; i < size; ++i) vec.emplace_back(path_list[i]);
         handle->mduDocument.SetValue(key, std::move(vec));
     });
@@ -407,7 +408,9 @@ dflowfm_io_result_t mdu_get_issue_list(mdu_handle_t* handle, const mdu_issue_t**
 
     return exceptionToResult([&]() {
         handle->storedIssues.clear();
-        for (const auto& issue : handle->lastIssueReport.GetIssues())
+        const auto& issues = handle->lastIssueReport.GetIssues();
+        handle->storedIssues.reserve(issues.size());
+        for (const auto& issue : issues)
         {
             handle->storedIssues.push_back(mdu_issue_t{
                 .line_number = issue.lineNumber.value_or(-1),

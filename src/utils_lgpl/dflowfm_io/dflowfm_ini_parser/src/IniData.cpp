@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
@@ -22,10 +23,8 @@ namespace ini
 
     void IniData::AddSections(std::vector<IniSection> sectionsToAdd)
     {
-        for (IniSection& section : sectionsToAdd)
-        {
-            sections.emplace_back(std::move(section));
-        }
+        sections.insert(sections.end(), std::make_move_iterator(sectionsToAdd.begin()),
+                        std::make_move_iterator(sectionsToAdd.end()));
     }
 
     bool IniData::HasSection(std::string_view name) const { return FindSection(name) != nullptr; }

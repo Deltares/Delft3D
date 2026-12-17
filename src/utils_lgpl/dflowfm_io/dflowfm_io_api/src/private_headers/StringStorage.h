@@ -22,6 +22,7 @@ namespace dflowfm_io_api::helpers
         {
             stored_strings = std::move(strings);
             string_ptrs.clear();
+            string_ptrs.reserve(stored_strings.size());
             for (const auto& str : stored_strings)
             {
                 string_ptrs.push_back(str.c_str());
