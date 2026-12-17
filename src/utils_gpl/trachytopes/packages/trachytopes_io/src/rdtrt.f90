@@ -103,10 +103,8 @@ subroutine rdtrt(lundia    ,error     ,lftrto    ,dt        , &
     real(fp), dimension(:)     , pointer :: rgcalu
     real(fp), dimension(:)     , pointer :: rttaru
     real(fp), dimension(:,:)   , pointer :: rttxyz
-!    real(fp), dimension(:)     , pointer :: rttarv
     real(fp), dimension(:,:)   , pointer :: rttdef
     real(fp), dimension(:,:)   , pointer :: rttfu
-!    real(fp), dimension(:,:)   , pointer :: rttfv
     real(fp), dimension(:)     , pointer :: rttacLin
     real(fp), dimension(:)     , pointer :: vegh2d
     real(fp), dimension(:)     , pointer :: vden2d
@@ -361,6 +359,7 @@ subroutine rdtrt(lundia    ,error     ,lftrto    ,dt        , &
     ! locate 'DtTrt' record for update time step
     !
     rtimtt = dt
+    call prop_get(mdfile_ptr, '*', 'TrtDt', rtimtt) !D3D4 compatibility. 
     call prop_get(mdfile_ptr, '*', 'DtTrt', rtimtt)
     dttrt = rtimtt
     !
@@ -445,90 +444,90 @@ subroutine rdtrt(lundia    ,error     ,lftrto    ,dt        , &
     !    1-49: Special treatment
     !
     !     Water free terrain
-    nropar(1) = 0
+    nropar(TRACHY_CODE_WATER_FREE) = 0
     !
     !     Combinations of area roughnesses
-    nropar(2) = 4
+    nropar(TRACHY_CODE_COMBINED_AREAS) = 4
     !
     !   51-99: Standard roughness coefficients
     !
     !     Constant White-Colebrook / Nikuradse value
-    nropar(51) = 1
+    nropar(TRACHY_CODE_CONSTANT_WHITE_COLEBROOK) = 1
     !
     !     Constant Chezy value
-    nropar(52) = 1
+    nropar(TRACHY_CODE_CONSTANT_CHEZY) = 1
     !
     !     Constant Manning value
-    nropar(53) = 1
+    nropar(TRACHY_CODE_CONSTANT_MANNING) = 1
     !
     !     Constant z0 value
-    nropar(54) = 1
+    nropar(TRACHY_CODE_CONSTANT_Z0) = 1
     !
     !     Ebb-flood constant White-Colebrook / Nikuradse value
-    nropar(61) = 2
+    nropar(TRACHY_CODE_EBB_FLOOD_WHITE_COLEBROOK) = 2
     !
     !     Ebb-flood constant Chezy value
-    nropar(62) = 2
+    nropar(TRACHY_CODE_EBB_FLOOD_CHEZY) = 2
     !
     !     Ebb-flood constant Manning value
-    nropar(63) = 2
+    nropar(TRACHY_CODE_EBB_FLOOD_MANNING) = 2
     !
     !     Ebb-flood constant z0 value
-    nropar(64) = 2
+    nropar(TRACHY_CODE_EBB_FLOOD_Z0) = 2
     !
     !    ! 101-149: Alluvial roughness predictors
     !
     !     Waqua description (Simple v. Rijn)
-    nropar(101) = 2
+    nropar(TRACHY_CODE_VAN_RIJN_SIMPLIFIED) = 2
     !
     !     power law
-    nropar(102) = 2
+    nropar(TRACHY_CODE_POWER_LAW) = 2
     !
     !     Van Rijn
-    nropar(103) = 0
+    nropar(TRACHY_CODE_VAN_RIJN) = 0
     !
     !     Struiksma
-    nropar(104) = 5
+    nropar(TRACHY_CODE_STRUIKSMA) = 5
     !
     !     Quadratic combination of bedform roughness heights
     ! used to be 7, use keywords: BdfRpC, BdfRpR, BdfMrC, BdfMrR, BdfDnC, BdfDnR, BdfD50
-    nropar(105) = 0
+    nropar(TRACHY_CODE_BEDFORM_QUADRATIC) = 0
     !
     !     Linear superposition of bedform roughness heights
-    nropar(106) = 0
+    nropar(TRACHY_CODE_BEDFORM_LINEAR) = 0
     !
     ! 151-199: Vegetation roughness predictors (areas)
     !
     !     Waqua vegetation formulation 1
-    nropar(151) = 2
+    nropar(TRACHY_CODE_VEG_WAQUA_FIXED_DRAG) = 2
     !
     !     Waqua vegetation formulation 2
-    nropar(152) = 4
+    nropar(TRACHY_CODE_VEG_VAN_BARNEVELD) = 4
     !
     !     Baptist vegetation formulation
-    nropar(153) = 4
-    nropar(154) = 4
+    nropar(TRACHY_CODE_VEG_BAPTIST_COMBINED_CHEZY) = 4
+    nropar(TRACHY_CODE_VEG_BAPTIST_LAMBDA) = 4
     !     Vaestilae & Jaervelae (2017) and Jarvela (2004) vegetation formulations
-    nropar(155) = 10
-    nropar(156) = 6
-    nropar(158) = 10
-    nropar(159) = 6
-    nropar(160) = 11
-    nropar(161) = 7
-    nropar(162) = 13
+    nropar(TRACHY_CODE_VEG_STEMS_FOLIAGE_APPROX) = 10
+    nropar(TRACHY_CODE_VEG_STEMS_APPROX) = 6
+    nropar(TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER) = 10
+    nropar(TRACHY_CODE_VEG_STEMS_ITER) = 6
+    nropar(TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN) = 11
+    nropar(TRACHY_CODE_VEG_STEMS_ITER_KARMAN) = 7
+    nropar(TRACHY_CODE_VEG_STEMS_FOLIAGE_ITER_KARMAN_BLOCKAGE) = 13
     !
     ! 201-249: Vegetation roughness predictors (linear)
     !
     !     Waqua lineair elements formulation 1
-    nropar(201) = 2
+    nropar(TRACHY_CODE_HEDGE_WAQUA_DENSITY) = 2
     !
     !     Waqua lineair elements formulation 2
-    nropar(202) = 4
+    nropar(TRACHY_CODE_HEDGE_WAQUA_DRAG) = 4
     !
     ! 251-299: Vegetation roughness predictors (point)
     !
     !     Waqua tree elements formulation 1
-    nropar(251) = 2
+    nropar(TRACHY_CODE_TREES) = 2
     !
     ! -->
     !
@@ -964,6 +963,9 @@ subroutine rdtrt(lundia    ,error     ,lftrto    ,dt        , &
                  rttaru(i) = 1.0_fp
               enddo
            enddo
+           ittaru(i+1:nttaru, 1:3) = -1
+           ittaru(i+1:nttaru, 4) = TRACHY_NOT_IN_SUBDOMAIN
+           rttaru(i+1:nttaru) = -1.0_fp
         else
            call rdttar(filtmp    ,lundia    ,error     ,nttaru    ,ittaru    , &
                      & rttaru    ,rttxyz    ,nmax      ,ddbval)
@@ -1090,6 +1092,10 @@ subroutine rdtrt(lundia    ,error     ,lftrto    ,dt        , &
         nttaru => gdtrachy%dir(jdir)%nttaru
         ittaru => gdtrachy%dir(jdir)%ittaru
         rttaru => gdtrachy%dir(jdir)%rttaru
+        md_arlfile => gdtrachy%dir(jdir)%md_arlfile
+        if (md_arlfile == ' ') then
+           cycle
+        endif
         if (parll .and. nttaru > 0) then
            do it = 1,nttaru
               n1 = ittaru(it,1) - nfg + 1

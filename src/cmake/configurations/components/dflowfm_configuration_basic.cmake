@@ -80,6 +80,11 @@ if (NOT TARGET precicef)
     add_subdirectory(${checkout_src_root}/${precicef_module} precicef)
 endif()
 
+# preCICE adapter (generic parts of all preCICE adapters)
+if (NOT TARGET precice_adapter_common)
+    add_subdirectory(${checkout_src_root}/${precice_adapter_common_module} precice_adapter_common)
+endif()
+
 # Dflowfm modules
 add_subdirectory(${checkout_src_root}/${dflowfm_kernel_module} dflowfm_kernel)
 add_subdirectory(${checkout_src_root}/${dflowfm_cli_exe_module} dflowfm_cli_exe)
@@ -196,10 +201,6 @@ endif()
 if(NOT WITH_INTERACTER)
     if(NOT TARGET ftnunit)
         add_subdirectory(${checkout_src_root}/${ftnunit_module} ftnunit)
-    endif()
-
-    if(NOT TARGET test_dflowfm_kernel)
-        add_subdirectory(${checkout_src_root}/${test_dflowfm_kernel} test_dflowfm_kernel)
     endif()
 
     if(NOT TARGET test_deltares_common)

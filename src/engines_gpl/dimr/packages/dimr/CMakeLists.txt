@@ -69,23 +69,21 @@ if (WIN32)
                                 ${header_path}
                                 "${dimr_lib_path}/include"
                                 "${getopt_include_path}"
-                                "${mpi_include_path}"
-                                "${checkout_src_root}/third_party_open/pthreads/include/x64")
+                                "${mpi_include_path}")
 
     # Set the linker properties
     target_link_directories(${executable_name}
                             PRIVATE
                             "${getopt_library_path_win}"
-                            "${mpi_library_path}"
-                            "${checkout_src_root}/third_party_open/pthreads/bin/x64")
+                            "${mpi_library_path}")
 
     target_link_libraries(${executable_name} PRIVATE ${oss_dependencies}
-                                                "${mpi_c_library}"
-                                                "pthreadVC2.lib")
+                                                "${mpi_c_library}")
 endif(WIN32)
 
 # Create the folder structure in vfproj
-source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source} ${dimr_lib_sources} ${header_version_file}  ${rc_version_file})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source} ${header_version_file} ${rc_version_file})
+source_group(TREE ${dimr_lib_path} PREFIX dimr_lib FILES ${dimr_lib_sources})
 set_target_properties (${executable_name} PROPERTIES FOLDER engines_gpl/dimr)
 if (WIN32)
 	if (CMAKE_GENERATOR MATCHES "Visual Studio" AND NOT EXISTS "${CMAKE_CURRENT_BINARY_DIR}/${executable_name}.vcxproj.$ENV{USERNAME}.user")
