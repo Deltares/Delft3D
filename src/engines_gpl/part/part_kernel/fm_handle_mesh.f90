@@ -101,9 +101,9 @@ contains
             kn(2, L) = waqgeom%edge_nodes(2, L)
             if (hyd%edge_type(L) == UG_EDGETYPE_INTERNAL .or. hyd%edge_type(L) == UG_EDGETYPE_BND) then
                Lnx = Lnx + 1
-               lnn = 2 ! Should be lnn(L) = 2
+               lnn(L) = 2
             else
-               lnn = 1 ! Should be lnn(L) = 1
+               lnn(L) = 1
             endif
             lne(1, L) = max(waqgeom%edge_faces(1, L), 0)
             lne(2, L) = max(waqgeom%edge_faces(2, L), 0)
