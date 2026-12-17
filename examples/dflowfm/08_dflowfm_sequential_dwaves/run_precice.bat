@@ -49,7 +49,7 @@ if %usePreCICE% EQU 1 (
     if %startFM% EQU 1 (
         cd dflowfm
         set PATH=..\%bindir%
-        call ..\%bindir%\run_dflowfm.bat f34.mdu --precice
+        call ..\%bindir%\run_dflowfm.bat f34.mdu --precice:coupling=d-waves
         cd ..
     ) else (
         echo Please start D-Flow FM

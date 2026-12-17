@@ -132,6 +132,7 @@ contains
       use m_fill_constituents, only: fill_constituents
       use precice_adapter_facade, only: precice_adapter_is_enabled, precice_adapter_register, precice_adapter_interface_t
       use fm_precice_adapter_builder, only: precice_adapter_builder_t
+      use m_precice_coupling_settings, only: precice_coupling_settings
       use m_flowparameters, only: map_write_settings
       use m_unc_flowgeom, only: build_flowgeom
       use m_unstruc_netcdf_data, only: flowgeom_map, flowgeom_full
@@ -637,8 +638,13 @@ contains
          call precice_adapter_builder%set_name("fm")
          call precice_adapter_builder%set_config_file("../precice_config.xml")
          call precice_adapter_builder%set_cell_center_mesh_2d("fm_flow_cells", ndx, xz, yz)
-         call precice_adapter_builder%set_cell_center_mesh_3d("fm_flow_cells_3d", ndx, kmx, xz, yz, zws)
-         call precice_adapter_builder%set_sources_sinks_mesh_name("sources_sinks_nodes")
+         call precice_adapter_builder%set_settings(precice_coupling_settings)
+         if (precice_coupling_settings%write_3d_flow) then
+            call precice_adapter_builder%set_cell_center_mesh_3d("fm_flow_cells_3d", ndx, kmx, xz, yz, zws)
+         end if
+         if (precice_coupling_settings%read_sources_sinks) then
+            call precice_adapter_builder%set_sources_sinks_mesh_name("sources_sinks_nodes")
+         end if
          if (jampi == 1) then
             call precice_adapter_builder%set_mpi_rank(my_rank, numranks)
             call precice_adapter_builder%set_mpi_communicator(DFM_COMM_DFMWORLD)

@@ -4,7 +4,7 @@
 !! This module implements a concrete adapter that extends the
 !! `precice_adapter_interface_t` and provides routines to construct,
 !! initialize, read, write (which also advances) and finalize a preCICE coupling instance.
-!! It is a stripped down copy of the D-Flow FM adapter: it only sets the meshes
+!! It is a stripped down copy of the D-Flow FM adapter: it only sets the mesh
 !! and contains no reading or writing of model data yet.
 module wave_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
@@ -27,7 +27,6 @@ module wave_precice_adapter
       integer(kind=c_int) :: my_rank = 0_c_int
       integer(kind=c_int) :: number_of_ranks = 1_c_int
       character(kind=c_char, len=:), allocatable :: mesh_2d_name !< Name of the 2D mesh with the D-Waves grid points.
-      character(kind=c_char, len=:), allocatable :: sources_sinks_mesh_name !< Name of the (dummy) sources/sinks mesh.
       real(kind=c_double), dimension(:), allocatable :: mesh_2d_coordinates !< Mesh coordinates: x1,y1,x2,y2,...,xN,yN
       integer(kind=c_int) :: mesh_2d_size = 0_c_int !< Number of vertices in the 2D mesh.
       integer(kind=c_int), dimension(:), allocatable :: vertex_ids_2d !< Vertex ids of the 2D mesh, assigned by preCICE.
@@ -51,7 +50,7 @@ contains
    !! Allocates and populates a new adapter instance with the provided settings.
    !! @return pointer to newly allocated `precice_adapter_t` instance.
    function precice_adapter_constructor(config_file, name, is_communicator_set, communicator, my_rank, number_of_ranks, &
-                                        mesh_2d_name, mesh_2d_size, mesh_2d_coordinates, sources_sinks_mesh_name) result(adapter_instance)
+                                        mesh_2d_name, mesh_2d_size, mesh_2d_coordinates) result(adapter_instance)
       use, intrinsic :: iso_c_binding, only: c_int, c_char
 
       implicit none(type, external)
@@ -65,7 +64,6 @@ contains
       character(kind=c_char, len=:), allocatable, intent(in) :: mesh_2d_name
       integer(kind=c_int), intent(in) :: mesh_2d_size
       real(kind=c_double), dimension(:), allocatable, intent(in) :: mesh_2d_coordinates
-      character(kind=c_char, len=:), allocatable, intent(in) :: sources_sinks_mesh_name
       type(precice_adapter_t), pointer :: adapter_instance
 
       allocate (adapter_instance)
@@ -80,9 +78,6 @@ contains
          adapter_instance%mesh_2d_size = mesh_2d_size
          adapter_instance%mesh_2d_coordinates = mesh_2d_coordinates
       end if
-      if (allocated(sources_sinks_mesh_name)) then
-         adapter_instance%sources_sinks_mesh_name = sources_sinks_mesh_name
-      end if
    end function precice_adapter_constructor
 
    !===========================================================================
@@ -93,11 +88,6 @@ contains
       implicit none(type, external)
       class(precice_adapter_t), intent(inout) :: self
       logical, intent(out) :: success !< Whether adapter initialization completed successfully.
-
-      ! D-Flow FM always reads sources and sinks, which D-Waves does not have. preCICE does not accept empty meshes,
-      ! so D-Waves provides one dummy vertex, like all coupled sources and sinks have coordinates 0.0,0.0
-      real(kind=c_double), dimension(2), parameter :: dummy_coordinates = [0.0_c_double, 0.0_c_double]
-      integer(kind=c_int), dimension(1) :: dummy_vertex_id
 
       if (self%is_communicator_set) then
          call precicef_create_with_communicator(self%name, self%config_file, self%my_rank, &
@@ -113,10 +103,6 @@ contains
          allocate (self%vertex_ids_2d(self%mesh_2d_size))
          call precicef_set_vertices(self%mesh_2d_name, self%mesh_2d_size, self%mesh_2d_coordinates, self%vertex_ids_2d, &
                                     len(self%mesh_2d_name))
-      end if
-      if (allocated(self%sources_sinks_mesh_name)) then
-         call precicef_set_vertices(self%sources_sinks_mesh_name, 1_c_int, dummy_coordinates, dummy_vertex_id, &
-                                    len(self%sources_sinks_mesh_name))
       end if
 
       call precicef_initialize()

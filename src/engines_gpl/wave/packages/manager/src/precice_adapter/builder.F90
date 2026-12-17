@@ -14,7 +14,6 @@ module wave_precice_adapter_builder
       character(kind=c_char, len=:), allocatable :: config_file !< Path to the preCICE configuration file.
       character(kind=c_char, len=:), allocatable :: name !< preCICE participant name.
       character(kind=c_char, len=:), allocatable :: mesh_2d_name !< Name of the 2D mesh with the D-Waves grid points.
-      character(kind=c_char, len=:), allocatable :: sources_sinks_mesh_name !< Name of the (dummy) sources/sinks mesh that D-Flow FM expects.
       real(kind=c_double), dimension(:), allocatable :: mesh_2d_coordinates !< Mesh coordinates: x1,y1,x2,y2,...,xN,yN
       integer(kind=c_int) :: mesh_2d_size = 0_c_int !< Number of vertices in the 2D mesh.
       integer(kind=c_int) :: my_rank = 0_c_int !< Rank of this process.
@@ -33,9 +32,6 @@ module wave_precice_adapter_builder
       !! @param[in] x x-coordinates of the grid points.
       !! @param[in] y y-coordinates of the grid points.
       procedure :: set_mesh_2d => builder_set_mesh_2d
-      !> @brief Set the name of the sources/sinks mesh.
-      !! @param[in] sources_sinks_mesh_name Name of the mesh in the preCICE configuration.
-      procedure :: set_sources_sinks_mesh_name => builder_set_sources_sinks_mesh_name
       !> @brief Set the MPI rank and process count.
       !! @param[in] my_rank Rank of this process.
       !! @param[in] number_of_ranks Number of processes.
@@ -95,14 +91,6 @@ contains
       self%mesh_2d_coordinates(2::2) = y
    end subroutine builder_set_mesh_2d
 
-   !> @brief Store the name of the sources/sinks mesh.
-   subroutine builder_set_sources_sinks_mesh_name(self, sources_sinks_mesh_name)
-      class(precice_adapter_builder_t), intent(inout) :: self !< Builder to update.
-      character(kind=c_char, len=*), intent(in) :: sources_sinks_mesh_name !< Name of the mesh in the preCICE configuration.
-
-      self%sources_sinks_mesh_name = sources_sinks_mesh_name
-   end subroutine builder_set_sources_sinks_mesh_name
-
    !> @brief Store the MPI rank and process count.
    subroutine builder_set_mpi_rank(self, my_rank, number_of_ranks)
       class(precice_adapter_builder_t), intent(inout) :: self !< Builder to update.
@@ -130,7 +118,7 @@ contains
 
       adapter_instance => precice_adapter_t(self%config_file, self%name, self%is_communicator_set, self%communicator, &
                                             self%my_rank, self%number_of_ranks, self%mesh_2d_name, self%mesh_2d_size, &
-                                            self%mesh_2d_coordinates, self%sources_sinks_mesh_name)
+                                            self%mesh_2d_coordinates)
    end function builder_build
 
 end module wave_precice_adapter_builder

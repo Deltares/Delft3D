@@ -12,10 +12,6 @@
   <data:scalar name="sea_surface_height" />
   <data:scalar name="sea_floor_depth_below_geoid" />
 
-<!-- D-Flow FM adapter: 3D data, written to the 3D mesh (this mesh has no vertices for a 2D model) -->
-  <data:scalar name="sea_water_potential_density" />
-  <data:vector name="flow_velocity_3d" />
-
 <!-- D-Waves to D-Flow FM -->
   <data:vector name="wave_significant_height_vector_from_direction" />
   <data:scalar name="sea_surface_wave_period" />
@@ -25,19 +21,6 @@
   <data:scalar name="wave_orbital_velocity" />
   <data:scalar name="wave_dissipation_surface_breaking" />
   <data:scalar name="wave_dissipation_whitecapping" />
-
-<!-- D-Flow FM adapter: sources and sinks, which are always read by the adapter. D-Waves provides no vertices for them. -->
-  <data:scalar name="sinks_x" />
-  <data:scalar name="sinks_y" />
-  <data:scalar name="sinks_z_min" />
-  <data:scalar name="sinks_z_max" />
-  <data:scalar name="sources_x" />
-  <data:scalar name="sources_y" />
-  <data:scalar name="sources_z_min" />
-  <data:scalar name="sources_z_max" />
-  <data:scalar name="sources_sinks_discharge" />
-  <data:scalar name="sources_velocity_magnitude" />
-  <data:scalar name="sources_velocity_direction" />
 
 <!-- FM side -->
   <mesh name="fm_flow_cells" dimensions="2">
@@ -51,10 +34,6 @@
     <use-data name="wave_orbital_velocity" />
     <use-data name="wave_dissipation_surface_breaking" />
     <use-data name="wave_dissipation_whitecapping" />
-  </mesh>
-  <mesh name="fm_flow_cells_3d" dimensions="3">
-    <use-data name="sea_water_potential_density" />
-    <use-data name="flow_velocity_3d" />
   </mesh>
 
 <!-- D-Waves side -->
@@ -70,30 +49,13 @@
     <use-data name="wave_dissipation_surface_breaking" />
     <use-data name="wave_dissipation_whitecapping" />
   </mesh>
-  <mesh name="sources_sinks_nodes" dimensions="2">
-    <use-data name="sinks_x" />
-    <use-data name="sinks_y" />
-    <use-data name="sinks_z_min" />
-    <use-data name="sinks_z_max" />
-    <use-data name="sources_x" />
-    <use-data name="sources_y" />
-    <use-data name="sources_z_min" />
-    <use-data name="sources_z_max" />
-    <use-data name="sources_sinks_discharge" />
-    <use-data name="sources_velocity_magnitude" />
-    <use-data name="sources_velocity_direction" />
-  </mesh>
 
 <!-- FM participant -->
   <participant name="fm">
     <provide-mesh name="fm_flow_cells" />
-    <provide-mesh name="fm_flow_cells_3d" />
     <receive-mesh name="dwaves_2d_nodes" from="dwaves" />
-    <receive-mesh name="sources_sinks_nodes" from="dwaves" api-access="true" />
     <write-data name="sea_surface_height" mesh="fm_flow_cells" />
     <write-data name="sea_floor_depth_below_geoid" mesh="fm_flow_cells" />
-    <write-data name="sea_water_potential_density" mesh="fm_flow_cells_3d" />
-    <write-data name="flow_velocity_3d" mesh="fm_flow_cells_3d" />
     <read-data name="wave_significant_height_vector_from_direction" mesh="fm_flow_cells" />
     <read-data name="sea_surface_wave_period" mesh="fm_flow_cells" />
     <read-data name="wave_force" mesh="fm_flow_cells" />
@@ -102,17 +64,6 @@
     <read-data name="wave_orbital_velocity" mesh="fm_flow_cells" />
     <read-data name="wave_dissipation_surface_breaking" mesh="fm_flow_cells" />
     <read-data name="wave_dissipation_whitecapping" mesh="fm_flow_cells" />
-    <read-data name="sinks_x" mesh="sources_sinks_nodes" />
-    <read-data name="sinks_y" mesh="sources_sinks_nodes" />
-    <read-data name="sinks_z_min" mesh="sources_sinks_nodes" />
-    <read-data name="sinks_z_max" mesh="sources_sinks_nodes" />
-    <read-data name="sources_x" mesh="sources_sinks_nodes" />
-    <read-data name="sources_y" mesh="sources_sinks_nodes" />
-    <read-data name="sources_z_min" mesh="sources_sinks_nodes" />
-    <read-data name="sources_z_max" mesh="sources_sinks_nodes" />
-    <read-data name="sources_sinks_discharge" mesh="sources_sinks_nodes" />
-    <read-data name="sources_velocity_magnitude" mesh="sources_sinks_nodes" />
-    <read-data name="sources_velocity_direction" mesh="sources_sinks_nodes" />
     <mapping:nearest-neighbor direction="read" from="dwaves_2d_nodes" to="fm_flow_cells" constraint="consistent" />
     <export:vtu directory="precice-exports" />
   </participant>
@@ -120,7 +71,6 @@
 <!-- D-Waves participant -->
   <participant name="dwaves">
     <provide-mesh name="dwaves_2d_nodes" />
-    <provide-mesh name="sources_sinks_nodes" />
     <receive-mesh name="fm_flow_cells" from="fm" />
     <read-data name="sea_surface_height" mesh="dwaves_2d_nodes" />
     <read-data name="sea_floor_depth_below_geoid" mesh="dwaves_2d_nodes" />
@@ -132,17 +82,6 @@
     <write-data name="wave_orbital_velocity" mesh="dwaves_2d_nodes" />
     <write-data name="wave_dissipation_surface_breaking" mesh="dwaves_2d_nodes" />
     <write-data name="wave_dissipation_whitecapping" mesh="dwaves_2d_nodes" />
-    <write-data name="sinks_x" mesh="sources_sinks_nodes" />
-    <write-data name="sinks_y" mesh="sources_sinks_nodes" />
-    <write-data name="sinks_z_min" mesh="sources_sinks_nodes" />
-    <write-data name="sinks_z_max" mesh="sources_sinks_nodes" />
-    <write-data name="sources_x" mesh="sources_sinks_nodes" />
-    <write-data name="sources_y" mesh="sources_sinks_nodes" />
-    <write-data name="sources_z_min" mesh="sources_sinks_nodes" />
-    <write-data name="sources_z_max" mesh="sources_sinks_nodes" />
-    <write-data name="sources_sinks_discharge" mesh="sources_sinks_nodes" />
-    <write-data name="sources_velocity_magnitude" mesh="sources_sinks_nodes" />
-    <write-data name="sources_velocity_direction" mesh="sources_sinks_nodes" />
     <mapping:nearest-neighbor direction="read" from="fm_flow_cells" to="dwaves_2d_nodes" constraint="consistent" />
     <export:vtu directory="precice-exports" />
   </participant>
@@ -154,8 +93,9 @@
     <time-window-size value="7200"/>
     <max-time value="21600" />
     <participants first="fm" second="dwaves" />
-    <exchange data="sea_surface_height" mesh="fm_flow_cells" from="fm" to="dwaves" initialize="true" />
-    <exchange data="sea_floor_depth_below_geoid" mesh="fm_flow_cells" from="fm" to="dwaves" initialize="true" />
+    <!-- Field I/O is not implemented yet; do not request initial field data. -->
+    <exchange data="sea_surface_height" mesh="fm_flow_cells" from="fm" to="dwaves" />
+    <exchange data="sea_floor_depth_below_geoid" mesh="fm_flow_cells" from="fm" to="dwaves" />
     <exchange data="wave_significant_height_vector_from_direction" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
     <exchange data="sea_surface_wave_period" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
     <exchange data="wave_force" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
@@ -164,16 +104,5 @@
     <exchange data="wave_orbital_velocity" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
     <exchange data="wave_dissipation_surface_breaking" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
     <exchange data="wave_dissipation_whitecapping" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
-    <exchange data="sinks_x" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sinks_y" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sinks_z_min" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sinks_z_max" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sources_x" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sources_y" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sources_z_min" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sources_z_max" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sources_sinks_discharge" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sources_velocity_magnitude" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
-    <exchange data="sources_velocity_direction" mesh="sources_sinks_nodes" from="dwaves" to="fm" />
   </coupling-scheme:parallel-explicit>
 </precice-configuration>

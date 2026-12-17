@@ -434,7 +434,6 @@ subroutine wave_init_precice()
    x_active = pack(swan_grids(1)%x, is_active)
    y_active = pack(swan_grids(1)%y, is_active)
    call precice_adapter_builder%set_mesh_2d("dwaves_2d_nodes", x_active, y_active)
-   call precice_adapter_builder%set_sources_sinks_mesh_name("sources_sinks_nodes")
    precice_adapter => precice_adapter_builder%build()
    call precice_adapter_register(precice_adapter) ! The facade takes ownership of the precice_adapter.
    precice_status = 0

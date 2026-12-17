@@ -64,12 +64,14 @@ contains
       use m_start_parameters, only: MD_AUTOSTART, MD_AUTOSTARTSTOP, MD_NOAUTOSTART
       use precice, only: precicef_get_version_information
       use precice_adapter_facade, only: precice_adapter_enable
+      use m_precice_coupling_settings, only: precice_coupling_settings_t, precice_coupling_settings, resolve_precice_coupling
       implicit none(type, external)
 
       integer :: istat !< Returned result status
       integer :: ncount
       integer :: k, iastat
       logical :: jawel
+      logical :: coupling_valid
 
       character(len=255) :: inarg, inarg0
 
@@ -87,6 +89,7 @@ contains
 
       iarg_autostart = -1
       iarg_usecaching = -1
+      precice_coupling_settings = precice_coupling_settings_t()
 
       k = 0
       numfiles = 0
@@ -237,13 +240,29 @@ contains
             end do
 
          case ('precice')
+            do ikey = 1, Nkeys
+               select case (trim(Skeys(ikey)))
+               case ('coupling')
+                  call resolve_precice_coupling(trim(svals(ikey)), precice_coupling_settings, coupling_valid)
+                  if (.not. coupling_valid) then
+                     istat = DFM_WRONGINPUT
+                     return
+                  end if
+               case default
+                  call mess(LEVEL_ERROR, 'Unsupported --precice option: '//trim(Skeys(ikey)))
+                  istat = DFM_WRONGINPUT
+                  return
+               end select
+            end do
             call precicef_get_version_information(msgbuf, len(msgbuf))
             write (*, '(a)') 'Using preCICE: '//trim(msgbuf)
-            write (*, '(a)') ' '
-            write (*, '(a)') 'WARNING: Known issue:'
-            write (*, '(a)') '         The D-Flow FM 3D mesh is redefined at the end of each preCICE time-window, before writing data.'
-            write (*, '(a)') '         The first remesh does not work. The data being written is correct,'
-            write (*, '(a)') '         but their vertical location might be incorrect (at the first preCICE time-window only).'
+            if (precice_coupling_settings%write_3d_flow) then
+               write (*, '(a)') ' '
+               write (*, '(a)') 'WARNING: Known issue:'
+               write (*, '(a)') '         The D-Flow FM 3D mesh is redefined at the end of each preCICE time-window, before writing data.'
+               write (*, '(a)') '         The first remesh does not work. The data being written is correct,'
+               write (*, '(a)') '         but their vertical location might be incorrect (at the first preCICE time-window only).'
+            end if
             call precice_adapter_enable()
 
          case ('h', 'help')
