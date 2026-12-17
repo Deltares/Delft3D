@@ -230,7 +230,7 @@ This section contains the settings of specific parts of the flow solver, such as
 | `fixedWeirScheme1D2D` | Fixed weir scheme for 1D2D links. | `0` | <ul><li>**`0`**: same as `fixedWeirScheme`</li><li>**`1`**: lateral iterative fixed weir scheme</li></ul> |  |  |
 | `fixedWeir1D2D_dx` | Extra delta x for lateral 1D2D fixed weirs. | `50.0` |  |  |  |
 | `izBndPos` | Position of z boundary. | `0` | <ul><li>**`0`**: mirroring of closest cell (as in Delft3D-FLOW)</li><li>**`1`**: on net boundary</li></ul> |  |  |
-| `tlfSmo` | Fourier smoothing time on water level boundaries. For a restart with tlfSmo > 0, specify tStartTlfsmo or startDateTimeTlfsmo explicitly. | `0.0` |  | [s] |  |
+| `tlfSmo` | Fourier smoothing duration on water level boundaries. For a restart with `tlfSmo` > 0, specify `tStartTlfSmo` or `startDateTimeTlfSmo` explicitly. | `0.0` |  | [s] |  |
 | `slopeDrop2D` | Droplosses are applied if local bottom slope > `slopeDrop2D`, <=0 = no droplosses. | `0.0` |  | [m] |  |
 | `drop1D` | Limit the downstream water level in the momentum equation to the downstream invert level, BOBdown (ζ ∗ down = max (BOBdown, ζdown)). | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `chkAdvd` | Check advection terms if depth < `chkAdvd`. | `0.1` |  | [m] |  |
@@ -576,8 +576,8 @@ This section contains the time settings for the model, such as start and stop ti
 | `startDateTime` | Computation start datetime, when specified, overrides `tStart`. | `<empty>` |  |  | `yyyymmddhhmmss` |
 | `stopDateTime` | Computation stop datetime, when specified, overrides `tStop`. | `<empty>` |  |  | `yyyymmddhhmmss` |
 | `updateRoughnessInterval` | Update interval for time dependent roughness parameters. | `86400.0` |  | [s] |  |
-| `tStartTlfsmo` | Start time w.r.t. `refDate` of Fourier smoothing time on water level boundaries. Required for a restart with tlfSmo > 0 unless startDateTimeTlfsmo is specified. | `0.0` |  | [tUnit] |  |
-| `startDateTimeTlfsmo` | Computation start datetime w.r.t. `refDate` of Fourier smoothing time on water level boundaries; when specified, overrides `tStartTlfsmo`. Can be specified instead of tStartTlfsmo for a restart with tlfSmo > 0. | `<empty>` |  |  | `yyyymmddhhmmss` |
+| `tStartTlfSmo` | Start time of Fourier smoothing on water level boundaries, relative to `refDate`. For a restart with `tlfSmo` > 0, specify `tStartTlfSmo` or `startDateTimeTlfSmo` explicitly. | `0.0` |  | [tUnit] |  |
+| `startDateTimeTlfSmo` | Start date and time of Fourier smoothing on water level boundaries. When specified, overrides `tStartTlfSmo`. For a restart with `tlfSmo` > 0, specify `tStartTlfSmo` or `startDateTimeTlfSmo` explicitly. | `<empty>` |  |  | `yyyymmddhhmmss` |
 | `autoTimestep` | Automatic timestepping limited by the CFL condition. Several options are available controlling which flows are used in the CFL limit. Options 1 and 5 are the default for 2D and 3D models, respectively. | `1` | <ul><li>**`0`**: Use no CFL timestep limit (use constant timestepping)</li><li>**`1`**: For 2D-models; use outflows in CFL timestep limit</li><li>**`3`**: For 3D-models; use horizontal outflows (per cell-layer) in CFL timestep limit</li><li>**`4`**: For 3D-models; use horizontal in- and outflows (per cell-layer) in CFL timestep limit</li><li>**`5`**: For 3D-models; use in- or outflows (per cell-column) in CFL timestep limit</li></ul> |  |  |
 | `autoTimestepNoStruct` | Exclude structure links (and neighbours) from time step limitation. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `autoTimestepNoQOut` | Exclude negative qin terms from time step limitation. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
