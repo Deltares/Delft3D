@@ -246,21 +246,21 @@ namespace dflowfm_io::test
     }
 
     // -------------------------------------------------------------------------
-    // CreateDefaultValues
+    // DefaultValues
     // -------------------------------------------------------------------------
 
-    TEST(MduSchemaTest, CreateDefaultValues_PopulatesEntries)
+    TEST(MduSchemaTest, DefaultValues_PopulatesEntries)
     {
         const MduSchema& schema = TestSchema();
-        const auto entries = schema.CreateDefaultValues();
+        const auto& entries = schema.DefaultValues();
 
         EXPECT_FALSE(entries.empty());
     }
 
-    TEST(MduSchemaTest, CreateDefaultValues_ContainsAllNonObsoleteProperties)
+    TEST(MduSchemaTest, DefaultValues_ContainsAllNonObsoleteProperties)
     {
         const MduSchema& schema = TestSchema();
-        const auto entries = schema.CreateDefaultValues();
+        const auto& entries = schema.DefaultValues();
 
         for (const auto& sectionSchema : schema.Sections())
             if (sectionSchema.status.type != StatusType::Obsolete)
@@ -272,10 +272,10 @@ namespace dflowfm_io::test
                     }
     }
 
-    TEST(MduSchemaTest, CreateDefaultValues_DoesNotContainPropertiesFromObsoleteSections)
+    TEST(MduSchemaTest, DefaultValues_DoesNotContainPropertiesFromObsoleteSections)
     {
         const MduSchema& schema = TestSchema();
-        const auto entries = schema.CreateDefaultValues();
+        const auto& entries = schema.DefaultValues();
 
         for (const auto& sectionSchema : schema.Sections())
             if (sectionSchema.status.type == StatusType::Obsolete)
@@ -286,10 +286,10 @@ namespace dflowfm_io::test
                 }
     }
 
-    TEST(MduSchemaTest, CreateDefaultValues_DoesNotContainObsoleteProperties)
+    TEST(MduSchemaTest, DefaultValues_DoesNotContainObsoleteProperties)
     {
         const MduSchema& schema = TestSchema();
-        const auto entries = schema.CreateDefaultValues();
+        const auto& entries = schema.DefaultValues();
 
         for (const auto& sectionSchema : schema.Sections())
             for (const auto& propertySchema : sectionSchema.properties)
@@ -300,37 +300,37 @@ namespace dflowfm_io::test
                 }
     }
 
-    TEST(MduSchemaTest, CreateDefaultValues_IntPropertyHasCorrectDefaultValue)
+    TEST(MduSchemaTest, DefaultValues_IntPropertyHasCorrectDefaultValue)
     {
         const MduSchema& schema = TestSchema();
-        const auto entries = schema.CreateDefaultValues();
+        const auto& entries = schema.DefaultValues();
 
         const std::string key = FormatKey("numerics", "maxNonLinearIterations");
         EXPECT_EQ(std::get<int>(entries.at(key)), 100);
     }
 
-    TEST(MduSchemaTest, CreateDefaultValues_FloatPropertyHasCorrectDefaultValue)
+    TEST(MduSchemaTest, DefaultValues_FloatPropertyHasCorrectDefaultValue)
     {
         const MduSchema& schema = TestSchema();
-        const auto entries = schema.CreateDefaultValues();
+        const auto& entries = schema.DefaultValues();
 
         const std::string key = FormatKey("geometry", "bedLevUni");
         EXPECT_DOUBLE_EQ(std::get<double>(entries.at(key)), -5.0);
     }
 
-    TEST(MduSchemaTest, CreateDefaultValues_StringPropertyHasCorrectDefaultValue)
+    TEST(MduSchemaTest, DefaultValues_StringPropertyHasCorrectDefaultValue)
     {
         const MduSchema& schema = TestSchema();
-        const auto entries = schema.CreateDefaultValues();
+        const auto& entries = schema.DefaultValues();
 
         const std::string key = FormatKey("general", "fileVersion");
         EXPECT_EQ(std::get<std::string>(entries.at(key)), "1.09");
     }
 
-    TEST(MduSchemaTest, CreateDefaultValues_PropertyWithoutSchemaDefault_GetsDummyDefault)
+    TEST(MduSchemaTest, DefaultValues_PropertyWithoutSchemaDefault_GetsDummyDefault)
     {
         const MduSchema& schema = TestSchema();
-        const auto entries = schema.CreateDefaultValues();
+        const auto& entries = schema.DefaultValues();
 
         for (const auto& sectionSchema : schema.Sections())
             if (sectionSchema.status.type != StatusType::Obsolete)

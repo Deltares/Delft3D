@@ -90,6 +90,8 @@ namespace dflowfm_io
         /// @brief Constructs an @ref MduSchema.
         /// @param description The overall schema description.
         /// @param sections The sections that make up the schema.
+        /// @throws std::logic_error if a property's default value cannot be converted to its
+        ///         declared @ref ValueType.
         MduSchema(std::string description, std::vector<SectionSchema> sections);
 
         /// @brief Non-copyable and non-movable.
@@ -134,17 +136,16 @@ namespace dflowfm_io
         /// @return True if the property or the matching enum value is obsolete.
         bool IsObsolete(const PropertySchema& propertySchema, std::string_view rawValue) const;
 
-        /// @brief Builds the default key-value data for this schema.
+        /// @brief Returns the default key-value data for this schema.
         /// @return A mapping of fully qualified property keys to their default @ref Value.
-        /// @throws std::logic_error if a property's default value cannot be converted to its
-        ///         declared @ref ValueType.
-        std::unordered_map<std::string, Value> CreateDefaultValues() const;
+        const std::unordered_map<std::string, Value>& DefaultValues() const { return default_values; }
 
     private:
         std::string description;
         std::vector<SectionSchema> sections;
         std::unordered_map<std::string, const SectionSchema*> section_map;
         std::unordered_map<std::string, const PropertySchema*> property_map;
+        std::unordered_map<std::string, Value> default_values;
     };
 
     /// @brief Formats a fully qualified property key from a section name and property key.

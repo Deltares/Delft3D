@@ -277,9 +277,7 @@ namespace dflowfm_io::test
 
     inline MduData TestMduData()
     {
-        const MduSchema& schema = TestSchema();
-        MduData mduData(schema.CreateDefaultValues());
-        return mduData;
+        return MduData(TestSchema().DefaultValues());
     }
 
     inline const Issue* FirstIssue(const IssueReport& report, Severity severity)

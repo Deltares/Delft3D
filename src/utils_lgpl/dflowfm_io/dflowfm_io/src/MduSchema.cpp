@@ -9,15 +9,55 @@
 
 namespace dflowfm_io
 {
-    MduSchema::MduSchema(std::string description, std::vector<SectionSchema> sections)
-        : description(std::move(description)), sections(std::move(sections))
+    namespace
     {
-        for (const auto& ss : this->sections)
+        std::unordered_map<std::string, const SectionSchema*> CreateSectionMap(const MduSchema& schema)
         {
-            section_map.emplace(tolower(ss.name), &ss);
-            for (const auto& ps : ss.properties)
-                property_map.emplace(FormatKey(ss.name, ps.key), &ps);
+            std::unordered_map<std::string, const SectionSchema*> sectionMap;
+            for (const auto& sectionSchema : schema.Sections())
+                sectionMap.emplace(tolower(sectionSchema.name), &sectionSchema);
+
+            return sectionMap;
         }
+
+        std::unordered_map<std::string, const PropertySchema*> CreatePropertyMap(const MduSchema& schema)
+        {
+            std::unordered_map<std::string, const PropertySchema*> propertyMap;
+            for (const auto& sectionSchema : schema.Sections())
+                for (const auto& propertySchema : sectionSchema.properties)
+                    propertyMap.emplace(FormatKey(sectionSchema.name, propertySchema.key), &propertySchema);
+
+            return propertyMap;
+        }
+
+        std::unordered_map<std::string, Value> CreateDefaultValues(const MduSchema& schema)
+        {
+            std::unordered_map<std::string, Value> defaultValues;
+            for (const auto& sectionSchema : schema.Sections())
+            {
+                if (sectionSchema.status.type == StatusType::Obsolete) continue;
+
+                for (const auto& propertySchema : sectionSchema.properties)
+                {
+                    if (schema.IsObsolete(propertySchema, propertySchema.default_value)) continue;
+
+                    Value value = conversion::ValueFromString(propertySchema, propertySchema.default_value);
+                    std::string key = FormatKey(sectionSchema.name, propertySchema.key);
+                    defaultValues[std::move(key)] = std::move(value);
+                }
+            }
+
+            return defaultValues;
+        }
+    } // namespace
+
+    MduSchema::MduSchema(std::string description, std::vector<SectionSchema> sections)
+        : description(std::move(description)),
+          sections(std::move(sections)),
+          section_map(CreateSectionMap(*this)),
+          property_map(CreatePropertyMap(*this)),
+          default_values(CreateDefaultValues(*this))
+    {
     }
 
     const SectionSchema* MduSchema::FindSection(std::string_view name) const
@@ -44,9 +84,8 @@ namespace dflowfm_io
             return nullptr;
 
         for (const auto& enumValueSchema : propertySchema.enum_values)
-            if (iequals(rawValue, enumValueSchema.value))
-                return &enumValueSchema;
-                
+            if (iequals(rawValue, enumValueSchema.value)) return &enumValueSchema;
+
         return nullptr;
     }
 
@@ -56,27 +95,6 @@ namespace dflowfm_io
 
         const auto* enumValueSchema = FindEnumValue(propertySchema, rawValue);
         return enumValueSchema && enumValueSchema->status.type == StatusType::Obsolete;
-    }
-
-    std::unordered_map<std::string, Value> MduSchema::CreateDefaultValues() const
-    {
-        std::unordered_map<std::string, Value> entries;
-
-        for (const auto& sectionSchema : Sections())
-        {
-            if (sectionSchema.status.type == StatusType::Obsolete) continue;
-
-            for (const auto& propertySchema : sectionSchema.properties)
-            {
-                if (IsObsolete(propertySchema, propertySchema.default_value)) continue;
-
-                Value value = conversion::ValueFromString(propertySchema, propertySchema.default_value);
-                std::string key = FormatKey(sectionSchema.name, propertySchema.key);
-                entries[std::move(key)] = std::move(value);
-            }
-        }
-
-        return entries;
     }
 
     std::string FormatKey(std::string_view section, std::string_view property)

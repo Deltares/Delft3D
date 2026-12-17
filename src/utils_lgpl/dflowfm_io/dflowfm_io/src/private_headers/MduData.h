@@ -20,11 +20,13 @@ namespace dflowfm_io
     struct MduData
     {
         /// @brief Constructs an @ref MduData from a range of key-value pairs, normalizing keys to lowercase.
-        /// @param entries An input range of fully qualified property keys paired with their values.
+        /// @param entries A sized input range of fully qualified property keys paired with their values.
         /// @throws std::runtime_error if keys are duplicated, ignoring case.
         template <std::ranges::input_range Entries>
+            requires std::ranges::sized_range<Entries>
         explicit MduData(Entries&& entries)
         {
+            data_entries.reserve(std::ranges::size(entries));
             for (const auto& [key, value] : entries)
             {
                 addEntry(key, value);

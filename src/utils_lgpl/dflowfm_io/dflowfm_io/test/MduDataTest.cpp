@@ -615,12 +615,13 @@ namespace dflowfm_io::test
 
     TEST(MduDataTest, CreatedFromSchemaDefaults_ContainsAllNonObsoleteProperties)
     {
-        MduData data = MakeMduData(GetGeneratedMduSchema().CreateDefaultValues());
+        const MduSchema& schema = GetGeneratedMduSchema();
+        MduData data = MakeMduData(schema.DefaultValues());
 
-        for (const auto& sectionSchema : GetGeneratedMduSchema().Sections())
+        for (const auto& sectionSchema : schema.Sections())
             if (sectionSchema.status.type != StatusType::Obsolete)
                 for (const auto& propertySchema : sectionSchema.properties)
-                    if (!GetGeneratedMduSchema().IsObsolete(propertySchema, propertySchema.default_value))
+                    if (!schema.IsObsolete(propertySchema, propertySchema.default_value))
                     {
                         const std::string key = FormatKey(sectionSchema.name, propertySchema.key);
                         EXPECT_TRUE(data.hasValue(key)) << "Missing key: " << key;

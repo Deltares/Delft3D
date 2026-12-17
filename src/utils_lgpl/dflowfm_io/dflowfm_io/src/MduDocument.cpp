@@ -67,7 +67,7 @@ namespace dflowfm_io
     struct MduDocument::Impl
     {
         explicit Impl(const MduSchema& schema)
-            : schema(schema), mduData(schema.CreateDefaultValues()) {}
+            : schema(schema), mduData(schema.DefaultValues()) {}
 
         const MduSchema& schema;
         MduData mduData;

@@ -131,7 +131,7 @@ namespace dflowfm_io::conversion
     std::pair<MduData, IssueReport> ToMduData(const ini::IniData& iniData, const MduSchema& schema)
     {
         IssueReport report = validation::Validate(iniData, schema);
-        MduData mduData(schema.CreateDefaultValues());
+        MduData mduData(schema.DefaultValues());
 
         for (const auto& sectionSchema : schema.Sections())
         {
