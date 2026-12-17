@@ -1,0 +1,88 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+import generate
+
+
+TEMPLATES = Path(__file__).resolve().parents[2].joinpath("packages", "dflowfm_lib", "templates")
+
+
+class AliasGenerationTest(unittest.TestCase):
+    def generate(self, source):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            fortran_file = directory.joinpath("input.f90")
+            fortran_file.write_text(source)
+            file_list = directory.joinpath("files.txt")
+            file_list.write_text(str(fortran_file))
+            previous_directory = os.getcwd()
+            try:
+                os.chdir(directory)
+                generate.main([str(file_list)], str(TEMPLATES))
+                return {path.name: path.read_text() for path in directory.glob("*.inc")}
+            finally:
+                os.chdir(previous_directory)
+
+    def case(self, output, name):
+        return output.split(f'case("{name}")', 1)[1].split("case(", 1)[0]
+
+    def test_aliases_inherit_metadata_and_target(self):
+        output = self.generate(
+            'real :: field(:) !< (native-name) [m] Field '
+            '{"location": "edge", "type": "double", "internal": "storage%field", '
+            '"aliases": ["legacy", "older"], "writable": true}\n'
+            '!$BMIEXPORT real :: existing(:) !< [m] Field '
+            '{"type": "double", "shape": ["n"], "internal": "storage%field", "writable": true}\n'
+        )
+        self.assertIn("var_count = 4", output["bmi_get_var_count.inc"])
+        for name in ("field", "legacy", "older", "existing"):
+            self.assertIn(f'var_name = "{name}"', output["bmi_get_var_name.inc"])
+            self.assertIn("c_loc(storage%field)", self.case(output["bmi_get_var.inc"], name))
+            self.assertIn("storage%field(:) = ", self.case(output["bmi_set_var.inc"], name))
+            self.assertIn("storage%field(c_start(1)", self.case(output["bmi_set_var_slice.inc"], name))
+            self.assertIn("rank = 1", self.case(output["bmi_get_var_rank.inc"], name))
+            self.assertIn('type_name = "double"', self.case(output["bmi_get_var_type.inc"], name))
+        for name in ("field", "legacy", "older"):
+            self.assertIn('location_name = "edge"', self.case(output["bmi_get_var_location.inc"], name))
+        for name in ("native-name", "legacy", "older"):
+            self.assertIn("size(storage%field, 1)", self.case(output["bmi_get_var_shape.inc"], name))
+        self.assertIn("shape(1) = n", self.case(output["bmi_get_var_shape.inc"], "existing"))
+        self.assertEqual(output["bmi_get_var_shape.inc"].count('case("native-name")'), 1)
+
+    def test_rejects_invalid_aliases(self):
+        for aliases in ('"legacy"', '[""]', '[1]', '["bad\\"name"]', '["bad\\nname"]'):
+            with self.subTest(aliases=aliases):
+                source = f'real :: field !< [m] Field {{"aliases": {aliases}}}\n'
+                with self.assertRaisesRegex(ValueError, "Invalid BMI aliases for field"):
+                    self.generate(source)
+
+    def test_rejects_alias_collisions(self):
+        for source in (
+            'real :: field !< [m] Field {"aliases": ["field"]}\n',
+            'real :: field !< [m] Field {"aliases": ["legacy", "legacy"]}\n',
+            'real :: field !< [m] Field {"aliases": ["legacy"]}\n'
+            'real :: legacy !< [m] Legacy {}\n',
+            'real :: field !< (legacy) [m] Field {"aliases": ["legacy"]}\n',
+        ):
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(ValueError, "Duplicate BMI"):
+                    self.generate(source)
+
+    def test_turbulence_declaration_exports_both_names(self):
+        source_lines = TEMPLATES.parents[1].joinpath(
+            "dflowfm_kernel", "src", "dflowfm_data", "m_turbulence.f90"
+        ).read_text().splitlines()
+        source = "\n".join(line for line in source_lines if ":: turbulent_kinetic_energy_wu " in line)
+        output = self.generate(source)
+        for name in ("turbulent_kinetic_energy_wu", "turkin1"):
+            self.assertIn(f'var_name = "{name}"', output["bmi_get_var_name.inc"])
+            self.assertIn("c_loc(turbulent_kinetic_energy_wu)", self.case(output["bmi_get_var.inc"], name))
+            self.assertIn('location_name = "edge"', self.case(output["bmi_get_var_location.inc"], name))
+            self.assertIn("shape(1) = lnkx", self.case(output["bmi_get_var_shape.inc"], name))
+            self.assertIn("turbulent_kinetic_energy_wu(:) = ", self.case(output["bmi_set_var.inc"], name))
+
+
+if __name__ == "__main__":
+    unittest.main()

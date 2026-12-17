@@ -49,7 +49,7 @@ contains
 %if "shape" in variable:
        shape(${variable['rank'] - dim}) = ${variable["shape"][dim]}
 %else:
-       shape(${variable['rank'] - dim}) = size(${variable['name']}, ${dim+1})
+       shape(${variable['rank'] - dim}) = size(${variable.get('internal', variable['name'])}, ${dim+1})
 %endif
 %endfor
 %endif

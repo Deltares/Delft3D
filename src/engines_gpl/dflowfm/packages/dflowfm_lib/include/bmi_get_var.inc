@@ -32,9 +32,9 @@
      x = c_loc(DFM_COMM_DFMWORLD)
   case("iglobal_s") !<  [-] global flow node numbers to help output aggregation later. Should exactly correspond with the original unpartitioned flow node numbers! (as opposed to iglobal) {"shape": ["ndx"]}
      x = c_loc(iglobal_s)
-  case("hwav") !<  [m] root mean square wave height (m) from external source, {"location": "face", "shape": ["ndx"]}
+  case("hwav") !<  [m] FM-derived root mean square wave height, {"location": "face", "shape": ["ndx"]}
      x = c_loc(hwav)
-  case("twav") !<  [s] wave period {"location": "face", "shape": ["ndx"]}
+  case("twav") !<  [s] FM-derived wave period {"location": "face", "shape": ["ndx"]}
      x = c_loc(twav)
   case("uorb") !<  [m/s] orbital velocity {"location": "face", "shape": ["ndx"]}
      x = c_loc(uorb)
@@ -168,7 +168,7 @@
      x = c_loc(nnlat)
   case("kclat") !<  [-] for each cell: 0 when not accepting lateral discharge (e.g. pipe) {"location": "face", "shape": ["ndx"]}
      x = c_loc(kclat)
-  case("Qsunmap") !<  [W/m2] solar radiation reaching water surface {"location": "face", "shape": ["ndx"]}
+  case("Qsunmap") !<  [W/m2] solar radiation reaching water surface {"name": "Qsunmap", "location": "face", "shape": ["ndx"]}
      x = c_loc(Qsunmap)
   case("zbndz") !<  [m] waterlevel boundary points function {"location": "edge", "shape": ["nbndz"]}
      x = c_loc(zbndz)
@@ -176,9 +176,9 @@
      x = c_loc(zbndu)
   case("zbndq") !<  [m3/s] discharge  boundary points function {"location": "edge", "shape": ["nbndu"]}
      x = c_loc(zbndq)
-  case("turkin1") !<  [m2/s2] turbulent kinectic energy at layer interface u {"location": "edge", "shape": ["lnkx"]}
-     x = c_loc(turkin1)
-  case("vicwws") !<  [m2/s] vertical eddy viscosity at layer interface at s point {"location": "face", "shape": ["ndkx"]}
+  case("turkin1") !<  [m2/s2] Turbulent kinetic energy at layer interface u {"location": "edge", "shape": ["lnkx"], "internal": "turbulent_kinetic_energy_wu", "writable": true}
+     x = c_loc(turbulent_kinetic_energy_wu)
+  case("vicwws") !<  [m2/s] turbulent vertical eddy viscosity at layer interface at s point {"location": "face", "shape": ["ndkx"]}
      x = c_loc(vicwws)
   case("rnveg") !<  [1/m2] 3D plant density , 2D part is basis input (1/m2) {"location": "face", "shape": ["ndkx"]}
      x = c_loc(rnveg)
@@ -196,73 +196,73 @@
      x = c_loc(stemheight)
   case("Cdvegsp") !<  [m] spatial plant Cdveg () {"location": "face", "shape": ["ndkx"]}
      x = c_loc(Cdvegsp)
-  case("zws") !<  [m] z levels  (m) of interfaces (w-points) at cell centres (s-points) (m)    (1:ndkx) {"shape": ["ndkx"]}
+  case("zws") !<  [m] z-levels of interfaces (w-points) at cell centres. (s-points) (1:ndkx) {"shape": ["ndkx"]}
      x = c_loc(zws)
-  case("kbot") !<  [-] layer-compressed bottom layer cell number: for each of ndx horizontal cells, we have indices to bot and top ndxk cells {"location": "face", "shape": ["ndx"]}
+  case("kbot") !<  [-] Layer-compressed bottom layer cell number: for each of ndx horizontal cells, we have indices to bot and top ndxk cells. {"location": "face", "shape": ["ndx"]}
      x = c_loc(kbot)
-  case("ktop") !<  [-] layer-compressed top layer cell number: for each of ndx horizontal cells, we have indices to bot and top ndxk cells {"location": "face", "shape": ["ndx"]}
+  case("ktop") !<  [-] Layer-compressed top layer cell number: for each of ndx horizontal cells, we have indices to bot and top ndxk cells. {"location": "face", "shape": ["ndx"]}
      x = c_loc(ktop)
-  case("Lbot") !<  [-] layer-compressed bottom layer edge number: for each of lnx horizontal links, we have indices to bot and top lnxk links {"location": "edge", "shape": ["lnx"]}
+  case("Lbot") !<  [-] Layer-compressed bottom layer edge number: for each of lnx horizontal links, we have indices to bot and top lnxk links. {"location": "edge", "shape": ["lnx"]}
      x = c_loc(Lbot)
-  case("Ltop") !<  [-] layer-compressed top layer edge number: for each of lnx horizontal links, we have indices to bot and top lnxk links {"location": "edge", "shape": ["lnx"]}
+  case("Ltop") !<  [-] Layer-compressed top layer edge number: for each of lnx horizontal links, we have indices to bot and top lnxk links. {"location": "edge", "shape": ["lnx"]}
      x = c_loc(Ltop)
-  case("s0") !<  [m] waterlevel    (m ) at start of timestep {"location": "face", "shape": ["ndx"]}
+  case("s0") !<  [m] Waterlevel at start of timestep. {"location": "face", "shape": ["ndx"]}
      x = c_loc(s0)
-  case("s1") !<  [m] waterlevel    (m ) at end   of timestep {"location": "face", "shape": ["ndx"]}
+  case("s1") !<  [m] Waterlevel at end of timestep. {"location": "face", "shape": ["ndx"]}
      x = c_loc(s1)
-  case("s1max") !<  [m] maximum waterlevel (m ) at end   of timestep for Fourier output {"location": "face", "shape": ["ndx"]}
+  case("s1max") !<  [m] Maximum waterlevel at end of timestep for Fourier output. {"location": "face", "shape": ["ndx"]}
      x = c_loc(s1max)
-  case("a0") !<  [m2] storage area at start of timestep {"location": "face", "shape": ["ndx"]}
+  case("a0") !<  [m2] Storage area at start of timestep. {"location": "face", "shape": ["ndx"]}
      x = c_loc(a0)
-  case("a1") !<  [m2] storage area at end of timestep {"location": "face", "shape": ["ndx"]}
+  case("a1") !<  [m2] Storage area at end of timestep. {"location": "face", "shape": ["ndx"]}
      x = c_loc(a1)
-  case("vol1") !<  [m3] total volume at end of timestep {"location": "face", "shape": ["ndx"]}
+  case("vol1") !<  [m3] total volume at end of timestep. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(vol1)
-  case("vol0") !<  [m3] total volume at start of timestep {"location": "face", "shape": ["ndx"]}
+  case("vol0") !<  [m3] total volume at start of timestep. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(vol0)
-  case("vol1_f") !<  [m3] flow volume volume at end of timestep {"location": "face", "shape": ["ndx"]}
+  case("vol1_f") !<  [m3] Flow volume at end of timestep. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(vol1_f)
-  case("hs") !<  [m] waterdepth at cell centre = s1 - bl  (m) {"location": "face", "shape": ["ndx"]}
+  case("hs") !<  [m] Waterdepth at cell centre = s1 - bl. {"location": "face", "shape": ["ndx"]}
      x = c_loc(hs)
-  case("ucx") !<  [m/s] cell center velocity, global x-dir (m/s) {"location": "face", "shape": ["ndkx"]}
+  case("ucx") !<  [m/s] Cell center velocity, global x-dir. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(ucx)
-  case("ucy") !<  [m/s] cell center velocity, global y-dir (m/s) {"location": "face", "shape": ["ndkx"]}
+  case("ucy") !<  [m/s] Cell center velocity, global y-dir. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(ucy)
-  case("ucz") !<  [m/s] cell center velocity, global z-dir (m/s) {"location": "face", "shape": ["ndkx"]}
+  case("ucz") !<  [m/s] Cell center velocity, global z-dir. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(ucz)
-  case("ucmag") !<  [m/s] cell center velocity magnitude {"location": "face", "shape": ["ndkx"]}
+  case("ucmag") !<  [m/s] Cell center velocity magnitude. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(ucmag)
-  case("ucx_mor") !<  [m/s] cell center velocity for sedmor, global x-dir (m/s) {"location": "face", "shape": ["ndkx"]}
+  case("ucx_mor") !<  [m/s] Cell center velocity for sedmor, global x-dir. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(ucx_mor)
-  case("ucy_mor") !<  [m/s] cell center velocity for sedmor, global y-dir (m/s) {"location": "face", "shape": ["ndkx"]}
+  case("ucy_mor") !<  [m/s] Cell center velocity for sedmor, global y-dir. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(ucy_mor)
-  case("sa1") !<  [1e-3] salinity (ppt) at end   of timestep {"location": "face", "shape": ["ndkx"]}
+  case("sa1") !<  [1e-3] Salinity at end of timestep. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(sa1)
-  case("satop") !<  [1e-3] salinity (ppt) help in initialise , deallocated {"location": "face", "shape": ["ndx"]}
+  case("satop") !<  [1e-3] Salinity help in initialise, deallocated. {"location": "face", "shape": ["ndx"]}
      x = c_loc(satop)
-  case("sabot") !<  [1e-3] salinity (ppt) help in initialise , deallocated {"location": "face", "shape": ["ndx"]}
+  case("sabot") !<  [1e-3] Salinity help in initialise, deallocated. {"location": "face", "shape": ["ndx"]}
      x = c_loc(sabot)
-  case("tem1") !<  [degC] water temperature at end of timestep {"location": "face", "shape": ["ndkx"]}
+  case("tem1") !<  [degC] water temperature at end of timestep. {"location": "face", "shape": ["ndkx"]}
      x = c_loc(tem1)
-  case("u1") !<  [m/s] flow velocity (m/s)  at   end of timestep {"location": "edge", "shape": ["lnkx"]}
+  case("u1") !<  [m/s] Flow velocity at end of timestep. {"location": "edge", "shape": ["lnkx"]}
      x = c_loc(u1)
-  case("u_to_umain") !<  [-] Factor for translating general velocity to the flow velocity in the main channel at end of timestep (1d) {"location": "edge", "shape": ["lnkx"]}
+  case("u_to_umain") !<  [-] Factor for translating general velocity to the flow velocity in the main channel at end of timestep. {"location": "edge", "shape": ["lnkx"]}
      x = c_loc(u_to_umain)
-  case("q1") !<  [m3/s] discharge     (m3/s) at   end of timestep n, used as q0 in timestep n+1, statement q0 = q1 is out of code, saves 1 array {"location": "edge", "shape": ["lnkx"]}
+  case("q1") !<  [m3/s] Discharge at end of timestep n, used as q0 in timestep n+1, statement q0 = q1 is out of code, saves 1 array. {"location": "edge", "shape": ["lnkx"]}
      x = c_loc(q1)
-  case("q1_main") !<  [m3/s] discharge     (m3/s) in main channel at {"location": "edge", "shape": ["lnkx"]}
+  case("q1_main") !<  [m3/s] Discharge in main channel at end of timestep. {"location": "edge", "shape": ["lnkx"]}
      x = c_loc(q1_main)
-  case("au") !<  [m2] flow area     (m2)   at u point {"location": "edge", "shape": ["lnkx"]}
+  case("au") !<  [m2] Flow area at u point. {"location": "edge", "shape": ["lnkx"]}
      x = c_loc(au)
-  case("au_nostrucs") !<  [m2] flow area     (m2)   at u point {"location": "edge", "shape": ["lnkx"]}
+  case("au_nostrucs") !<  [m2] Flow area at u point without structures. {"location": "edge", "shape": ["lnkx"]}
      x = c_loc(au_nostrucs)
-  case("hu") !<  [m] upwind waterheight at u-point; for 3D layers the distance from the top of layer to the bed (m) {"location": "edge", "shape": ["lnx"]}
+  case("hu") !<  [m] Upwind waterheight at u-point; for 3D layers the distance from the top of layer to the bed. {"location": "edge", "shape": ["lnx"]}
      x = c_loc(hu)
-  case("frcu") !<  [TODO] friction coefficient set by initial fields {"location": "edge", "shape": ["lnx"]}
+  case("frcu") !<  [?] Friction coefficient set by initial fields. {"location": "edge", "shape": ["lnx"]}
      x = c_loc(frcu)
-  case("viusp") !<  [m2/s] user defined spatial eddy viscosity coefficient at u point (m2/s) {"location": "edge", "shape": ["lnx"]}
+  case("viusp") !<  [m2/s] User defined spatial eddy viscosity coefficient at u point. {"location": "edge", "shape": ["lnx"]}
      x = c_loc(viusp)
-  case("diusp") !<  [m2/s] user defined spatial eddy diffusivity coefficient at u point (m2/s) {"location": "edge", "shape": ["lnx"]}
+  case("diusp") !<  [m2/s] User defined spatial eddy diffusivity coefficient at u point. {"location": "edge", "shape": ["lnx"]}
      x = c_loc(diusp)
   case("ndxi") !<  [-] Number of internal flowcells  (internal = 2D + 1D ). {"rank": 0}
      x = c_loc(ndxi)
@@ -368,4 +368,6 @@
      x = c_loc(ba)
   case("ndx1d") !<  [-] volume table size {"rank": 0}
      x = c_loc(ndx1d)
+  case("turbulent_kinetic_energy_wu") !<  [m2/s2] Turbulent kinetic energy at layer interface u {"location": "edge", "shape": ["lnkx"], "type": "double"}
+     x = c_loc(turbulent_kinetic_energy_wu)
   end select

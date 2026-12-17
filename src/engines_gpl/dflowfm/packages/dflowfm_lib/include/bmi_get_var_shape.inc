@@ -234,11 +234,11 @@
     case("a1")
        shape(1) = ndx
     case("vol1")
-       shape(1) = ndx
+       shape(1) = ndkx
     case("vol0")
-       shape(1) = ndx
+       shape(1) = ndkx
     case("vol1_f")
-       shape(1) = ndx
+       shape(1) = ndkx
     case("hs")
        shape(1) = ndx
     case("ucx")
@@ -394,4 +394,6 @@
        shape(1) = ndx
     case("ndx1d")
        shape(1) = 0
+    case("turbulent_kinetic_energy_wu")
+       shape(1) = lnkx
   end select

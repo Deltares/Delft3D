@@ -39,19 +39,21 @@ contains
 
   select case(var_name)
 %for var in variables:
+%if var.get('writable', False):
   case("${var['name']}")
      %if var['rank']==0:
          %if var['type']=='char':
-     ${var['name']} = ''
+     ${var.get('internal', var['name'])} = ''
      call c_f_pointer(xptr, x_0d_char_ptr, [MAXSTRLEN])
-     ${var['name']} = char_array_to_string(x_0d_char_ptr, strlen(x_0d_char_ptr))
+     ${var.get('internal', var['name'])} = char_array_to_string(x_0d_char_ptr, strlen(x_0d_char_ptr))
          %else:
      call c_f_pointer(xptr, x_${var['rank']}d_${var['type']}_ptr)
          %endif
      %else:
-     call c_f_pointer(xptr, x_${var['rank']}d_${var['type']}_ptr, shape(${var['name']}))
+     call c_f_pointer(xptr, x_${var['rank']}d_${var['type']}_ptr, shape(${var.get('internal', var['name'])}))
      %endif
-     ${var['name']}${dimstr(":"*var['rank'])} = x_${var['rank']}d_${var['type']}_ptr
+     ${var.get('internal', var['name'])}${dimstr(":"*var['rank'])} = x_${var['rank']}d_${var['type']}_ptr
+%endif
 %endfor
   end select
 

@@ -1602,13 +1602,13 @@
                     "key": "c3eStable",
                     "default_value": 0.0,
                     "value_type": "float",
-                    "description": "c3e coefficient (for stable stratification) in k-eps turbulence model."
+                    "description": "c3e coefficient (for stable stratification) in k-eps turbulence models."
                 },
                 {
                     "key": "c3eUnstable",
                     "default_value": 1.489,
                     "value_type": "float",
-                    "description": "c3e coefficient (for unstable stratification) in k-eps turbulence model."
+                    "description": "c3e coefficient (for unstable stratification) in k-eps turbulence models."
                 },
                 {
                     "key": "antiCreep",
@@ -2140,10 +2140,8 @@
                     },
                     "enum_values": {
                         "0": "none",
-                        "1": "upwind explicit",
-                        "2": "central explicit",
                         "3": "horizontally explicit and vertically implicit",
-                        "4": "central implicit"
+                        "4": "as 3, with weighted horizontal transport for flow-link models"
                     }
                 },
                 {

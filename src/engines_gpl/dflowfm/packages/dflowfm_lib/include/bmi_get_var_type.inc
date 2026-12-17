@@ -368,6 +368,8 @@ select case(var_name)
     type_name = "double"
   case("ndx1d")
     type_name = "int"
+  case("turbulent_kinetic_energy_wu")
+    type_name = "double"
   case default
     type_name = ""
 end select

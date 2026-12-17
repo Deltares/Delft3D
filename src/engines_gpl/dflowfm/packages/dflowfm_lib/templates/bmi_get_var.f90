@@ -39,7 +39,7 @@ contains
 
   select case(var_name)
 % for var in variables:
-  case("${var["name"]}") !< ${variable['altname'] if variable['altname'] is not None else ''} [${var["unit"]}] ${var["description"]} ${var["json"]}
+  case("${var["name"]}") !< ${var['altname'] if var['altname'] is not None else ''} [${var["unit"]}] ${var["description"]} ${var["json"]}
      x = c_loc(${var.get("internal", var["name"])})
 % endfor
   end select

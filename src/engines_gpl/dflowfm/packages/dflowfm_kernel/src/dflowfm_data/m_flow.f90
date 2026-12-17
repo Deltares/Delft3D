@@ -74,12 +74,13 @@ module m_flow
    integer, parameter :: STRETCH_UNDEFINED = -999 !< [-] Undefined stretching type.
    integer :: stretch_type = STRETCH_UNDEFINED !< [-] Stretching type for layers.
 
-   integer :: iturbulencemodel !< [-] Turbulence model to be used (0 = none, 1 = constant, 2 = algebraic, 3 = k-eps, 4 = k-tau).
+   integer :: iturbulencemodel !< [-] Turbulence model (0=none, 1=constant, 2=algebraic, 3=k-eps, 4=k-tau, 5=cell-centered k-eps).
    integer, parameter :: TURBULENCE_MODEL_NONE = 0 !< [-] No turbulence model.
    integer, parameter :: TURBULENCE_MODEL_CONSTANT = 1 !< [-] Constant turbulence model.
    integer, parameter :: TURBULENCE_MODEL_ALGEBRAIC = 2 !< [-] Algebraic turbulence model.
-   integer, parameter :: TURBULENCE_MODEL_KEPS = 3 !< [-] k-epsilon turbulence model, computed on flow links.
+   integer, parameter :: TURBULENCE_MODEL_KEPS_FLOW_LINKS = 3 !< [-] k-epsilon turbulence model, computed on flow links.
    integer, parameter :: TURBULENCE_MODEL_KTAU = 4 !< [-] k-tau turbulence model.
+   integer, parameter :: TURBULENCE_MODEL_KEPS_CELL_CENTERS = 5 !< [-] k-epsilon turbulence model, computed at cell centers.
 
    real(kind=dp) :: tur_time_int_factor = 0 !< [-] Turbulence time integration factor for using LAX-based-scheme (0.0 - 1.0) for turbulent quantities (0.0: flow links, 0.5: fifty-fifty, 1.0: flow nodes).
    integer :: tur_time_int_method = TURB_LAX_CONNECTED !< [-] Where to apply tur_time_int_factor (1: apply to all cells, 2: only when vertical layers are horizontally connected).
@@ -152,8 +153,8 @@ module m_flow
    real(kind=dp), allocatable, target, dimension(:) :: s1 !< [m] Waterlevel at end of timestep. {"location": "face", "shape": ["ndx"]}
    real(kind=dp), allocatable, target, dimension(:) :: s1max !< [m] Maximum waterlevel at end of timestep for Fourier output. {"location": "face", "shape": ["ndx"]}
    real(kind=dp), allocatable, dimension(:) :: s00 !< [m] Waterlevel for checking iteration in nonlinear solver.
-   real(kind=dp), allocatable, target, dimension(:) :: a0 !< [m2] Storage area at start of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
-   real(kind=dp), allocatable, target, dimension(:) :: a1 !< [m2] Storage area at end of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
+   real(kind=dp), allocatable, target, dimension(:) :: a0 !< [m2] Storage area at start of timestep. {"location": "face", "shape": ["ndx"]}
+   real(kind=dp), allocatable, target, dimension(:) :: a1 !< [m2] Storage area at end of timestep. {"location": "face", "shape": ["ndx"]}
    real(kind=dp), allocatable, target, dimension(:) :: vol1 !< [m3] total volume at end of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
    real(kind=dp), allocatable, target, dimension(:) :: vol0 !< [m3] total volume at start of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
    real(kind=dp), allocatable, target, dimension(:) :: vol1_f !< [m3] Flow volume at end of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
@@ -541,7 +542,7 @@ contains
       kplot = 1 ! layer nr to be plotted
       nplot = 1 ! vertical profile to be plotted at node nr
       layertype = LAYTP_SIGMA !< 1 = sigma-layers, 2 = z- or z-sigma-layers, 3 = polygon defined mixed layers, 4 = density controlled sigma-layers
-      iturbulencemodel = TURBULENCE_MODEL_KEPS !< 0 = none, 1 = constant, 2 = algebraic, 3 = k-eps, 4 = k-tau
+      iturbulencemodel = TURBULENCE_MODEL_KEPS_FLOW_LINKS !< 0 = none, 1 = constant, 2 = algebraic, 3 = k-eps, 4 = k-tau
       z_layer_growth_factor = 1.0_dp
 
       ! Remaining of variables is handled in reset_flow()

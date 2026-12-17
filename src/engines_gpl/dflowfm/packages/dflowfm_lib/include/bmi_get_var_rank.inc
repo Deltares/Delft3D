@@ -368,6 +368,8 @@
      rank = 1
   case("ndx1d")
      rank = 0
+  case("turbulent_kinetic_energy_wu")
+     rank = 1
   case default
      rank = 0
   end select

@@ -5,6 +5,9 @@ Parse a fortran file and generate BMI functions from templates.
 
 Usage:
   generate-bmi [--fortranfiles-dir=<fortranfiles-dir>]... [--template-dir=<template-dir>] [--verbose]
+
+BMI export metadata may contain "aliases": ["old_name", ...]. Each alias
+inherits the variable's metadata and refers to the same internal variable.
 """
 
 import os
@@ -59,10 +62,10 @@ def main(fortranfiledirs, templatedir="templates"):
     }
 
     variables = []
+    aliases = set()
     numv = 0
     for fdir in fortranfiledirs:
-        fortranfiles = open(Path(fdir), "r")
-        for fortranfile in fortranfiles.read().splitlines():
+        for fortranfile in Path(fdir).read_text().splitlines():
             logging.info("Scanning file %s...", fortranfile)
             with open(Path(fortranfile)) as f:
                 linenr = 0
@@ -92,10 +95,30 @@ def main(fortranfiledirs, templatedir="templates"):
                         if "shape" in variable:
                             variable["rank"] = len(variable["shape"])
 
+                        alias_names = variable.pop("aliases", [])
+                        if not isinstance(alias_names, list) or any(
+                            not isinstance(name, str) or not re.fullmatch(r"[\w/-]+", name, re.ASCII)
+                            for name in alias_names
+                        ):
+                            raise ValueError(f"Invalid BMI aliases for {variable['name']} in {fortranfile}:{linenr}")
+
                         # print 'variable: ', variable
                         variables.append(variable)
+                        for name in alias_names:
+                            alias = variable.copy()
+                            alias["name"] = name
+                            alias["altname"] = None
+                            alias["internal"] = variable.get("internal", variable["name"])
+                            variables.append(alias)
+                            aliases.add(name)
             logging.info("Extracted %d variables.", len(variables) - numv)
             numv = len(variables)
+
+    for name in aliases:
+        if sum(variable["name"] == name for variable in variables) > 1:
+            raise ValueError(f"Duplicate BMI export name: {name}")
+        if sum((variable["altname"] or variable["name"]) == name for variable in variables) > 1:
+            raise ValueError(f"Duplicate BMI shape name: {name}")
 
     logging.info("Total: extracted %d variables.", len(variables))
 
@@ -121,8 +144,7 @@ def main(fortranfiledirs, templatedir="templates"):
 
     for template_name in templates:
         # template = lookup.get_template(template_name) # is not so nice on Windows: changes CRLF into CRCRLF.
-        ftpl = open(os.path.join(templatedir, template_name), "r")
-        text = ftpl.read()
+        text = Path(templatedir, template_name).read_text()
         template = mako.template.Template(text=text)
 
         filename = template_name.replace(".f90", ".inc")

@@ -206,8 +206,8 @@
      call c_f_pointer(xptr, x_1d_double_ptr, shape(zbndq))
      zbndq(:) = x_1d_double_ptr
   case("turkin1")
-     call c_f_pointer(xptr, x_1d_double_ptr, shape(turkin1))
-     turkin1(:) = x_1d_double_ptr
+     call c_f_pointer(xptr, x_1d_double_ptr, shape(turbulent_kinetic_energy_wu))
+     turbulent_kinetic_energy_wu(:) = x_1d_double_ptr
   case("vicwws")
      call c_f_pointer(xptr, x_1d_double_ptr, shape(vicwws))
      vicwws(:) = x_1d_double_ptr
@@ -493,4 +493,7 @@
   case("ndx1d")
      call c_f_pointer(xptr, x_0d_int_ptr)
      ndx1d = x_0d_int_ptr
+  case("turbulent_kinetic_energy_wu")
+     call c_f_pointer(xptr, x_1d_double_ptr, shape(turbulent_kinetic_energy_wu))
+     turbulent_kinetic_energy_wu(:) = x_1d_double_ptr
   end select

@@ -390,7 +390,11 @@ module m_flowparameters
 
    integer :: javau3onbnd = 0 !< vert. adv. u1 bnd UpwimpL: 0=follow javau , 1 = on bnd, 2= on and near bnd
 
-   integer :: javakeps !< vert. adv. keps : 0=No, 1=UpwexpL, 2=Centralexpl, 3=UpwimpL, 4=CentraLimpL
+   integer :: turbulent_advection_scheme !< Advection scheme to be used for turbulent quantities.
+                                         !! 0, 1, 2: no advection (1 and 2 are not implemented).
+                                         !! 3: horizontally explicit upwind and vertically implicit upwind.
+                                         !! 4: as 3, with weighted horizontal transport for flow-link models.
+                                         !!    For cell-center model 5, schemes 3 and 4 are equivalent.
 
    character(len=Idlen) :: vertical_advection_type !< Vertical advection type for turbulence quantities: CentralImplicit, HigherOrderUpwindExplicit
    integer, parameter :: VERTICAL_ADVECTION_CENTRAL_IMPLICIT = 4
@@ -955,7 +959,7 @@ contains
       hwetbed = 0.2_dp ! for case wetbed
 
       javau = 6 !< vert. adv. u1   : 0=No, 1=UpwexpL, 2=Centralexpl, 3=UpwimpL, 4=CentraLimpL, 5=Quick, 6=centerbased upw. expl.
-      javakeps = 3 !< vert. adv. keps : 0=No, 1=UpwexpL, 2=Centralexpl, 3=UpwimpL, 4=CentraLimpL
+      turbulent_advection_scheme = 3 !< Horizontally explicit and vertically implicit turbulence advection.
       javasal = 6 !< vert. adv. sa1  : 0=No, 1=UpwexpL, 2=Centralexpl, 3=UpwimpL, 4=CentraLimpL, 5=switched to 3 for neg stratif, 6=hoexplicit.
       javatem = 6 !< vert. adv. tem1 : 0=No, 1=UpwexpL, 2=Centralexpl, 3=UpwimpL, 4=CentraLimpL, 5=switched to 3 for neg stratif.
       javased = 6 !< vert. adv. suspended sediment concentrations : 0=No, 1=UpwexpL, 2=Centralexpl, 3=UpwimpL, 4=CentraLimpL, 5=switched to 3 for neg stratif., 6=higher-order upwind/explicit
