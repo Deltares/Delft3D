@@ -621,20 +621,6 @@ contains
                else
                   is_successful = addtimespacerelation_boundaries(quantity, location_file, filetype=filetype, method=method, &
                                                                   operand=operand, forcing_file=forcing_file)
-                  ! Determine sign needed for discharge boundaries from history file
-                  if (quantity == 'dischargebnd') then
-                     facdis = 1
-                     if (index(trim(forcing_file)//'|', '_his.nc|') > 0 ) then
-                        call det_net2pli_position(location_file, facdis, position_success)
-                        is_successful = is_successful .and. position_success
-                     end if
-                     ! if (is_successful .and. facdis /= 1) then
-                     !    is_successful = addtimespacerelation_boundaries(quantity, location_file, filetype=DATAVALUE, method=JUSTUPDATE, &
-                     !                                                    operand=OPERAND_MULTIPLY, data_value=real(facdis, dp), &
-                     !                                                    target_mask=merge(1, 0, kbndu(7, :) == ib))
-                     ! end if
-
-                  end if
                end if
                res = res .and. is_successful ! Remember any previous errors.
                operand = OPERAND_UNKNOWN
@@ -2342,96 +2328,5 @@ contains
       end if
 
    end function adduniformtimerelation_objects
-
-   
-   subroutine det_net2pli_position(pliFile, position, success)
-     ! Fuction: determines position of network relative to a boundary pli
-     !          position =  1: network on the right/on top of a pli
-     !          position = -1: network on the left /below  of a pli
-     use m_filez,            only: oldfil, doclose
-     use m_polygon
-     use m_reapol,           only: reapol
-     use m_missing
-     use m_GlobalParameters, only: INDTP_2D
-     use m_find_flownode,    only: find_nearest_flownodes
-     use m_flowgeom,         only: xz, yz
-     use messagehandling,    only: idlen, mess, LEVEL_ERROR
-     use m_partitioninfo,    only: jampi, reduce_intN_sum
-     implicit none
-  
-      character(len=*), intent(in) :: pliFile
-      integer         , intent(out):: position
-      logical         , intent(out):: success
-      
-      integer                        :: mpli, i_first, i_last, jakdtree ! i_bndpnt
-      real(kind=dp)                  :: xpli_centre, ypli_centre, xbnd_centre, ybnd_centre, vx,vy, wx, wy,cross ! dist, distmin,    
-
-      character(len=idlen), dimension(1) :: tmpname
-      integer         , dimension(1) :: kbnd_centre
-      integer         , dimension(2) :: local_result, global_result
-      real(kind=dp)   , dimension(1) :: x_tmp, y_tmp   
-      
-      position = 0
-      success = .false.
-
-      ! Read the boundary pli
-      call oldfil(mpli, pliFile)
-      call reapol(mpli, 0)
-      call doclose(mpli)
-
-      if (npl < 2) then
-         call mess(LEVEL_ERROR, 'Boundary polyline '''//trim(pliFile)//''' must have at least two points.')
-         return
-      end if
-      
-      ! determine centre point of boundary pli 
-      i_first = floor(npl/2.0_dp)
-      i_last  = i_first
-      if (mod(npl,2) == 0)  i_last = i_first + 1
-      xpli_centre = (xpl(i_first) + xpl(i_last))/2.0_dp
-      ypli_centre = (ypl(i_first) + ypl(i_last))/2.0_dp
-      
-      tmpname(1)      = 'dummy'
-      x_tmp(1)        = xpli_centre
-      y_tmp(1)        = ypli_centre
-      kbnd_centre(1)  = 0
-      jakdtree        = 0
-      call find_nearest_flownodes(1, x_tmp, y_tmp, tmpname, kbnd_centre, jakdtree, 1, INDTP_2D)
-      local_result = 0
-      if (kbnd_centre(1) > 0) then
-         xbnd_centre = xz(kbnd_centre(1))
-         ybnd_centre = yz(kbnd_centre(1))
-
-         vx = xpl(i_first + 1) - xpl(i_first)
-         vy = ypl(i_first + 1) - ypl(i_first)
-         wx = xbnd_centre - xpl(i_first)
-         wy = ybnd_centre - ypl(i_first)
-         cross = (vx*wy) - (vy*wx)
-
-         local_result(2) = 1
-         if (cross < 0.0_dp) then
-            local_result(1) = 1
-         else if (cross > 0.0_dp) then
-            local_result(1) = -1
-         end if
-      end if
-
-      ! The node lookup assigns the point to one partition; share its result.
-      global_result = local_result
-      if (jampi == 1) then
-         call reduce_intN_sum(2, local_result, global_result)
-      end if
-      if (global_result(2) == 0) then
-         call mess(LEVEL_ERROR, 'Cannot determine the network position for boundary polyline '''//trim(pliFile)//''': no 2D flow cell found.')
-         return
-      else if (global_result(1) == 0) then
-         call mess(LEVEL_ERROR, 'Cannot determine the network position for boundary polyline '''//trim(pliFile)//''': the flow cell is collinear with the polyline.')
-         return
-      else
-         position = global_result(1)
-      end if
-      success = .true.
-
-   end subroutine det_net2pli_position
    
 end module fm_external_forcings_init
