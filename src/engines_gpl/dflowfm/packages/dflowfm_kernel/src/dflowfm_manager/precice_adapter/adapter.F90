@@ -40,6 +40,12 @@ module precice_adapter
       type(quantity_t) :: s1 = quantity_t(standard_name="sea_surface_height", is_active=.true.)
       type(quantity_t) :: rho = quantity_t(standard_name="sea_water_potential_density", is_active=.true.)
       type(quantity_t) :: flow_velocity_3d = quantity_t(standard_name="flow_velocity_3d", is_active=.true.)
+      ! Writing (2D mesh)
+      type(quantity_t) :: flow_velocity_2d = quantity_t(standard_name="flow_velocity_2d", is_active=.false.)
+      type(quantity_t) :: wind_velocity_2d = quantity_t(standard_name="wind_velocity_2d", is_active=.false.)
+      type(quantity_t) :: vegetation_density = quantity_t(standard_name="vegetation_density", is_active=.false.)
+      type(quantity_t) :: vegetation_diameter = quantity_t(standard_name="vegetation_diameter", is_active=.false.)
+      type(quantity_t) :: vegetation_height = quantity_t(standard_name="vegetation_height", is_active=.false.)
       ! Constituents (reading and writing)
       type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituents
       ! Reading (sources/sinks)
@@ -358,23 +364,30 @@ contains
    !! - `s1` (sea_surface_height) written to 2D mesh when active.
    !! - `bl` (sea_floor_depth_below_geoid) written to 2D mesh when active (note the sign inversion).
    !! - `rho` (sea_water_potential_density) written to 3D mesh when active.
+   !! - `flow_velocity_2d` (top-layer ucx/ucy per 2D cell) written to 2D mesh when active.
    !! All 3D fields are packed using the mesh's active cell/layer indices.
    subroutine precice_adapter_write_data(self)
       use precice, only: precicef_write_data
       use precision, only: dp
       use MessageHandling, only: mess, LEVEL_ERROR
       use m_flow, only: s1, ucx, ucy, ucz, kmx
-      use m_flowgeom, only: bl, ndx2d
+      use m_flowgeom, only: bl, ndx2d, ndx
+      use m_links_to_centers, only: links_to_centers
       use m_turbulence, only: potential_density
       use m_transport, only: numconst, constituents
-      use precice_adapter_utils, only: pack_cell_center_mesh_data
+      use m_vegetation, only: stemdens, stemdiam, stemheight
+      use m_wind, only: wx, wy, jawind
+      use precice_adapter_utils, only: pack_cell_center_mesh_data, pack_top_layer_mesh_data
 
       implicit none(type, external)
       class(precice_adapter_t), intent(in) :: self
 
       integer :: constituent_index
       real(kind=c_double), dimension(:), allocatable :: flow_velocity_3d_buffer
+      real(kind=c_double), dimension(:), allocatable :: velocity_2d_buffer
+      real(kind=c_double), dimension(:), allocatable :: wind_2d_buffer
       real(kind=c_double), dimension(:), allocatable :: scalar_3d_buffer
+      real(kind=dp), dimension(:), allocatable :: wind_x_cell, wind_y_cell
 
       if (self%quantities%s1%is_active) then
          call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%s1%standard_name, &
@@ -401,6 +414,51 @@ contains
          call precicef_write_data(self%cell_center_mesh_3d_name, self%quantities%flow_velocity_3d%standard_name, &
                                   size(self%vertex_ids_3d), self%vertex_ids_3d, &
                                   flow_velocity_3d_buffer, len(self%cell_center_mesh_3d_name), len_trim(self%quantities%flow_velocity_3d%standard_name))
+      end if
+      if (self%quantities%flow_velocity_2d%is_active) then
+         ! Top-layer (ucx, ucy) per 2D cell, interleaved as (x1,y1,x2,y2,...). For kmx == 0 the top layer is the 2D cell itself.
+         allocate (velocity_2d_buffer(self%mesh_2d_size * 2))
+         call pack_top_layer_mesh_data(self%mesh_2d_size, ucx, velocity_2d_buffer(1 :: 2))
+         call pack_top_layer_mesh_data(self%mesh_2d_size, ucy, velocity_2d_buffer(2 :: 2))
+         call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%flow_velocity_2d%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  velocity_2d_buffer, len(self%cell_center_mesh_2d_name), &
+                                  len_trim(self%quantities%flow_velocity_2d%standard_name))
+      end if
+      if (self%quantities%wind_velocity_2d%is_active .and. jawind > 0) then
+         ! wx/wy live on edges (lnx); average them to cell centres with the link weights.
+         ! links_to_centers assumes the 2D link layout (lnkx == lnx), so only 2D models are supported.
+         if (kmx > 0) call mess(LEVEL_ERROR, "wind_velocity_2d is only supported for 2D models (kmx == 0)")
+         allocate (wind_x_cell(ndx), wind_y_cell(ndx))
+         call links_to_centers(wind_x_cell, wx)
+         call links_to_centers(wind_y_cell, wy)
+         allocate (wind_2d_buffer(self%mesh_2d_size * 2))
+         wind_2d_buffer(1 :: 2) = wind_x_cell(1:self%mesh_2d_size)
+         wind_2d_buffer(2 :: 2) = wind_y_cell(1:self%mesh_2d_size)
+         call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%wind_velocity_2d%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  wind_2d_buffer, len(self%cell_center_mesh_2d_name), &
+                                  len_trim(self%quantities%wind_velocity_2d%standard_name))
+      end if
+      if (allocated(stemdens)) then
+         if (self%quantities%vegetation_density%is_active) then
+            call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%vegetation_density%standard_name, &
+                                     size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                     stemdens(1:self%mesh_2d_size), len(self%cell_center_mesh_2d_name), &
+                                     len_trim(self%quantities%vegetation_density%standard_name))
+         end if
+         if (self%quantities%vegetation_diameter%is_active) then
+            call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%vegetation_diameter%standard_name, &
+                                     size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                     stemdiam(1:self%mesh_2d_size), len(self%cell_center_mesh_2d_name), &
+                                     len_trim(self%quantities%vegetation_diameter%standard_name))
+         end if
+         if (self%quantities%vegetation_height%is_active) then
+            call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%vegetation_height%standard_name, &
+                                     size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                     stemheight(1:self%mesh_2d_size), len(self%cell_center_mesh_2d_name), &
+                                     len_trim(self%quantities%vegetation_height%standard_name))
+         end if
       end if
       ! Write constituents. At the moment we support only up to NUM_COUPLED_CONSTITUENTS (=10).
       if (numconst > NUM_COUPLED_CONSTITUENTS) then
