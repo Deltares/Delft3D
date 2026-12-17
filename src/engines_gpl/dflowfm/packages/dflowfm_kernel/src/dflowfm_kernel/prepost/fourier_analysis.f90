@@ -670,7 +670,7 @@ contains
             isRunningMean = .false.
             if (fnumcy(ifou) > 0) then
                if (cdummy /= 'avg') then
-                  RMmeta = fillMetaRM(founam(ifou), fnumcy(ifou), rstart, rstop, ti_fou)
+                  RMmeta = fillMetaRM(founam(ifou), fconno(ifou), fnumcy(ifou), rstart, rstop, ti_fou)
                   call init_running_mean(fousma(ifou)%running, RMmeta)
                   icol1 = min(icol + 1, ncols)
                   if (cdummy == 'max') then
@@ -971,13 +971,15 @@ contains
       nofou = 0
    end subroutine reafou
 
-   function fillMetaRM(name, nd, rstart, rstop, ti_fou) result(RMmeta)
+   function fillMetaRM(name, constituent_number, nd, rstart, rstop, ti_fou) result(RMmeta)
       character(len=*), intent(in) :: name
+      integer, intent(in) :: constituent_number
       integer, intent(in) :: nd
       real(kind=hp), intent(in) :: rstart, rstop, ti_fou
       type(TRunningMeanMeta) :: RMmeta ! function result
 
       RMmeta%fieldname = trim(name)
+      RMmeta%constituent_number = constituent_number
       RMmeta%nd = nd
       RMmeta%nx = name_dependent_size(name)
       RMmeta%tstart = rstart
