@@ -200,6 +200,7 @@ contains
                 atten = process_space_real(ipnt(8))  !    attenuation of light by water + plankton Chl           (-)
                 exat = EXP(-atten)       !    -ve exponent of attenuation                            (-)
 
+
                 ! species loop
                 speciesLoop : do iSpec = 1, nrSpec
 
@@ -427,6 +428,7 @@ contains
                     process_space_real(ipnt(spInc + 40)) = mrtFrDet
                     process_space_real(ipnt(spInc + 41)) = preyFlag
                     process_space_real(ipnt(spInc + 42)) = lightInh
+
 
                     ! FLUXES -------------------------------------------------------------------
                     ! Protist gains------------------------------------------------------------

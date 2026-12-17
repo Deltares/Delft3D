@@ -601,7 +601,8 @@ contains
       character(len=*), intent(in) :: standard_name !< Standard name of the variable on the NETCDF file.
       character(len=*), intent(in) :: unit !< Unit of the variable on the NETCDF file.
       integer, intent(in) :: location_specifier !< Location specifier of the variable.
-      type(t_station_nc_dimensions), optional, intent(in) :: nc_dim_ids !< Included NetCDF dimensions
+      ! value attribute: Guarantee that the list of dimensions remains the same throughout the processing
+      type(t_station_nc_dimensions), optional, value :: nc_dim_ids !< Included NetCDF dimensions
       integer, optional, intent(in) :: id_nc_type !< ID indicating NetCDF variable type, one of: id_nc_double, id_nc_int, etc. Default: id_nc_undefined.
       type(nc_attribute), optional, intent(in) :: nc_attributes(:) !< (optional) list of additional NetCDF attributes to be stored for this output variable.
       character(len=*), optional, intent(in) :: description !< Description of the MDU key, used when printing an MDU or .dia file.

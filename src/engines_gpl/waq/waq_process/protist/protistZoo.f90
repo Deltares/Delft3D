@@ -321,6 +321,7 @@ contains
                     process_space_real(ipnt(spInc + 28)) = mrtFrDet
                     process_space_real(ipnt(spInc + 29)) = preyFlag
 
+
                     ! FLUXES -------------------------------------------------------------------
                     ! Protist gains------------------------------------------------------------
                     ! Protist growth through assimilation -----------------------------------------------------
