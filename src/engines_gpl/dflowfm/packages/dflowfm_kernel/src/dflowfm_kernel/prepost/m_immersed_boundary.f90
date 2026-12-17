@@ -2,6 +2,7 @@ module m_immersed_boundary
    use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
    use precision, only: dp
    use precision_basics, only: comparereal
+   use m_tpoly, only: tpoly
    implicit none(type, external)
    private
 
@@ -21,9 +22,14 @@ module m_immersed_boundary
    public :: ibm_measure_wet_polygon
    public :: ibm_wet_area_from_polygon
    public :: ibm_build_geometry
+   public :: ibm_polygon_area
    public :: ibm_set_perot_weights
    public :: ibm_set_wet_link_metrics
    public :: ibm_set_wet_bed
+   public :: ibm_remap_water_volume
+   public :: ibm_bank_count
+   public :: ibm_bank_max_vertex_count
+   public :: ibm_pack_bank_polygons
 
    !> Result of validating a Cartesian mesh for the immersed-boundary method.
    type :: t_ibm_cartesian
@@ -82,6 +88,16 @@ module m_immersed_boundary
       real(kind=dp), dimension(:), allocatable :: ba_wet !< Wet cell areas before the storage floor, used for small-cell merging.
       real(kind=dp), dimension(:), allocatable :: acl_full !< Link weights before IBM overrides.
       real(kind=dp), dimension(:), allocatable :: dxi_full !< Link distances before IBM overrides.
+      type(tpoly), allocatable, dimension(:) :: bank_polygon !< Current solid bank polygons, kept for map output when IBM is enabled.
+      real(kind=dp), allocatable, dimension(:) :: bank_initial_y !< Initial midpoint ordinate of each bank.
+      real(kind=dp), allocatable, dimension(:) :: bank_substrate !< Initial mixed-bed substrate mass density [kg/m2].
+      real(kind=dp) :: bank_elapsed = 0.0_dp !< Morphological time accumulated since the last update [s].
+      real(kind=dp) :: bank_solid_mass = 0.0_dp !< Cumulative solids transferred from the banks [kg].
+      real(kind=dp) :: bank_exposed_mass = 0.0_dp !< Cumulative transfer of reserved substrate into the active bed [kg].
+      real(kind=dp) :: bank_bedload_flux = 0.0_dp !< Time-integrated net inflow of bedload at open boundaries [kg].
+      real(kind=dp) :: bank_stm_area_bias = 0.0_dp !< Bed mass bias from the pre-retreat STM inverse area [kg].
+      real(kind=dp) :: bank_initial_mass = 0.0_dp !< Initial active-bed inventory [kg].
+      real(kind=dp) :: bank_water_residual = 0.0_dp !< Cumulative water-volume residual from accepted remaps [m3].
       type(t_ibm_cut_cell), dimension(:), allocatable :: cut !< Cut-cell metadata.
       type(t_ibm_cut_link), dimension(:), allocatable :: clink !< Links adjacent to cut cells.
       integer, dimension(:), allocatable :: cut_link_index !< Cut-link metadata index for each flow link, zero otherwise.
@@ -93,6 +109,15 @@ module m_immersed_boundary
       real(kind=dp) :: min_area_frac = 1.0_dp !< Minimum geometric cut-cell area fraction.
       real(kind=dp) :: area_deficit = 0.0_dp !< Total area added by the minimum-area floor.
       integer :: nmerged = 0 !< Number of small wet cells merged into a neighbour.
+      integer, dimension(:, :), allocatable :: ln_unmerged !< Flow-link node pairs before small-cell merging.
+      integer, dimension(:), allocatable :: kfs_unmerged !< Active-cell flags before small-cell merging.
+      integer, dimension(:), allocatable :: nd_lnx_unmerged !< Number of links per flow node before small-cell merging.
+      integer, dimension(:), allocatable :: nd_ln_ptr !< Start offset of each flow node in nd_ln_unmerged, plus the end sentinel.
+      integer, dimension(:), allocatable :: nd_ln_unmerged !< Flattened link lists of the flow nodes before small-cell merging.
+      real(kind=dp), dimension(:), allocatable :: ba_unmerged !< Cell areas before small-cell merging.
+      real(kind=dp), dimension(:), allocatable :: ba_wet_unmerged !< Wet cell areas before small-cell merging.
+      real(kind=dp), dimension(:), allocatable :: wu_unmerged !< Link widths before small-cell merging.
+      integer, dimension(:), allocatable :: merge_target !< Target cell of each merged source cell, zero otherwise.
    end type t_ibm_state
 
    type(t_ibm_state), save :: ibm_state
@@ -118,9 +143,12 @@ contains
    !> Select small wet cells to merge into a neighbour across their narrowest wet link.
    !!
    !! A source is a flow cell whose wet area is at most merge_frac times its full area.
+   !! A previously merged source may remain merged up to retained_merge_frac to avoid a storage jump.
+   !! The retained threshold also respects the absolute minimum cell area when provided.
    !! A source is blocked, and not merged, when it touches another source or a non-2D link.
    !! Targets are active non-source cells, so no merge chains form.
-   subroutine ibm_select_small_cell_merges(kcu, ln, wu, kfs, ba_wet, ba_full, merge_frac, target, link)
+   subroutine ibm_select_small_cell_merges(kcu, ln, wu, kfs, ba_wet, ba_full, merge_frac, target, link, &
+                                           retained_target, retained_merge_frac, retained_min_area)
       integer, dimension(:), intent(in) :: kcu !< Link type per flow link.
       integer, dimension(:, :), intent(in) :: ln !< Flow-cell pair per flow link.
       real(kind=dp), dimension(:), intent(in) :: wu !< Link widths.
@@ -130,9 +158,13 @@ contains
       real(kind=dp), intent(in) :: merge_frac !< Merge threshold as a fraction of the full area.
       integer, dimension(:), intent(out) :: target !< Target cell per source cell, zero otherwise.
       integer, dimension(:), intent(out) :: link !< Shared link per source cell, zero otherwise.
+      integer, dimension(:), optional, intent(in) :: retained_target !< Previous merge targets for hysteresis.
+      real(kind=dp), optional, intent(in) :: retained_merge_frac !< Release threshold for previously merged cells.
+      real(kind=dp), optional, intent(in) :: retained_min_area !< Absolute minimum cell area for previously merged cells.
 
       logical, dimension(:), allocatable :: is_source, blocked
       real(kind=dp), dimension(:), allocatable :: best_width
+      real(kind=dp) :: source_merge_area
       integer :: L, a, b, n, ncell, nlink
 
       ncell = size(kfs)
@@ -148,8 +180,19 @@ contains
       blocked = .false.
       best_width = huge(1.0_dp)
       do n = 1, ncell
+         source_merge_area = merge_frac * ba_full(n)
+         if (present(retained_target)) then
+            if (present(retained_merge_frac)) then
+               if (retained_target(n) > 0) then
+                  source_merge_area = max(source_merge_area, retained_merge_frac * ba_full(n))
+                  if (present(retained_min_area)) then
+                     source_merge_area = max(source_merge_area, retained_min_area)
+                  end if
+               end if
+            end if
+         end if
          is_source(n) = kfs(n) == 1 .and. ba_full(n) > 0.0_dp .and. ba_wet(n) > 0.0_dp &
-                        .and. ba_wet(n) <= merge_frac * ba_full(n)
+                        .and. ba_wet(n) <= source_merge_area
       end do
 
       do L = 1, nlink
@@ -291,6 +334,40 @@ contains
       valid = .true.
    end subroutine ibm_validate_cutcelllist
 
+   !> Measure a polygon in local coordinates to avoid cancellation in thin cut cells.
+   pure subroutine ibm_polygon_area(x, y, signed_area, centroid)
+      real(kind=dp), dimension(:), intent(in) :: x, y !< Vertices in boundary order.
+      real(kind=dp), intent(out) :: signed_area !< Positive area for counterclockwise vertices.
+      real(kind=dp), dimension(2), optional, intent(out) :: centroid !< Area centroid, or zero for a degenerate polygon.
+      real(kind=dp), dimension(2) :: origin, r1, r2, moment
+      real(kind=dp) :: cross
+      integer :: i
+
+      signed_area = 0.0_dp
+      if (present(centroid)) then
+         centroid = 0.0_dp
+      end if
+      if (size(x) < 3) then
+         return
+      end if
+      origin = [x(1), y(1)]
+      moment = 0.0_dp
+      r1 = [x(2), y(2)] - origin
+      do i = 3, size(x)
+         r2 = [x(i), y(i)] - origin
+         cross = r1(1) * r2(2) - r2(1) * r1(2)
+         signed_area = signed_area + cross
+         if (present(centroid)) then
+            moment = moment + (r1 + r2) * cross
+         end if
+         r1 = r2
+      end do
+      signed_area = 0.5_dp * signed_area
+      if (present(centroid) .and. abs(signed_area) > tiny(1.0_dp)) then
+         centroid = origin + moment / (6.0_dp * signed_area)
+      end if
+   end subroutine ibm_polygon_area
+
    !> Compute the area, centroid, immersed segments, and inward normal of a wet polygon.
    pure subroutine ibm_measure_wet_polygon(cell_x, cell_y, wet_x, wet_y, full_area, used_area, baorgfracmin, bamin, snap_tol, cell)
       real(kind=dp), dimension(:), intent(in) :: cell_x !< Full-cell corner x coordinates.
@@ -305,7 +382,8 @@ contains
       type(t_ibm_cut_cell), intent(out) :: cell !< Computed cut-cell metadata.
 
       integer :: i, j, nwet
-      real(kind=dp) :: xmin, xmax, ymin, ymax, signed_area, area, cxnum, cynum
+      real(kind=dp) :: xmin, xmax, ymin, ymax, signed_area, area
+      real(kind=dp), dimension(2) :: centroid
       real(kind=dp) :: x1, y1, x2, y2, edge_dx, edge_dy, edge_length
       real(kind=dp) :: nx_edge, ny_edge, nx_sum, ny_sum, normal_length
       real(kind=dp) :: segment_length, longest_segment, segment_mid_x, segment_mid_y
@@ -341,31 +419,15 @@ contains
          return
       end if
 
-      signed_area = 0.0_dp
-      cxnum = 0.0_dp
-      cynum = 0.0_dp
-      do i = 1, nwet
-         j = i + 1
-         if (j > nwet) then
-            j = 1
-         end if
-         x1 = wet_x(i)
-         y1 = wet_y(i)
-         x2 = wet_x(j)
-         y2 = wet_y(j)
-         signed_area = signed_area + x1 * y2 - x2 * y1
-         cxnum = cxnum + (x1 + x2) * (x1 * y2 - x2 * y1)
-         cynum = cynum + (y1 + y2) * (x1 * y2 - x2 * y1)
-      end do
-      signed_area = 0.5_dp * signed_area
+      call ibm_polygon_area(wet_x(1:nwet), wet_y(1:nwet), signed_area, centroid)
       area = abs(signed_area)
       if (area <= tiny(1.0_dp)) then
          cell%reason = 'wet polygon has zero area'
          return
       end if
 
-      cell%xc = cxnum / (6.0_dp * signed_area)
-      cell%yc = cynum / (6.0_dp * signed_area)
+      cell%xc = centroid(1)
+      cell%yc = centroid(2)
       cell%area_frac = area / full_area
       cell%ba_used = used_area
       area_frac_tolerance = 1.0e-10_dp
@@ -845,6 +907,7 @@ contains
       valid = .true.
    end subroutine ibm_build_geometry
 
+   !> Override Perot weights on cut-cell sides using the geometric wet area for velocity reconstruction.
    pure subroutine ibm_set_perot_weights(link_cells, width_used, wcx1, wcy1, wcx2, wcy2, state, valid, error_index, reason)
       integer, dimension(:, :), intent(in) :: link_cells !< Flow-cell endpoints for each link.
       real(kind=dp), dimension(:), intent(in) :: width_used !< Active link widths after clipping.
@@ -1369,6 +1432,135 @@ contains
       end do
    end subroutine ibm_set_wet_bed
 
+   !> Remap water over a connected cell patch after its active areas change.
+   !!
+   !! The supplied reference stages preserve existing surface-level differences. A
+   !! common stage offset is solved so the patch retains its pre-update water volume.
+   !! Newly active cells should use a donor-derived reference stage from the caller.
+   pure subroutine ibm_remap_water_volume(area_before, area_after, bed_level, stage_before, reference_stage, &
+                                          remap_cell, stage_after, volume_residual, valid, reason, bed_after)
+      real(kind=dp), dimension(:), intent(in) :: area_before !< Solver storage areas before the geometry update.
+      real(kind=dp), dimension(:), intent(in) :: area_after !< Solver storage areas after the geometry update.
+      real(kind=dp), dimension(:), intent(in) :: bed_level !< Cell bed levels.
+      real(kind=dp), dimension(:), intent(in) :: stage_before !< Water levels before the geometry update.
+      real(kind=dp), dimension(:), intent(in) :: reference_stage !< Reference levels, including donor values for new cells.
+      logical, dimension(:), intent(in) :: remap_cell !< Connected cells participating in the local remap.
+      real(kind=dp), dimension(:), intent(out) :: stage_after !< Remapped water levels.
+      real(kind=dp), intent(out) :: volume_residual !< New minus old water volume in the remap patch.
+      logical, intent(out) :: valid !< Whether the conservative remap succeeded.
+      character(len=*), intent(out) :: reason !< Failure explanation, empty on success.
+      real(kind=dp), dimension(:), optional, intent(in) :: bed_after !< Bed after deposition, if different from the old bed.
+
+      integer :: cell, ncell, iteration, nremap
+      real(kind=dp) :: old_volume, new_volume, total_area, tolerance, rounding_volume
+      real(kind=dp) :: lower_offset, upper_offset, middle_offset, offset
+      real(kind=dp), dimension(size(area_before)) :: new_bed
+
+      valid = .false.
+      reason = ''
+      volume_residual = 0.0_dp
+      stage_after = 0.0_dp
+      ncell = size(area_before)
+      if (size(area_after) /= ncell .or. size(bed_level) /= ncell .or. size(stage_before) /= ncell .or. &
+          size(reference_stage) /= ncell .or. size(remap_cell) /= ncell .or. size(stage_after) /= ncell) then
+         reason = 'inconsistent IBM water-remap array dimensions'
+         return
+      end if
+
+      stage_after = stage_before
+      new_bed = bed_level
+      if (present(bed_after)) then
+         if (size(bed_after) /= ncell) then
+            reason = 'inconsistent IBM water-remap bed dimensions'
+            return
+         end if
+         new_bed = bed_after
+      end if
+      old_volume = 0.0_dp
+      total_area = 0.0_dp
+      rounding_volume = 0.0_dp
+      nremap = 0
+      lower_offset = huge(1.0_dp)
+      upper_offset = -huge(1.0_dp)
+      do cell = 1, ncell
+         if (.not. remap_cell(cell)) then
+            cycle
+         end if
+         if (.not. ieee_is_finite(area_before(cell)) .or. .not. ieee_is_finite(area_after(cell)) .or. &
+             .not. ieee_is_finite(bed_level(cell)) .or. .not. ieee_is_finite(stage_before(cell)) .or. &
+             .not. ieee_is_finite(reference_stage(cell)) .or. .not. ieee_is_finite(new_bed(cell)) .or. area_before(cell) < 0.0_dp .or. &
+             area_after(cell) < 0.0_dp) then
+            reason = 'IBM water remap received invalid cell storage data'
+            return
+         end if
+         nremap = nremap + 1
+         old_volume = old_volume + area_before(cell) * max(0.0_dp, stage_before(cell) - bed_level(cell))
+         rounding_volume = rounding_volume + (area_before(cell) + area_after(cell)) * &
+                           max(abs(stage_before(cell)), abs(bed_level(cell)), abs(reference_stage(cell)), abs(new_bed(cell)))
+         if (area_after(cell) > 0.0_dp) then
+            total_area = total_area + area_after(cell)
+            lower_offset = min(lower_offset, new_bed(cell) - reference_stage(cell))
+            upper_offset = max(upper_offset, new_bed(cell) - reference_stage(cell))
+         end if
+      end do
+      if (total_area <= tiny(1.0_dp)) then
+         if (old_volume > 0.0_dp) then
+            reason = 'IBM water remap would remove storage containing water'
+            return
+         end if
+         valid = .true.
+         return
+      end if
+
+      if (old_volume <= tiny(1.0_dp)) then
+         do cell = 1, ncell
+            if (remap_cell(cell) .and. area_after(cell) > 0.0_dp) then
+               stage_after(cell) = min(reference_stage(cell), new_bed(cell))
+            end if
+         end do
+         valid = .true.
+         return
+      end if
+
+      lower_offset = lower_offset - 1.0_dp
+      upper_offset = upper_offset + old_volume / total_area + 1.0_dp
+      ! Recursive-summation bound for nremap terms whose absolute values sum to at most rounding_volume.
+      tolerance = 2.0_dp * real(nremap, dp) * epsilon(1.0_dp) * max(old_volume, rounding_volume)
+      do iteration = 1, 100
+         middle_offset = 0.5_dp * (lower_offset + upper_offset)
+         new_volume = 0.0_dp
+         do cell = 1, ncell
+            if (remap_cell(cell) .and. area_after(cell) > 0.0_dp) then
+               new_volume = new_volume + area_after(cell) * &
+                            max(0.0_dp, reference_stage(cell) + middle_offset - new_bed(cell))
+            end if
+         end do
+         if (new_volume < old_volume) then
+            lower_offset = middle_offset
+         else
+            upper_offset = middle_offset
+         end if
+         offset = middle_offset
+         if (abs(new_volume - old_volume) <= tolerance) then
+            exit
+         end if
+      end do
+
+      new_volume = 0.0_dp
+      do cell = 1, ncell
+         if (.not. remap_cell(cell) .or. area_after(cell) <= 0.0_dp) then
+            cycle
+         end if
+         stage_after(cell) = reference_stage(cell) + offset
+         new_volume = new_volume + area_after(cell) * max(0.0_dp, stage_after(cell) - new_bed(cell))
+      end do
+      volume_residual = new_volume - old_volume
+      valid = abs(volume_residual) <= tolerance
+      if (.not. valid) then
+         reason = 'IBM water remap did not converge to the requested volume tolerance'
+      end if
+   end subroutine ibm_remap_water_volume
+
    pure subroutine ibm_solve_3x3(matrix, rhs, solution, valid)
       real(kind=dp), dimension(3, 3), intent(in) :: matrix !< Linear-system matrix.
       real(kind=dp), dimension(3), intent(in) :: rhs !< Linear-system right-hand side.
@@ -1646,5 +1838,60 @@ contains
       result%is_cartesian = .true.
       result%reason = ''
    end subroutine ibm_check_cartesian
+
+   !> Number of current bank polygons.
+   integer function ibm_bank_count()
+      ibm_bank_count = 0
+      if (allocated(ibm_state%bank_polygon)) then
+         ibm_bank_count = size(ibm_state%bank_polygon)
+      end if
+   end function ibm_bank_count
+
+   !> Largest number of vertices in any current bank polygon.
+   integer function ibm_bank_max_vertex_count()
+      integer :: p
+
+      ibm_bank_max_vertex_count = 0
+      do p = 1, ibm_bank_count()
+         ibm_bank_max_vertex_count = max(ibm_bank_max_vertex_count, ibm_state%bank_polygon(p)%len)
+      end do
+   end function ibm_bank_max_vertex_count
+
+   !> Pack the bank polygons as CF cell bounds: one column of vertices per bank, padded with the fill value.
+   !! The bank location is the mean of its vertices. Returns .false. and leaves all arrays filled when the
+   !! arrays cannot hold all banks or all vertices.
+   logical function ibm_pack_bank_polygons(x_bnd, y_bnd, x_bank, y_bank, fill)
+      real(kind=dp), dimension(:, :), intent(out) :: x_bnd !< Vertex x-coordinates, shape (vertex, bank).
+      real(kind=dp), dimension(:, :), intent(out) :: y_bnd !< Vertex y-coordinates, shape (vertex, bank).
+      real(kind=dp), dimension(:), intent(out) :: x_bank !< Mean vertex x-coordinate of each bank.
+      real(kind=dp), dimension(:), intent(out) :: y_bank !< Mean vertex y-coordinate of each bank.
+      real(kind=dp), intent(in) :: fill !< Value written where no bank or vertex exists.
+
+      integer :: p, n, nbank
+
+      x_bnd = fill
+      y_bnd = fill
+      x_bank = fill
+      y_bank = fill
+      nbank = ibm_bank_count()
+      ibm_pack_bank_polygons = size(x_bank) >= nbank .and. size(y_bank) >= nbank .and. &
+                               size(x_bnd, 2) >= nbank .and. size(y_bnd, 2) >= nbank .and. &
+                               size(x_bnd, 1) >= ibm_bank_max_vertex_count() .and. &
+                               size(y_bnd, 1) >= ibm_bank_max_vertex_count()
+      if (.not. ibm_pack_bank_polygons) then
+         return
+      end if
+
+      do p = 1, nbank
+         n = ibm_state%bank_polygon(p)%len
+         if (n < 1) then
+            cycle
+         end if
+         x_bnd(1:n, p) = ibm_state%bank_polygon(p)%x(1:n)
+         y_bnd(1:n, p) = ibm_state%bank_polygon(p)%y(1:n)
+         x_bank(p) = sum(x_bnd(1:n, p)) / real(n, kind=dp)
+         y_bank(p) = sum(y_bnd(1:n, p)) / real(n, kind=dp)
+      end do
+   end function ibm_pack_bank_polygons
 
 end module m_immersed_boundary

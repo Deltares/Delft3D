@@ -31,9 +31,11 @@
 !
 
 module m_cutcelwu
+   use precision, only: dp
    use m_darean, only: darean
    use m_store_cutcellmasks, only: store_cutcellmasks
    use m_split_pol, only: split_pol
+   use m_tpoly, only: tpoly
 
    implicit none
 
@@ -43,7 +45,17 @@ module m_cutcelwu
    !> Deepest ghost layer whose cells may lie in a small-cell merge region. Cells deeper than this are not allowed in the region.
    integer, parameter :: ibm_merge_max_ghost_level = 2
 
-   public :: cutcelwu, cutcelwu_ibm_union
+   public :: cutcelwu, cutcelwu_ibm_union, ibm_clip_mesh, ibm_install_clipped_mesh, t_ibm_clipped_mesh
+   public :: ibm_build_mesh_metrics, cutcelwu_install_merged_mesh, cutcelwu_restore_unmerged_state
+
+   !> Candidate cut geometry on the unchanged flow-cell and link numbering.
+   type :: t_ibm_clipped_mesh
+      type(tpoly), allocatable, dimension(:) :: wet_polygon !< Wet part of each physical cell, empty in solids.
+      real(kind=dp), allocatable, dimension(:) :: area !< Cell storage area, including any area floor.
+      real(kind=dp), allocatable, dimension(:) :: wet_area !< Geometric area, before the storage floor.
+      real(kind=dp), allocatable, dimension(:) :: width !< Width of each flow link.
+      logical, allocatable, dimension(:) :: cut !< Whether the bank cuts each physical cell.
+   end type t_ibm_clipped_mesh
 
 contains
 
@@ -825,18 +837,189 @@ contains
 
    !> Clip every Cartesian flow cell against the union of its Cutcelllist solids.
    subroutine cutcelwu_ibm_union(polygons)
-      use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
-      use precision, only: dp
-      use m_flow, only: baorgfracmin
-      use m_flowgeom
-      use m_netw
-      use m_cutcells
-      use m_tpoly, only: tpoly, isize_tpoly
       use m_immersed_boundary, only: ibm_state
-      use m_flowparameters, only: immersed_boundary_merge_area_frac
       use messagehandling, only: LEVEL_ERROR, mess
 
       type(tpoly), dimension(:), allocatable, intent(in) :: polygons !< All solid components from Cutcelllist.
+      type(t_ibm_clipped_mesh) :: clipped
+      logical :: valid
+      character(len=256) :: reason
+
+      call ibm_clip_mesh(polygons, clipped, valid, reason)
+      if (.not. valid) then
+         call mess(LEVEL_ERROR, trim(reason))
+         return
+      end if
+      call cutcelwu_discard_unmerged_topology()
+      call cutcelwu_install_merged_mesh(clipped, polygons, during_initialization=.true.)
+   end subroutine cutcelwu_ibm_union
+
+   !> Install a validated clip and apply small-cell merging on top of the pristine topology.
+   !!
+   !! Every installation first restores the pristine topology saved by the previous one, so the merge set is selected
+   !! again for the new geometry. The active-cell flags are then set to the cut-cell marker, as at initialization.
+   subroutine cutcelwu_install_merged_mesh(clipped, polygons, during_initialization, topology_changed)
+      use precision, only: dp
+      use m_flowgeom, only: kfs, ln, lnx
+      use m_flowparameters, only: immersed_boundary_merge_area_frac
+      use m_immersed_boundary, only: ibm_state
+
+      type(t_ibm_clipped_mesh), intent(in) :: clipped !< Validated clip on the pristine mesh.
+      type(tpoly), dimension(:), intent(in) :: polygons !< All solid components used for the clip.
+      logical, intent(in) :: during_initialization !< Passed to ibm_install_clipped_mesh.
+      logical, intent(out), optional :: topology_changed !< Whether the installed link endpoints changed.
+      integer, dimension(:), allocatable :: retained_target
+      integer, dimension(:, :), allocatable :: old_ln
+      real(kind=dp) :: snap_tol
+
+      if (present(topology_changed)) then
+         topology_changed = .false.
+         old_ln = ln(:, 1:lnx)
+      end if
+
+      if (immersed_boundary_merge_area_frac <= 0.0_dp) then
+         call ibm_install_clipped_mesh(clipped, during_initialization)
+         if (present(topology_changed)) then
+            topology_changed = any(old_ln /= ln(:, 1:lnx))
+         end if
+         return
+      end if
+
+      if (allocated(ibm_state%merge_target)) then
+         retained_target = ibm_state%merge_target
+      end if
+      if (allocated(ibm_state%ln_unmerged)) then
+         call cutcelwu_restore_unmerged_topology()
+      end if
+      call ibm_install_clipped_mesh(clipped, during_initialization)
+      kfs(1:size(clipped%cut)) = merge(1, 0, clipped%cut)
+      call cutcelwu_save_unmerged_topology()
+
+      snap_tol = 1.0e-8_dp * min(ibm_state%grid%dx, ibm_state%grid%dy)
+      call cutcelwu_merge_small_cells(polygons, snap_tol, retained_target)
+      if (present(topology_changed)) then
+         topology_changed = any(old_ln /= ln(:, 1:lnx))
+      end if
+   end subroutine cutcelwu_install_merged_mesh
+
+   !> Store the pristine flow topology, cell areas and link widths before small-cell merging.
+   subroutine cutcelwu_save_unmerged_topology()
+      use m_flowgeom, only: ba, kfs, ln, nd, ndx, wu
+      use m_immersed_boundary, only: ibm_state
+
+      integer :: n
+
+      call cutcelwu_discard_unmerged_topology()
+      ibm_state%ln_unmerged = ln
+      ibm_state%kfs_unmerged = kfs
+      ibm_state%ba_unmerged = ba
+      ibm_state%ba_wet_unmerged = ibm_state%ba_wet
+      ibm_state%wu_unmerged = wu
+      allocate (ibm_state%nd_lnx_unmerged(ndx), ibm_state%nd_ln_ptr(ndx + 1))
+      ibm_state%nd_ln_ptr(1) = 1
+      do n = 1, ndx
+         ibm_state%nd_lnx_unmerged(n) = nd(n)%lnx
+         ibm_state%nd_ln_ptr(n + 1) = ibm_state%nd_ln_ptr(n) + node_link_count(n)
+      end do
+      allocate (ibm_state%nd_ln_unmerged(ibm_state%nd_ln_ptr(ndx + 1) - 1))
+      do n = 1, ndx
+         if (node_link_count(n) > 0) then
+            ibm_state%nd_ln_unmerged(ibm_state%nd_ln_ptr(n):ibm_state%nd_ln_ptr(n + 1) - 1) = nd(n)%ln
+         end if
+      end do
+   contains
+      integer function node_link_count(node)
+         integer, intent(in) :: node
+
+         node_link_count = 0
+         if (allocated(nd(node)%ln)) then
+            node_link_count = size(nd(node)%ln)
+         end if
+      end function node_link_count
+   end subroutine cutcelwu_save_unmerged_topology
+
+   !> Restore the pristine topology, cell areas and link widths saved before small-cell merging.
+   subroutine cutcelwu_restore_unmerged_state()
+      use m_flowgeom, only: ba, bai, wu
+      use m_immersed_boundary, only: ibm_state
+
+      call cutcelwu_restore_unmerged_topology()
+      ba = ibm_state%ba_unmerged
+      ibm_state%ba_wet = ibm_state%ba_wet_unmerged
+      wu = ibm_state%wu_unmerged
+      bai = 0.0_dp
+      where (ba > 0.0_dp)
+         bai = 1.0_dp / ba
+      end where
+   end subroutine cutcelwu_restore_unmerged_state
+
+   !> Restore the flow topology and active-cell flags saved before small-cell merging.
+   subroutine cutcelwu_restore_unmerged_topology()
+      use m_flowgeom, only: kfs, ln, nd, ndx
+      use m_immersed_boundary, only: ibm_state
+
+      integer :: n
+
+      ln = ibm_state%ln_unmerged
+      kfs = ibm_state%kfs_unmerged
+      do n = 1, ndx
+         nd(n)%lnx = ibm_state%nd_lnx_unmerged(n)
+         if (allocated(nd(n)%ln)) then
+            deallocate (nd(n)%ln)
+         end if
+         allocate (nd(n)%ln(ibm_state%nd_ln_ptr(n + 1) - ibm_state%nd_ln_ptr(n)))
+         if (size(nd(n)%ln) > 0) then
+            nd(n)%ln = ibm_state%nd_ln_unmerged(ibm_state%nd_ln_ptr(n):ibm_state%nd_ln_ptr(n + 1) - 1)
+         end if
+      end do
+   end subroutine cutcelwu_restore_unmerged_topology
+
+   !> Forget a saved pre-merge topology, so that the next installation saves a fresh one.
+   subroutine cutcelwu_discard_unmerged_topology()
+      use m_immersed_boundary, only: ibm_state
+
+      if (allocated(ibm_state%ln_unmerged)) then
+         deallocate (ibm_state%ln_unmerged)
+      end if
+      if (allocated(ibm_state%kfs_unmerged)) then
+         deallocate (ibm_state%kfs_unmerged)
+      end if
+      if (allocated(ibm_state%nd_lnx_unmerged)) then
+         deallocate (ibm_state%nd_lnx_unmerged)
+      end if
+      if (allocated(ibm_state%nd_ln_ptr)) then
+         deallocate (ibm_state%nd_ln_ptr)
+      end if
+      if (allocated(ibm_state%nd_ln_unmerged)) then
+         deallocate (ibm_state%nd_ln_unmerged)
+      end if
+      if (allocated(ibm_state%ba_unmerged)) then
+         deallocate (ibm_state%ba_unmerged)
+      end if
+      if (allocated(ibm_state%ba_wet_unmerged)) then
+         deallocate (ibm_state%ba_wet_unmerged)
+      end if
+      if (allocated(ibm_state%wu_unmerged)) then
+         deallocate (ibm_state%wu_unmerged)
+      end if
+      if (allocated(ibm_state%merge_target)) then
+         deallocate (ibm_state%merge_target)
+      end if
+   end subroutine cutcelwu_discard_unmerged_topology
+
+   !> Reclip the pristine mesh without modifying the current flow geometry.
+   subroutine ibm_clip_mesh(polygons, clipped, valid, reason)
+      use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+      use m_flow, only: baorgfracmin
+      use m_flowgeom, only: bamin, lne2ln, lnx
+      use m_netw, only: netcell, nump, xk, yk
+      use m_tpoly, only: isize_tpoly
+      use m_immersed_boundary, only: ibm_polygon_area, ibm_state
+
+      type(tpoly), dimension(:), allocatable, intent(in) :: polygons !< All solid components from Cutcelllist.
+      type(t_ibm_clipped_mesh), intent(out) :: clipped !< Candidate geometry, usable only when valid.
+      logical, intent(out) :: valid !< Whether all cells were clipped.
+      character(len=*), intent(out) :: reason !< Failure explanation, empty on success.
 
       real(kind=dp), allocatable :: wet_x(:), wet_y(:), next_x(:), next_y(:)
       real(kind=dp) :: cell_x(4), cell_y(4), full_area, wet_area, area_tol, snap_tol
@@ -845,55 +1028,43 @@ contains
       real(kind=dp) :: cross_1, cross_2, face_width, x1, y1, x2, y2
       integer :: n, p, n_polygons, n_wet, n_next, n_area_vertices, ll, ll_next, i, j, l, lf, ierror
       logical :: polygon_bounds_overlap
-      character(len=256) :: error_text
 
+      valid = .false.
+      reason = ''
       if (.not. allocated(polygons)) then
-         call mess(LEVEL_ERROR, 'ImmersedBoundary=1: union clipping requires Cutcelllist polygons.')
+         reason = 'ImmersedBoundary=1: union clipping requires Cutcelllist polygons.'
          return
       end if
       if (.not. allocated(ibm_state%ba_full)) then
-         call mess(LEVEL_ERROR, 'ImmersedBoundary=1: union clipping requires full-cell areas.')
+         reason = 'ImmersedBoundary=1: union clipping requires full-cell areas.'
          return
       end if
       if (.not. allocated(ibm_state%wu_full)) then
-         call mess(LEVEL_ERROR, 'ImmersedBoundary=1: union clipping requires full-link widths.')
+         reason = 'ImmersedBoundary=1: union clipping requires full-link widths.'
          return
       end if
       if (.not. ieee_is_finite(ibm_state%grid%dx) .or. .not. ieee_is_finite(ibm_state%grid%dy) .or. &
           ibm_state%grid%dx <= 0.0_dp .or. ibm_state%grid%dy <= 0.0_dp) then
-         call mess(LEVEL_ERROR, 'ImmersedBoundary=1: union clipping requires positive Cartesian grid spacing.')
+         reason = 'ImmersedBoundary=1: union clipping requires positive Cartesian grid spacing.'
          return
       end if
 
       n_polygons = isize_tpoly(polygons)
-      if (n_polygons < 1 .or. size(ibm_state%ba_full) < nump .or. size(ibm_state%wu_full) < lnx .or. &
-          size(wu) < lnx) then
-         call mess(LEVEL_ERROR, 'ImmersedBoundary=1: union clipping has no polygons or incomplete full-cell metrics.')
+      if (n_polygons < 1 .or. size(ibm_state%ba_full) < nump .or. size(ibm_state%wu_full) < lnx) then
+         reason = 'ImmersedBoundary=1: union clipping has no polygons or incomplete full-cell metrics.'
          return
       end if
 
       snap_tol = 1.0e-8_dp * min(ibm_state%grid%dx, ibm_state%grid%dy)
-      do n = 1, nump
-         if (netcell(n)%n /= 4) then
-            call mess(LEVEL_ERROR, 'ImmersedBoundary=1: union clipping requires four cell corners for flow cell ', n)
-            return
-         end if
-         do ll = 1, 4
-            l = abs(netcell(n)%lin(ll))
-            lf = lne2ln(l)
-            if (lf > 0) then
-               if (lf > size(ibm_state%wu_full)) then
-                  call mess(LEVEL_ERROR, 'ImmersedBoundary=1: invalid full-link width for flow link ', lf)
-                  return
-               end if
-               wu(lf) = ibm_state%wu_full(lf)
-            end if
-         end do
-      end do
+      allocate (clipped%wet_polygon(nump), clipped%area(nump), clipped%wet_area(nump), clipped%cut(nump))
+      clipped%width = ibm_state%wu_full(1:lnx)
+      clipped%area = 0.0_dp
+      clipped%wet_area = 0.0_dp
+      clipped%cut = .false.
 
       do n = 1, nump
          if (netcell(n)%n /= 4) then
-            call mess(LEVEL_ERROR, 'ImmersedBoundary=1: union clipping requires four cell corners for flow cell ', n)
+            write (reason, '(a,i0)') 'ImmersedBoundary=1: union clipping requires four corners for flow cell ', n
             return
          end if
          do ll = 1, 4
@@ -903,7 +1074,15 @@ contains
          end do
          full_area = ibm_state%ba_full(n)
          if (full_area <= 0.0_dp .or. .not. ieee_is_finite(full_area)) then
-            call mess(LEVEL_ERROR, 'ImmersedBoundary=1: invalid full-cell area for flow cell ', n)
+            write (reason, '(a,i0)') 'ImmersedBoundary=1: invalid full-cell area for flow cell ', n
+            return
+         end if
+         if (any(abs(netcell(n)%lin(1:4)) < 1) .or. any(abs(netcell(n)%lin(1:4)) > size(lne2ln))) then
+            write (reason, '(a,i0)') 'ImmersedBoundary=1: invalid net links for flow cell ', n
+            return
+         end if
+         if (any(lne2ln(abs(netcell(n)%lin(1:4))) > lnx)) then
+            write (reason, '(a,i0)') 'ImmersedBoundary=1: invalid mapping to flow links for cell ', n
             return
          end if
 
@@ -913,12 +1092,12 @@ contains
          n_wet = 4
          do p = 1, n_polygons
             if (.not. allocated(polygons(p)%x) .or. .not. allocated(polygons(p)%y)) then
-               call mess(LEVEL_ERROR, 'ImmersedBoundary=1: invalid solid polygon in Cutcelllist.')
+               reason = 'ImmersedBoundary=1: invalid solid polygon in Cutcelllist.'
                return
             end if
             if (polygons(p)%len < 3 .or. polygons(p)%len > size(polygons(p)%x) .or. &
                 polygons(p)%len > size(polygons(p)%y)) then
-               call mess(LEVEL_ERROR, 'ImmersedBoundary=1: invalid solid polygon in Cutcelllist.')
+               reason = 'ImmersedBoundary=1: invalid solid polygon in Cutcelllist.'
                return
             end if
             if (n_wet == 0) then
@@ -937,14 +1116,13 @@ contains
                                             n_next, ierror)
             if (ierror /= 0) then
                if (ierror == ibm_union_disconnected) then
-                  write (error_text, '(a,i0)') &
+                  write (reason, '(a,i0)') &
                      'ImmersedBoundary=1: union clipping creates disconnected wet geometry in flow cell ', n
                else
-                  write (error_text, '(a,i0,a,i0,a,i0,a)') &
+                  write (reason, '(a,i0,a,i0,a,i0,a)') &
                      'ImmersedBoundary=1: polygon subtraction failed in flow cell ', n, &
                      ' for Cutcelllist polygon ', p, ' (Polypack error ', ierror, ')'
                end if
-               call mess(LEVEL_ERROR, trim(error_text))
                return
             end if
             call move_alloc(next_x, wet_x)
@@ -952,94 +1130,46 @@ contains
             n_wet = n_next
          end do
 
-         if (n_wet == 0) then
-            ba(n) = 0.0_dp
-            bai(n) = 0.0_dp
-            kfs(n) = 0
-            do ll = 1, 4
-               l = abs(netcell(n)%lin(ll))
-               lf = lne2ln(l)
-               if (lf > 0) then
-                  wu(lf) = 0.0_dp
-               end if
-            end do
-            if (allocated(nd(n)%x)) then
-               deallocate (nd(n)%x)
-            end if
-            if (allocated(nd(n)%y)) then
-               deallocate (nd(n)%y)
-            end if
-            allocate (nd(n)%x(0), nd(n)%y(0))
-            deallocate (wet_x, wet_y)
-            cycle
-         end if
-
          n_area_vertices = n_wet
          if (n_area_vertices > 3) then
             if (sqrt((wet_x(n_area_vertices) - wet_x(1))**2 + (wet_y(n_area_vertices) - wet_y(1))**2) <= snap_tol) then
                n_area_vertices = n_area_vertices - 1
             end if
          end if
-         wet_area = 0.0_dp
-         if (n_area_vertices >= 3) then
-            do i = 1, n_area_vertices
-               j = i + 1
-               if (j > n_area_vertices) then
-                  j = 1
-               end if
-               wet_area = wet_area + wet_x(i) * wet_y(j) - wet_x(j) * wet_y(i)
-            end do
-            ! A signed-area sum rejects degenerate remnants that Polypack can return when a cell is fully covered.
-            wet_area = 0.5_dp * abs(wet_area)
-         end if
+         call ibm_polygon_area(wet_x(1:n_area_vertices), wet_y(1:n_area_vertices), wet_area)
+         wet_area = abs(wet_area)
          area_tol = 1.0e-10_dp * full_area
          if (.not. ieee_is_finite(wet_area) .or. wet_area < -area_tol .or. wet_area > full_area + area_tol) then
-            call mess(LEVEL_ERROR, 'ImmersedBoundary=1: union-clipped area is invalid in flow cell ', n)
+            write (reason, '(a,i0)') 'ImmersedBoundary=1: union-clipped area is invalid in flow cell ', n
             return
          end if
          wet_area = max(0.0_dp, min(full_area, wet_area))
          if (wet_area <= area_tol) then
-            ba(n) = 0.0_dp
-            bai(n) = 0.0_dp
-            kfs(n) = 0
             do ll = 1, 4
                l = abs(netcell(n)%lin(ll))
                lf = lne2ln(l)
                if (lf > 0) then
-                  wu(lf) = 0.0_dp
+                  clipped%width(lf) = 0.0_dp
                end if
             end do
-            if (allocated(nd(n)%x)) then
-               deallocate (nd(n)%x)
-            end if
-            if (allocated(nd(n)%y)) then
-               deallocate (nd(n)%y)
-            end if
-            allocate (nd(n)%x(0), nd(n)%y(0))
+            allocate (clipped%wet_polygon(n)%x(0), clipped%wet_polygon(n)%y(0))
             deallocate (wet_x, wet_y)
             cycle
          end if
          if (wet_area >= full_area - area_tol) then
-            kfs(n) = 0
+            clipped%wet_area(n) = full_area
+            clipped%area(n) = full_area
+            clipped%wet_polygon(n)%x = cell_x
+            clipped%wet_polygon(n)%y = cell_y
             deallocate (wet_x, wet_y)
             cycle
          end if
 
-         kfs(n) = 1
-         if (allocated(ibm_state%ba_wet)) then
-            ibm_state%ba_wet(n) = wet_area
-         end if
-         ba(n) = max(wet_area, baorgfracmin * full_area)
-         ba(n) = max(ba(n), bamin)
-         if (allocated(nd(n)%x)) then
-            deallocate (nd(n)%x)
-         end if
-         if (allocated(nd(n)%y)) then
-            deallocate (nd(n)%y)
-         end if
-         allocate (nd(n)%x(n_wet), nd(n)%y(n_wet))
-         nd(n)%x = wet_x
-         nd(n)%y = wet_y
+         clipped%cut(n) = .true.
+         clipped%wet_area(n) = wet_area
+         clipped%area(n) = max(wet_area, baorgfracmin * full_area, bamin)
+         call move_alloc(wet_x, clipped%wet_polygon(n)%x)
+         call move_alloc(wet_y, clipped%wet_polygon(n)%y)
 
          do ll = 1, 4
             ll_next = ll + 1
@@ -1050,7 +1180,7 @@ contains
             side_dy = cell_y(ll_next) - cell_y(ll)
             side_length = sqrt(side_dx * side_dx + side_dy * side_dy)
             if (side_length <= tiny(1.0_dp)) then
-               call mess(LEVEL_ERROR, 'ImmersedBoundary=1: zero-length cell face in flow cell ', n)
+               write (reason, '(a,i0)') 'ImmersedBoundary=1: zero-length cell face in flow cell ', n
                return
             end if
             face_width = 0.0_dp
@@ -1059,10 +1189,10 @@ contains
                if (j > n_wet) then
                   j = 1
                end if
-               x1 = wet_x(i)
-               y1 = wet_y(i)
-               x2 = wet_x(j)
-               y2 = wet_y(j)
+               x1 = clipped%wet_polygon(n)%x(i)
+               y1 = clipped%wet_polygon(n)%y(i)
+               x2 = clipped%wet_polygon(n)%x(j)
+               y2 = clipped%wet_polygon(n)%y(j)
                edge_dx = x2 - x1
                edge_dy = y2 - y1
                edge_length = sqrt(edge_dx * edge_dx + edge_dy * edge_dy)
@@ -1079,21 +1209,126 @@ contains
             l = abs(netcell(n)%lin(ll))
             lf = lne2ln(l)
             if (lf > 0) then
-               if (lf <= size(ibm_state%wu_full)) then
-                  face_width = min(face_width, ibm_state%wu_full(lf))
-               end if
                ! Intersect apertures from both adjacent cells so a later wet cell cannot reopen a solid face.
-               wu(lf) = min(wu(lf), max(0.0_dp, face_width))
+               clipped%width(lf) = min(clipped%width(lf), max(0.0_dp, face_width))
             end if
          end do
 
-         deallocate (wet_x, wet_y)
       end do
+      valid = .true.
+   end subroutine ibm_clip_mesh
 
-      if (immersed_boundary_merge_area_frac > 0.0_dp) then
-         call cutcelwu_merge_small_cells(polygons, snap_tol)
+   !> Install a validated clip without changing flow-cell or link indices.
+   subroutine ibm_install_clipped_mesh(clipped, during_initialization)
+      use m_flowgeom, only: ba, bai, kfs, lnx, nd, wu
+      use m_immersed_boundary, only: ibm_state
+
+      type(t_ibm_clipped_mesh), intent(in) :: clipped !< Validated clip on the current mesh.
+      logical, intent(in) :: during_initialization !< Preserve initialization's uncut polygons and cut-cell flags.
+      integer :: n, ncell
+
+      ncell = size(clipped%area)
+      wu(1:lnx) = clipped%width
+      if (allocated(ibm_state%ba_wet)) then
+         ibm_state%ba_wet(1:ncell) = clipped%wet_area
       end if
-   end subroutine cutcelwu_ibm_union
+      do n = 1, ncell
+         if (during_initialization) then
+            kfs(n) = merge(1, 0, clipped%cut(n))
+            if (.not. clipped%cut(n) .and. clipped%area(n) > 0.0_dp) then
+               cycle
+            end if
+         end if
+         ba(n) = clipped%area(n)
+         nd(n)%x = clipped%wet_polygon(n)%x
+         nd(n)%y = clipped%wet_polygon(n)%y
+         if (ba(n) <= 0.0_dp) then
+            bai(n) = 0.0_dp
+         else if (.not. during_initialization) then
+            bai(n) = 1.0_dp / ba(n)
+         end if
+      end do
+   end subroutine ibm_install_clipped_mesh
+
+   !> Assemble IBM metrics from the installed or a candidate fixed-grid clip.
+   subroutine ibm_build_mesh_metrics(state, valid, error_index, reason, clipped)
+      use m_flow, only: baorgfracmin
+      use m_flowgeom, only: ba, bamin, ln, lncn, lnx, nd, ndx2d, wu
+      use m_flowparameters, only: immersed_boundary_cartesian_tol, immersed_boundary_small_edge_frac
+      use m_immersed_boundary, only: ibm_build_geometry, t_ibm_state
+      use m_netw, only: netcell, xk, yk
+
+      type(t_ibm_state), intent(inout) :: state !< IBM metadata replaced by the geometry build.
+      logical, intent(out) :: valid !< Whether the metrics were built successfully.
+      integer, intent(out) :: error_index !< Offending cell/link index, if known.
+      character(len=*), intent(out) :: reason !< Failure explanation, empty on success.
+      type(t_ibm_clipped_mesh), optional, intent(in) :: clipped !< Candidate geometry in place of the installed one.
+
+      real(kind=dp), allocatable, dimension(:, :) :: corner_x, corner_y, wet_x, wet_y, face_x, face_y
+      integer, allocatable, dimension(:) :: wet_count
+      integer :: n, L, max_vertices
+
+      valid = .false.
+      error_index = 0
+      reason = ''
+      if (.not. allocated(state%ba_full) .or. .not. allocated(state%wu_full)) then
+         reason = 'full-cell or full-link metrics were not saved'
+         return
+      end if
+      allocate (corner_x(4, ndx2d), corner_y(4, ndx2d), wet_count(ndx2d))
+      allocate (face_x(2, lnx), face_y(2, lnx))
+      max_vertices = 8
+      do n = 1, ndx2d
+         error_index = n
+         if (netcell(n)%n /= 4) then
+            reason = 'flow cell no longer has four Cartesian corners'
+            return
+         end if
+         corner_x(:, n) = xk(netcell(n)%nod(1:4))
+         corner_y(:, n) = yk(netcell(n)%nod(1:4))
+         if (present(clipped)) then
+            wet_count(n) = size(clipped%wet_polygon(n)%x)
+         else
+            if (.not. allocated(nd(n)%x) .or. .not. allocated(nd(n)%y)) then
+               reason = 'flow cell has no clipped polygon coordinates'
+               return
+            end if
+            if (size(nd(n)%x) /= size(nd(n)%y)) then
+               reason = 'flow-cell polygon coordinate arrays have different lengths'
+               return
+            end if
+            wet_count(n) = size(nd(n)%x)
+         end if
+         max_vertices = max(max_vertices, wet_count(n))
+      end do
+      allocate (wet_x(max_vertices, ndx2d), wet_y(max_vertices, ndx2d))
+      wet_x = 0.0_dp
+      wet_y = 0.0_dp
+      do n = 1, ndx2d
+         if (present(clipped)) then
+            wet_x(1:wet_count(n), n) = clipped%wet_polygon(n)%x
+            wet_y(1:wet_count(n), n) = clipped%wet_polygon(n)%y
+         else
+            wet_x(1:wet_count(n), n) = nd(n)%x
+            wet_y(1:wet_count(n), n) = nd(n)%y
+         end if
+      end do
+      do L = 1, lnx
+         face_x(:, L) = xk(lncn(:, L))
+         face_y(:, L) = yk(lncn(:, L))
+      end do
+      if (present(clipped)) then
+         call ibm_build_geometry(corner_x, corner_y, wet_x, wet_y, wet_count, state%ba_full, clipped%area, &
+                                 ln(:, 1:lnx), face_x, face_y, state%wu_full, clipped%width, state%grid%dx, state%grid%dy, &
+                                 baorgfracmin, bamin, immersed_boundary_cartesian_tol, immersed_boundary_small_edge_frac, &
+                                 state, valid, error_index, reason)
+      else
+         call ibm_build_geometry(corner_x, corner_y, wet_x, wet_y, wet_count, state%ba_full, ba, &
+                                 ln(:, 1:lnx), face_x, face_y, state%wu_full, wu, state%grid%dx, state%grid%dy, &
+                                 baorgfracmin, bamin, immersed_boundary_cartesian_tol, immersed_boundary_small_edge_frac, &
+                                 state, valid, error_index, reason)
+      end if
+   end subroutine ibm_build_mesh_metrics
 
    !> Subtract one solid from a wet polygon using Polypack's difference operation.
    subroutine ibm_subtract_solid_polygon(solid, subject_x, subject_y, subject_count, perturbation_tol, wet_x, wet_y, &
@@ -1345,7 +1580,7 @@ contains
    !! Each target wet polygon becomes the wet region of its own cell plus all cells merged into it, so the
    !! rewired links lie on the boundary of their target. The region is the bounding box of the group, minus the
    !! other cells inside that box, minus the solids.
-   subroutine cutcelwu_merge_small_cells(polygons, snap_tol)
+   subroutine cutcelwu_merge_small_cells(polygons, snap_tol, retained_target)
       use precision, only: dp
       use m_flowgeom
       use m_netw
@@ -1358,6 +1593,7 @@ contains
 
       type(tpoly), dimension(:), intent(in) :: polygons !< All solid components from Cutcelllist.
       real(kind=dp), intent(in) :: snap_tol !< Snapping tolerance for polygon clipping.
+      integer, dimension(:), allocatable, intent(in) :: retained_target !< Previous merge map for storage-floor hysteresis.
 
       integer, allocatable :: merge_target(:), merge_link(:)
       logical, allocatable :: done(:), owned(:), is_target(:)
@@ -1366,10 +1602,22 @@ contains
       integer :: s, t, ierror, ok
 
       allocate (merge_target(size(kfs)), merge_link(size(kfs)), done(size(kfs)), owned(size(kfs)), is_target(size(kfs)))
-      call ibm_select_small_cell_merges(kcu, ln, wu, kfs, ibm_state%ba_wet, ibm_state%ba_full, &
-                                        immersed_boundary_merge_area_frac, merge_target, merge_link)
+      if (allocated(retained_target)) then
+         call ibm_select_small_cell_merges(kcu, ln, wu, kfs, ibm_state%ba_wet, ibm_state%ba_full, &
+                                           immersed_boundary_merge_area_frac, merge_target, merge_link, &
+                                           retained_target, baorgfracmin, bamin)
+      else
+         call ibm_select_small_cell_merges(kcu, ln, wu, kfs, ibm_state%ba_wet, ibm_state%ba_full, &
+                                           immersed_boundary_merge_area_frac, merge_target, merge_link)
+      end if
       is_target = .false.
       ok = 1
+      ! Until the merge is applied, the live mesh is unmerged, so a failed merge must not leave a stale target map.
+      if (allocated(ibm_state%merge_target)) then
+         deallocate (ibm_state%merge_target)
+      end if
+      allocate (ibm_state%merge_target(size(merge_target)))
+      ibm_state%merge_target = 0
 
       if (jampi > 0) then
          call cutcelwu_share_small_cell_merges(merge_target, merge_link, owned, ok)
@@ -1448,6 +1696,18 @@ contains
             call ibm_share_merged_targets(is_target, ibm_state%ba_wet)
             call ibm_share_merged_polygons(is_target)
          end if
+         do s = 1, size(merge_target)
+            t = merge_target(s)
+            if (t <= 0) then
+               cycle
+            end if
+            if (ba(t) > 0.0_dp) then
+               bai(t) = 1.0_dp / ba(t)
+            else
+               bai(t) = 0.0_dp
+            end if
+         end do
+         ibm_state%merge_target = merge_target
       end if
       deallocate (merge_target, merge_link, done, owned, is_target)
    end subroutine cutcelwu_merge_small_cells

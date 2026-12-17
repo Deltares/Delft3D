@@ -85,6 +85,9 @@ module m_flowparameters
    integer :: immersed_boundary_tangential_correction !< Enable the explicit IBM tangential pressure correction
    real(kind=dp) :: immersed_boundary_small_edge_frac !< Wet edge fraction threshold for IBM small-edge treatment
    integer :: immersed_boundary_projection !< Project reconstructed IBM cell velocities onto the free-slip plane
+   real(kind=dp) :: ibm_bank_retreat_rate = 0.0_dp !< Prescribed midpoint retreat speed [m/s], zero disables.
+   real(kind=dp) :: ibm_bank_erodibility = 0.0_dp !< Bank mass erosion coefficient [kg/(m2 s Pa)], zero disables.
+   real(kind=dp) :: ibm_bank_critical_shear = 0.0_dp !< Critical bed shear proxy [Pa].
 
    integer :: jacomp = 1 !! same now for netnodes, 0 = default, 1 = use cs, sn in weighting, 2=regular scalar x,y interpolation based on banf
 
@@ -710,6 +713,9 @@ contains
       immersed_boundary = 0
       immersed_boundary_min_area_frac = 0.1_dp
       immersed_boundary_merge_area_frac = 0.01_dp
+      ibm_bank_retreat_rate = 0.0_dp
+      ibm_bank_erodibility = 0.0_dp
+      ibm_bank_critical_shear = 0.0_dp
       immersed_boundary_cartesian_tol = 1.0e-6_dp
       immersed_boundary_tangential_correction = 0
       immersed_boundary_small_edge_frac = 0.5_dp

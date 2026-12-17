@@ -71,7 +71,8 @@ contains
       use m_fixedweirs_on_flowgeom, only: fixedweirs_on_flowgeom
       use precision, only: dp
       use m_cutcell_list, only: cutcell_list
-      use m_immersed_boundary, only: ibm_check_cartesian, ibm_build_geometry, ibm_reset_state, ibm_save_full_area, &
+      use m_cutcelwu, only: ibm_build_mesh_metrics
+      use m_immersed_boundary, only: ibm_check_cartesian, ibm_reset_state, ibm_save_full_area, &
                                      ibm_save_full_width, ibm_save_full_link_metrics, ibm_set_perot_weights, &
                                      ibm_set_wet_link_metrics, ibm_set_wet_bed, ibm_state, t_ibm_cartesian
       use m_checknetwork, only: checknetwork
@@ -110,7 +111,7 @@ contains
       use stdlib_sorting, only: sort_index
       use m_flowtimes, only: ti_waq
       use gridoperations
-      use m_flow, only: numlimdt, numlimdt_baorg, baorgfracmin
+      use m_flow, only: numlimdt, numlimdt_baorg
       use m_oned_functions
       use unstruc_channel_flow, only: network
       use m_sediment, only: stm_included
@@ -139,13 +140,9 @@ contains
       integer :: m, n, k, k1, k2, k3, k4, L, Lf, LL, LLL, ierr, nn, ja, kh, numswap, n12, La
       integer :: n1, n2, n1a, n2a, ja1D, ka, kb, k1n, k2n
       integer :: nc1, nc2, nex
-      integer :: ibm_nnodes, ibm_cell_index, ibm_ok, ibm_ok_local, ibm_max_wet_vertices
+      integer :: ibm_nnodes, ibm_cell_index, ibm_ok, ibm_ok_local
       integer, allocatable :: ibm_cell_offsets(:), ibm_cell_nodes(:)
-      integer, allocatable :: ibm_wet_count(:), ibm_link_cells(:, :)
       logical, allocatable :: ibm_owned_cells(:)
-      real(kind=dp), allocatable :: ibm_cell_corner_x(:, :), ibm_cell_corner_y(:, :)
-      real(kind=dp), allocatable :: ibm_wet_x(:, :), ibm_wet_y(:, :)
-      real(kind=dp), allocatable :: ibm_face_x(:, :), ibm_face_y(:, :)
       logical :: ibm_geometry_valid
       integer :: ibm_error_index
       character(len=256) :: ibm_geometry_reason
@@ -1302,74 +1299,8 @@ contains
       end if
 
       if (ibm_state%active) then
-         allocate (ibm_cell_corner_x(4, ndx2d), ibm_cell_corner_y(4, ndx2d))
-         ibm_max_wet_vertices = 8
-         do n = 1, ndx2d
-            if (allocated(nd(n)%x)) then
-               ibm_max_wet_vertices = max(ibm_max_wet_vertices, size(nd(n)%x))
-            end if
-         end do
-         allocate (ibm_wet_x(ibm_max_wet_vertices, ndx2d), ibm_wet_y(ibm_max_wet_vertices, ndx2d), &
-                   ibm_wet_count(ndx2d))
-         allocate (ibm_link_cells(2, lnx), ibm_face_x(2, lnx), ibm_face_y(2, lnx))
-         ibm_wet_x = 0.0_dp
-         ibm_wet_y = 0.0_dp
-         ibm_wet_count = 0
-         ibm_ok = 1
-         ibm_error_index = 0
-         ibm_geometry_reason = ''
-
-         do n = 1, ndx2d
-            if (.not. allocated(nd(n)%x) .or. .not. allocated(nd(n)%y)) then
-               ibm_ok = 0
-               ibm_error_index = n
-               ibm_geometry_reason = 'flow cell has no clipped polygon coordinates'
-               exit
-            end if
-            if (size(nd(n)%x) /= size(nd(n)%y) .or. size(nd(n)%x) > size(ibm_wet_x, 1)) then
-               ibm_ok = 0
-               ibm_error_index = n
-               ibm_geometry_reason = 'flow-cell polygon exceeds the supported vertex count'
-               exit
-            end if
-            if (netcell(n)%n /= 4) then
-               ibm_ok = 0
-               ibm_error_index = n
-               ibm_geometry_reason = 'flow cell no longer has four Cartesian corners'
-               exit
-            end if
-
-            ibm_wet_count(n) = size(nd(n)%x)
-            ibm_wet_x(1:ibm_wet_count(n), n) = nd(n)%x
-            ibm_wet_y(1:ibm_wet_count(n), n) = nd(n)%y
-            do m = 1, 4
-               k = netcell(n)%nod(m)
-               ibm_cell_corner_x(m, n) = xk(k)
-               ibm_cell_corner_y(m, n) = yk(k)
-            end do
-         end do
-
-         do L = 1, lnx
-            ibm_link_cells(:, L) = ln(:, L)
-            ibm_face_x(:, L) = xk(lncn(:, L))
-            ibm_face_y(:, L) = yk(lncn(:, L))
-         end do
-
-         if (ibm_ok == 1) then
-            if (.not. allocated(ibm_state%ba_full) .or. .not. allocated(ibm_state%wu_full)) then
-               ibm_ok = 0
-               ibm_geometry_reason = 'full-cell or full-link metrics were not saved'
-            else
-               call ibm_build_geometry(ibm_cell_corner_x, ibm_cell_corner_y, ibm_wet_x, ibm_wet_y, ibm_wet_count, &
-                                       ibm_state%ba_full, ba, ibm_link_cells, ibm_face_x, ibm_face_y, &
-                                       ibm_state%wu_full, wu, ibm_state%grid%dx, ibm_state%grid%dy, baorgfracmin, bamin, &
-                                       immersed_boundary_cartesian_tol, immersed_boundary_small_edge_frac, ibm_state, &
-                                       ibm_geometry_valid, ibm_error_index, ibm_geometry_reason)
-               if (.not. ibm_geometry_valid) then
-                  ibm_ok = 0
-               end if
-            end if
-         end if
+         call ibm_build_mesh_metrics(ibm_state, ibm_geometry_valid, ibm_error_index, ibm_geometry_reason)
+         ibm_ok = merge(1, 0, ibm_geometry_valid)
          if (jampi == 1) then
             ibm_ok_local = ibm_ok
             call reduce_int_min(ibm_ok)
@@ -1382,7 +1313,7 @@ contains
          end if
 
          if (ibm_ok == 1) then
-            call ibm_set_wet_link_metrics(ibm_link_cells, xz, yz, csu, snu, wu, acl, dxi, ibm_state, &
+            call ibm_set_wet_link_metrics(ln, xz, yz, csu, snu, wu, acl, dxi, ibm_state, &
                                           ibm_geometry_valid, ibm_error_index, ibm_geometry_reason)
             if (.not. ibm_geometry_valid) then
                ibm_ok = 0
@@ -1417,13 +1348,13 @@ contains
                else
                   allocate (ibm_owned_cells(ndx2d))
                   ibm_owned_cells = idomain(1:ndx2d) == my_rank
-                  call ibm_set_wet_bed(ibm_link_cells, wu, xz, yz, dmiss, bl, ibm_state, &
+                  call ibm_set_wet_bed(ln, wu, xz, yz, dmiss, bl, ibm_state, &
                                        ibm_geometry_valid, ibm_error_index, ibm_geometry_reason, &
                                        owned_cell=ibm_owned_cells)
                   deallocate (ibm_owned_cells)
                end if
             else
-               call ibm_set_wet_bed(ibm_link_cells, wu, xz, yz, dmiss, bl, ibm_state, &
+               call ibm_set_wet_bed(ln, wu, xz, yz, dmiss, bl, ibm_state, &
                                     ibm_geometry_valid, ibm_error_index, ibm_geometry_reason)
             end if
             if (.not. ibm_geometry_valid) then
@@ -1447,8 +1378,6 @@ contains
             call mess(LEVEL_ERROR, trim(msgbuf))
          end if
 
-         deallocate (ibm_cell_corner_x, ibm_cell_corner_y, ibm_wet_x, ibm_wet_y, ibm_wet_count)
-         deallocate (ibm_face_x, ibm_face_y)
       end if
 
       call setbobs()
@@ -1567,14 +1496,13 @@ contains
 
       if (ibm_state%active) then
          if (ibm_ok == 1) then
-            call ibm_set_perot_weights(ibm_link_cells, wu, wcx1, wcy1, wcx2, wcy2, ibm_state, &
+            call ibm_set_perot_weights(ln, wu, wcx1, wcy1, wcx2, wcy2, ibm_state, &
                                        ibm_geometry_valid, ibm_error_index, ibm_geometry_reason)
             if (.not. ibm_geometry_valid) then
                write (msgbuf, '(a,i0,a,a)') 'ImmersedBoundary Perot-weight error at index ', ibm_error_index, ': ', trim(ibm_geometry_reason)
                call mess(LEVEL_ERROR, trim(msgbuf))
             end if
          end if
-         deallocate (ibm_link_cells)
       end if
 
 !-------------------------------------------------- CELL CORNER RELATED -----------------------------------------------

@@ -42,6 +42,7 @@ module m_flow_sedmorinit
 contains
 
    subroutine flow_sedmorinit()
+      use m_ibm_bank_erosion, only: ibm_initialize_bank_retreat
       use m_inipointers_erosed, only: inipointers_erosed
       use m_sediment
       use m_rdstm
@@ -344,6 +345,7 @@ contains
       if (len_trim(md_restartfile) == 0) then
          call initsedtra(sedtra, stmpar%sedpar, stmpar%trapar, stmpar%morpar, stmpar%morlyr, rhomean, ag, vismol, 1, ndx_mor, ndx_mor, stmpar%lsedsus, stmpar%lsedtot)
       end if
+      call ibm_initialize_bank_retreat()
       !
       !   for boundary conditions: map suspended fractions index to total fraction index
       !

@@ -14,8 +14,27 @@ Abbreviation: `K = src/engines_gpl/dflowfm/packages/dflowfm_kernel/src`.
 
 ## 0. Resume point (living section — update at every stop)
 
-**Morphodynamics planning update (2026-11-30):** §9.2 is the proposed next-phase plan, awaiting
-approval; no morphodynamic implementation is implied. It supersedes the earlier *static-bank
+**Where to start (updated 2026‑12‑11):**
+
+- **Decided by the user (2026‑12‑11):** merge under bank motion is ON. The moving-bank case is **c36** (`c36_channel_oblique_ibm_bedload_bank_retreat`, plan ID M1b, merge 0.01, retreat 0.30 / 0.1 Pa, no zero-transport control). Small-cell merging is re-selected at every accepted bank move. Acceptance: 8 h run completes, residuals within tolerance, no velocity spike above ~2.1 m/s (BE-G0 D-h, D-i).
+- **Decided by the user (2026‑12‑11): D-S3 = (a).** Water and bed mass move through the patch remap when a bank move toggles a merge (§9.3.1 S3). Earlier text saying S3 is blocked is superseded.
+- **Next action (2026-12-16):** keep geometric Perot weights (M3) and c36's configured 1% merge threshold. Storage-floor-aware retention removes the first release spike, but late bank-adjacent link velocities still exceed the criterion; raising the threshold to 10% worsens the result. Inspect the active-link flux/velocity reconstruction and bank-cell transition around the late peaks; S7(c), S8 acceptance, the IBM-off regression and S9 remain open.
+- **Done in 2026‑12‑11 session (no Fortran change):** c35 merge 0.01 (fixed-bank baseline); c36 added to `doc/generate_cases.py` and generated (`input/` git-ignored, MDU keys verified); BE-G0 updated for merge under motion.
+- **Stale statements below are marked "Superseded" or "Historical".** Where a line and the 2026‑12‑11 decision disagree, the 2026‑12‑11 decision applies.
+
+**Bank erosion Step 1 (2026-12-11):** The opt-in serial prototype is implemented
+in the STM morphology step. It reclips the pristine Cartesian mesh with fixed cell
+and link indices, conserves local water volume, and transfers the swept bank
+solids to the adjacent wet mixed bed. Prescribed and threshold-controlled retreat
+are exercised on **c35**. The calibrated 8 h run at erodibility 0.30 and critical
+shear 0.1 Pa retreated 23.139 and 17.125 m without the late velocity spikes seen
+at higher erodibilities. See [§9.3](#93-step-1-impermeable-moving-banks-with-bedload)
+for settings, validation and limitations. These retreat numbers were measured with
+merging OFF; they are re-measured on c36 (merging ON). The generated c35 is the
+fixed-bank baseline (merge 0.01), c36 is the moving-bank case, c06 remains a separate
+flow-only case, and no new TestBench reference outputs have been generated.
+
+**Morphodynamics planning update (2026-11-30):** §9.2 is the proposed next-phase plan. Its step 1 (the retreat prototype) is implemented in §9.3; the remaining items are not yet approved. It supersedes the earlier *static-bank
 phase* exclusion for future work, not the historical decisions or evidence below. In particular,
 the earlier suggestion that unchanged indices alone make moving-bank remapping trivial is not an
 accepted design: water, sediment, merged cells and newly active/inactive regions need explicit
@@ -25,7 +44,7 @@ replacement of its existing flow-only regression.
 **Status (2026‑11‑11): mechanism (i), small-cell merging, works at 1 h and 8 h; default path unchanged.**
 - Tests after the final style fixes: `cmake --build build_dflowfm_debug` exit 0; `ctest -R 'test_ibm|test_mdu'` 47/47; full kernel `ctest` 298/298.
 - Style: the single-line `if` statements and the over-long lines introduced by this work were converted (fortran.instructions.md).
-- **Decided (user, 2026‑11‑11): keep the threshold merge (24 cells in c05 at `ImmersedBoundaryMergeAreaFrac = 0.01`).** The 8 h result above is for this 24-cell set. **Decided: banks stay static for this phase** (no topology rebuild; see §9.1).
+- **Decided (user, 2026‑11‑11): keep the threshold merge (24 cells in c05 at `ImmersedBoundaryMergeAreaFrac = 0.01`).** The 8 h result above is for this 24-cell set. **Superseded (user, 2026‑12‑11): banks now move in c36; see §9.3.1.** Historical (2026‑11‑11): *banks stay static for this phase* (no topology rebuild; see §9.1).
 - Flooding/drying and morphology challenges and the decisions they require are in §9.1.
 - Option-interaction matrix (§5.7) and self-check (§12) were merged from the planning prompt; this file is the only plan. Open self-check items are listed in §12.
 - Code: `ImmersedBoundaryMergeAreaFrac` (default 0.01, range [0, 1]; 0 disables) → `ibm_select_small_cell_merges` (m_immersed_boundary.f90), called from `cutcelwu_ibm_union` (cutcelwu.f90) via `cutcelwu_merge_small_cells`. MPI (`jampi > 0`) is supported: the owner decides each merge, ghost copies within 2 cell layers apply the decision, merged wet polygons are copied to ghosts, and an out-of-reach stencil is a collective error.
@@ -41,7 +60,7 @@ replacement of its existing flow-only regression.
 - Scope of the merge: the selection uses the **true** wet fraction (below `ImmersedBoundaryMergeAreaFrac` of the full area), so it merged **24 cells**, not only face 8. All 24 had the clamped solver storage of 62.5 m². Their storage is removed, which lowers total storage by 1451 m² out of 1.5 × 10⁶ m² (≈ 0.1 %). The targets gain only 48.5 m² in total, because the merged target's extra area is its own wet overlap.
 - Count of Numlimdt (Courant-limit events): 45 272 baseline vs 43 424 merged at 8 h (cumulative).
 - `input_work/c05_channel_oblique_ibm.mdu` is the baseline (key removed, TStop 8, OutputDir `dflowfmoutput`).
-- Morphodynamics: merges and merged polygons must be recomputed whenever the bank geometry changes. Out of scope for static banks (see §9).
+- Morphodynamics: merges and merged polygons must be recomputed whenever the bank geometry changes. Historical (2026‑11‑11, static banks). Superseded 2026‑12‑11: the merge is re-selected at each accepted bank move (§9.3.1).
 
 **Current investigation (2026‑11‑09):** c05 runs to completion but one small cut cell carries an unrealistic velocity (~3.5 m/s, see the colour plot of `mesh2d_ucmag`). The cell sits at x 25–50 m, y 50–75 m, next to the oblique solid boundary, and is almost fully solid.
 
@@ -84,14 +103,14 @@ Next steps (investigation, no code change yet):
 - [x] **Step 1, staircase throat (done 2026‑11‑11, baseline t = 8 h).** Flux through the vertical line x = 25 m, per 25 m band (eastward): band y 50–75 (face 8 row) = 7.4 m³/s; band 75–100 = 156.6; 100–125 = 103.8; 125–150 = 123.4; most others 106–114. The bank line `y = 61 + 0.5375·x` passes y ≈ 74.4 at x = 25, so the wet part of the face 8 band is only the top ~0.56 m. Unit flux there is 7.4/0.56 ≈ 13 m³/s/m, against ≈ 6.3 m³/s/m in the free band above (≈ 1.5 m/s) and ≈ 4.4 m³/s/m channel average. **Result:** the sliver carries about twice the unit flux of the free channel. The "8–9 m³/s column" estimate in the text above was too rough. The throat hypothesis is partly confirmed (the sliver is bank-trapped and its flux is set by link widths and momentum), but the sliver's unit flux being higher than its neighbours is not physically expected for a wall-adjacent strip. Not yet checked at 1 h or 2 h. **Checked (2026‑11‑11):** the band fluxes are the same at 1 h, 2 h and 8 h (band 50–75: 7.5 / 7.4 / 7.4 m³/s; band 75–100: 156.6 at all times). So the throat flux is steady, not a start-up transient.
 - [x] **Step 2, storage clamp vs time step (done 2026‑11‑11).** Correction: the log column "Interval-averaged time step" (≈ 0.07–0.1 s) is not the solver dt. The `.dia` gives `total/(dnt·ndx) = 2.52e‑6 s`, which implies about 10 200 steps over 8 h, so the mean dt is about 2.8 s. `mesh2d_Numlimdt` confirms it: 9 815 of 10 069 Courant-limit events come from **face 73** (1‑based; x 162.5, y 137.5). Its wet storage is 65.2 m² (not clamped, since 65 > 62.5). It passes 62.5 m³/s, giving `dtsc = CFLMax·vol/outflow ≈ 0.7·(65.2·4.05)/62.5 = 2.96 s`. This matches the solver's limiter. Face 8 is not the limiter. Its clamped storage (62.5 m²) gives `dtsc ≈ 24.7 s`. With the true wet area (0.29 m²) it would be `0.7·(0.29·4.19)/7.44 ≈ 0.11 s`, which matches the earlier 1e‑4 run. **Result:** the clamp is load-bearing for the time step. It is what keeps the global dt near 3 s. Removing it drives dt to about 0.1 s (about 30× more steps), so it cannot be removed as a fix. Face 73 is a second small-storage cut cell (10 % wet) with a large throughput and is the stability limit at about 3 s. The clamp hides this from face 8, but it is not the same mechanism as the velocity spike.
 - Useful checks: `Wrimap_flow_analysis = 1` (`[output]`, `unstruc_model.f90:2219`) writes the time-step analysis table. It was off in the baseline run. Map variables for Courant: `mesh2d_Numlimdt`. Post-processing script: `/tmp/ibm_flux_analysis.py` (scratch).
-- [ ] Decide the remaining options with the user: (b) small-cell redistribution or merging, (c) velocity limiter. Do not implement until the user chooses.
+- [x] Decide the remaining options with the user. Resolved: (b) merging, as mechanism (i) (2026‑11‑11); (c) velocity limiter rejected (direction 2026‑11‑11).
 - [x] Delete `exp_baorg_1e-4/` (storage-floor experiment, finished and recorded above). Keep `dflowfmoutput_baseline_bafloor0/` and `dflowfmoutput_floor0.1_aborted/` as evidence.
 - [x] **Decision (user, 2026‑11‑11): mechanism (ii) area-weighted coupling; key `ImmersedBoundaryMergeAreaFrac` default 0 (off); target = largest wet-area neighbour sharing a wet edge.**
   - **Caveat (raised before coding, 2026‑11‑11):** under (ii) the small cell keeps its own links, so its 0.56 m wet edge width and the edge velocity `u1 = ru − fu·Δs1` are unchanged. Storage merging should fix the dt bottleneck (face 8 dt ≈ 0.11 s true vs 25 s clamped), but it is not expected to lower the ~3 m/s speed. Only (i) rewiring widens the throat.
   - **Superseded (user, 2026‑11‑11): switch to mechanism (i), rewire links to the merged neighbour.** Target: lower the ~3 m/s speed at the throat.
   - **Target rule corrected (2026‑11‑11, geometry check).** "Largest wet-area neighbour" is wrong. For face 8 it picks the north cell U (470.8 m²). Merging into U keeps the 0.56 m west sliver as the throat, so it does not fix the speed. The rule is: merge the small cell S into the wet neighbour across its **narrowest** shared wet edge. For face 8 this is L (west, shared edge 0.56 m → L ∪ S throat 1.05 m, the north edge). Narrowest-edge is also flow-direction independent and a pure function of geometry. Estimate (untested): throat velocity ≈ 7.4/(1.05·4.19) ≈ 1.7 m/s, down from ≈ 3.1 m/s at the sliver.
   - **Alias overlay design for (i) (proposed, not yet coded).** Keep link indices, cell count, `ndx`/`lnx` and `ba_full` unchanged. For merged S with target N:
-    1. **Storage is not transferred (decision, 2026‑11‑11, implementation).** `ba(S) = bai(S) = 0`; `kfs(S) = 0`. S's unclamped wet area is not added to `ba(N)`, because `ibm_measure_wet_polygon` ([m_immersed_boundary.f90:292](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/m_immersed_boundary.f90)) rejects an `area_used` that differs from the polygon-based area, and N's polygon is not unioned with S. Cost: about 0.16 % of N's area (0.29 m² of 182 m² for face 8 → L). Flag for morphodynamics.
+    1. **Storage is not transferred (decision, 2026‑11‑11, implementation; init merge only).** For merges that toggle during bank motion this is open as D-S3 (§9.3.1). `ba(S) = bai(S) = 0`; `kfs(S) = 0`. S's unclamped wet area is not added to `ba(N)`, because `ibm_measure_wet_polygon` ([m_immersed_boundary.f90:292](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/m_immersed_boundary.f90)) rejects an `area_used` that differs from the polygon-based area, and N's polygon is not unioned with S. Cost: about 0.16 % of N's area (0.29 m² of 182 m² for face 8 → L). Flag for morphodynamics.
     2. The internal S–N link: `wu = 0` (dead).
     3. Each live link of S to X ≠ N: replace S by N in `ln` for that link. Keep its geometry (dx, csu, snu, xu, yu).
     4. `netcell(N)%lin`: reuse the dead internal-link slot, keeping the sign convention. Realloc only if N needs more slots.
@@ -104,7 +123,7 @@ Next steps (investigation, no code change yet):
     - `ba`, `bai`, `kfs`, `wu` (internal link = 0), and `numlimdt` is handled by the existing Courant path.
     - **Insertion point:** right after `cutcell_list(n12, 3)` ([flow_geominit.f90:1267](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/flow_geominit.f90)). There `nd`, `ln`, `lncn` and `wu/ba` all exist. `lne2ln` and the net-level `netcell%lin` are not needed for the overlay. The restart path (`update_ibm_wet_bed_after_restart`, [flow_flowinit.f90:978](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/flow_flowinit.f90)) also needs the overlay re-applied.
   - **Morphodynamics solution (proposed, 2026‑11‑11).** Because cell and link indices do not change, `s1`, `u1` and `q1` need no remapping. The merged cells share one head, so un-merging gives `s1(S) = s1(N)` and conserves volume. Keep pristine copies of `ln`, `netcell%lin`, `lnn` and `ba`. On each geometry update, recompute the merge selection and overlay from those copies, so un-merge is trivial. Only `ba` and the overlay change. A full topology rebuild is needed only if the cell or link count changes (not in this design). Limitation: the link's dx and bed geometry still come from the original cell pair, so the rewired link is an approximation for large bank moves.
-  - **Open concern (user): morphodynamics.** Bank lines will move later, so small-cell sets change and the rewiring would have to be redone. Assessment: the plan keeps banks static for now (§5 / line ~395 "Bank erosion… separate plan"), and §5.3 M2 already re-evaluates `bl` of cut cells after `bathyupdate`. A topology change is more than that, since FM sizes `ndx`, `lnx`, netlinks and `Cutcelllist` at init. Rewiring on every morph step would need a full topology rebuild plus remapping of `s1`, `u1`, `q1` between the old and new mesh. So it is a real problem for morphodynamics, but not for the static-bank goal. Mitigation to evaluate: make the merge a pure function of the current cut-cell geometry (same rule each time the geometry is built), so a future rebuild reuses the same code path. Decision needed: proceed with (i) for static banks while flagging the morph rebuild cost, or first design the topology-change path.
+  - **Resolved (user, 2026‑12‑11): re-select the merge at each accepted bank move** (§9.3.1). The rebuild cost is accepted for the serial slice (BE-G0 §3). Historical concern follows. **Historical concern (morphodynamics, superseded by the decision above).** Bank lines will move later, so small-cell sets change and the rewiring would have to be redone. Assessment: the plan keeps banks static for now (§5 / line ~395 "Bank erosion… separate plan"), and §5.3 M2 already re-evaluates `bl` of cut cells after `bathyupdate`. A topology change is more than that, since FM sizes `ndx`, `lnx`, netlinks and `Cutcelllist` at init. Rewiring on every morph step would need a full topology rebuild plus remapping of `s1`, `u1`, `q1` between the old and new mesh. So it is a real problem for morphodynamics, but not for the static-bank goal. Mitigation to evaluate: make the merge a pure function of the current cut-cell geometry (same rule each time the geometry is built), so a future rebuild reuses the same code path. Decision needed: proceed with (i) for static banks while flagging the morph rebuild cost, or first design the topology-change path.
 
 
 
@@ -227,7 +246,7 @@ against this plan, ran c05 and c02 (Debug build, focused targets `dflowfm-cli`, 
 | W2 | Implemented | `ibm_check_cartesian` + MPI verdict reduction; U1–U8 pass. Grid spacing/origin reductions are also in place; formal U36 owner/ghost assertions remain. |
 | W3 | Implemented, **design deviation** | `ibm_build_geometry` measures the clipped polygons `nd(n)%x/y` produced by `cutcelwu` instead of recomputing the polygon/net intersections independently (§5.1 Lifecycle 4). The cross‑check therefore only checks self‑consistency of `ba`/`wu` with `nd` and cannot detect wrong cut polygons (F1, F3). `cutcelwu` got an IBM‑specific crossing path (k‑d tree crossing count per net link, interior‑vertex test). |
 | W3b | Partially implemented | Integrated cut-cell safeguards and IBM union clipping are in place; focused geometry/Cartesian tests pass (31/31), including U31–U35. U32 uses a synthetic virtual-boundary link and verifies its partial aperture plus preservation of legacy `acl`/`dxi`; a model-level open-boundary case is not covered. U34 verifies that sliver and near-full cells remain cut and receive the expected Perot weights. U35 reads two polygons from one `.pol` file and verifies that the multipart crossing search flags both cut cells. c05, c06, c09, c14, c24 and c27 reach successful model initialization, including a two-rank c06 smoke run. U36 and independent geometry-verifier coverage remain. |
-| W4 | Implemented (weights) | `ibm_set_perot_weights` overrides `wcx1/wcy1/wcx2/wcy2` on cut-cell sides with `±(x_f − c)·l_f/A_w`; sign convention matches `setlinktocenterweights`. `PerotWeightUpdate` rejected. Unsupported tangential-correction/projection settings are now rejected (F5); the algorithms are not implemented. Model-level U27 not done. |
+| W4 | Implemented (weights; spike investigation open) | `ibm_set_perot_weights` overrides `wcx1/wcy1/wcx2/wcy2` on cut-cell sides with `±(x_f − c)·l_f/A_w` using geometric wet area (see §M3); sign convention matches `setlinktocenterweights`. Raised continuity area is not used to scale reconstructed velocity. The prior floored-area change was reverted by user decision on 2026-12-16; investigate c36 bank-side velocity spikes independently. `PerotWeightUpdate` rejected. Unsupported tangential-correction/projection settings are now rejected (F5); the algorithms are not implemented. Model-level U27 not done. |
 | W4b | Implemented | `dxi_wet` used in `furu` `gdxi`; `acl_wet` in the `advec` `kmx = 0` `volu`/`advel` weighting; wet bed by LSQ fit from uncut wet neighbours within two link hops, applied before `setbobs` in `flow_geominit` and again after restart (F9). Hooks use per-link `allocated`/`size` checks instead of a precomputed override array (F11). |
 | W5 | Not started | No `.dia` report (`ncut`, `nfloored`, `min_area_frac`, `area_deficit`, `ndegenerate` are computed but never written; only `nclipped_dn` is warned), no `Wrimap_immersed_boundary`, no timer, no `irov` warning. |
 | W6 | Inputs generated, **not fully validated** | `f600_ibm/doc/generate_cases.py` produces c01–c33 (input + doc); annulus input pointers are committed locally, not pushed. c06 has a direct MPI smoke run; `verify_metrics.py`, references and TestBench XML are still missing. |
@@ -418,7 +437,7 @@ Lifecycle:
 - On restart, `update_ibm_wet_bed_after_restart` (`prepost/flow_flowinit.f90:978-1005`) re-applies only the wet-bed fit. Merge decisions are not stored in restart data.
 - The other `cutcell_list` calls use `n12` = 0, 2, 4 or 6 and do not run the merge (`prepost/choices.f90:504, 508`; `prepost/delete_drypoints_from_netgeom.f90:146`; `prepost/flow_geominit.f90:304, 1221`). The time loop calls none of them.
 
-Consequence: the cut-cell set is fixed during a run. This is consistent with the static-bank assumption in Section 9.1. A cut-cell set that changes during a run, for example when an eroding bank enters or leaves a cut cell, would need a topology rebuild during the run. That rebuild is not implemented.
+Consequence (historical, static banks): the cut-cell set is fixed during a run. Superseded for the bank-retreat prototype (§9.3): the prototype reclips the cut cells during a run on each accepted bank move. Under §9.3.1 the merge set is also re-selected on each accepted move (S4). Remaining open question: the topology is not restored between moves (§9.3.1 S1–S2).
 
 Proposed (not implemented) [R]:
 
@@ -505,9 +524,9 @@ Proposed (not implemented) [R]:
 | Testability | Hard to isolate | Pure geometry routines unit‑testable; 4‑variant regression isolates the IBM effect | Hard, long lead time |
 | Fit to future moving bank | Medium | Good: geometry rebuild is one routine | Good |
 
-**Decision [R]:** S2 now. S3 stays the long‑term option, reached through the existing
+**Decision [R]:** solver option S2 now (not the §9.3.1 step S2). Solver option S3 stays the long‑term option, reached through the existing
 `select case (flow_solver)` in `flow_run_single_timestep.f90:70`, if S2 accuracy or Δt limits prove
-insufficient. S1 is rejected: the needed cut‑cell continuity already exists.
+insufficient. Solver option S1 is rejected: the needed cut‑cell continuity already exists.
 
 ---
 
@@ -804,8 +823,17 @@ In FM weight form, for the cut‑cell side of link `L`:
 - `wcx1(L) = (x_f − c1)_x · l_f / A_w` and `wcy1(L) = (x_f − c1)_y · l_f / A_w` for `k1`;
 - `wcx2/wcy2` use `−(x_f − c2)`, because the outward normal velocity of `k2` is `−u1`.
 
-`A_w` is the **geometric** wet area, not the floored `ba`. The current `wcxy` normalisation
-(`setlinktocenterweights.f90:141‑168`) is replaced for IBM cut cells.
+`A_w` is the **geometric wet area**, not the floored continuity control-volume area `ba_used`. Perot
+weights reconstruct the physical cell-centre velocity from the wet-face fluxes; the continuity floor
+must not scale that velocity. In a floored cut cell this preserves the uniform-flow reconstruction
+`u_c = u`, whereas using `ba_used` gives `u_c = (A_w/ba)·u` and biases velocity low. The user judged
+the smooth c05 result to be good and, on 2026-12-16, agreed to restore the geometric denominator and
+investigate the c36 bank-side spikes independently rather than retain the velocity bias. The
+geometric denominator was associated with large c36 spikes in a prior run (max 9.2 m/s versus
+2.09 m/s with `ba_used`); their root cause is not established by that comparison, so the spike
+investigation remains open. Test `test_perot_weights_use_geometric_wet_area` covers a sliver whose
+continuity area is floored to 10 m² while its geometric wet area is 0.05 m².
+The current `wcxy` normalisation (`setlinktocenterweights.f90:141‑168`) is replaced for IBM cut cells.
 
 - `Perot_weight_update == PEROT_UPDATE` recomputes the weights each step
   (`flow_run_single_timestep.f90:98‑101`) and would overwrite this. It is therefore rejected
@@ -991,6 +1019,30 @@ Warnings: `irov /= 0` ("applies to mesh walls only; immersed boundary uses free 
   M1/M2;
 - `mesh2d_ibm_tangential_correction` (edge, time‑dependent, M1 step 2 only).
 
+**Bank lines (implemented):** the solid bank polygons (`ibm_state%bank_polygon`) are written
+whenever `ImmersedBoundary = 1`, independent of `Wrimap_immersed_boundary`, every map step. They are
+stored without mesh topology (UGRID node coordinates are static and cannot move). Each bank is one
+CF cell with time-dependent bounds:
+
+- `ibm_bank_number(time, ibm_bank)` is the data variable, with `coordinates = "ibm_bank_x ibm_bank_y"`;
+- `ibm_bank_x/y(time, ibm_bank)` hold the mean vertex position, with `bounds = "ibm_bank_x_bnd"` and
+  `"ibm_bank_y_bnd"`;
+- `ibm_bank_x_bnd/y_bnd(time, ibm_bank, ibm_bank_max_vertex)` hold the polygon vertices, padded with
+  `_FillValue`.
+
+QUICKPLOT plots `ibm_bank_number` as polygons in an X-Y view and steps through time, because it reads
+coordinate bounds at the selected time (`netcdffil.m`, `Geom = 'POLYG'`). By default **Fill Polygons**
+is unticked, so the banks are drawn as outlines (lines). CF simple geometries
+(`geometry_type`, `node_count`) are not used, because QUICKPLOT reads their nodes as static. The bank
+count and the maximum vertex count are fixed when the map file is created. This is after
+`ibm_initialize_bank_retreat` (called from `flow_modelinit` via `flow_sedmorinit`), which inserts the
+movable midpoint (4 → 5 vertices). Retreat only moves that midpoint, so the banks are written at every
+map time (checked on c35 with `ImmersedBoundaryBankRetreatRate = 0.001`, 2 h, 5 map times, midpoint
+y 867.25 → 859.14). If future bank dynamics add banks or vertices, that map step is skipped with a
+warning, so the capacity must then be reserved at creation. The data is written by `unc_write_map_filepointer_ugrid`
+(`unstruc_netcdf.f90`) through `ibm_bank_count`, `ibm_bank_max_vertex_count` and
+`ibm_pack_bank_polygons` (`m_immersed_boundary.f90`).
+
 These are the near‑bank quantities a future erosion model will consume.
 
 **Performance instrumentation**: add `timstrt/timstop('IBM velocity BC', handle)`. Use the
@@ -1040,7 +1092,7 @@ status must be re-checked before the work package is closed.
 | Open boundaries | Target: cut boundary links allowed (§5.1, §5.2). Current: F2 rejects them | Planned (blocked by F2) | No end-to-end test yet; U32 uses a synthetic virtual boundary |
 | Wetting and drying | Unchanged `kfs`/`hu` logic; a dried cut cell acts as an ordinary cell with smaller `ba`. Moving bank shorelines are out of scope (§5.2) | Planned (see §9.1) | Target test in §7.2 |
 | Map restart | Restart holds state only (§2.2). Wet-bed fit must not overwrite evolved `bl` after restart (F9) | Planned (F9 open) | Target restart test (§7.2) |
-| Morphology (bed update) | Out of scope for this phase; banks static (decision recorded in §0) | Out of scope | §9.1 |
+| Morphology (bed update) | Out of scope for this phase; banks static (superseded: bank retreat is in §9.3, merging under motion in §9.3.1) | Out of scope | §9.1 |
 | IBM off | Bit-identical to the pre-IBM code (§5.5) | Verified: 33/33 f600 cases bit-identical to `8079e737ae` (§0). MPI IBM-off not covered | Done; MPI IBM-off run open |
 | Hot-loop overhead, IBM off | `furu`/`advec` hooks must cost < 1 % (F11) | Not measured | Timing run (target, §8) |
 | MPI (`jampi > 0`) | Owner-only fitting and reductions (§5.6); owner-decided merge shared with ghosts | Partly implemented (W2, F10); c06 2-rank smoke and merge runs pass. Serial vs 2-rank c06 differs by 1.6e-2 m/s with merge off too (cause not identified) | I5 serial/MPI equivalence (§7.2), not yet met |
@@ -1206,7 +1258,9 @@ status must be re-checked before the work package is closed.
 - Depends on: W3, W3b, W4, W4b.
 - Done when: the variables appear in the map with UGRID attributes, and the TestBench comparer
   reads them.
-- Status (2026‑10‑31): not started. `ncut`, `nfloored`, `min_area_frac`, `area_deficit` and
+- Status (2026‑10‑31): not started for the diagnostics below. Bank lines are already written to the
+  map (see **Bank lines** under **Map output**, `ibm_bank_number` with `ibm_bank_x/y_bnd`).
+  `ncut`, `nfloored`, `min_area_frac`, `area_deficit` and
   `ndegenerate` are computed in `ibm_build_geometry` but not reported; only `nclipped_dn` is
   warned. Also add the `irov /= 0` warning of §5.5.
 
@@ -1690,7 +1744,7 @@ stencil generalises); immersed partial/no slip via pseudo‑walls; 3D; cell merg
 | Small cut cells limit Δt (explicit advection CFL `setdtorg`) | Slow runs or instability | φ floor (existing `Baorgfracmin`); report % limited steps. Fallback: cell merging (paper‑like area‑weighted coupling of a small cell with its largest neighbour); or exclude IBM cut cells from the CFL check if `ja_timestep_*`‑style options allow — needs a stability study first. |
 | Floor alters the effective planform area | Small mass‑consistent bias (area error) | Report `area_deficit`; refinement study I6. |
 | Small-cell merging (`ImmersedBoundaryMergeAreaFrac > 0`): merged cell's storage is not transferred to the target (`ba` of the merged cell = 0) | Volume bias of about 0.16 % of the target's area in c05 (0.29 m² of 182 m²) | Accepted for the POC; quantify in a mass-balance check. |
-| Small-cell merging under morphodynamics: moving banks change the set of merged cells, so the rewiring and the target's wet polygon must be recomputed at every geometry update | Topology must be rebuilt, or the overlay recomputed, on each bank move. `ndx`/`lnx` are sized at init. | Out of scope for static banks. The merge is a pure function of the cut-cell geometry, so a future rebuild can reuse the same code path. |
+| Small-cell merging under morphodynamics: moving banks change the set of merged cells, so the rewiring and the target's wet polygon must be recomputed at every geometry update | Topology must be rebuilt, or the overlay recomputed, on each bank move. `ndx`/`lnx` are sized at init. | Decided 2026-12-11: re-select merges on every accepted bank move. Steps and anchors are in §9.3.1. |
 | Merged target's `ba` may exceed its full area (merged area is added to the polygon) | Unverified | Check `ba ≤ ba_full` in the 8 h run; add a unit check if needed. |
 | Several small cells merging into one target (group logic) | Untested | Add a unit test for a two-source group before relying on it. |
 | `cutcelwu` behaviour differs from the IBM geometry (snap rules, `BAMIN`, `ba` vs `numlimdt_baorg`) | Cross‑check failures | Align snap tolerance. If impossible, IBM overwrites `ba`/`wu` from its own geometry (one assignment loop) and the cross‑check becomes informational. |
@@ -1746,14 +1800,14 @@ tested yet. Each item is a question the design has to answer before it is extend
 | Challenge | What the current code does | Decision needed |
 |---|---|---|
 | Bed change alone | Correction (2026-11-30): `bathyupdate` applies `blinc` to `bl` for `BedlevType = 1` and updates `bob`; it does not call the initial IBM wet-bed plane fit. The merge set depends on planform wet fractions only, so bed change alone does not change the set. The throat bed of a rewired link still comes from the original pair. | Verify that morphology uses the correct wet area and sediment inventory; do not overwrite evolved `bl` with a fresh initial-bed fit. Document or improve the throat-bed approximation. |
-| Bank movement changes the merge set | Each bank move changes the wet polygon, the merge set, the target polygon and the rewired links. `ndx`, `lnx` and netlinks are sized at init. | **Main decision:** keep banks static in this phase (as §3 and §5 say), or design an incremental rebuild (`ibm_rebuild`, §9 above) that re-applies the merge overlay from pristine copies of `ln`, `netcell%lin` and `ba`. |
+| Bank movement changes the merge set | Each bank move changes the wet polygon, the merge set, the target polygon and the rewired links. `ndx`, `lnx` and netlinks are sized at init. | | Bank movement changes the merge set | Each bank move changes the wet polygon, the merge set, the target polygon and the rewired links. `ndx`, `lnx` and netlinks are sized at init. | **Decided (user, 2026‑12‑11):** re-select the merges at every accepted bank move (§9.3.1, steps S1–S5). |
 | Sediment flux through a rewired link | The flux is attributed to the cells of the link. For a rewired link this is the target's bed area, not S's. Mass is conserved in sum, but erosion and deposition are assigned to the target. | Decide whether this is acceptable for bank erosion (small cells at the toe are the main erosion sites), or whether flux should be split by wet area. |
 | Accumulated volume bias | The merged cell's storage is not transferred (§5 storage decision). The bias is small per step, but it may grow over long morphological runs. | Add a total-volume check (water plus bed) over a long run before morphology is switched on. |
 | Restart with morphology | The current restart path re-applies the wet-bed fit after reading the restart (F9, `update_ibm_wet_bed_after_restart`). That overwrites morphological `bl`. | Skip the fit when `bl` comes from the restart file (required before morphology). |
-| Merge-set stability over time | With static banks, the set is fixed for the run. | No decision now. Re-check when banks move. |
+| Merge-set stability over time | Historical (static banks): the set was fixed for the run. | Superseded by the re-selection decision above (§9.3.1, S8 acceptance). |
 
 **Decisions to make before morphology is switched on** (in order):
-1. **Decided (2026‑11‑11): static banks for this phase.** An incremental rebuild path is deferred to the morphology phase.
+1. **Decided (2026‑11‑11), superseded for bank retreat (2026‑12‑11):** static banks for the static-bank POC. Bank retreat (§9.3) moves banks, and merges are re-selected on each accepted move (§9.3.1).
 2. **Decided (2026‑11‑11): keep the threshold merge (24 cells in c05).** Restricting to face 8 is not planned.
 3. Bed rule for merged groups and the drying test case.
 4. Sediment flux assignment through rewired links.
@@ -2126,12 +2180,613 @@ further erosion, the upper face is inactive but its remaining material is unchan
   A model-evaluation reference for composite banks; useful when selecting validation observables,
   not a transferable parameter set for the c06 case.
 
+### 9.3 Step 1: impermeable moving banks with bedload
+
+This is the first implementation slice of §9.2, not a general moving-bank model.
+The historical static-bank decision still applies to flow-only runs. The c35
+fixed-bank bedload inputs, one-hour zero-transport control, and DVC pointers are
+generated by `f600_ibm/doc/generate_cases.py`. The fixed-bank Debug run, with small-cell
+merging on (`ImmersedBoundaryMergeAreaFrac = 0.01`), completed 8 h with 0.0869 m maximum
+absolute change in `mesh2d_mor_bl` and a maximum flow-element speed of 2.10 m/s (3.5 m/s
+without merging); the one-hour zero-transport control finished with exactly zero bed-level change.
+
+#### Implemented prototype
+
+- In `fm_bott3d`, after the regular STM bed update, accumulate morphological time
+  once composition, sediment transport and bed changes have started. Try a geometry
+  update after at least 120 morphological seconds. Each solid bank has a single
+  movable midpoint on the interior segment; endpoints stay fixed. Report midpoint
+  displacement normal to the original bank. The shear driver uses mean wet-cell
+  `taub` within two grid spacings of the midpoint, weighted by immersed-segment
+  length times geometric wet fraction. Cap each midpoint's y displacement at
+  one tenth of the grid spacing.
+- Reclip against the candidate solids on the original mesh. Measure thin wet polygons
+  in local coordinates so a new sliver's centroid stays inside its cell. Install
+  the candidate metrics only after checking geometry and the water and sediment
+  transfers. Remap connected patches against post-deposition bed levels; preserve
+  discharge on retained links and start reopened links with zero discharge.
+- Compute the bank source from the unfloored swept area, a 3 m erodible height
+  and porosity 0.4. Deposit a uniform thickness within each sweep's receiving
+  stencil (previously wet source cell and directly connected wet neighbours),
+  weighted by their new storage areas. Credit the initial substrate separately
+  for added storage. Report geometric area floor, open-boundary bedload flux and
+  the STM area-weighting bias before the first move separately from bank exchange.
+- The prototype requires serial 2D Cartesian IBM with merging off (`ImmersedBoundaryMergeAreaFrac = 0`; the guard is lifted by §9.3.1 S6), `BedlevType = 1`,
+  one bedload fraction with a mixed bed and constant `MorFac`. No restart reads,
+  water-column constituents, dredging, dune avalanching or Morphopol mask.
+  The input is the initial geometry, not a moving-bank checkpoint.
+
+#### c35 verification (historical: merging off)
+
+The short runs below used a copy of the generated c35 input with merging off, which
+the prototype required at the time. For the merged moving-bank case, use c36 (§9.3.1 S8).
+For prescribed motion set
+`ImmersedBoundaryBankRetreatRate = 0.0035` under `[numerics]`; for shear-driven
+motion instead set `ImmersedBoundaryBankErodibility` and
+`ImmersedBoundaryBankCriticalShear`. Leave `ImmersedBoundaryMergeAreaFrac = 0` (merge off, as in these historical runs; the generated c35 now uses 0.01)
+and `MorFac = 1`. Use `TStop = 0.6` and `MapInterval = 120 0 2160`
+for a short run. To sample every timestep around the first move, use
+`TStop = 0.2`, `MapInterval = 60 240 720` and `Wrimap_every_dt = 1`.
+Use a critical shear of `1000000` Pa for the no-motion control. The map variable
+`mesh2d_flowelem_ba` records only the initial storage geometry.
+
+For the validated eight-hour run, use `TStop = 8`, `MapInterval = 120 0 28800`,
+`ImmersedBoundaryBankErodibility = 0.30` kg/(m² s Pa) and
+`ImmersedBoundaryBankCriticalShear = 0.1` Pa. The calibration metric for this
+run is the faster bank's normal midpoint retreat, not the mean of both banks.
+
+Run the Debug solver in the copied input directory with its Conan run environment
+loaded: `OMP_NUM_THREADS=1 dflowfm --autostartstop c35_channel_oblique_ibm_bedload.mdu`.
+`ctest --test-dir build_dflowfm_debug --output-on-failure -R '^test_ibm|^test_mdu'`
+passed 51/51. The geometry test crosses a cell on a pristine mesh and checks
+a 72 m³ independent solid-volume oracle. Another geometry test verifies the
+translated centroid of a tiny sliver.
+
+The experiments below were run with merging off (`ImmersedBoundaryMergeAreaFrac = 0`).
+Their numbers are not valid for the merged case and must be re-measured on c36 (§9.3.1 S8).
+
+| Debug experiment | Result |
+| --- | --- |
+| 0.6 h prescribed at 0.0035 m/s | 7.182 m per midpoint, 40 new cells and 80 reopened links, 24,461.175 m² swept, 1.1668 × 10⁸ kg transferred. |
+| 0.6 h shear at 0.55 kg/(m² s Pa), 0.1 Pa | 3.198 and 2.752 m at the midpoints, 15 new cells and 30 reopened links. At the first move (242.4 s), independently clipped cell weights and mapped bed stresses predicted 0.124322095 and 0.003172806 m, matching the logged displacements. |
+| Disabled and below threshold | No bank movement; all 49 numeric map variables and all 68 numeric history variables matched exactly, including their masks. The restart guard exited with code 1 and a specific `RestartFile` error. |
+| 8 h shear at 0.30 kg/(m² s Pa), 0.1 Pa | 23.139 and 17.125 m at the midpoints, 111 new cells and 222 reopened links. The 68,566.862 m² sweep transferred 3.2706 × 10⁸ kg. Peak sampled link speed was 4.65 m/s during startup and 3.55 m/s from hour 5 to hour 8. |
+
+Across the short runs, summed bank mass matched the independent triangular sweep
+times 4,770 kg/m² to within 5.2 × 10⁻⁸ relative (including log rounding).
+Maximum absolute cumulative remap-water and bed residuals were 6.7 × 10⁻⁹ m³
+and 6.2 × 10⁻⁵ kg. The bed ledger includes reserved substrate, boundary bedload
+and the separately integrated pre-move STM area bias; the hydraulic open-boundary
+ledger is separate. At the first shear move, both independently identified new
+faces had exactly zero discharge, then |u| ≤ 0.0055 m/s on the following step.
+Sampling every timestep over 240–720 s gave peak link speeds of 5.84 m/s
+(moving) and 5.92 m/s (fixed), with minimum timesteps of 1.90 and 1.93 s.
+
+The calibrated run accepted 237 moves. Every reopened link started with zero
+discharge. The triangular sweep matched the bank mass within 4.4 × 10⁻⁸ relative.
+Maximum absolute cumulative remap-water and bed residuals were 1.49 × 10⁻⁸ m³
+and 9.13 × 10⁻⁵ kg. The bed ledger's last update (28,780 s) includes
+1.0985 × 10⁹ kg exposed substrate, −4.1983 × 10⁵ kg net boundary bedload and
+1,655.716 kg pre-move STM area bias. The solver's area floor added
+2,973–3,385 m² of storage area (not bank sediment). The full hydraulic ledger
+finished at 6,082,774 m³ with a 261.50 m³ residual (4.35 × 10⁻⁵ of the initial
+6,012,989 m³); this includes normal solver and boundary errors, not just remaps.
+
+Higher erodibilities did not pass the eight-hour stability check. At 0.55,
+the midpoints retreated 42.323 and 32.841 m, near-inlet scour developed after
+approximately 5 h, and sampled link speed reached 48.20 m/s. At 0.36, mean
+retreat was 24.387 m, but a newly exposed inlet-side face only 0.27 m wide
+reached 28.73 m/s late in the run. Neither setting is a usable calibration.
+The 0.30 result is an eight-hour serial c35 result, not a general stability
+guarantee. Release c35 is not a valid comparator: the original installed
+Release executable fails in its fixed-bank solve, and PETSc did not remove
+the divergence. The unchanged c06 input completed 8 h on two MPI ranks.
+
+#### Agreed scope
+
+| Decision | Step 1 |
+| --- | --- |
+| BE-D0 | Enable retreat only on the morphology path. The new case must use both a `.mor` and a `.sed` file; do not add a separate flow-only case. |
+| BE-D1 | Use one bedload-only fraction: no suspended transport or cohesive fraction. Verify that the input selects the bedload transport path; the legacy `bedload` mapping may still use the internal `SEDTYP_SAND` category with `TRA_BEDLOAD`. |
+| BE-D2–D4 | The IBM remains impermeable. Only retreat is allowed, driven by excess bed shear sampled at the bank. Every bank may retreat independently where the criterion is met; keep endpoints fixed for the first case. |
+| BE-D5 | Deposit the eroded solids into the adjacent wet bed, in the same sediment fraction. Do not create a suspended source or discard the eroded material. |
+| BE-D6 | Leave c06 unchanged. Add c35 as a separate c06-derived morphology case, with constant `.mor` `MorFac = 1`. |
+| BE-D7 | The input polyline is the initial geometry only; its moved position is not persisted. Refuse restart reads for moving-bank runs rather than combining an evolved bed with the original bank. A guard at initialization for any run with retreat enabled, including before morphology spin-up ends, is proposed. |
+| BE-D8 | Use approximately 25 m of retreat in 8 h as a calibration target, not validation. Define the reporting segment and normal-displacement statistic before tuning; fixed endpoints make whole-bank maximum and mean retreat different measures. |
+
+#### Proposed implementation and open choices
+
+1. **Baseline and update point.** Start with c35 in serial, 2D, below crest. The
+   fixed-bank c35 baseline now uses `ImmersedBoundaryMergeAreaFrac = 0.01` (the kernel default),
+   but the bank-retreat prototype rejects merging (`ImmersedBoundaryMergeAreaFrac` must be 0), so a
+   moving-bank case c36 (generated, merging on) follows §9.3.1 (decided 2026-12-11: re-select merges on every bank move).
+   Use `[sediment] sedimentModelNr = 4` with `sedFile` and `morFile`. First verify that
+   c35 actually executes bedload transport and updates the bed with retreat disabled.
+   The STM call chain runs `fm_bott3d` from `step_reduce_transport_morpho` before timestep
+   finalization; the legacy `bathyupdate` is not the STM hook. Stage the retreat update
+   after the regular STM bed update and before finalization, with the same morphology
+   start condition (`time1 >= tstart_user + tmor * tfac`) and bed-update enablement.
+   Do not infer eligibility merely because `fm_update_bed_level` was called: its caller
+   is outside the start-time guard. Use `dtmor = dts * morfac`, taking `morfac` from the
+   STM `.mor` settings. Set the start time unambiguously: FM applies the MDU `Tunit` to
+   the morphology start offset (hours in c06), and `BedUpdStt`, if present, overrides
+   `MorStt`. Keep the existing morphology timestep limiter unless experiments justify
+   changing it; it is not a bound on lateral displacement.
+2. **Compute the retreat request.** Split the interface into segments with a known
+   wet side. As a first closure, sample cell-centred bed shear `taub` on that side
+   as a *proxy* for bank stress. Compare adjacent-cell sampling with a nearby wet
+   stencil that avoids cut-cell slivers; document the stencil and the treatment of dry
+   banks. With mass erosion flux `E = alpha * max(tau_b - tau_c, 0)`, use normal
+   retreat speed `E / (rho_s * (1 - p))`, where `rho_s` is grain density and `p` is
+   bank porosity. Advance into the solid by that speed times `dtmor`, subject to a
+   geometric displacement bound. Calibrate `alpha` only after verifying the proxy and
+   the chosen critical shear `tau_c`; do not treat either as a validated bank law.
+   Offset interior points while holding endpoints fixed. Define how offsets join at
+   vertices and reject inverted, folded or self-intersecting geometry before committing
+   it. If rebuilds are batched for cost, track pending displacement and credit sediment
+   only for the sweep actually accepted, never once on request and again on rebuild.
+3. **Reclip the mesh and transfer hydraulic state.** First spike an offset that stays
+   inside the initial cut cells and another that enters a previously solid cell. The
+   latter determines whether enough pristine mesh/connectivity survives initialization
+   to update in place. Inventory the affected flow endpoints, adjacency, wet polygons,
+   face widths, bed levels, storage and solver arrays. Compare rebuilding from the
+   pristine mesh with a fixed superset that retains all candidate cells/links and
+   toggles them as the bank moves. A pristine source is needed wherever clipping has
+   discarded geometry; that alone does not require regenerating the entire network on
+   every step. Prefer the least intrusive approach that passes both crossing tests.
+   Do not activate new storage by copying stage unchanged, or initialize every new
+   cell dry by default. Compare a conservative local stage solve across connected
+   donor and newly wet cells with wetting through the solver from a dry start. For
+   either option, account for water drawn from donors, retain existing water and
+   momentum where possible, and check the first-step discharge, speed, bedload and
+   Courant limit in newly active cells. Define the bed elevation of newly exposed
+   material before either experiment. Report any area-floor contribution separately;
+   use the actual solver storage relation to close the water ledger.
+4. **Deposit the eroded solids and commit.** Compute eroded bulk volume from the
+   *actual* swept polygon area and erodible bank thickness (`L * delta_n * H` for
+   a straight, uniformly displaced interior segment). Select and document `H`; the
+   channel depth does not by itself determine bank thickness. Convert bulk volume to
+   solids with `1 - p`, then convert to the receiving bed's storage units using its
+   density/porosity convention. Route solids only to connected adjacent wet recipients
+   and update the STM bed inventory and hydraulic bed levels consistently, once per
+   accepted move. If geometry, a wet recipient or a conservative transfer cannot be
+   established, do not commit a partial update. The combined remap and bed deposit
+   must close the water and sediment ledgers; include bedload boundary flux and other
+   existing STM terms when checking the full-run sediment balance.
+
+#### Verification gates
+
+| Gate | Evidence required before proceeding |
+| --- | --- |
+| BE-G0 (M0) | Review the update point, connectivity options, wetting and bed initialization, deposition units and recipient rule. Choose the serial geometry strategy and define unsupported-configuration errors before enabling moving banks. |
+| BE-G1 (M1) | Generate/register c35 separately, reproduce a nonzero fixed-bank bedload/bed-change baseline, and check the zero-transport control. No new flow-only input and no changes to c06. |
+| BE-G2 (serial subset of M2) | Use a prescribed straight-bank offset as a test oracle, not a production erosion law. Check no displacement, an in-cell move, a cell crossing, and swept area/solid volume independent of the implementation. Report local and cumulative water and solids residuals with the §9.2.5 tolerance; confirm no spurious discharge or sediment spike in the newly wet region. Verify that a moving-bank restart read fails explicitly. |
+| BE-G3 (first slice of M3) | Below threshold: no motion or bank deposit. Above threshold: independent checks of displacement and solids transfer for one step, then the 8 h c36 run (merging on, §9.3.1 S8) with the calibration metric, budgets and timestep diagnostics. Verify no change on the disabled path, including c06. |
+
+Two-rank comparison, including a partition crossing, follows the serial gates; it is
+not implied by c06 already running in MPI. Restart continuation, merging under motion,
+advance, overtopping, multilevel banks and production validation remain deferred.
+
+**M2 geometry and water-remap spike (2026-12-10):** `test_prescribed_bank_reclip` restores the
+uncut `ba`, `bai`, `kfs` and `wu` snapshots and reconstructs each cell's full polygon
+from the retained network-cell nodes before reusing `cutcelwu_ibm_union`. For a straight
+bank at x = 12 m, it checks repeat clipping with no motion, an in-cell shift to x = 11 m,
+and a cell-crossing shift to x = 8 m. The wet-area increases are 10 m² and 40 m²; for a
+10 m bank segment, 3 m erodible height and porosity 0.4, the independently computed
+cumulative swept solid volume is 72 m³. The crossed face reopens to its full width.
+The pure `ibm_remap_water_volume` helper preserves the 2D `area * max(stage - bed, 0)`
+storage relation by applying one additive stage offset across a supplied patch; dry
+newly active cells remain dry. The crossing test combines this helper with the changed
+cell areas and verifies the local water-volume residual. All 31 IBM geometry tests pass.
+
+This shows the clipping routine can recalculate cell areas and apertures across a cell
+crossing when its pristine geometry is explicitly restored. Since then, a solver-time bank
+update has been added in the working tree (`ibm_update_bank_retreat` in
+`m_ibm_bank_erosion.f90`, called from `m_fm_bott3d.f90`). It is disabled unless the
+`ImmersedBoundaryBankRetreatRate` or `ImmersedBoundaryBankErodibility` keys are set, and
+it rejects restart files and parallel runs. BE-G1 verified the c35 committed baseline
+(merging on; max bed change 0.0869 m, 2560 cells changed) and the zero-transport control (no change).
+No TestBench reference exists yet, and conservative transfer of the rebuilt metrics to
+the live solver still needs validation before M2 is complete.
+
+### 9.3.1 Small-cell merging under bank motion (decided 2026-12-11, implementation in progress)
+
+**Decisions (user):**
+- Option: retreat must work with `ImmersedBoundaryMergeAreaFrac = 0.01` (no merge-off moving-bank copy).
+- Merge policy: **re-select merges at every accepted bank move** (cells may switch merged/unmerged as the bank crosses them).
+- **Decided (user, 2026‑12‑11): D-S3 = (a).** A newly merged source hands its water and bed mass to its target through the patch remap. A newly unmerged cell takes a volume-conserving share of its target's water and bed mass. Stage is the target's stage, and bed is the cell's own bed level. The alternative (b), the storage-dropped rule, was not chosen.
+- Acceptance for the merged moving-bank c36 run: the 8 h run completes; water and bed-mass residuals are within tolerance (§9.2.5); max flow-element speed does not exceed the fixed-bank merged baseline (~2.1 m/s, §9.3) by more than a documented margin; no spurious spike in newly wet cells.
+
+**Why this is not a small change (verified in code, 2026-12-11):**
+- Init order: `cutcelwu_ibm_union` ([cutcelwu.f90](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/cutcelwu.f90:839)) clips, installs, then calls `cutcelwu_merge_small_cells` when `ImmersedBoundaryMergeAreaFrac > 0`. `flow_geominit.f90` (~1300–1320, ~1499) then builds metrics, wet link metrics and Perot weights from the merged `ln`.
+- The merge rewires topology: `cutcelwu_apply_small_cell_merges` ([cutcelwu.f90:1282](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/cutcelwu.f90:1282)) changes `ln` for links of each source, moves the source's link list to the target (`ibm_node_replace_links`, [cutcelwu.f90:1810](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/cutcelwu.f90:1810)), zeroes `wu` of the shared link, and sets `ba`, `bai`, `kfs` of the source to 0. It also replaces the target's polygon and `ba`/`ba_wet` (`cutcelwu_merge_small_cells`, [cutcelwu.f90:1433](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/cutcelwu.f90:1433)).
+- Selection is `ibm_select_small_cell_merges` ([m_immersed_boundary.f90:138](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/m_immersed_boundary.f90:138)): a source is a flow cell with `ba_wet <= frac * ba_full` and `kfs == 1`; it is blocked if it touches another source or a non-2D link.
+- `ibm_clip_mesh` ([cutcelwu.f90:861](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/cutcelwu.f90:861)) clips from pristine `netcell` geometry and `ba_full`/`wu_full`, so it does not depend on the current topology. The retreat does **not** restore topology: `ibm_update_bank_retreat` ([m_ibm_bank_erosion.f90:132](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/m_ibm_bank_erosion.f90:132)) reclips, installs, rebuilds link metrics on the current `ln`, and resets only geometry and bed/water state.
+- The merge-off guard is at [unstruc_model.f90:1984–1994](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_data/unstruc_model.f90:1984) (`ImmersedBoundaryMergeAreaFrac > 0` rejected for retreat).
+- Source cells that become merged must hand their water and bed mass to the target. Source cells that become unmerged must regain area with a defined stage and bed mass. The retreat's patch remap (`ibm_remap_water_volume`) is the candidate mechanism.
+
+**Steps (continue in this order; tick each when done):**
+- [x] **S1. Pristine topology snapshot.** Done: `t_ibm_state` gained `ln_unmerged`, `kfs_unmerged`, `nd_lnx_unmerged`, `nd_ln_ptr`, `nd_ln_unmerged`; `cutcelwu_save_unmerged_topology` / `cutcelwu_restore_unmerged_topology` / `cutcelwu_discard_unmerged_topology` in `cutcelwu.f90`. The save runs after the init install and before `cutcelwu_merge_small_cells`. `kcu` is not saved because the merge never changes it. The restore path is not yet exercised (retreat not wired; see S2). Store them in `ibm_state` (or a module-level save). Serial-only path: MPI is rejected for retreat, so ghost sharing is not needed. Anchor: `cutcelwu_ibm_union` at [cutcelwu.f90:839](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/cutcelwu.f90:839).
+- [x] **S2. Single merge-apply routine.** Partly done: `cutcelwu_install_merged_mesh(clipped, polygons, during_initialization)` in `cutcelwu.f90` does restore (if a snapshot exists) → `ibm_install_clipped_mesh` → save (first call only) → `cutcelwu_merge_small_cells`. Init now goes through it via `cutcelwu_ibm_union`; the init results are unchanged (IBM/MDU ctest 52/52 pass). Still to do: the retreat must call it (done with S4, since the merge must run on the candidate clip before the budget), and the c05/c35 merged-run comparison. Original step text: Factor out `ibm_restore_topology` (from S1 snapshot) → `ibm_install_clipped_mesh` → `ibm_select_small_cell_merges` (with `ba_wet = clipped%wet_area`) → target polygons via `ibm_merged_wet_polygon` → `cutcelwu_apply_small_cell_merges`. Use it from init (keep the MPI sharing path identical) and from the retreat. Verify init results are unchanged (the c05 merged 1 h run and the c35 merged 8 h baseline in `input_work/`, max speed ~2.10 m/s).
+- [x] **S3. Water and bed transfer for merge changes.** D-S3 decided: option (a), conserve through the patch remap (see the decisions above). Treat the change of merged area as one more area change in `ibm_update_bank_retreat`: the new area of each affected cell is its post-merge `ba` (0 for sources, merged-region area for targets). Use the existing patch remap so that `sum(area*max(stage-bed,0))` is conserved. Mass: the source's mass moves to the target (`sum(mass*area)` conserved). Newly unmerged cell: stage of its target, bed of its own bed level; confirm with the water budget. Read `ibm_remap_water_volume` first to confirm its signature and what it conserves.
+- [x] **S4. Re-select on every accepted move.** Inside `ibm_update_bank_retreat`, after the sweep check and before the mass budget: run S2 on the candidate clip, then compute the deposit/mass/remap with the post-merge areas. Reject the move (fatal, no partial commit) if a merge target is invalid or disconnected, as init does.
+- [x] **S5. Metrics on post-merge topology.** Run `ibm_build_mesh_metrics`, `ibm_set_wet_link_metrics` and `ibm_set_perot_weights` on the post-merge `ln`, exactly as `flow_geominit.f90` does at init. Note the plan limitation (§9.2, ~line 117): rewired links keep their original dx/bed geometry.
+- [x] **S6. Guards.** In [unstruc_model.f90:1984–1994](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_data/unstruc_model.f90:1984): remove the `immersed_boundary_merge_area_frac > 0` rejection. Keep serial, STM, no-restart, and no-constituent guards.
+- [ ] **S7. Focused gtests** (partly done: (a) via `test_small_cell_merge_bank_toggle` and the shallow-group remap test `test_remap_shallow_group_converges`, 54/54 IBM/MDU ctest; (b) only implicitly covered; (c) rejection without partial commit has no dedicated test yet) in `test_ibm_geometry.f90`: (a) a bank move that makes a cell cross the merge threshold toggles its merge; the water and mass residuals are within tolerance; (b) a source becoming unmerged regains area; (c) a merge target outside the stencil or invalid is rejected without partial commit. Run `ctest -R 'test_ibm|test_mdu'` (previously 47/47 pass) and check no order-dependent failure.
+- [ ] **S8. Run the merged moving-bank case c36.** Already generated (`f600_ibm/c36_channel_oblique_ibm_bedload_bank_retreat/`; `ImmersedBoundaryMergeAreaFrac = 0.01`, `ImmersedBoundaryBankErodibility = 0.30`, `ImmersedBoundaryBankCriticalShear = 0.1`, `TStop = 8`; no zero-transport control). Run a scratch copy of its `input/` (git-ignored, e.g. `input_work_c36/`) with `OMP_NUM_THREADS=1 .../dflowfm --autostartstop <mdu>` (about 25 min). Before S6 the run is expected to be rejected at init by the merge guard. After S1–S7: check exit 0, residual logs (`IBM bank budget`), max `mesh2d_ucmag` against the ~2.1 m/s baseline, and re-measure the bank retreat (the §9.3 figures of 23.1 m / 17.1 m were measured with merging off, so they may change).
+- [ ] **S9. Documentation.** Done for the case: c36 is generated by `generate_cases.py` (decided 2026‑12‑11) and listed in the family docs. Still to do after S8: update the §9.3 status and the BE-G gates with the measured results.
+
+**Status (checkpoint for resuming; S1–S6 done, S7 open, S8 in progress, S9 open; updated 2026-12-17):**
+- **Code state:** S1–S6 are implemented. The earlier 55/55 IBM/MDU result predates the restoration. Rebuilt the Debug CLI and kernel tests; `ctest --test-dir build_dflowfm_debug -R 'test_ibm_geometry\.test_perot_weights_use_geometric_wet_area' --output-on-failure` passed 1/1.
+- **Decision (user, 2026-12-16):** use the geometric wet area `A_w` for Perot velocity reconstruction; do not use the raised continuity area `ba_used` to scale the velocity. This preserves the uniform-flow reconstruction and the smooth c05 result. The c36 velocity spikes must be investigated independently; the earlier denominator comparison is not sufficient to establish their root cause. The code and focused test now use `A_w`.
+- **Superseded spike diagnosis:** a previous status attributed the c36 spikes to geometric-area weights and described `ba_used` as their fix (max speed 9.2 m/s with geometric area versus 2.09 m/s with `ba_used`). That change made floored-cell velocities too small and is reverted. Treat the two-run comparison as evidence of a trade-off, not proof of root cause; quantify c36 peaks again with the restored denominator and inspect the local cut-cell/merged-link flux reconstruction.
+- **Focused regression:** renamed the floor-specific test to `test_perot_weights_use_geometric_wet_area`; it keeps a 0.05 m² wet sliver with a 10 m² floored continuity area and checks that its Perot weight uses 0.05 m².
+
+**Geometric-area reruns, 2026-12-16.** Both local runs (`run_perot_wet_area_20261216.log`,
+Debug, one thread) finished 8 h with exit 0. Compare hourly map records, not timestep maxima.
+
+- c05 (merge off): at 3 h the median absolute difference from the mean of positive-speed
+  Cartesian face neighbours in cells with stored area 5–20% of full fell from 0.519 to
+  0.012 m/s (110 cells). One upstream cell still reaches 3.57 m/s. The previous smooth
+  `dflowfmoutput_merge8h` reference has merging **on**; it is not the unmerged control.
+- c36 (`input_work_c36`, merge 0.01, `MorStt = BedUpdStt = 3` h): through 3 h the maximum
+  absolute speed-field difference from that static merged reference was 1.2e-7 m/s.
+  Hourly peak `mesh2d_ucmag` at 3–8 h: 2.09, 8.65, 4.18, 6.57, 7.01, 6.67 m/s.
+  Final normal retreat 13.65/8.65 m; logged cumulative residuals −2.54e-6 m³ water and
+  +1.38e-5 kg bed. **S8 fails the velocity criterion despite small residuals.**
+- At 4 h, 11 of 12 cells above 3 m/s were initially wet slivers that crossed from below
+  to above the 1% merge threshold. At 5–8 h, respectively 4/10, 7/7, 14/14 and 12/13
+  fast cells crossed since 3 h (including initially dry cells). This is a geometric
+  classification, not a recorded merge map. For the 25 m squares the threshold lies in
+  the triangular cut regime: compare `h²/(2 |slope| · 625)` to 0.01, with `h` the open
+  length on the more exposed vertical side from the hourly bank polyline. Do not infer
+  changing area from the static `mesh2d_flowelem_ba`.
+- **Replay target for §9.3.2:** one-based face 4048 at (1087.5, 1162.5) m, bank 2.
+  Its wet fraction goes from 0.753% to 1.722% between 3 and 4 h. Reconstructing the
+  midpoint from logged normal retreat puts the crossing at 11768.94 s (0.989% → 1.025%).
+  At 4 h this face reaches 8.65 m/s; the east edge at (1100, 1162.5) already has
+  `u1 = −9.12 m/s`, `q1 = −118.20 m³/s`. Thus the anomaly is present on a link, not
+  just in plotting the reconstructed velocity. Trace the merge transition and subsequent
+  flow solves; the hourly samples cannot establish when the spike started or prove causality.
+- **Every-step replay, 2026-12-16 (diagnostic, not causal proof):** ran
+  `input_work_c36/c36_bank_transition_detail.mdu` with `Wrimap_every_dt = 1` from
+  10800 to 11100 s. At the first logged bank move (10920 s), the budget reports one
+  opened cell and two opened links, with a water residual of −3.7e−9 m³. Face 2446
+  at (762.5, 987.5) m changes from fill-valued `s1` at 10916.876 s to a valid stage
+  at the move; its `mesh2d_ucmag` reaches 3.36 m/s by 10926.667 s. On its recorded
+  link 4892, `u1`/`q1` reach −10.96 m/s / −109.22 m³/s by 11062.643 s. At the
+  second move (11043.333 s), the log reports zero newly opened cells and links, yet
+  face 2446's speed subsequently rises from 7.21 to 10.44 m/s. This associates the
+  first acceleration with the first move, but shows that new openings alone do not
+  explain the later growth.
+- The records exactly at both bank-move times are incomplete whole-domain snapshots:
+  only 344 faces have finite `s1`, compared with 2560 in the adjacent records. The
+  exact-time row shows face 2446 and its neighbour at 1.19 m while nearby face 2377
+  remains near 3.87 m. The 165 time differences between 166 records agree with
+  `timestep` within 1.2e-7 s. The first two subsequent steps show `s1` on 2446 at
+  1.899 then 5.418 m. South edge 4753 accelerates from 0.294 to 4.967 m/s on the
+  first step; east edge 4892 goes from zero to −2.140 m/s. This is not just a
+  cell-centre reconstruction spike.
+- **Geometry cross-check (one-based map IDs):** integrating the piecewise-linear
+  `ibm_bank_y_bnd` lines over each 25 m square identifies exactly one upward crossing
+  of 6.25 m² at 10920 s: 2446, from 6.108 to 6.281 m² (0.9773% to 1.0049%).
+  It is also the only face gaining valid `s1` between the flanking records. The
+  newly exposed geometric cell is **3797**, not 2446. No crossing at 11043.333 s.
+  The initial static connectivity puts south edge 4753 between 2377 and 2517,
+  consistent with 2446 merged east into 2517 across the narrower opening. The map
+  does not directly record changing link owners or merge targets.
+- **Why the local stage drops despite a closed budget:** before release, 2517 stores
+  238.140 m² (232.031 + 6.108), not the 294.531 m² restored by the 62.5 m² floor
+  on 2446. Applying `ibm_unmerge_bank_groups` to the last pre-move sample dilutes
+  19788.1 to 15999.4 kg/m². At `CDryB = 1600` this implies a −2.368 m target
+  bed change (observed `mor_bl` 2.260 to −0.104 m). Spreading 383.0 m³ over
+  294.531 m² gives 1.300 m mean depth; with the observed post-move beds this
+  estimates stage 1.197 m versus 1.194 m recorded. This is a scale check, not a
+  replay of the intervening flow step, deposition and patch solve. It strongly
+  implicates the storage and bed-mass remap in the initial disturbance, but does
+  not explain the sustained speed growth. Log the intermediate group states and
+  installed link endpoints before changing flux initialisation.
+- **Storage-floor transition fix (2026-12-16):** the 1% merge threshold released
+  previously merged cells while their geometric wet area was still below
+  `baorgfracmin = 10%`; restoring the cut-cell area therefore added artificial
+  continuity storage. On re-selection, only cells already merged are now retained
+  until their wet area exceeds the maximum of the configured merge threshold,
+  relative continuity floor, and absolute `bamin` floor. New merges still use the
+  configured merge threshold. The prior merge map must be
+  snapshotted before replacing the unmerged-topology snapshot, which otherwise
+  deallocates it before selection. This delays release until the area floor no longer
+  expands the cell's storage, without changing the configured threshold for new
+  merge candidates.
+- **Focused checks:** `test_merge_storage_floor` verifies retention below and at the
+  relative and absolute area floors, release above the relative floor, and that
+  new cells still use the 1% threshold.
+  `test_small_cell_merge_bank_toggle` exercises actual mesh installs: storage remains
+  continuous across 5%, 10%, and 11% wet-area states.
+- **c36 transition replay after the fix:** `input_work_c36/c36_bank_transition_flooraware.mdu`
+  completed to 3.5 h with every-step map output from 10800–11100 s. At the 10920 s
+  retreat, face 2446 remained merged and dry in output; edge 4892 remained closed.
+  Its stage stayed near 3.85–3.90 m, rather than dropping to 1.19 m; the maximum
+  cell speed after the move was 2.389 m/s, versus 3.36 m/s by 10926.667 s and
+  10.44 m/s at 11062.643 s in the original trace. This validates removal of the
+  first spike, not the later 8 h response.
+- **8 h c36 validation after the fix:** `input_work_c36/c36_bank_transition_flooraware_8h.mdu`
+  completed with exit 0 and hourly maps. The 1–6 h maximum map speeds remain
+  2.096, 2.092, 2.092, 2.266, 2.298 and 2.252 m/s; the 7 and 8 h maxima rise to
+  3.518 m/s (face 7070) and 3.905 m/s (face 5821), so S8 still fails. Cumulative
+  water and bed residuals at 8 h are 5.25e−7 m³ and −5.55e−6 kg; final bank
+  midpoint normal retreats are 9.219/6.044 m. Face 7070 is wet by the 7 h map,
+  while face 5821 is wet by 8 h. A separate full-run replay wrote 302
+  adaptive-step maps in the 23760–24300 s
+  window. At the reported bank opening at 24026.68 s, faces 7070 and 5821 were
+  still dry/unavailable; neither was involved in that transition. The trace instead
+  shows a 5.062 m/s maximum at face 5303 (1662.5, 937.5 m) at 23897.66 s, with
+  stage 1.889 m and 103.56 m³/s through its sole incident edge 10413. Its reported
+  cell area is 76.96 m² (about 12.3% of a 25 m square), well above the 1% merge
+  threshold. This points to a separate bank-adjacent, narrow-link high-speed
+  mechanism rather than a merge release. A second 8 h replay wrote 129
+  adaptive-step maps around 25080–25320 s. Face 7070 was already active at
+  25080 s, with reported flow area 62.80 m² (the 10% floor of a 625 m² cell) and
+  76.43 m³/s through its sole incident link. Clipping its cell against the
+  time-varying bank polyline gives geometric wet areas 63.34 m² (10.13%) at
+  25200 s and 64.01 m² (10.24%) at 25293 s. Its discharge rose to 149.61 m³/s
+  and speed peaked at 4.86 m/s; the 3.52 m/s hourly maximum at 25200 s was
+  therefore not a one-step release spike. Face 5821 first became valid at
+  25242 s, but its edge discharge was still zero then. An 8 h sensitivity run
+  with `ImmersedBoundaryMergeAreaFrac = 0.1` completed successfully, but did not
+  solve the velocity problem: hourly maxima were 2.065/2.059/2.060 m/s at 1–3 h,
+  then 4.372/4.282/3.835/4.532/4.147 m/s at 4–8 h. Final bank retreats grew to
+  17.85/12.66 m, versus 9.219/6.044 m at 1%; residuals were −2.57e−6 m³ water
+  and −5.80e−5 kg bed. Do not adopt the 10% threshold; investigate the
+  bank-adjacent active-link flux and velocity reconstruction instead.
+- **10% run, 4 h hotspot diagnosis (2026-12-17).** The 4.37 m/s maximum is
+  at face 4239 (1462.5, 837.5). It has two causes, which act together:
+  1. *Bank-toe deposit shoal.* Each accepted move deposits
+     `sweep × bank_height (3 m) × (1−p) × ρs` uniformly over the cut cell and
+     its wet one-ring ([m_ibm_bank_erosion.f90](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/m_ibm_bank_erosion.f90:277)).
+     By the 4 h map (14400 s), the bed of face 4239 had risen from −0.16
+     to 2.99 m, so its depth fell from 3.99 to 0.76 m. The moves just
+     before that snapshot were at 14082, 14203 and 14323 s (sweeps 501,
+     690 and 938 m²). The 1602 m² move at 14443 s came after the snapshot
+     and does not explain the 4 h state. Its two open faces still carried a 45.5 m³/s inflow. The bed is
+     flat (−0.16 m) in the bathymetry, so the whole rise is deposit. The
+     1% run shows the same 3–3.9 m deposits (for example face 341 at 5 h,
+     where h = 0.76 m).
+  2. *Merged-sliver link.* Face 4328 (3 m², 0.5% wet) is merged into 4239.
+     Link 8474 between them is closed. The group drains through the
+     sliver's external link 8650 (wet length 3.4 m, au ≈ 2.6 m²) at
+     q = 41.2 m³/s and u1 = 15.85 m/s. That flow runs from s1 = 3.752 m
+     into s1 = 3.812 m, so it is against the surface gradient. The rewired
+     link enters the target's Perot sum, which gives |u_c| = 4.37 m/s. The
+     geometric Perot over the target's own faces gives only 0.88 m/s. The
+     link opened at the 14323 s move (zeroed) and reached this speed within
+     about 80 s. Suspects are momentum advection or the friction depth on
+     rewired slave links into small volumes, not the pressure gradient.
+  Next: trace u1 and its momentum terms on link 8650 between 14323 and
+  14400 s. Separately, reconsider where the toe deposit goes. A deposit of
+  roughly bank height over a one-ring footprint shoals the channel by up to 3 m.
+
+- **1% run, 7 h high-resolution trace (2026-12-17).** The every-step map in
+  `input_work_c36/dflowfmoutput_spiketrace_7h/c36_bank_transition_7h_map.nc`
+  covers 25080–25320 s. Face 7070 (1987.5, 1112.5) reaches 4.86 m/s at
+  25293 s, while its link 13930 reaches 5.87 m/s at 149.6 m³/s. Thus this is
+  a real link-speed increase, not only a Perot cell-centre reconstruction
+  artifact. Over 25255–25305 s, link speed varies from 4.05 to 6.05 m/s and
+  discharge from 115 to 173 m³/s; face stage oscillates between 2.16 and
+  5.26 m while the adaptive timestep is 1.16–3.21 s. Between 25290 and
+  25293 s, the stage ordering across link 13930 reverses, but its discharge
+  retains its sign. The 25242 s bank move opened zero cells and links, so
+  this is not an immediate newly-opened-link spike.
+  Intersecting the bank-line segment with the cell bounds gives about
+  64 m² wet area for face 7070 at the spike (10.2% of the 625 m² cell).
+  At 8 h, face 5821 has about 66 m² (10.6%) and link 11620 has
+  `q = −135.2 m³/s`, `u1 = −4.88 m/s`; only hourly output is available there,
+  so its temporal behavior is unconfirmed. Both estimated areas exceed the
+  configured 1% merge threshold and are just above the 10% sensitivity
+  threshold, so neither threshold merges these cells. The
+  static `mesh2d_flowelem_ba` field is not the current bank-clipped area and
+  must not be used for these estimates. This points to an oscillatory
+  near-minimum-area bank-cell/link flow response rather than merge-release
+  hysteresis alone. The first 1 s `DtMax` attempt used the stale installed
+  executable, warned that the bank-erosion options were unknown, and produced
+  no IBM bank fields; its output is retained under the explicitly invalid
+  `*_invalid_noIBM` names and is not evidence.
+- **1 s timestep sensitivity (valid run).** The rerun with
+  `build_dflowfm_debug/dflowfm_cli_exe/dflowfm`, unchanged 1% merge threshold,
+  and `DtMax = 1 s` completed successfully. At face 7070 over 25255–25305 s,
+  stage stayed within 3.725–3.743 m, link 13930 within 1.25–1.36 m/s and
+  40–44 m³/s, and cell-centre speed peaked at 0.99 m/s. In the original trace,
+  these ranges were 2.16–5.26 m, 4.05–6.05 m/s and 115–173 m³/s, with a
+  4.86 m/s cell-centre peak. The maximum cell-centre speed anywhere in the
+  same interval of the 1 s run was 2.05 m/s (face 423).
+  This is strong timestep sensitivity, but not a fixed-geometry convergence
+  test: at 25293 s the bank-line midpoint was about 1.55 m farther retreated
+  in the 1 s run, and the clipped wet area of face 7070 was about 81 m²
+  instead of 64 m². Do not treat the lower velocity as a fix or change the
+  merge threshold based on this alone. Next isolate the local hydrodynamic
+  response at the same prescribed bank geometry, then compare the CFL/time
+  integration and aperture-depth terms before choosing between a solver
+  stability change and virtual/group storage treatment.
+
+- **Fixed-bank timestep replays (2026-12-17).** All three local runs reproduce
+  the original stage, link flux and velocity, cell velocity, bank vertices and
+  `mor_bl` exactly at all 103 map times through 25260 s. At that time the
+  debugger freezes bank and bed updates in memory, then changes only the
+  timestep controls. The seed has a 64.008 m² storage area at face 7070,
+  stage 3.687 m and centre speed 3.688 m/s; thus the runs start with a
+  pre-existing hotspot. Bank vertices and `mor_bl` are identical to the seed
+  at every mapped step thereafter. All exit successfully. No solver changes.
+  The every-step maps cover 25080-25320 s; the runtime traces continue to
+  25380 s. Results below exclude the common seed and end at 25320 s.
+
+  | `DtMax` / `CFLMax` | Accepted steps (range, s) | Face 7070 stage range (m) | Link 13930 speed range (m/s) | Link 13930 discharge range (m³/s) | Face 7070 centre speed peak / final (m/s) |
+  |---|---:|---:|---:|---:|---:|
+  | 60 s / 0.70 | 26 (1.16-3.21) | 2.161-5.261 | 4.05-6.05 | 115.2-173.5 | 4.86 / 3.69 |
+  | 60 s / 0.35 | 38 (0.83-1.67) | 3.613-4.168 | 2.68-4.24 | 77.0-121.1 | 3.73 / 2.45 |
+  | 1 s / 0.70 | 60 (1.00) | 3.458-4.352 | 2.14-4.28 | 61.1-121.7 | 3.75 / 1.88 |
+
+  With the original settings the spike recurs at the same time and magnitude
+  as in the unfrozen run, and another stage excursion occurs after 25320 s.
+  Both shorter-step trials damp it, more strongly with the 1 s cap. The
+  original timestep estimator uses outflow only
+  ([setdtorg.f90:135](../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute/setdtorg.f90#L135)).
+  At face 7070, `dt*Qout/V` stays below 0.70 while `dt*Qin/V` reaches 2.39
+  using the prior solved fluxes at timestep selection. That explains why the
+  outflow CFL alone does not demand smaller steps here, but it does not explain
+  the local continuity error below.
+
+- **Late spike diagnosis: stale sparse pressure connectivity.** The first
+  post-freeze adaptive step changes the storage of face 7070 by -8.19 m³
+  despite a net solved inflow of +93.04 m³/s over 2.727 s. The local
+  residual `ΔV/dt - (Qin - Qout)` is -96.04 m³/s. The recorded outflow
+  matches link 14099 to within 4e-6 m³/s in every replay; link 13930's
+  theta-weighted flux identity holds within 2e-8 m³/s. The discrepancy is
+  therefore between the stage solve and the discharged flux, not a velocity
+  reconstruction error. The small logged bank-remap residuals do not test
+  flow-solve continuity.
+
+  At initialization a debugger probe shows link 14099 connects 6984 to
+  7154, with `Lv2(14099) = 28258` pointing to the (7154, 6984) matrix entry.
+  After unmerging, face 7070 drains through that link to 7154.
+  [The bank update](../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/m_ibm_bank_erosion.f90#L370)
+  installs the changed `ln` and `nd`, but the
+  [sparse mapping](../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_utils/solve_guus.F90#L427)
+  is built at [flow initialization](../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/prepost/flow_flowinit.f90#L400)
+  and is not rebuilt on retreat.
+  [Stage assembly](../src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute/s1ini.f90#L334)
+  uses the new endpoints for the diagonal and right-hand side, but the old
+  `Lv2` slot for the off-diagonal. In row 7070 the missing term predicts a
+  residual of `-theta*au*fu*s1(7154)`. Approximating `fu` without damping
+  as `theta*g*dt/d_wet`, with the independently clipped wet-centroid
+  distance `d_wet = 15.733 m`, predicts -96.32 m³/s on the first adaptive
+  step and matches the measured residual within 0.4% over all three mapped
+  traces. The 1 s cap still leaves -35.13 m³/s on its first step: smaller
+  steps reduce the error but do not repair the missing pressure connection.
+
+  **Fix and full-run validation (2026-12-17).** The bank-mesh installer now
+  reports whether any `ln` endpoint changed. After a committed bank move with
+  changed endpoints, the bank routine calls `reducept(ndx, lnx)` to rebuild
+  the sparse pressure matrix and link-to-entry map before the next flow solve.
+  Aperture-only moves do not rebuild. The merge-toggle gtest checks that
+  retaining a merge and changing geometry without a toggle leave topology
+  unchanged, while merge release and reapplication report a change.
+
+  The full c36 run with original settings (`CFLMax = 0.7`, `DtMax = 60 s`,
+  1% merge, `MorStt = BedUpdStt = 3 h`) completed 8 h in
+  `input_work_c36/matrix_refresh_8h/` with exit 0 and no fatal errors. The
+  sparse matrix was reinitialized 147 times for 147 bank moves with endpoint
+  changes (148 `nogauss, nocg` records including initial setup). The late
+  spikes were removed: hourly global maximum cell-centre speeds at 1–8 h are
+  2.096, 2.092, 2.092, 2.262, 2.052, 2.196, 1.987 and 2.070 m/s. At 7 h,
+  the maximum fell from 3.518 m/s at face 7070 to 1.987 m/s; at 8 h, from
+  3.905 m/s at face 5821 to 2.070 m/s. The remaining peaks at 4 h (face
+  267, 2.262 m/s) and 6 h (face 341, 2.196 m/s) are separate from the late
+  hotspot and leave S8's roughly 2.1 m/s criterion unresolved pending a
+  documented acceptance margin. Final midpoint normal retreats are 10.463 m
+  and 8.242 m. The final logged total water and bed residuals are
+  `−7.27e−8 m³` and `−1.87e−5 kg`.
+
+  This supports the sparse-connectivity diagnosis: changing the pressure
+  matrix pairing removes the late-time velocity spike without reducing the
+  timestep. It does not yet verify the local per-step continuity residual
+  independently, nor close S8. Keep the 1% threshold and geometric Perot
+  weights. Next investigate the distinct 4 h/6 h peaks, assess S8's velocity
+  margin, then run the fixed-bank c05 and IBM-off controls before treating
+  this as complete.
+
+  Local outputs: `input_work_c36/fixed_bank_{adaptive,cfl035,dt1}/`, each
+  with `replay.log` and `dflowfmoutput/c36_fixed_bank_replay_map.nc`; full
+  run output is `input_work_c36/matrix_refresh_8h/dflowfmoutput/`.
+
+**Historical experiment only: raised denominator, morphology from t = 0 (superseded).**
+
+- **8 h c36** (`input_work_c36/run_c36_perot_fix.log`): exit 0, 0 FATAL, last retreat record at t = 28690 s, final map at 28800 s. Max `mesh2d_ucmag` is 2.45 m/s (at 3 h); p99 is about 1.55–1.60 m/s throughout; no cell exceeds 3 m/s. This exceeded the ~2.1 m/s baseline by 0.35 m/s (about 17 %).
+- **Budgets:** water residual is about 3.5e-6 m³ (tolerance check to do); bed residual is about 2e-5 kg against about 5.2e8 kg substrate. `bedload in` is the time-integrated net inflow through the open boundaries (`bank_bedload_flux`, [m_ibm_bank_erosion.f90](/workspaces/Delft3D_2/src/engines_gpl/dflowfm/packages/dflowfm_kernel/src/dflowfm_kernel/compute_sediment/m_ibm_bank_erosion.f90:173)). It goes from about +5e3 kg early to −3.7e5 kg at 8 h, so it is net bedload **leaving** downstream. The budget still closes with it, so the sign convention is consistent. This is not yet checked against an independent physical argument.
+- **Bank retreat changed a lot with the fix.** Same merge-on run, final midpoint normal retreat: geometric denominator 27.6 m (bank 1) and 15.9 m (bank 2); fixed denominator 15.4 m and 3.9 m. The merging-off baseline in §9.3 (23.1 / 17.1 m) predates the fix, so it is **not** a like-for-like reference. Merging-off control with the fixed code (`/tmp/c36_off8h`, `EXIT=0`, 0 FATAL, final map 28800 s): final normal retreat 18.1 m (bank 1) and 12.7 m (bank 2), versus 15.4 m and 3.9 m with merging on. Max `mesh2d_ucmag` is 2.01 m/s over the whole run, p99 about 1.60 m/s, p90 about 1.27 m/s. So the Perot fix alone meets the ~2.1 m/s acceptance, and the 2.45 m/s overshoot in the merge-on run is caused by merging. Merging also changes bank 2 retreat by about 9 m, which is not yet explained and must be checked before S8 is accepted.
+- **Still open:** S7(c) (rejection without partial commit has no test); the dry-cell next-step behaviour (decision a) was not inspected; the IBM-off bit-identical regression (33/33 f600 via `build_regression/compare.py`) has not been run; S9 (§9.3 and BE-G gates) waits on the decisions above; scratch cleanup of `/tmp/c36_exp_*` and `/tmp/c36_off8h` is pending.
+
+### 9.3.2 Delft3D 4 PLIC/VOF bank erosion: lessons for FM (2026-12-16)
+
+Source review of `research/Deltares/20170728_PLIC_VOF_bankEROSION` at
+[`b61f75e9e78c`](https://github.com/Deltares/Delft3D/tree/b61f75e9e78c5771e8ddef878a1281321bd4e89d/src/engines_gpl/flow2d3d/packages/flow2d3d_kernel/src).
+This is a structured-grid ADI research implementation, not a validated FM reference run.
+The distinction that matters for c36 is between **changing the geometry**, **initialising fluxes
+on that geometry**, and **estimating the stress that drives the next move**. The branch treats
+these separately; none requires damping the physical cell-centre velocity by the storage floor.
+
+**Trace of a morphodynamic step.** Line numbers refer to the pinned revision, not the current tree.
+
+1. [trisol.f90, first stage](https://github.com/Deltares/Delft3D/blob/b61f75e9e78c5771e8ddef878a1281321bd4e89d/src/engines_gpl/flow2d3d/packages/flow2d3d_kernel/src/main/trisol.f90#L2457)
+   and [second stage](https://github.com/Deltares/Delft3D/blob/b61f75e9e78c5771e8ddef878a1281321bd4e89d/src/engines_gpl/flow2d3d/packages/flow2d3d_kernel/src/main/trisol.f90#L3766)
+   call `bott3d` before `UPDATEbank` (`cutcell == 2`, `nst >= itmorB`, half-step `hdt`).
+   [bott3d.f90](https://github.com/Deltares/Delft3D/blob/b61f75e9e78c5771e8ddef878a1281321bd4e89d/src/engines_gpl/flow2d3d/packages/flow2d3d_kernel/src/compute_sediment/bott3d.f90#L1094)
+   integrates unit bedload transport over open widths (`guu*aguu`, `gvv*agvv`), optionally
+   averages bed-mass increments over virtual groups (1311–1316), then reconciles low/high bed
+   depths (1574–1602). Bank erosion receives the **full** cell area, not the reduced bed-update area.
+2. [COMPUTEtau.f90](https://github.com/Deltares/Delft3D/blob/b61f75e9e78c5771e8ddef878a1281321bd4e89d/src/engines_gpl/flow2d3d/packages/flow2d3d_kernel/src/compute_banks/COMPUTEtau.f90#L368)
+   constructs depth-mean velocities, projects onto the interface or edge tangent, and uses
+   `tau = 9810 U_parallel²/C²` in the Chezy path. It explicitly notes alternating erosion of
+   small and large interface cells. Velocity, shear and erosion-rate smoothing are separate
+   options, not interchangeable: squaring and thresholding are nonlinear. `SUBRsmoothEb.f90:115–173`
+   excludes one-exit neighbours in its stencil. [UPDATEbank.f90](https://github.com/Deltares/Delft3D/blob/b61f75e9e78c5771e8ddef878a1281321bd4e89d/src/engines_gpl/flow2d3d/packages/flow2d3d_kernel/src/compute_banks/UPDATEbank.f90#L451)
+   handles internal segments and grid-aligned edges separately. The ordinary moving-interface
+   law above threshold is `Eb = MF Kbank (tau/taucr − 1)`; displacement is `Eb*dt`.
+   FM uses dimensional excess stress and a mass-to-speed conversion. Do not copy `Kbank` numerically.
+3. `UPDATEbank:531–713,757–821` sweeps segments along normals, checks stencil reach, takes the
+   **union** of neighbouring erosion polygons and intersects it with each cell's old bank portion.
+   Overlaps therefore count once. `poros` is open plan area fraction, **not sediment porosity**:
+   add `A_eroded/A_full`. Bulk volume is `A_eroded*(dpLnew−dpH)` (depth positive down).
+   Newly exposed cells use old open neighbours for low-bed depth, stage and concentration.
+   [reconVOF.f90](https://github.com/Deltares/Delft3D/blob/b61f75e9e78c5771e8ddef878a1281321bd4e89d/src/engines_gpl/flow2d3d/packages/flow2d3d_kernel/src/compute_banks/reconVOF.f90#L454)
+   includes a Parker–Youngs normal estimate and an `ALPHAvof` intercept from the fraction (814).
+   For future multi-segment FM banks, test overlapping sweeps, a grid-aligned bank and a corner
+   crossing against the old/new polygon difference before considering a change of representation.
+4. **Not all distribution modes conserve sediment.** `TYPEdistrBANKerod` starts at 1
+   (`flow2d3d_data/src/gdp/initimbound.f90:496`, overridable in `rdimbound.f90:889`).
+   `UPDATEbank:842–1035` mode 1 does not return the eroded volume; mode 2 deposits it uniformly
+   over open area in a 3×3 stencil; mode 3 partitions between bed, suspended source and wash loss.
+   Mode 3 computes a stage correction then sets `ds1=0` (989–990); the source warns about tracer
+   conservation. Keep FM's connected-patch water solve and explicit solid-mass budget. For a future
+   split, check deposited + suspended + exported dry mass against the swept solid inventory per
+   fraction, keeping exposed substrate separate. Do not spread across a disconnected bank.
+5. `trisol:2504–2602,3807–3895` refreshes volumes, geometry, face depths and fresh links.
+   [PLIC_VOF_STEP](https://github.com/Deltares/Delft3D/blob/b61f75e9e78c5771e8ddef878a1281321bd4e89d/src/engines_gpl/flow2d3d/packages/flow2d3d_kernel/src/compute_banks/PLIC_VOFdelftSUBR.F90#L199)
+   checks wetness, reconstructs the interface and revisits optional virtual merges. `virtMERG.f90:119–137`
+   assigns an area-weighted group mean, not FM's link rewiring. `UPDATEbank:1122–1123` warns that
+   old apertures cannot identify a merge partner for a newly opened cell. There are multiple merge
+   passes, including `UPDATEbankdaCANC` after fresh-link handling; do not transplant their order blindly.
+
+**Experiments for c36, in priority order (proposals, not solver changes).**
+
+1. **Separate link velocity from reconstructed velocity.** At the first anomalous move log old,
+   clipped and finally installed widths, endpoints/merge owner, depth, `q1`, `u1`, wet area and
+   each face contribution to `uc` before and after the move and after the next flow solve. Classify
+   retained, reopened, closed and rewired links separately. Check `Q = u h w` on the final geometry.
+   [FRESHqx.f90:80–99](https://github.com/Deltares/Delft3D/blob/b61f75e9e78c5771e8ddef878a1281321bd4e89d/src/engines_gpl/flow2d3d/packages/flow2d3d_kernel/src/compute_banks/FRESHqx.f90#L80)
+   sets new discharge to zero but scales retained discharge by `w_new/w_old` in the active ADI
+   direction (constant discharge per width). `fullyBANKtoFRESH.f90:77–105` separately seeds fresh
+   velocity from previously open neighbours for `Irov=0`. FM currently holds retained discharge
+   fixed and divides velocity by the width ratio **before** installing merges
+   (`m_ibm_bank_erosion.f90:350–392`). Pure widening lowers that velocity; look for narrowing or
+   changed connectivity before blaming this operation. Compare the two rules on an identical
+   prescribed move, checking patch continuity and momentum as well as peak speed. Never divide
+   by a closed aperture or average an empty neighbour set.
+2. **If link speeds are bounded but `uc` spikes**, check whether the installed external faces,
+   midpoints, centroid and area describe the same merged region. Replay a uniform tangential field
+   across a merge/unmerge and check the M3 identity with internal faces removed. Repeat with a
+   fixed bank, prescribed retreat and merging off to separate geometry errors from shear feedback.
+3. **If only the erosion driver oscillates**, compare FM's weighted bed-shear proxy with
+   bank-tangential stress sampled on connected wet neighbours. Record the unsmoothed signal,
+   one-exit cells and both banks' retreat; test smoothing only in the driver, not the flow field.
+   For all trials retain the c05 smoothness check, c36 pre-motion baseline, S8 velocity checks
+   and §9.2.5 water/solid budgets. The historical branch does not establish the cause of FM spikes.
+
 ---
 
 ## 10. Suggested implementation order and review checkpoints
 
 The following is the historical flow-only POC order. For the proposed subsequent
-morphodynamics work and its distinct approval gates, use §9.2.4.
+morphodynamics work, use §9.3 for the first implementation slice and §9.2.4 for the
+broader programme and its distinct approval gates.
 
 1. **W0 spike** → **Checkpoint A**: assumptions note, decisions D1–D5 confirmed.
 2. **W1 + W2** (config + Cartesian check + U1–U8, U23, U24) → **Checkpoint B**: design review of

@@ -55,6 +55,7 @@ contains
       use m_tpoly
       use m_cutcells
       use m_flowparameters, only: immersed_boundary
+      use m_immersed_boundary, only: ibm_state
       use gridoperations
       use unstruc_model
       use m_wall_clock_time
@@ -160,6 +161,9 @@ contains
 
       if (n12 == 5 .and. immersed_boundary == 1) then
          call cutcelwu_ibm_union(pli)
+         if (allocated(pli)) then
+            ibm_state%bank_polygon = pli(1:isize_tpoly(pli))
+         end if
       else
          do N = 1, NMAX
             if (jaalltogether /= 1) then

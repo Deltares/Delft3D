@@ -62,6 +62,7 @@ contains
    !! Includes erosion of dry points and associated
    !! bathymetry changes
    subroutine fm_bott3d()
+      use m_ibm_bank_erosion, only: ibm_update_bank_retreat
 
    !!
    !! Declarations
@@ -80,7 +81,7 @@ contains
       use m_flowtimes, only: dts, tstart_user, time1, tfac, ti_sed, ti_seds, handle_extra
       use m_turbulence, only: rhowat
       use unstruc_files, only: mdia
-      use m_fm_erosed, only: mtd, tmor, bc_mor_array, lsedtot, e_ssn, bermslopetransport, duneavalan, &
+      use m_fm_erosed, only: mtd, tmor, ti_sedtrans, bc_mor_array, lsedtot, e_ssn, bermslopetransport, duneavalan, &
                              bedw, bed, dbodsd, e_sbcn, e_sbct, e_sbwn, e_sswn, e_sswt, lsed, morfac, &
                              stmpar, susw, tcmp, sbcx, sbcy, morft, ucxq_mor, ucyq_mor, blchg, e_sbwt,&
                              hs_mor, hydrt, sbwx, sbwy, sscx, sscy, sswx, sswy, sedd50, taub, rhosol, &
@@ -329,6 +330,9 @@ contains
       end if
       
       call fm_update_bed_level(dtmor)
+      if (time1 >= tstart_user + tcmp * tfac) then
+         call ibm_update_bank_retreat(dtmor, allow_retreat=time1 >= tstart_user + max(tmor, ti_sedtrans) * tfac)
+      end if
 
       !
       call timstop(handle_extra(89))

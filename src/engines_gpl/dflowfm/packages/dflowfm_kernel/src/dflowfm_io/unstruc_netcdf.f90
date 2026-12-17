@@ -3772,7 +3772,8 @@ contains
       use bedcomposition_module, only: POROS_IN_DENSITY
       use m_bedform
       use m_wind
-      use m_flowparameters, only: jatrt, ibedlevtyp, map_write_settings
+      use m_flowparameters, only: jatrt, ibedlevtyp, map_write_settings, immersed_boundary
+      use m_immersed_boundary, only: ibm_bank_count, ibm_bank_max_vertex_count, ibm_pack_bank_polygons
       use m_mass_balance_area_data
       use m_fm_wq_processes
       use m_xbeach_data, hminlw_xb => hminlw
@@ -3836,6 +3837,10 @@ contains
       real(kind=dp), dimension(:), allocatable :: numlimdtdbl
       real(kind=dp), dimension(:), allocatable :: work1d, work1d2
       real(kind=dp), dimension(:), allocatable :: work1d_links
+      real(kind=dp), dimension(:), allocatable :: ibm_bank_x, ibm_bank_y
+      real(kind=dp), dimension(:, :), allocatable :: ibm_bank_x_bnd, ibm_bank_y_bnd
+      integer, dimension(:), allocatable :: ibm_bank_number
+      integer :: nBank, nBankVert
       real(kind=dp) :: dicc
 
       real(kind=dp), dimension(:), pointer :: dens
@@ -3952,6 +3957,45 @@ contains
 
          if (map_write_settings%numlimdt > 0) then
             ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_numlimdt, nc_precision, UNC_LOC_S, 'Numlimdt', '', 'Number of times flow element was Courant limiting', '1', cell_method='point', jabndnd=jabndnd_)
+         end if
+
+         ! Immersed-boundary banks: time-dependent polygons without mesh topology (UGRID nodes are static).
+         ! Each bank is one CF cell whose vertices are stored in the bounds of its coordinates, so that
+         ! tools such as QUICKPLOT plot ibm_bank_number as moving polygons.
+         if (immersed_boundary == 1 .and. ibm_bank_count() > 0 .and. ibm_bank_max_vertex_count() > 0) then
+            associate (ncid => mapids%ncid, ids => mapids%id_tsp)
+               ierr = nf90_def_dim(ncid, 'ibm_bank', ibm_bank_count(), ids%id_ibmbankdim)
+               ierr = nf90_def_dim(ncid, 'ibm_bank_max_vertex', ibm_bank_max_vertex_count(), ids%id_ibmbankvertexdim)
+               ierr = nf90_def_var(ncid, 'ibm_bank_x', nc_precision, [ids%id_ibmbankdim, ids%id_timedim], ids%id_ibmbankx)
+               ierr = nf90_def_var(ncid, 'ibm_bank_y', nc_precision, [ids%id_ibmbankdim, ids%id_timedim], ids%id_ibmbanky)
+               ierr = unc_addcoordatts(ncid, ids%id_ibmbankx, ids%id_ibmbanky, jsferic)
+               ierr = nf90_put_att(ncid, ids%id_ibmbankx, 'long_name', 'mean vertex x-coordinate of immersed-boundary bank polygon')
+               ierr = nf90_put_att(ncid, ids%id_ibmbanky, 'long_name', 'mean vertex y-coordinate of immersed-boundary bank polygon')
+               ierr = nf90_put_att(ncid, ids%id_ibmbankx, 'bounds', 'ibm_bank_x_bnd')
+               ierr = nf90_put_att(ncid, ids%id_ibmbanky, 'bounds', 'ibm_bank_y_bnd')
+               ierr = nf90_def_var(ncid, 'ibm_bank_x_bnd', nc_precision, [ids%id_ibmbankvertexdim, ids%id_ibmbankdim, ids%id_timedim], ids%id_ibmbankxbnd)
+               ierr = nf90_def_var(ncid, 'ibm_bank_y_bnd', nc_precision, [ids%id_ibmbankvertexdim, ids%id_ibmbankdim, ids%id_timedim], ids%id_ibmbankybnd)
+               ierr = unc_addcoordatts(ncid, ids%id_ibmbankxbnd, ids%id_ibmbankybnd, jsferic)
+               ierr = nf90_put_att(ncid, ids%id_ibmbankxbnd, 'long_name', 'x-coordinate of immersed-boundary bank polygon vertices')
+               ierr = nf90_put_att(ncid, ids%id_ibmbankybnd, 'long_name', 'y-coordinate of immersed-boundary bank polygon vertices')
+               ! The _FillValue type must match the variable type, otherwise netCDF fails when it extends the record.
+               if (nc_precision == nf90_double) then
+                  ierr = nf90_put_att(ncid, ids%id_ibmbankx, '_FillValue', dmiss)
+                  ierr = nf90_put_att(ncid, ids%id_ibmbanky, '_FillValue', dmiss)
+                  ierr = nf90_put_att(ncid, ids%id_ibmbankxbnd, '_FillValue', dmiss)
+                  ierr = nf90_put_att(ncid, ids%id_ibmbankybnd, '_FillValue', dmiss)
+               else
+                  ierr = nf90_put_att(ncid, ids%id_ibmbankx, '_FillValue', real(dmiss, kind=sp))
+                  ierr = nf90_put_att(ncid, ids%id_ibmbanky, '_FillValue', real(dmiss, kind=sp))
+                  ierr = nf90_put_att(ncid, ids%id_ibmbankxbnd, '_FillValue', real(dmiss, kind=sp))
+                  ierr = nf90_put_att(ncid, ids%id_ibmbankybnd, '_FillValue', real(dmiss, kind=sp))
+               end if
+               ierr = nf90_def_var(ncid, 'ibm_bank_number', nf90_int, [ids%id_ibmbankdim, ids%id_timedim], ids%id_ibmbanknumber)
+               ierr = nf90_put_att(ncid, ids%id_ibmbanknumber, 'long_name', 'immersed-boundary bank polygon number')
+               ierr = nf90_put_att(ncid, ids%id_ibmbanknumber, 'units', '1')
+               ierr = nf90_put_att(ncid, ids%id_ibmbanknumber, 'coordinates', 'ibm_bank_x ibm_bank_y')
+               ierr = nf90_put_att(ncid, ids%id_ibmbanknumber, '_FillValue', imiss)
+            end associate
          end if
 
          ! Time dependent grid layers
@@ -5103,6 +5147,28 @@ contains
          numlimdtdbl = real(numlimdt, kind=dp) ! To prevent stack overflow. TODO: remove once integer version is available.
          ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_numlimdt, UNC_LOC_S, numlimdtdbl, jabndnd=jabndnd_)
          deallocate (numlimdtdbl)
+      end if
+
+      ! Immersed-boundary bank polygons (only defined when banks exist at map-file creation)
+      if (mapids%id_tsp%id_ibmbankx >= 0) then
+         associate (ncid => mapids%ncid, ids => mapids%id_tsp)
+            ierr = nf90_inquire_dimension(ncid, ids%id_ibmbankdim, len=nBank)
+            ierr = nf90_inquire_dimension(ncid, ids%id_ibmbankvertexdim, len=nBankVert)
+            allocate (ibm_bank_x(nBank), ibm_bank_y(nBank), ibm_bank_number(nBank))
+            allocate (ibm_bank_x_bnd(nBankVert, nBank), ibm_bank_y_bnd(nBankVert, nBank))
+            if (ibm_pack_bank_polygons(ibm_bank_x_bnd, ibm_bank_y_bnd, ibm_bank_x, ibm_bank_y, dmiss)) then
+               ibm_bank_number = imiss
+               ibm_bank_number(1:ibm_bank_count()) = [(i, i=1, ibm_bank_count())]
+               ierr = nf90_put_var(ncid, ids%id_ibmbankx, ibm_bank_x, start=[1, itim], count=[nBank, 1])
+               ierr = nf90_put_var(ncid, ids%id_ibmbanky, ibm_bank_y, start=[1, itim], count=[nBank, 1])
+               ierr = nf90_put_var(ncid, ids%id_ibmbankxbnd, ibm_bank_x_bnd, start=[1, 1, itim], count=[nBankVert, nBank, 1])
+               ierr = nf90_put_var(ncid, ids%id_ibmbankybnd, ibm_bank_y_bnd, start=[1, 1, itim], count=[nBankVert, nBank, 1])
+               ierr = nf90_put_var(ncid, ids%id_ibmbanknumber, ibm_bank_number, start=[1, itim], count=[nBank, 1])
+            else
+               call mess(LEVEL_WARN, 'Immersed-boundary bank polygons grew beyond the size at map-file creation; not written at this time.')
+            end if
+            deallocate (ibm_bank_x, ibm_bank_y, ibm_bank_number, ibm_bank_x_bnd, ibm_bank_y_bnd)
+         end associate
       end if
 
       ! Time dependent grid layers

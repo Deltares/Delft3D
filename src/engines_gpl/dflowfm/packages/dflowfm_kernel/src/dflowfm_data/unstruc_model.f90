@@ -465,6 +465,7 @@ contains
 !! Important in loadModel() process.
 !! @see writeMDUFile
    subroutine readMDUFile(filename, istat)
+      use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
       use time_module, only: ymd2modified_jul, datetimestring_to_seconds
       use m_flow, notinuse_s => success
       !,                  only : kmx, layertype, mxlayz, z_layer_growth_factor, iturbulencemodel, &
@@ -1127,6 +1128,9 @@ contains
       call prop_get(md_ptr, 'numerics', 'ImmersedBoundaryTangentialCorrection', immersed_boundary_tangential_correction)
       call prop_get(md_ptr, 'numerics', 'ImmersedBoundarySmallEdgeFrac', immersed_boundary_small_edge_frac)
       call prop_get(md_ptr, 'numerics', 'ImmersedBoundaryProjection', immersed_boundary_projection)
+      call prop_get(md_ptr, 'numerics', 'ImmersedBoundaryBankRetreatRate', ibm_bank_retreat_rate)
+      call prop_get(md_ptr, 'numerics', 'ImmersedBoundaryBankErodibility', ibm_bank_erodibility)
+      call prop_get(md_ptr, 'numerics', 'ImmersedBoundaryBankCriticalShear', ibm_bank_critical_shear)
 
       if (immersed_boundary < 0 .or. immersed_boundary > 1) then
          call mess(LEVEL_ERROR, 'ImmersedBoundary must be 0 (off) or 1 (on).')
@@ -1975,6 +1979,21 @@ contains
       call prop_get(md_ptr, 'restart', 'RestartFile', md_restartfile, success)
       call prop_get(md_ptr, 'restart', 'RestartDateTime', restart_date_time, success)
       call prop_get(md_ptr, 'restart', 'RstIgnoreBl', jarstignorebl, success)
+      if (.not. all(ieee_is_finite([ibm_bank_retreat_rate, ibm_bank_erodibility, ibm_bank_critical_shear])) .or. &
+          min(ibm_bank_retreat_rate, ibm_bank_erodibility, ibm_bank_critical_shear) < 0.0_dp) then
+         call mess(LEVEL_ERROR, 'ImmersedBoundary bank retreat rate, erodibility and critical shear must be finite and nonnegative.')
+      end if
+      if (max(ibm_bank_retreat_rate, ibm_bank_erodibility) > 0.0_dp) then
+         if (min(ibm_bank_retreat_rate, ibm_bank_erodibility) > 0.0_dp) then
+            call mess(LEVEL_ERROR, 'ImmersedBoundary bank retreat requires either a prescribed rate or erodibility, not both.')
+         end if
+         if (immersed_boundary /= 1 .or. jampi > 0 .or. .not. stm_included) then
+            call mess(LEVEL_ERROR, 'ImmersedBoundary bank retreat requires serial IBM and the STM sediment model.')
+         end if
+         if (len_trim(md_restartfile) > 0) then
+            call mess(LEVEL_ERROR, 'ImmersedBoundary bank retreat does not support RestartFile.')
+         end if
+      end if
 
 ! External forcings
       call prop_get(md_ptr, 'external forcing', 'ExtForceFile', md_extfile, success)
@@ -3465,6 +3484,11 @@ contains
       end if
       if (writeall .or. immersed_boundary_projection /= 0) then
          call prop_set(prop_ptr, 'numerics', 'ImmersedBoundaryProjection', immersed_boundary_projection, 'Project reconstructed IBM cell velocities onto the free-slip plane (0: no, 1: yes)')
+      end if
+      if (max(ibm_bank_retreat_rate, ibm_bank_erodibility) > 0.0_dp) then
+         call prop_set(prop_ptr, 'numerics', 'ImmersedBoundaryBankRetreatRate', ibm_bank_retreat_rate, 'Prescribed midpoint retreat speed [m/s]')
+         call prop_set(prop_ptr, 'numerics', 'ImmersedBoundaryBankErodibility', ibm_bank_erodibility, 'Bank erosion coefficient [kg/(m2 s Pa)]')
+         call prop_set(prop_ptr, 'numerics', 'ImmersedBoundaryBankCriticalShear', ibm_bank_critical_shear, 'Critical bed shear proxy [Pa]')
       end if
       if (writeall .or. sdu_update_s1 > 0) then
          call prop_set(prop_ptr, 'numerics', 'SubsUplUpdateS1', sdu_update_s1, 'Update water levels (S1) due to subsidence / uplift')

@@ -47,6 +47,10 @@ class CaseSpec:
     parallel: bool = False
     tangential_correction: int = 0
     merge_area_frac: float | None = None
+    morphology: bool = False
+    bank_retreat: bool = False
+    zero_transport_control: bool = True
+    morphology_spin_up_hours: float = 0.0
 
     @property
     def uses_ibm(self) -> bool:
@@ -119,6 +123,29 @@ def build_case_specs() -> list[CaseSpec]:
             "ibm",
             25.0,
             merge_area_frac=0.01,
+        ),
+        CaseSpec(
+            "c35_channel_oblique_ibm_bedload",
+            "M1",
+            "Oblique channel with IBM and fixed-bank bedload",
+            "channel",
+            "ibm",
+            25.0,
+            merge_area_frac=0.01,
+            morphology=True,
+        ),
+        CaseSpec(
+            "c36_channel_oblique_ibm_bedload_bank_retreat",
+            "M1b",
+            "Oblique channel with IBM, small-cell merging on, and moving banks with bedload",
+            "channel",
+            "ibm",
+            25.0,
+            merge_area_frac=0.01,
+            morphology=True,
+            bank_retreat=True,
+            zero_transport_control=False,
+            morphology_spin_up_hours=3.0,
         ),
     ]
 
@@ -407,8 +434,10 @@ def _point_in_polygon(
     inside = np.zeros(x.shape, dtype=bool)
     for index, (x1, y1) in enumerate(polygon):
         x2, y2 = polygon[(index + 1) % len(polygon)]
+        if y1 == y2:
+            continue
         crosses = (y1 > y) != (y2 > y)
-        x_intersection = (x2 - x1) * (y - y1) / (y2 - y1 + np.finfo(float).tiny) + x1
+        x_intersection = (x2 - x1) * (y - y1) / (y2 - y1) + x1
         inside ^= crosses & (x < x_intersection)
     return inside
 
@@ -1116,10 +1145,20 @@ def _write_external_forcing(input_dir: Path, metadata: dict[str, Any], case: Cas
     _write_text(input_dir / "forcing.ext", "\n".join(lines), force)
 
 
-def _mdu_text(case: CaseSpec, metadata: dict[str, Any]) -> str:
-    duration_seconds = case.duration_hours * 3600.0
+def _mdu_text(
+    case: CaseSpec, metadata: dict[str, Any], *, zero_transport_control: bool = False
+) -> str:
+    duration_hours = 1.0 if zero_transport_control else case.duration_hours
+    duration_seconds = duration_hours * 3600.0
     map_interval = min(3600.0, duration_seconds)
     history_interval = min(600.0, duration_seconds)
+    control_suffix = "_zero_transport" if zero_transport_control else ""
+    output_dir = f"dflowfmoutput{control_suffix}"
+    mor_file = (
+        f"{case.case_id}_zero_transport.mor"
+        if zero_transport_control
+        else f"{case.case_id}.mor"
+    )
     lines = [
         "[model]",
         "Program = D-Flow FM",
@@ -1133,6 +1172,8 @@ def _mdu_text(case: CaseSpec, metadata: dict[str, Any]) -> str:
         "Kmx = 0",
         "Bamin = 1e-6",
     ]
+    if case.morphology:
+        lines.append("Dpuopt = 1")
     if case.variant == "drypoints":
         lines.append("DryPointsFile = solids.pol")
     else:
@@ -1161,6 +1202,25 @@ def _mdu_text(case: CaseSpec, metadata: dict[str, Any]) -> str:
         )
         if case.merge_area_frac is not None:
             lines.append(f"ImmersedBoundaryMergeAreaFrac = {case.merge_area_frac:g}")
+    if case.bank_retreat:
+        lines.extend(
+            [
+                "ImmersedBoundaryBankErodibility = 0.30",
+                "ImmersedBoundaryBankCriticalShear = 0.1",
+            ]
+        )
+
+    if case.morphology:
+        lines.extend(
+            [
+                "",
+                "[sediment]",
+                "sedimentModelNr = 4",
+                f"sedFile = {case.case_id}.sed",
+                f"morFile = {mor_file}",
+                "morCFL = 1",
+            ]
+        )
 
     chezy = ANNULUS_CHEZY if case.kind == "annulus" else CHANNEL_CHEZY
     lines.extend(
@@ -1179,7 +1239,7 @@ def _mdu_text(case: CaseSpec, metadata: dict[str, Any]) -> str:
             "Tzone = 0",
             "Tunit = H",
             "TStart = 0",
-            f"TStop = {case.duration_hours:.12g}",
+            f"TStop = {duration_hours:.12g}",
             "DtUser = 60",
             "DtMax = 60",
             "DtInit = 1",
@@ -1188,9 +1248,9 @@ def _mdu_text(case: CaseSpec, metadata: dict[str, Any]) -> str:
             "ExtForceFileNew = forcing.ext",
             "",
             "[output]",
-            "OutputDir = dflowfmoutput",
-            f"MapFile = {case.case_id}_map.nc",
-            f"HisFile = {case.case_id}_his.nc",
+            f"OutputDir = {output_dir}",
+            f"MapFile = {case.case_id}{control_suffix}_map.nc",
+            f"HisFile = {case.case_id}{control_suffix}_his.nc",
             f"MapInterval = {map_interval:.12g} 0 {duration_seconds:.12g}",
             f"HisInterval = {history_interval:.12g} 0 {duration_seconds:.12g}",
             "MapFormat = 4",
@@ -1217,6 +1277,33 @@ def _mdu_text(case: CaseSpec, metadata: dict[str, Any]) -> str:
             ]
         )
     return "\n".join(lines) + "\n"
+
+
+def _mor_text(*, bedload_factor: float, spin_up_hours: float = 0.0) -> str:
+    # BedUpdStt is read after MorStt and overrides it, so both must carry the spin-up time.
+    return (
+        "[MorphologyFileInformation]\n"
+        "FileVersion = 02.00\n"
+        "\n"
+        "[Morphology]\n"
+        "MorFac = 1\n"
+        f"MorStt = {spin_up_hours:g}\n"
+        f"BedUpdStt = {spin_up_hours:g}\n"
+        "MorUpd = true\n"
+        "EqmBc = true\n"
+        "DensIn = false\n"
+        "AksFac = 0.5\n"
+        "RWave = 2\n"
+        "AlfaBs = 1\n"
+        "AlfaBn = 1.5\n"
+        "Sus = 0\n"
+        f"Bed = {bedload_factor:.12g}\n"
+        "SusW = 0\n"
+        "BedW = 1\n"
+        "SedThr = 0.25\n"
+        "ThetSD = 0\n"
+        "TraGra = false\n"
+    )
 
 
 def _dimr_xml(case: CaseSpec) -> str:
@@ -1270,7 +1357,17 @@ def _case_doc(case: CaseSpec, metadata: dict[str, Any]) -> str:
         f"IBM {'enabled' if case.uses_ibm else 'disabled'}\n"
         f"\\item[Simulation duration] {case.duration_hours:g} h\n"
         f"\\item[Purpose] {_tex_escape(case.name)}\n"
-        "\\end{description}\n\n"
+        + (
+            "\\item[Morphology] Bedload with MorFac = 1. Banks retreat by the IBM bank-erosion "
+            "model (erodibility 0.30, critical shear 0.1 Pa); small-cell merging is re-selected "
+            "at each accepted bank move. A one-hour zero-bedload control is not generated.\n"
+            if case.bank_retreat
+            else "\\item[Morphology] Fixed-bank bedload baseline; MorFac = 1. A one-hour "
+            "zero-bedload control is also generated. Bank motion is not enabled.\n"
+            if case.morphology
+            else ""
+        )
+        + "\\end{description}\n\n"
         "The generated input directory contains the UGRID mesh, solid polygon geometry, "
         "sampled bed and initial water level, external forcings, observation locations, "
         "and the model configuration. Reference outputs and TestBench XML entries are "
@@ -1312,12 +1409,19 @@ def _write_family_documentation(cases: list[CaseSpec], force: bool) -> None:
         "# D-Flow FM immersed-boundary verification cases\n\n"
         "Inputs and case documentation are generated deterministically by "
         "`doc/generate_cases.py` from the parameters in §7.2 of the implementation plan. "
-        "The generator creates c01–c15 for I1–I9, c16–c33 for the I6 resolution study, and "
-        "c34 for the I4 case with small-cell merging on (c05 has merging off).\n\n"
+        "The generator creates c01–c15 for I1–I9, c16–c33 for the I6 resolution study, "
+        "c34 for the I4 case with small-cell merging on (c05 has merging off), c35 "
+        "for the fixed-bank bedload baseline with small-cell merging on and its one-hour "
+        "zero-transport control, and c36 for the same bedload case with moving banks "
+        "(bank retreat on, small-cell merging re-selected at each bank move; no zero-transport control) "
+        "(c06 remains flow-only).\n\n"
         "Regenerate with the TestBench virtual environment from this directory:\n\n"
         "```bash\n"
         "python generate_cases.py --force\n"
         "```\n\n"
+        "Regenerate only the morphology cases with "
+        "`python generate_cases.py --case c35_channel_oblique_ibm_bedload --force` and "
+        "`python generate_cases.py --case c36_channel_oblique_ibm_bedload_bank_retreat --force`.\n\n"
         "With `--force`, the generator also removes obsolete numbered `solid_*.pol` files left by "
         "earlier polygon layouts;\nunrelated files are preserved.\n\n"
         "The generated inputs use `bedlevel` and `initialWaterLevel` sample blocks in the "
@@ -1459,11 +1563,53 @@ def _write_case(case: CaseSpec, force: bool) -> None:
     )
     _write_text(
         input_dir / "case_metadata.json",
-        json.dumps(metadata, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        json.dumps(
+            {**metadata, "morphology": case.morphology},
+            indent=2,
+            sort_keys=True,
+            allow_nan=False,
+        )
+        + "\n",
         force,
     )
     _write_text(input_dir / f"{case.case_id}.mdu", _mdu_text(case, metadata), force)
     _write_text(input_dir / "dimr.xml", _dimr_xml(case), force)
+    if case.morphology:
+        _write_text(
+            input_dir / f"{case.case_id}.sed",
+            "[SedimentFileInformation]\n"
+            "FileVersion = 02.00\n"
+            "\n"
+            "[SedimentOverall]\n"
+            "Cref = 1.6e3\n"
+            "IopSus = 0\n"
+            "\n"
+            "[Sediment]\n"
+            "Name = bedload\n"
+            "SedTyp = bedload\n"
+            "RhoSol = 2650\n"
+            "SedDia = 2.0e-4\n"
+            "CDryB = 1600\n"
+            "IniSedThick = 10\n"
+            "FacDSS = 1\n",
+            force,
+        )
+        _write_text(
+            input_dir / f"{case.case_id}.mor",
+            _mor_text(bedload_factor=1.0, spin_up_hours=case.morphology_spin_up_hours),
+            force,
+        )
+        if case.zero_transport_control:
+            _write_text(
+                input_dir / f"{case.case_id}_zero_transport.mor",
+                _mor_text(bedload_factor=0.0),
+                force,
+            )
+            _write_text(
+                input_dir / f"{case.case_id}_zero_transport.mdu",
+                _mdu_text(case, metadata, zero_transport_control=True),
+                force,
+            )
     _write_case_documentation(case, metadata, doc_dir, force)
 
 
@@ -1474,6 +1620,10 @@ def _parse_args() -> argparse.Namespace:
         action="store_true",
         help="overwrite generated files and remove stale numbered solid polygons, leaving unrelated files untouched",
     )
+    parser.add_argument(
+        "--case",
+        help="generate only this case's inputs (family documentation still lists all cases)",
+    )
     return parser.parse_args()
 
 
@@ -1481,10 +1631,15 @@ def main() -> None:
     args = _parse_args()
     cases = build_case_specs()
     _write_family_documentation(cases, args.force)
-    for case in cases:
+    selected_cases = cases
+    if args.case is not None:
+        selected_cases = [case for case in cases if case.case_id == args.case]
+        if not selected_cases:
+            raise SystemExit(f"Unknown case: {args.case}")
+    for case in selected_cases:
         _write_case(case, args.force)
         print(f"Generated {case.case_id}: {case.plan_id}, dx={case.dx:g} m, {case.variant}")
-    print(f"Generated {len(cases)} cases under {FAMILY_ROOT}")
+    print(f"Generated {len(selected_cases)} cases under {FAMILY_ROOT}")
 
 
 if __name__ == "__main__":

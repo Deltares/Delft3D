@@ -1,12 +1,14 @@
 # D-Flow FM immersed-boundary verification cases
 
-Inputs and case documentation are generated deterministically by `doc/generate_cases.py` from the parameters in §7.2 of the implementation plan. The generator creates c01–c15 for I1–I9, c16–c33 for the I6 resolution study, and c34 for the I4 case with small-cell merging on (c05 has merging off).
+Inputs and case documentation are generated deterministically by `doc/generate_cases.py` from the parameters in §7.2 of the implementation plan. The generator creates c01–c15 for I1–I9, c16–c33 for the I6 resolution study, c34 for the I4 case with small-cell merging on (c05 has merging off), c35 for the fixed-bank bedload baseline with small-cell merging on and its one-hour zero-transport control, and c36 for the same bedload case with moving banks (bank retreat on, small-cell merging re-selected at each bank move; no zero-transport control; morphology starts after a 3 h hydrodynamic spin-up, `MorStt = BedUpdStt = 3` h, the time the flow takes to reach steady state with morphology off) (c06 remains flow-only).
 
 Regenerate with the TestBench virtual environment from this directory:
 
 ```bash
 python generate_cases.py --force
 ```
+
+Regenerate only the morphology cases with `python generate_cases.py --case c35_channel_oblique_ibm_bedload --force` and `python generate_cases.py --case c36_channel_oblique_ibm_bedload_bank_retreat --force`.
 
 With `--force`, the generator also removes obsolete numbered `solid_*.pol` files left by earlier polygon layouts;
 unrelated files are preserved.
@@ -33,6 +35,8 @@ Reference outputs and TestBench config entries are intentionally not generated: 
 | `c14_wind_setup_ibm` | I9 | 25 m | ibm | Oblique wind setup with IBM |
 | `c15_wind_setup_ibm_tangential` | I9 | 25 m | ibm | Oblique wind setup with tangential correction |
 | `c34_channel_oblique_ibm_merge` | I4 | 25 m | ibm | Oblique channel with IBM, small-cell merging on |
+| `c35_channel_oblique_ibm_bedload` | M1 | 25 m | ibm | Oblique channel with IBM and fixed-bank bedload |
+| `c36_channel_oblique_ibm_bedload_bank_retreat` | M1b | 25 m | ibm | Oblique channel with IBM, small-cell merging on, and moving banks with bedload |
 | `c16_channel_oblique_staircase_dx50p0` | I6 | 50 m | drypoints | Channel staircase refinement at 50 m |
 | `c17_channel_oblique_cutcell_dx50p0` | I6 | 50 m | cutcell | Channel cutcell refinement at 50 m |
 | `c18_channel_oblique_ibm_dx50p0` | I6 | 50 m | ibm | Channel ibm refinement at 50 m |

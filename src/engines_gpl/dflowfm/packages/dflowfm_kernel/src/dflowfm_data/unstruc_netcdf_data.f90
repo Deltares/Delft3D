@@ -110,6 +110,13 @@ module m_unstruc_netcdf_data
       integer :: id_flowelemcrsn(MAX_ID_VAR) = -1 !< Variable ID for cross-section point widths passing through flow node (on 1D).
       integer :: id_jmax = -1
       integer :: id_nCrs = -1
+      integer :: id_ibmbankdim = -1 !< Dimension ID for immersed-boundary bank polygons
+      integer :: id_ibmbankvertexdim = -1 !< Dimension ID for the vertices of one immersed-boundary bank polygon
+      integer :: id_ibmbankx = -1 !< Variable ID for mean vertex x-coordinate of immersed-boundary bank polygons (time dependent)
+      integer :: id_ibmbanky = -1 !< Variable ID for mean vertex y-coordinate of immersed-boundary bank polygons (time dependent)
+      integer :: id_ibmbankxbnd = -1 !< Variable ID for vertex x-coordinates of immersed-boundary bank polygons (time dependent)
+      integer :: id_ibmbankybnd = -1 !< Variable ID for vertex y-coordinates of immersed-boundary bank polygons (time dependent)
+      integer :: id_ibmbanknumber = -1 !< Variable ID for immersed-boundary bank polygon numbers (time dependent)
       integer :: id_morCrsName = -1
       integer :: id_netnodez(MAX_ID_VAR) = -1 !< Variable ID for net node bed level. TODO: AvD: UNST-1318: consider removing here.
 
