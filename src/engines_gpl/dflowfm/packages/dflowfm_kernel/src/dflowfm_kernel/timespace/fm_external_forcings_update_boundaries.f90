@@ -360,13 +360,19 @@ contains
          success = ec_addtimespacerelation(qid, xbndz, ybndz, kdz, kx, filename, filetype, method, operand, xy2bndz, forcingfile=forcing_file, targetindex=targetindex)
 
       else if (nbndu > 0 .and. (qid == 'dischargebnd' .or. qid == 'criticaloutflowbnd' .or. qid == 'weiroutflowbnd' .or. qid == 'absgenbnd')) then
+         facdis = 1
          if (qid == 'absgenbnd') then
             jawave = 4
          end if
          if (qid == 'dischargebnd') then
-            facdis = 1
-            if (index(trim(forcing_file)//'|', '_his.nc|') > 0 ) then
-               call det_net2pli_position(filename, facdis, position_success)
+            if (present(forcing_file)) then
+               if (index(trim(forcing_file)//'|', '_his.nc|') > 0) then
+                  call det_net2pli_position(filename, facdis, position_success)
+                  if (.not. position_success) then
+                     success = .false.
+                     return
+                  end if
+               end if
             end if
          end if
 

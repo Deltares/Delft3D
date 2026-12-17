@@ -242,42 +242,56 @@ contains
                else
                   success = ecSetFileReaderProperties(ecInstancePtr, fileReaderId, ec_filetype, filename, refdate_mjd, tzone, ec_second, name, forcingfile=forcingfile)
                end if
-               ! if (present(additionalScaleFactor)) then
-               !    fileReaderPtr%items(1)%ptr%quantityPtr%factor = fileReaderPtr%items(1)%ptr%quantityPtr%factor * additionalScaleFactor
-               !    if (success) then
-               !       if (fileReaderPtr%ofType == provFile_poly_tim .and. fileReaderPtr%nItems > 0) then
-               !          block
-               !             integer :: connectionNdx, childItemNdx, childFileReaderId
-               !             type(tEcFileReader), pointer :: childFileReaderPtr
-
-               !             do connectionNdx = 1, fileReaderPtr%items(1)%ptr%nConnections
-               !                if (fileReaderPtr%items(1)%ptr%connectionsPtr(connectionNdx)%ptr%nSourceItems < 1) cycle
-               !                childFileReaderId = fileReaderPtr%items(1)%ptr%connectionsPtr(connectionNdx)%ptr%sourceItemsPtr(1)%ptr%providerId
-               !                childFileReaderPtr => ecFindFileReader(ecInstancePtr, childFileReaderId)
-               !                if (.not. associated(childFileReaderPtr)) then
-               !                   call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Unable to find child FileReader.')
-               !                   goto 1234
-               !                end if
-
-               !                if (associated(childFileReaderPtr%bc)) then
-               !                   if (associated(childFileReaderPtr%bc%quantity)) then
-               !                      childFileReaderPtr%bc%quantity%factor = childFileReaderPtr%bc%quantity%factor * additionalScaleFactor
-               !                   end if
-               !                end if
-               !                do childItemNdx = 1, childFileReaderPtr%nItems
-               !                   if (associated(childFileReaderPtr%items(childItemNdx)%ptr%quantityPtr)) then
-               !                      childFileReaderPtr%items(childItemNdx)%ptr%quantityPtr%factor = &
-               !                         childFileReaderPtr%items(childItemNdx)%ptr%quantityPtr%factor * additionalScaleFactor
-               !                   end if
-               !                end do
-               !             end do
-               !          end block
-               !       end if
-               !    end if
-               ! end if
                !message = dump_ec_message_stack(LEVEL_WARN,callback_msg)
                if (.not. success) then
                   goto 1234
+               end if
+               if (present(additionalScaleFactor)) then
+                  if (additionalScaleFactor /= 1.0_dp) then
+                     if (fileReaderPtr%ofType /= provFile_poly_tim .or. fileReaderPtr%nItems < 1) then
+                        call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot scale this file reader.')
+                        goto 1234
+                     end if
+                     block
+                        integer :: connectionNdx, childFileReaderId
+                        type(tEcFileReader), pointer :: childFileReaderPtr
+                        type(tEcItem), pointer :: childItem
+
+                        do connectionNdx = 1, fileReaderPtr%items(1)%ptr%nConnections
+                           if (fileReaderPtr%items(1)%ptr%connectionsPtr(connectionNdx)%ptr%nSourceItems < 1) cycle
+                           childItem => fileReaderPtr%items(1)%ptr%connectionsPtr(connectionNdx)%ptr%sourceItemsPtr(1)%ptr
+                           childFileReaderId = childItem%providerId
+                           childFileReaderPtr => ecFindFileReader(ecInstancePtr, childFileReaderId)
+                           if (.not. associated(childFileReaderPtr)) then
+                              call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Unable to find child FileReader.')
+                              goto 1234
+                           end if
+                           if (.not. associated(childFileReaderPtr%bc)) then
+                              call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Child FileReader has no BC block.')
+                              goto 1234
+                           end if
+                           if (childFileReaderPtr%bc%func /= BC_FUNC_TSERIES .and. &
+                               childFileReaderPtr%bc%func /= BC_FUNC_TIM3D .and. &
+                               childFileReaderPtr%bc%func /= BC_FUNC_CONSTANT) then
+                              call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Unsupported scaled BC function.')
+                              goto 1234
+                           end if
+                           childFileReaderPtr%bc%quantity%factor = childFileReaderPtr%bc%quantity%factor * additionalScaleFactor
+                           childFileReaderPtr%bc%quantity%offset = childFileReaderPtr%bc%quantity%offset * additionalScaleFactor
+                           ! The first two records were read before the additional factor was known.
+                           where (childItem%sourceT0FieldPtr%arr1dPtr /= childFileReaderPtr%bc%quantity%missing .and. &
+                                  childItem%sourceT0FieldPtr%arr1dPtr /= dmiss)
+                              childItem%sourceT0FieldPtr%arr1dPtr = childItem%sourceT0FieldPtr%arr1dPtr * additionalScaleFactor
+                           end where
+                           if (.not. associated(childItem%sourceT0FieldPtr, childItem%sourceT1FieldPtr)) then
+                              where (childItem%sourceT1FieldPtr%arr1dPtr /= childFileReaderPtr%bc%quantity%missing .and. &
+                                     childItem%sourceT1FieldPtr%arr1dPtr /= dmiss)
+                                 childItem%sourceT1FieldPtr%arr1dPtr = childItem%sourceT1FieldPtr%arr1dPtr * additionalScaleFactor
+                              end where
+                           end if
+                        end do
+                     end block
+                  end if
                end if
                if (ecAtLeastOnePointIsCorrection) then ! TODO: Refactor this shortcut (UNST-180).
                   ecAtLeastOnePointIsCorrection = .false. ! TODO: Refactor this shortcut (UNST-180).
