@@ -35,7 +35,7 @@ contains
 
     subroutine part_readhydstep(hyd, itime, istat)
         use m_part_flow
-        use m_part_geom, only: ba, ndx, lnx, lne2ln
+        use m_part_geom, only: ba, ndx, lnx, link2exchange
         use m_part_times, only: time1
         use partmem, only: zmodel, laytop
         use io_ugrid, only: UG_EDGETYPE_BND
@@ -89,21 +89,18 @@ contains
                     enddo
                 enddo
             endif
-            offset = hyd%num_layers * lnx
-            do K = 1, hyd%num_layers
-                do L = 1, lnx  ! horizontal
-                    iql = lne2ln(L)  !loop at boundary cells
-                    if (iql <= 0) cycle
-                    iq = iql + (K - 1) * lnx
-                    ln = ln2ln3D(iql, K)
-                    if (ln <= 0) then
-                       q1(iq) = 0d0
-                       cycle
-                    end if
-                    if (hyd%edge_type(iql) == UG_EDGETYPE_BND) then  ! not a boundary, then reverse discharge?
-                        q1(iq) = hyd%flow(ln)
-                    else
-                        q1(iq) = -hyd%flow(ln)
+            q1 = 0.0d0
+            do L = 1, lnx  ! horizontal
+               iql = link2exchange(L, 1)  !loop at boundary cells
+               if (iql == 0) cycle
+                  do K = 1, hyd%num_layers
+                    iq = abs(iql) + (K - 1) * lnx
+                    ln = link2exchange(L, K)
+                    if (iql == 0) exit
+                    if (ln < 0) then
+                        q1(iq) = hyd%flow(abs(ln))
+                    else if (ln > 0) then
+                        q1(iq) = -hyd%flow(abs(ln))
                     endif
                 end do
             end do
@@ -113,10 +110,11 @@ contains
             ! - the number of interfaces between the layers is one less than the number of layers,
             !   hence the correction.
             !
+            offset = hyd%num_layers * lnx
             do K = 1, hyd%num_layers - 1
                 do L = 1, hyd%nosegl  ! vertical
-                    iq = offset + L + (K - 1) * hyd%nosegl  !
-                    q1(iq) = hyd%flow(iq)
+                    iq = L + (K - 1) * hyd%nosegl  !
+                    q1(offset + iq) = hyd%flow(hyd%num_exchanges_u_dir + iq)
                 end do
             end do
         end if
