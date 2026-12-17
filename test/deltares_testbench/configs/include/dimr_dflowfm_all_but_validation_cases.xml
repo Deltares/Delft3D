@@ -9846,6 +9846,17 @@
       </file>
     </checks>
   </testCase>
+  <testCase name="e02_f500_c08_morpho_fixed_upstream" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f500_implicit1d/c08_morpho_fixed_upstream</path>
+
+    <checks>
+      <file name="dflowfmoutput/c31_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh1d_mor_bl" toleranceAbsolute="0.001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
   <testCase name="e02_f044_c01_waveforcing_1" ref="dflowfm_default">
     <path version="DVC">e02_dflowfm/f044_offline_waves/c01_waveforcing_1</path>
 
