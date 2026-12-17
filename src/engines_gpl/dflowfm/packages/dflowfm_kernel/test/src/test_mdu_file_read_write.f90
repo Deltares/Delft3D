@@ -190,7 +190,7 @@ contains
 
       character(len=*), parameter :: filename = 'test_restart_smoothing.mdu'
       type(t_abort_threshold_guard) :: abort_threshold
-      character(len=80), dimension(7) :: lines
+      character(len=80), dimension(8) :: lines
       integer :: i, ierr, unit
 
       jampi = 0
@@ -199,23 +199,23 @@ contains
          call resetFullFlowModel()
          call resetMaxErrorLevel()
          lines = [character(len=80) :: &
-                  '[General]', 'program = D-Flow FM', '[Numerics]', 'tlfSmo = 3600', &
-                  '[Time]', 'tStart = 7200', '']
+                  '[General]', 'fileVersion = 1.09', 'program = D-Flow FM', '[Numerics]', &
+                  'tlfSmo = 3600', '[Time]', 'tStart = 7200', '']
          select case (i)
          case (2)
-            lines(4) = 'tlfSmo = 0'
+            lines(5) = 'tlfSmo = 0'
          case (3)
-            lines(7) = 'tStartTlfSmo = 0'
+            lines(8) = 'tStartTlfSmo = 0'
          case (4)
-            lines(7) = 'startDateTimeTlfSmo = 20010101010000'
+            lines(8) = 'startDateTimeTlfSmo = 20010101010000'
          case (5)
-            lines(7) = 'startDateTimeTlfSmo = invalid'
+            lines(8) = 'startDateTimeTlfSmo = invalid'
          case (6)
-            lines(7) = 'startDateTimeTlfSmo = '
+            lines(8) = 'startDateTimeTlfSmo = '
          case (8)
-            lines(7) = 'tStartTlfSmo = '
+            lines(8) = 'tStartTlfSmo = '
          case (9)
-            lines(7) = 'tStartTlfSmo = invalid'
+            lines(8) = 'tStartTlfSmo = invalid'
          end select
          call create_file(filename, lines)
          if (i /= 7) then
