@@ -4718,6 +4718,12 @@ contains
             if (stmpar%morpar%moroutput%taurat) then
                ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_taurat, nc_precision, UNC_LOC_S, 'taurat', '', 'Excess bed shear ratio', '-', dimids=[-2, mapids%id_tsp%id_sedtotdim, -1], jabndnd=jabndnd_)
             end if
+            if (stmpar%morpar%moroutput%tcrero) then
+               ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tcrero_bed, nc_precision, UNC_LOC_S, 'tcrero_bed', '', 'Critical bed shear stress for erosion from bed composition', 'N m-2', dimids=[-2, -1], jabndnd=jabndnd_)
+            end if
+            if (stmpar%morpar%moroutput%eropar) then
+               ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_eropar_bed, nc_precision, UNC_LOC_S, 'eropar_bed', '', 'Erosion parameter factor from bed composition', '-', dimids=[-2, -1], jabndnd=jabndnd_)
+            end if
             if (stmpar%morpar%moroutput%dm) then
                ierr = unc_def_var_map(mapids%ncid, mapids%id_tsp, mapids%id_dm, nc_precision, UNC_LOC_S, 'dm', '', 'Arithmetic mean sediment diameter', 'm', dimids=[-2, -1], jabndnd=jabndnd_)
             end if
@@ -5982,6 +5988,12 @@ contains
          if (stmpar%morpar%moroutput%taurat) then
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_taurat, UNC_LOC_S, sedtra%taurat, jabndnd=jabndnd_)
          end if
+         if (stmpar%morpar%moroutput%tcrero) then
+            ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_tcrero_bed, UNC_LOC_S, sedtra%tcrero_bed, jabndnd=jabndnd_)
+         end if
+         if (stmpar%morpar%moroutput%eropar) then
+            ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_eropar_bed, UNC_LOC_S, sedtra%eropar_bed, jabndnd=jabndnd_)
+         end if
          if (stmpar%morpar%moroutput%dm) then
             ierr = unc_put_var_map(mapids%ncid, mapids%id_tsp, mapids%id_dm, UNC_LOC_S, sedtra%dm, jabndnd=jabndnd_)
          end if
@@ -6789,7 +6801,7 @@ contains
          id_1d2d_edges, id_1d2d_zeta1d, id_1d2d_crest_level, id_1d2d_b_2di, id_1d2d_b_2dv, id_1d2d_d_2dv, id_1d2d_q_zeta, id_1d2d_q_lat, &
          id_1d2d_cfl, id_1d2d_flow_cond, id_1d2d_sb, id_1d2d_s1_2d, id_1d2d_s0_2d, id_tidep, id_salp, id_inttidesdiss, &
          id_duneheight, id_dunelength, id_ksd, id_ksr, id_ksmr, id_ks, &
-         id_taurat, id_dm, id_dg, id_dgsd, id_frac, id_mudfrac, id_sandfrac, id_fixfac, id_hidexp, id_mfluff, id_scrn, id_urmscc, id_Fxcc, id_Fycc, &
+         id_taurat, id_tcrero_bed, id_eropar_bed, id_dm, id_dg, id_dgsd, id_frac, id_mudfrac, id_sandfrac, id_fixfac, id_hidexp, id_mfluff, id_scrn, id_urmscc, id_Fxcc, id_Fycc, &
          id_sscx, id_sscy, id_sscx_reconstructed, id_sscy_reconstructed, &
          id_turkin1, id_tureps1, id_vicwwu, id_vicwws, id_vicwws_total, id_difwws_total, id_swanbl, &
          id_rnveg, id_diaveg, id_veg_stemheight
@@ -7757,6 +7769,18 @@ contains
                   ierr = nf90_put_att(imapfile, id_taurat(iid), 'long_name', 'Excess bed shear ratio')
                   ierr = nf90_put_att(imapfile, id_taurat(iid), 'units', '-')
                end if
+               if (stmpar%morpar%moroutput%tcrero) then
+                  ierr = nf90_def_var(imapfile, 'tcrero_bed', nf90_double, [id_flowelemdim(iid), id_timedim(iid)], id_tcrero_bed(iid))
+                  ierr = nf90_put_att(imapfile, id_tcrero_bed(iid), 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+                  ierr = nf90_put_att(imapfile, id_tcrero_bed(iid), 'long_name', 'Critical bed shear stress for erosion from bed composition')
+                  ierr = nf90_put_att(imapfile, id_tcrero_bed(iid), 'units', 'N m-2')
+               end if
+               if (stmpar%morpar%moroutput%eropar) then
+                  ierr = nf90_def_var(imapfile, 'eropar_bed', nf90_double, [id_flowelemdim(iid), id_timedim(iid)], id_eropar_bed(iid))
+                  ierr = nf90_put_att(imapfile, id_eropar_bed(iid), 'coordinates', 'FlowElem_xcc FlowElem_ycc')
+                  ierr = nf90_put_att(imapfile, id_eropar_bed(iid), 'long_name', 'Erosion parameter factor from bed composition')
+                  ierr = nf90_put_att(imapfile, id_eropar_bed(iid), 'units', '-')
+               end if
                if (stmpar%morpar%moroutput%dm) then
                   ierr = nf90_def_var(imapfile, 'dm', nf90_double, [id_flowelemdim(iid), id_timedim(iid)], id_dm(iid))
                   ierr = nf90_put_att(imapfile, id_dm(iid), 'coordinates', 'FlowElem_xcc FlowElem_ycc')
@@ -8526,6 +8550,12 @@ contains
             !
             if (stmpar%morpar%moroutput%taurat) then
                ierr = nf90_inq_varid(imapfile, 'taurat', id_taurat(iid))
+            end if
+            if (stmpar%morpar%moroutput%tcrero) then
+               ierr = nf90_inq_varid(imapfile, 'tcrero_bed', id_tcrero_bed(iid))
+            end if
+            if (stmpar%morpar%moroutput%eropar) then
+               ierr = nf90_inq_varid(imapfile, 'eropar_bed', id_eropar_bed(iid))
             end if
             if (stmpar%morpar%moroutput%dm) then
                ierr = nf90_inq_varid(imapfile, 'dm', id_dm(iid))
@@ -9475,6 +9505,12 @@ contains
 
             if (stmpar%morpar%moroutput%taurat) then
                ierr = nf90_put_var(imapfile, id_taurat(iid), sedtra%taurat(1:ndxndxi, :), [1, 1, itim], [ndxndxi, stmpar%lsedtot, 1])
+            end if
+            if (stmpar%morpar%moroutput%tcrero) then
+               ierr = nf90_put_var(imapfile, id_tcrero_bed(iid), sedtra%tcrero_bed(1:ndxndxi), [1, itim], [ndxndxi, 1])
+            end if
+            if (stmpar%morpar%moroutput%eropar) then
+               ierr = nf90_put_var(imapfile, id_eropar_bed(iid), sedtra%eropar_bed(1:ndxndxi), [1, itim], [ndxndxi, 1])
             end if
             if (stmpar%morpar%moroutput%dm) then
                ierr = nf90_put_var(imapfile, id_dm(iid), sedtra%dm(1:ndxndxi), [1, itim], [ndxndxi, 1])

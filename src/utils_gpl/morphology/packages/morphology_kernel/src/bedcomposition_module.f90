@@ -130,7 +130,8 @@ integer, parameter, public :: EROS_WHITEHOUSE   = 1 !< Whitehouse (2001) cohesiv
 integer, parameter, public :: EROS_LE_HIR       = 2 !< Le Hir (2011) cohesive-sediment erodibility model.
 integer, parameter, public :: EROS_ALONSO       = 3 !< Alonso et al. (2021) cohesive-sediment erodibility model.
 integer, parameter, public :: EROS_WINTERWERP   = 4 !< Winterwerp (2013) cohesive-sediment erodibility model.
-integer, parameter, public :: EROS_MUSA         = 5 !< MUSA cohesive-sediment erodibility model (Weerdenburg).
+integer, parameter, public :: EROS_MUSA         = 5 !< MUSA-I - Van Rijn et al (2025) - cohesive-sediment erodibility model.
+integer, parameter, public :: EROS_VAN_MAREN    = 6 !< MUSA-II - van Maren (2027) - sand-mud erodibility model (dry density and sand fraction dependent).
 
 ! ifracdef
 integer, parameter, public :: FRAC_MASS         = 1 !< Return mass fractions, which sum to one.
@@ -180,6 +181,7 @@ integer, parameter, public :: ACTIVE_LAYER_TO_SUBSTRATE_FLUX_IMMOBILE_FIRST = 2 
 !> Parameters controlling composition-dependent erosion.
 type erosion_settings
     real(fp) :: A                                    !< Soil activity used to calculate the plasticity index [-].
+    real(fp) :: a_vanmaren                           !< Coefficient a in the van Maren critical-shear-stress relation [-].
     real(fp) :: alpha                                !< Coefficient in the Winterwerp critical-shear-stress relation [N/m2].
     real(fp) :: alpha_me                             !< Maximum erosion-rate parameter in the Le Hir and Alonso relations [kg/m2/s].
     real(fp) :: alpha_mix                            !< Coefficient in the critical-shear-stress relation for cohesionless mixtures [N/m2].
@@ -187,16 +189,22 @@ type erosion_settings
     real(fp) :: alpha_winterwerp                     !< Coefficient in the Winterwerp erosion-rate relation [-].
     real(fp) :: alpha1                               !< Exponent for interpolation between rho_min and rho_star [-].
     real(fp) :: alpha2                               !< Exponent for interpolation between rho_star and rho_max [-].
+    real(fp) :: b_vanmaren                           !< Density exponent b in the van Maren critical-shear-stress relation [-].
     real(fp) :: beta                                 !< Exponent in the Winterwerp critical-shear-stress relation [-].
     real(fp) :: beta_mix                             !< Exponent in the cohesionless-mixture critical-shear-stress relation [-].
+    real(fp) :: c_vanmaren                           !< Sand-fraction exponent c in the van Maren critical-shear-stress relation [-].
     real(fp) :: C0                                   !< Mud-volume-fraction threshold separating cohesionless and cohesive behavior [-].
+    real(fp) :: d_vanmaren                           !< Overall exponent d in the van Maren critical-shear-stress relation [-].
     real(fp) :: d50sed                               !< Median grain diameter of the sediment supply [m].
-    real(fp) :: rho_max                              !< Layer density at and above which taucr_min2 is applied [kg/m3].
-    real(fp) :: rho_min                              !< Layer density at and below which taucr_min1 is applied [kg/m3].
+    real(fp) :: psand_crit                           !< Sand mass fraction at and above which the van Maren bed behaves as pure sand [-].
+    real(fp) :: rho_max                              !< Layer density at and above which taucr_min2 is applied (MUSA), or reference density for normalisation (van Maren) [kg/m3].
+    real(fp) :: rho_min                              !< Layer density at and below which taucr_min1 (MUSA) or the base critical shear stress (van Maren) is applied [kg/m3].
     real(fp) :: rho_star                             !< Layer density at which taucr_max is applied [kg/m3].
     real(fp) :: taucr_max                            !< Maximum critical shear stress [N/m2].
     real(fp) :: taucr_min1                           !< Critical shear stress at low density [N/m2].
     real(fp) :: taucr_min2                           !< Critical shear stress at high density [N/m2].
+    real(fp) :: taucr0_mud                           !< van Maren base critical shear stress of pure mud [N/m2].
+    real(fp) :: taucr0_sand                          !< van Maren base critical shear stress of pure sand [N/m2].
 end type erosion_settings
 
 !> Configuration and numerical settings for bed composition.
@@ -2604,13 +2612,19 @@ subroutine getbedprop(this, nmfrom, nmto, poros, tcrero, eropar)
     real(fp)                                :: phi_term      !< term representing the influence of phi on tcrero and its inverse influence on eropar
     real(fp)                                :: pi_index      !< plasticity index
     real(fp)                                :: poros_ref     !< reference porosity [-]
+    real(fp)                                :: psand         !< sand mass fraction of the layer [-]
     real(fp)                                :: rho           !< layer density = total mass divided by layer thickness [kg/m3]
+    real(fp)                                :: rho_term      !< normalised density term in van Maren tcrero equation [-]
     real(fp)                                :: rhos          !< sediment specific density [kg/m3]
+    real(fp)                                :: sandmass      !< mass of sand in transport layer per unit area [kg/m2]
+    real(fp)                                :: sand_term     !< normalised mud share term in van Maren tcrero equation [-]
+    real(fp)                                :: taucr0        !< base critical shear stress in van Maren tcrero equation [N/m2]
     real(fp)                                :: thick         !< layer thickness [m]
     real(fp)                                :: totmass       !< total mass of sediment in transport layer per unit area [kg/m2]
     real(fp)                                :: xi            !< weight factor 0-1 [-]
     !
     real(fp)                      , pointer :: A                !< activity of soil, which is used to calculate PI index
+    real(fp)                      , pointer :: a_vanmaren       !< coefficient a in van Maren tcrero equation [-]
     real(fp)                      , pointer :: alpha            !< a constant in determining critical bed shear stress for erosion
     real(fp)                      , pointer :: alpha_me         !< tuning parameter in simple Me equation
     real(fp)                      , pointer :: alpha_mix        !< tuning parameter for cohesionless mixture
@@ -2618,16 +2632,22 @@ subroutine getbedprop(this, nmfrom, nmto, poros, tcrero, eropar)
     real(fp)                      , pointer :: alpha_winterwerp !< tuning parameter in Winterwerp Me equation
     real(fp)                      , pointer :: alpha1           !< non-linearity coefficient for the interpolation between rho_min1 and rho_star [-]
     real(fp)                      , pointer :: alpha2           !< non-linearity coefficient for the interpolation between rho_star and rho_min2 [-]
+    real(fp)                      , pointer :: b_vanmaren       !< density exponent b in van Maren tcrero equation [-]
     real(fp)                      , pointer :: beta             !< a constant in determining critical bed shear stress for erosion
     real(fp)                      , pointer :: beta_mix         !< tuning parameter for cohesionless mixture
+    real(fp)                      , pointer :: c_vanmaren       !< sand-fraction exponent c in van Maren tcrero equation [-]
     real(fp)                      , pointer :: C0               !< interceptin x axis of mud fraction vs critical bed shear stress for erosion plot
+    real(fp)                      , pointer :: d_vanmaren       !< overall exponent d in van Maren tcrero equation [-]
     real(fp)                      , pointer :: d50sed           !< d50 grain size of sediment supply [m]
+    real(fp)                      , pointer :: psand_crit       !< sand mass fraction at and above which van Maren bed behaves as pure sand [-]
     real(fp)                      , pointer :: rho_max          !< layer density at and above which critical shear stress taucr_min2 should be applied [kg/m3]
     real(fp)                      , pointer :: rho_min          !< layer density at and below which critical shear stress taucr_min1 should be applied [kg/m3]
     real(fp)                      , pointer :: rho_star         !< layer density at which critical shear stress maximum taucr_max should be applied [kg/m3]
     real(fp)                      , pointer :: taucr_max        !< maximum critical shear stress
     real(fp)                      , pointer :: taucr_min1       !< critical shear stress at low density
     real(fp)                      , pointer :: taucr_min2       !< critical shear stress at high density
+    real(fp)                      , pointer :: taucr0_mud       !< van Maren base critical shear stress of pure mud [N/m2]
+    real(fp)                      , pointer :: taucr0_sand      !< van Maren base critical shear stress of pure sand [N/m2]
 
     !
     !! executable statements -------------------------------------------------------
@@ -2642,6 +2662,7 @@ subroutine getbedprop(this, nmfrom, nmto, poros, tcrero, eropar)
     rhofrac        => this%settings%rhofrac
     !
     A                => this%settings%erosion%A
+    a_vanmaren       => this%settings%erosion%a_vanmaren
     alpha            => this%settings%erosion%alpha
     alpha_me         => this%settings%erosion%alpha_me
     alpha_mix        => this%settings%erosion%alpha_mix
@@ -2649,16 +2670,22 @@ subroutine getbedprop(this, nmfrom, nmto, poros, tcrero, eropar)
     alpha_winterwerp => this%settings%erosion%alpha_winterwerp
     alpha1           => this%settings%erosion%alpha1
     alpha2           => this%settings%erosion%alpha2
+    b_vanmaren       => this%settings%erosion%b_vanmaren
     beta             => this%settings%erosion%beta
     beta_mix         => this%settings%erosion%beta_mix
+    c_vanmaren       => this%settings%erosion%c_vanmaren
     C0               => this%settings%erosion%C0
+    d_vanmaren       => this%settings%erosion%d_vanmaren
     d50sed           => this%settings%erosion%d50sed
+    psand_crit       => this%settings%erosion%psand_crit
     rho_max          => this%settings%erosion%rho_max
     rho_min          => this%settings%erosion%rho_min
     rho_star         => this%settings%erosion%rho_star
     taucr_max        => this%settings%erosion%taucr_max
     taucr_min1       => this%settings%erosion%taucr_min1
     taucr_min2       => this%settings%erosion%taucr_min2
+    taucr0_mud       => this%settings%erosion%taucr0_mud
+    taucr0_sand      => this%settings%erosion%taucr0_sand
     !
     msed           => this%state%msed
     svfrac         => this%state%svfrac
@@ -2697,6 +2724,7 @@ subroutine getbedprop(this, nmfrom, nmto, poros, tcrero, eropar)
                 phi_mud  = 0.0_fp
                 phi_sand = 0.0_fp
                 totmass = 0.0_fp
+                sandmass = 0.0_fp
                 thick = max(1e-10_fp, thlyr(1,nm))
                 do l = 1, this%settings%nfrac
                     totmass = totmass + msed(l,1,nm)
@@ -2704,6 +2732,7 @@ subroutine getbedprop(this, nmfrom, nmto, poros, tcrero, eropar)
                         phi_mud   = phi_mud + (msed(l,1,nm)/rhofrac(l)/thick)
                     else
                         phi_sand  = phi_sand + (msed(l,1,nm)/rhofrac(l)/thick)
+                        sandmass  = sandmass + msed(l,1,nm)
                     endif
                 enddo
                 rho = totmass / thick
@@ -2800,6 +2829,22 @@ subroutine getbedprop(this, nmfrom, nmto, poros, tcrero, eropar)
                     else
                         tcrero(nm) = taucr_min2
                     endif
+                    eropar(nm) = 1.0_fp
+
+                case (EROS_VAN_MAREN)
+                    !
+                    ! van Maren: rho refers here to dry bed density of the sediment layer and psand to its sand mass fraction
+                    ! tcrero = taucr0 * (1 + a * (rho_term**b * sand_term**c)**d), rho_term is not capped at 1
+                    !
+                    if (totmass > 0.0_fp) then
+                        psand = sandmass / totmass
+                    else
+                        psand = 0.0_fp
+                    endif
+                    taucr0 = taucr0_mud + (taucr0_sand - taucr0_mud) * psand
+                    rho_term = max(0.0_fp, (rho - rho_min) / (rho_max - rho_min))
+                    sand_term = max(0.0_fp, (psand_crit - psand) / psand_crit)
+                    tcrero(nm) = taucr0 * (1.0_fp + a_vanmaren * (rho_term**b_vanmaren * sand_term**c_vanmaren)**d_vanmaren)
                     eropar(nm) = 1.0_fp
 
                 endselect
@@ -3215,6 +3260,7 @@ function initmorlyr(this) result (istat)
     allocate (settings%erosion , stat = istat)
     if (istat == 0) then
        settings%erosion%A                = 2.67_fp            !< activity of soil, which is used to calculate PI index
+       settings%erosion%a_vanmaren       = 165.0_fp           !< coefficient a in van Maren tcrero equation [-]
        settings%erosion%alpha            = 0.7_fp             !< a constant in determining critical bed shear stress for erosion
        settings%erosion%alpha_me         = 1.0_fp             !< tuning parameter in simple Me equation
        settings%erosion%alpha_mix        = 0.2205_fp          !< tuning parameter for cohesionless mixture
@@ -3222,16 +3268,22 @@ function initmorlyr(this) result (istat)
        settings%erosion%alpha_winterwerp = 10.0_fp            !< tuning parameter in Winterwerp Me equation
        settings%erosion%alpha1           = 1.0_fp             !< non-linearity coefficient for the interpolation between rho_min1 and rho_star [-]
        settings%erosion%alpha2           = 2.0_fp             !< non-linearity coefficient for the interpolation between rho_star and rho_min2 [-]
+       settings%erosion%b_vanmaren       = 1.3_fp             !< density exponent b in van Maren tcrero equation [-]
        settings%erosion%beta             = 0.2_fp             !< a constant in determining critical bed shear stress for erosion
        settings%erosion%beta_mix         = 0.9125_fp          !< tuning parameter for cohesionless mixture
+       settings%erosion%c_vanmaren       = 1.3_fp             !< sand-fraction exponent c in van Maren tcrero equation [-]
        settings%erosion%C0               = 0.07_fp            !< interceptin x axis of mud fraction vs critical bed shear stress for erosion plot
+       settings%erosion%d_vanmaren       = 1.5_fp             !< overall exponent d in van Maren tcrero equation [-]
        settings%erosion%d50sed           = 3.0E-5_fp          !< d50 grain size of sediment supply [m]
+       settings%erosion%psand_crit       = 1.0_fp             !< sand mass fraction at and above which van Maren bed behaves as pure sand [-]
        settings%erosion%rho_max          = 1600.0_fp          !< layer density at and above which critical shear stress taucr_min2 should be applied [kg/m3]
        settings%erosion%rho_min          = 200.0_fp           !< layer density at and below which critical shear stress taucr_min1 should be applied [kg/m3]
        settings%erosion%rho_star         = 1200.0_fp          !< layer density at which critical shear stress maximum taucr_max should be applied [kg/m3]
        settings%erosion%taucr_max        = 1.5_fp             !< maximum critical shear stress [N/m2]
        settings%erosion%taucr_min1       = 0.2_fp             !< critical shear stress at low density [N/m2]
        settings%erosion%taucr_min2       = 0.2_fp             !< critical shear stress at high density [N/m2]
+       settings%erosion%taucr0_mud       = 0.1_fp             !< van Maren base critical shear stress of pure mud [N/m2]
+       settings%erosion%taucr0_sand      = 0.15_fp            !< van Maren base critical shear stress of pure sand [N/m2]
 
     endif
 

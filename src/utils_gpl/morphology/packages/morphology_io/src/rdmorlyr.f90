@@ -380,12 +380,29 @@ contains
             txtput2 = '   Winterwerp (2013)'
          case (EROS_MUSA)
             txtput2 = '         MUSA (2023)'
+         case (EROS_VAN_MAREN)
+            txtput2 = '    Van Maren (2027)'
          end select
          write (lundia, '(3a)') txtput1, ':', txtput2
          !
          if (morlyr%settings%ierosion > EROS_CONST) then
             call rderosion(lundia, mor_ptr, morlyr%settings%ierosion, morlyr%settings%erosion)
          endif
+         !
+         if (morlyr%settings%ierosion == EROS_VAN_MAREN) then
+            if (morlyr%settings%erosion%rho_max <= morlyr%settings%erosion%rho_min) then
+               errmsg = 'rho_max should be larger than rho_min for the van Maren erosion formulation in '//trim(filmor)
+               call write_error(errmsg, unit=lundia)
+               error = .true.
+               return
+            end if
+            if (morlyr%settings%erosion%psand_crit <= 0.0_fp) then
+               errmsg = 'psand_crit should be larger than 0 for the van Maren erosion formulation in '//trim(filmor)
+               call write_error(errmsg, unit=lundia)
+               error = .true.
+               return
+            end if
+         end if
          !
          call prop_get(mor_ptr, 'Underlayer', 'IPorosity', iporosity)
          if (iconsolidate /= CONSOL_NONE .and. iporosity == POROS_IN_DENSITY) then
@@ -1468,6 +1485,43 @@ subroutine rderosion(lundia, mor_ptr, ierosion, erosion_config)
         call prop_get(mor_ptr, 'Erosion', 'taucr_min2', erosion_config%taucr_min2)
         txtput1 = 'taucr_min2 used in tera calculation'
         write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%taucr_min2
+
+    case (EROS_VAN_MAREN)
+        call prop_get(mor_ptr, 'Erosion', 'a_vanmaren', erosion_config%a_vanmaren)
+        txtput1 = 'a_vanmaren coef. used in tau_crit_ero calculation'
+        write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%a_vanmaren
+
+        call prop_get(mor_ptr, 'Erosion', 'b_vanmaren', erosion_config%b_vanmaren)
+        txtput1 = 'b_vanmaren coef. used in tau_crit_ero calculation'
+        write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%b_vanmaren
+
+        call prop_get(mor_ptr, 'Erosion', 'c_vanmaren', erosion_config%c_vanmaren)
+        txtput1 = 'c_vanmaren coef. used in tau_crit_ero calculation'
+        write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%c_vanmaren
+
+        call prop_get(mor_ptr, 'Erosion', 'd_vanmaren', erosion_config%d_vanmaren)
+        txtput1 = 'd_vanmaren coef. used in tau_crit_ero calculation'
+        write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%d_vanmaren
+
+        call prop_get(mor_ptr, 'Erosion', 'taucr0_mud', erosion_config%taucr0_mud)
+        txtput1 = 'taucr0_mud used in tau_crit_ero calculation'
+        write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%taucr0_mud
+
+        call prop_get(mor_ptr, 'Erosion', 'taucr0_sand', erosion_config%taucr0_sand)
+        txtput1 = 'taucr0_sand used in tau_crit_ero calculation'
+        write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%taucr0_sand
+
+        call prop_get(mor_ptr, 'Erosion', 'rho_min', erosion_config%rho_min)
+        txtput1 = 'rho_min used in tau_crit_ero calculation'
+        write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%rho_min
+
+        call prop_get(mor_ptr, 'Erosion', 'rho_max', erosion_config%rho_max)
+        txtput1 = 'rho_max used in tau_crit_ero calculation'
+        write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%rho_max
+
+        call prop_get(mor_ptr, 'Erosion', 'psand_crit', erosion_config%psand_crit)
+        txtput1 = 'psand_crit used in tau_crit_ero calculation'
+        write (lundia, '(2a,ES20.4)') txtput1, ':', erosion_config%psand_crit
 
     end select
 
