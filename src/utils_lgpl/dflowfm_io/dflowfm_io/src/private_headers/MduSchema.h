@@ -90,7 +90,8 @@ namespace dflowfm_io
         /// @brief Constructs an @ref MduSchema.
         /// @param description The overall schema description.
         /// @param sections The sections that make up the schema.
-        /// @throws std::logic_error if a property's default value cannot be converted to its
+        /// @throws std::logic_error if a section name or a property key within a section is not unique
+        ///         (case-insensitive), or if a property's default value cannot be converted to its
         ///         declared @ref ValueType.
         MduSchema(std::string description, std::vector<SectionSchema> sections);
 

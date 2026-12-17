@@ -8,6 +8,42 @@ namespace dflowfm_io::test
 {
 
     // -------------------------------------------------------------------------
+    // Constructor
+    // -------------------------------------------------------------------------
+
+    TEST(MduSchemaTest, Constructor_DuplicateSectionNameDifferentCase_ThrowsLogicError)
+    {
+        const std::vector sections = {MakeSectionSchema("general"), MakeSectionSchema("General")};
+
+        EXPECT_THROW(MduSchema("test", sections), std::logic_error);
+    }
+
+    TEST(MduSchemaTest, Constructor_DuplicatePropertyKeyDifferentCase_ThrowsLogicError)
+    {
+        const SectionSchema section = MakeSectionSchema(
+            "general", {MakePropertySchema(ValueType::String, std::nullopt, "fileType"),
+                        MakePropertySchema(ValueType::String, std::nullopt, "FILETYPE")});
+
+        EXPECT_THROW(MduSchema("test", {section}), std::logic_error);
+    }
+
+    TEST(MduSchemaTest, Constructor_InvalidIntDefaultValue_ThrowsLogicError)
+    {
+        PropertySchema property = MakePropertySchema(ValueType::Int);
+        property.default_value = "abc";
+
+        EXPECT_THROW(MduSchema("test", {MakeSectionSchema("numerics", {property})}), std::logic_error);
+    }
+
+    TEST(MduSchemaTest, Constructor_DefaultValueNotInEnumValues_ThrowsLogicError)
+    {
+        PropertySchema property = MakeEnumSchema(ValueType::StringEnum, {"modelDef"});
+        property.default_value = "unknown";
+
+        EXPECT_THROW(MduSchema("test", {MakeSectionSchema("general", {property})}), std::logic_error);
+    }
+
+    // -------------------------------------------------------------------------
     // FindSection
     // -------------------------------------------------------------------------
 
@@ -395,29 +431,6 @@ namespace dflowfm_io::test
                 if (prop.value_type != ValueType::StringEnum && prop.value_type != ValueType::IntEnum)
                     EXPECT_TRUE(prop.enum_values.empty())
                         << "Non-enum property has enum values: " << section.name << "." << prop.key;
-    }
-
-    TEST(MduSchemaTest, Schema_AllSectionNamesAreUnique)
-    {
-        std::vector<std::string> names;
-        for (const auto& section : GetGeneratedMduSchema().Sections())
-            names.push_back(section.name);
-
-        const auto uniqueEnd = std::unique(names.begin(), names.end());
-        EXPECT_EQ(uniqueEnd, names.end()) << "Duplicate section names found in schema";
-    }
-
-    TEST(MduSchemaTest, Schema_AllPropertyKeysUniqueWithinSection)
-    {
-        for (const auto& section : GetGeneratedMduSchema().Sections())
-        {
-            std::vector<std::string> keys;
-            for (const auto& prop : section.properties)
-                keys.push_back(prop.key);
-
-            const auto uniqueEnd = std::unique(keys.begin(), keys.end());
-            EXPECT_EQ(uniqueEnd, keys.end()) << "Duplicate property keys in section: " << section.name;
-        }
     }
 
     TEST(MduSchemaTest, Schema_DeprecatedOrObsoletePropertiesHaveComment)

@@ -15,7 +15,8 @@ namespace dflowfm_io
         {
             std::unordered_map<std::string, const SectionSchema*> sectionMap;
             for (const auto& sectionSchema : schema.Sections())
-                sectionMap.emplace(tolower(sectionSchema.name), &sectionSchema);
+                if (!sectionMap.emplace(tolower(sectionSchema.name), &sectionSchema).second)
+                    throw std::logic_error(std::format("Duplicate section in MDU schema: [{}].", sectionSchema.name));
 
             return sectionMap;
         }
@@ -25,7 +26,9 @@ namespace dflowfm_io
             std::unordered_map<std::string, const PropertySchema*> propertyMap;
             for (const auto& sectionSchema : schema.Sections())
                 for (const auto& propertySchema : sectionSchema.properties)
-                    propertyMap.emplace(FormatKey(sectionSchema.name, propertySchema.key), &propertySchema);
+                    if (!propertyMap.emplace(FormatKey(sectionSchema.name, propertySchema.key), &propertySchema).second)
+                        throw std::logic_error(std::format("Duplicate property in MDU schema: [{}].{}.",
+                                                           sectionSchema.name, propertySchema.key));
 
             return propertyMap;
         }

@@ -8,8 +8,11 @@
 #include <ini/IniFormatter.h>
 #include <ini/IniSection.h>
 
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace dflowfm_io::test
 {
@@ -278,6 +281,31 @@ namespace dflowfm_io::test
     inline MduData TestMduData()
     {
         return MduData(TestSchema().DefaultValues());
+    }
+
+    inline PropertySchema MakePropertySchema(ValueType type, std::optional<FormatType> format = std::nullopt,
+                                             const std::string& key = "TestProperty")
+    {
+        PropertySchema schema;
+        schema.key = key;
+        schema.value_type = type;
+        schema.format = format;
+        return schema;
+    }
+
+    inline PropertySchema MakeEnumSchema(ValueType type, std::vector<std::string> enumValues)
+    {
+        PropertySchema schema = MakePropertySchema(type);
+        for (const auto& value : enumValues) schema.enum_values.push_back({value});
+        return schema;
+    }
+
+    inline SectionSchema MakeSectionSchema(const std::string& name, std::vector<PropertySchema> properties = {})
+    {
+        SectionSchema section;
+        section.name = name;
+        section.properties = std::move(properties);
+        return section;
     }
 
     inline const Issue* FirstIssue(const IssueReport& report, Severity severity)

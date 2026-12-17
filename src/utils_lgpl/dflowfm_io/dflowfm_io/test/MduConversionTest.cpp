@@ -9,35 +9,6 @@ namespace dflowfm_io::test
 {
 
     // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
-
-    namespace
-    {
-        PropertySchema MakePropertySchema(ValueType type, const std::string& key = "TestProperty")
-        {
-            PropertySchema schema;
-            schema.key = key;
-            schema.value_type = type;
-            return schema;
-        }
-
-        PropertySchema MakePropertySchema(ValueType type, FormatType format, const std::string& key = "TestProperty")
-        {
-            PropertySchema schema = MakePropertySchema(type, key);
-            schema.format = format;
-            return schema;
-        }
-
-        PropertySchema MakeEnumSchema(ValueType type, std::vector<std::string> enumValues)
-        {
-            PropertySchema schema = MakePropertySchema(type);
-            for (const auto& value : enumValues) schema.enum_values.push_back({value});
-            return schema;
-        }
-    } // namespace
-
-    // -------------------------------------------------------------------------
     // Fixture
     // -------------------------------------------------------------------------
 
