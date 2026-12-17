@@ -179,7 +179,7 @@ contains
       if (allocated(ftpet)) then
          deallocate (ftpet)
       end if
-      allocate (kce(nx), ke(nx), kez(nx), keu(nx), kes(nx), ketm(nx), kesd(nx), keuxy(nx), ket(nx), ken(nx), ke1d2d(nx), keg(nx), ked(nx), kep(nx), kedb(nx), keklep(nx), kevalv(nx), kegs(nx), kegen(nx), itpez(nx), itpenz(nx), itpeu(nx), itpeu_ib(nx), itpenu(nx), kew(nx), ftpet(nx), stat=ierr)
+      allocate (kce(nx), ke(nx), kez(nx), keu(nx), kes(nx), ketm(nx), kesd(nx), keuxy(nx), ket(nx), ken(nx), ke1d2d(nx), keg(nx), ked(nx), kep(nx), kedb(nx), keklep(nx), kevalv(nx), kegs(nx), kegen(nx), itpez(nx), itpenz(nx), itpeu(nx), itpenu(nx), kew(nx), ftpet(nx), stat=ierr)
       call aerr('kce(nx), ke(nx), kez(nx), keu(nx), kes(nx), ketm(nx), kesd(nx), keuxy(nx), ket(nx), ken(nx), ke1d2d(nx), keg(nx), ked(nx), kep(nx), kedb(nx), keklep(nx), kevalv(nx), kegs(nx), kegen(nx), itpez(nx), itpenz(nx), itpeu(nx) , itpenu(nx), kew(nx), ftpet(nx)', ierr, 17 * nx)
       kce = 0
       ke = 0
@@ -202,7 +202,6 @@ contains
       itpez = 0
       itpenz = 0
       itpeu = 0
-      itpeu_ib = 0
       itpenu = 0
       kew = 0
       ftpet = 1e6_dp
@@ -560,9 +559,9 @@ contains
             if (group_ok) then
                num_bc_ini_blocks = num_bc_ini_blocks + 1
                if (rrtolb > 0.0_dp) then
-                  call processexternalboundarypoints(quantity, location_file, filetype, return_time, nx, kce, numz, numu, nums, numtm, numsd, numt, numuxy, numn, num1d2d, numqh, numw, numtr, numsf, rrtolrel=(1 + 2 * rrtolb) / (1 + 2 * rrtol), tfc=transformcoef, width1D=width1D, blDepth=blDepth,num_bc_ini_blocks = num_bc_ini_blocks)
+                  call processexternalboundarypoints(quantity, location_file, filetype, return_time, nx, kce, numz, numu, nums, numtm, numsd, numt, numuxy, numn, num1d2d, numqh, numw, numtr, numsf, rrtolrel=(1 + 2 * rrtolb) / (1 + 2 * rrtol), tfc=transformcoef, width1D=width1D, blDepth=blDepth)
                else
-                  call processexternalboundarypoints(quantity, location_file, filetype, return_time, nx, kce, numz, numu, nums, numtm, numsd, numt, numuxy, numn, num1d2d, numqh, numw, numtr, numsf, rrtolrel=1.0_dp, tfc=transformcoef, width1D=width1D, blDepth=blDepth,num_bc_ini_blocks = num_bc_ini_blocks)
+                  call processexternalboundarypoints(quantity, location_file, filetype, return_time, nx, kce, numz, numu, nums, numtm, numsd, numt, numuxy, numn, num1d2d, numqh, numw, numtr, numsf, rrtolrel=1.0_dp, tfc=transformcoef, width1D=width1D, blDepth=blDepth)
                end if
            
             end if
@@ -614,7 +613,7 @@ contains
    subroutine processexternalboundarypoints(qid, filename, filetype, return_time, nx, kce, &
                                             numz, numu, nums, numtm, numsd, numt, numuxy, numn, num1d2d, &
                                             numqh, numw, numtr, numsf, rrtolrel, tfc, &
-                                            width1D, blDepth, num_bc_ini_blocks) ! helper for finding external boundary points
+                                            width1D, blDepth) ! helper for finding external boundary points
       use m_netw
       use m_flow, qid_flow => qid, filetype_flow => filetype
       use m_flowgeom
@@ -653,7 +652,6 @@ contains
       real(kind=dp), dimension(NUMGENERALKEYWRD), optional, intent(in) :: tfc
       real(kind=dp), optional, intent(in) :: width1D !< Optional custom width for boundary flow link.
       real(kind=dp), optional, intent(in) :: blDepth !< Optional custom bed level depths below water level boundaries's initial value for boundary points.
-      integer      , optional, intent(in) :: num_bc_ini_blocks 
 
       ! Local variables
       character(len=256) :: qidfm
@@ -778,7 +776,6 @@ contains
          end if
 
          itpeu(nbndu + 1:nbndu + numu) = boundary_type
-         if (present(num_bc_ini_blocks) ) itpeu_ib(nbndu + 1:nbndu + numu) = num_bc_ini_blocks
 
          call addopenbndsection(numu, keu(nbndu + 1:nbndu + numu), filename, IBNDTP_U)
 
@@ -1127,6 +1124,10 @@ contains
    !! @return Integer result status (0 if successful)
    function flow_initexternalforcings() result(iresult) ! This is the general hook-up to wind and boundary conditions
       use dfm_error, only: DFM_NOERR
+      use m_ec_instance, only: ecInstancePrintState
+      use m_meteo, only: ecInstancePtr
+      use messagehandling, only: LEVEL_DEBUG
+      use unstruc_messages, only: callback_msg, loglevel_StdOut
 
       ! Arguments
       integer :: iresult
@@ -1140,6 +1141,10 @@ contains
       end if
       if (iresult == DFM_NOERR) then
          call finalize(iresult)
+      end if
+
+      if (loglevel_StdOut == LEVEL_DEBUG) then
+         call ecInstancePrintState(ecInstancePtr, callback_msg, LEVEL_DEBUG)
       end if
 
    end function flow_initexternalforcings
@@ -1531,8 +1536,6 @@ contains
             kbndu(4, k) = itpeu(k)
             kbndu(5, k) = itpenu(k)
             kbndu(6, k) = ftpet(k)        ! riemann relaxation time
-            kbndu(7, k) = itpeu_ib(k)     ! boundary segment number
-            kbndu(8, k) = 1               ! factor for multiplification of discharge boundaries 
             lnxbnd(Lf - lnxi) = itpenu(k)
 
             do n = 1, nd(kbi)%lnx
