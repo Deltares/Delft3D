@@ -1377,7 +1377,7 @@ contains
          x = c_loc(kbndz)
       end select
 
-      ! Try to parse variable name as slash-separated id (e.g., 'weirs/Lith/crest_level')
+      ! Try to parse variable name as slash-separated id (e.g., 'weirs/Lith/crestLevel')
       tmp_var_name = var_name
       call str_token(tmp_var_name, varset_name, DELIMS='/')
       ! Check for valid group/set name (e.g. 'observations')
@@ -1404,7 +1404,7 @@ contains
             x = c_loc(zcdam(1))
          end select
 
-         ! If we return here, the var_name was no valid triplet 'weirs/Lith/crest_level',
+         ! If we return here, the var_name was no valid triplet 'weirs/Lith/crestLevel',
          ! so continue below with all default variables.
          continue
 
@@ -2085,11 +2085,11 @@ contains
             return
          case ("discharge")
             history_row = IVAL_DIS
-         case ("water_level_up")
+         case ("waterlevelup")
             history_row = IVAL_S1UP
-         case ("water_level_down")
+         case ("waterleveldown")
             history_row = IVAL_S1DN
-         case ("head_difference")
+         case ("headdifference")
             history_row = IVAL_HEAD
          case default
             return
@@ -2129,19 +2129,19 @@ contains
             history_row = IVAL_DIS
          case ("velocity")
             history_row = IVAL_VEL
-         case ("flow_area")
+         case ("flowarea")
             history_row = IVAL_AREA
-         case ("water_level_up")
+         case ("waterlevelup")
             history_row = IVAL_S1UP
-         case ("water_level_down")
+         case ("waterleveldown")
             history_row = IVAL_S1DN
-         case ("head_difference")
+         case ("headdifference")
             history_row = IVAL_HEAD
          case ("crestwidth")
             history_row = IVAL_CRESTW
-         case ("force_difference")
+         case ("forcedifference")
             history_row = IVAL_FORCEDIF
-         case ("water_level_at_crest")
+         case ("waterlevelatcrest")
             history_row = IVAL_S1ONCREST
          case default
             return
@@ -2158,7 +2158,7 @@ contains
                if (nweirgen > 0 .and. nweirgen <= size(weir2cgen)) then
                   history_column = findloc(weir2cgen(1:nweirgen), item_index, dim=1)
                end if
-               if (field_name == "force_difference" .or. field_name == "water_level_at_crest") then
+               if (field_name == "forcedifference" .or. field_name == "waterlevelatcrest") then
                   history_column = 0
                end if
             end if
@@ -2186,21 +2186,21 @@ contains
             history_row = IVAL_DIS
          case ("velocity")
             history_row = IVAL_VEL
-         case ("flow_area")
+         case ("flowarea")
             history_row = IVAL_AREA
-         case ("water_level_up")
+         case ("waterlevelup")
             history_row = IVAL_S1UP
-         case ("water_level_down")
+         case ("waterleveldown")
             history_row = IVAL_S1DN
-         case ("head_difference")
+         case ("headdifference")
             history_row = IVAL_HEAD
          case ("crestwidth")
             history_row = IVAL_CRESTW
-         case ("opening_height")
+         case ("openingheight")
             history_row = IVAL_OPENH
-         case ("force_difference")
+         case ("forcedifference")
             history_row = IVAL_FORCEDIF
-         case ("water_level_at_crest")
+         case ("waterlevelatcrest")
             history_row = IVAL_S1ONCREST
          case default
             return
@@ -2255,11 +2255,11 @@ contains
             return
          case ("discharge")
             history_row = IVAL_DIS
-         case ("water_level_up")
+         case ("waterlevelup")
             history_row = IVAL_S1UP
-         case ("water_level_down")
+         case ("waterleveldown")
             history_row = IVAL_S1DN
-         case ("opening_height")
+         case ("openingheight")
             history_row = IVAL_GATE_FLOWH
          case default
             return
@@ -2278,7 +2278,6 @@ contains
                end if
             end if
          end if
-
          ! GENERALSTRUCTURES
       case ("generalstructures")
          call getStructureIndex('generalstructures', item_name, item_index, is_in_network)
@@ -2322,21 +2321,21 @@ contains
             history_row = IVAL_DIS
          case ("velocity")
             history_row = IVAL_VEL
-         case ("flow_area")
+         case ("flowarea")
             history_row = IVAL_AREA
-         case ("water_level_up")
+         case ("waterlevelup")
             history_row = IVAL_S1UP
-         case ("water_level_down")
+         case ("waterleveldown")
             history_row = IVAL_S1DN
-         case ("head_difference")
+         case ("headdifference")
             history_row = IVAL_HEAD
          case ("crestwidth")
             history_row = IVAL_CRESTW
-         case ("opening_height")
+         case ("openingheight")
             history_row = IVAL_OPENH
-         case ("force_difference")
+         case ("forcedifference")
             history_row = IVAL_FORCEDIF
-         case ("water_level_at_crest")
+         case ("waterlevelatcrest")
             history_row = IVAL_S1ONCREST
          case default
             return
@@ -2355,8 +2354,8 @@ contains
                if (ngenstru > 0 .and. ngenstru <= size(genstru2cgen)) then
                   history_column = findloc(genstru2cgen(1:ngenstru), item_index, dim=1)
                end if
-               if (field_name == "crestwidth" .or. field_name == "opening_height" .or. field_name == "force_difference" .or. &
-                   field_name == "water_level_at_crest") then
+               if (field_name == "crestwidth" .or. field_name == "openingheight" .or. field_name == "forcedifference" .or. &
+                   field_name == "waterlevelatcrest") then
                   history_column = 0
                end if
             end if
@@ -2379,19 +2378,19 @@ contains
             history_row = IVAL_DIS
          case ("velocity")
             history_row = IVAL_VEL
-         case ("flow_area")
+         case ("flowarea")
             history_row = IVAL_AREA
-         case ("water_level_up")
+         case ("waterlevelup")
             history_row = IVAL_S1UP
-         case ("water_level_down")
+         case ("waterleveldown")
             history_row = IVAL_S1DN
-         case ("head_difference")
+         case ("headdifference")
             history_row = IVAL_HEAD
-         case ("opening_height")
+         case ("openingheight")
             history_row = IVAL_CL_OPENH
-         case ("crest_level")
+         case ("crestlevel")
             history_row = IVAL_CL_CRESTL
-         case ("gate_lower_edge_level")
+         case ("gateloweredgelevel")
             history_row = IVAL_CL_EDGEL
          case default
             return
@@ -2807,25 +2806,25 @@ contains
       select case (str_tolower(var_name))
       case ("pumps")
          select case (str_tolower(field_name))
-         case ("discharge", "water_level_up", "water_level_down", "head_difference")
+         case ("discharge", "waterlevelup", "waterleveldown", "headdifference")
             read_only_structure_output = .true.
          end select
       case ("gates")
          select case (str_tolower(field_name))
-         case ("discharge", "water_level_up", "water_level_down", "opening_height")
+         case ("discharge", "waterlevelup", "waterleveldown", "openingheight")
             read_only_structure_output = .true.
          end select
       case ("weirs", "orifices", "generalstructures", "culverts")
          select case (str_tolower(field_name))
-         case ("discharge", "velocity", "flow_area", "water_level_up", "water_level_down", "head_difference")
+         case ("discharge", "velocity", "flowarea", "waterlevelup", "waterleveldown", "headdifference")
             read_only_structure_output = .true.
          case ("crestwidth")
             read_only_structure_output = str_tolower(var_name) /= "culverts"
-         case ("opening_height")
+         case ("openingheight")
             read_only_structure_output = str_tolower(var_name) /= "weirs"
-         case ("force_difference", "water_level_at_crest")
+         case ("forcedifference", "waterlevelatcrest")
             read_only_structure_output = str_tolower(var_name) /= "culverts"
-         case ("crest_level", "gate_lower_edge_level")
+         case ("crestlevel", "gateloweredgelevel")
             read_only_structure_output = str_tolower(var_name) == "culverts"
          end select
       end select
@@ -2851,7 +2850,7 @@ contains
             call mess(LEVEL_ERROR, 'set_compound_field for '''//trim(var_name)//'/'//trim(item_name)//'/'//trim(field_name)//''' : a staged pump cannot be controlled by RTC.')
          end if
 
-         select case (field_name)
+         select case (str_tolower(field_name))
          case ("capacity")
             if (is_in_network) then
                fieldptr = get_pump_capacity_c_loc(network%sts%struct(item_index))
@@ -2869,8 +2868,8 @@ contains
          if (item_index <= 0) then
             return
          end if
-         select case (field_name)
-         case ("crest_level", "CrestLevel", "crestLevel")
+         select case (str_tolower(field_name))
+         case ("crest_level", "crestlevel")
             if (is_in_network) then
                fieldptr = get_crest_level_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2891,8 +2890,8 @@ contains
          if (item_index <= 0) then
             return
          end if
-         select case (field_name)
-         case ("gateLowerEdgeLevel")
+         select case (str_tolower(field_name))
+         case ("gateloweredgelevel")
             if (is_in_network) then
                fieldptr = get_gate_lower_edge_level_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2907,8 +2906,8 @@ contains
          if (item_index <= 0) then
             return
          end if
-         select case (field_name)
-         case ("sill_level", "CrestLevel")
+         select case (str_tolower(field_name))
+         case ("sill_level", "crestlevel")
             if (is_in_network) then
                fieldptr = get_crest_level_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2917,7 +2916,7 @@ contains
                zcgen((item_index - 1) * 4 + 1) = x_0d_double_ptr
             end if
             return
-         case ("door_height", "GateHeight")
+         case ("door_height", "gateheight")
             if (is_in_network) then
                fieldptr = get_gate_door_height_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2926,7 +2925,7 @@ contains
                zcgen((item_index - 1) * 4 + 3) = x_0d_double_ptr
             end if
             return
-         case ("lower_edge_level", "GateLowerEdgeLevel")
+         case ("lower_edge_level", "gateloweredgelevel")
             if (is_in_network) then
                fieldptr = get_gate_lower_edge_level_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2935,7 +2934,7 @@ contains
                zcgen((item_index - 1) * 4 + 2) = x_0d_double_ptr
             end if
             return
-         case ("opening_width", "GateOpeningWidth")
+         case ("opening_width", "gateopeningwidth")
             if (is_in_network) then
                fieldptr = get_gate_opening_width_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2944,7 +2943,7 @@ contains
                zcgen((item_index - 1) * 4 + 4) = x_0d_double_ptr
             end if
             return
-         case ("horizontal_opening_direction", "GateOpeningHorizontalDirection")
+         case ("horizontal_opening_direction", "gateopeninghorizontaldirection")
             ! TODO: RTC: AvD: set this once it's used
             return
          end select
@@ -2957,8 +2956,8 @@ contains
             return
          end if
 
-         select case (field_name)
-         case ("CrestLevel", "crestLevel")
+         select case (str_tolower(field_name))
+         case ("crestlevel")
             if (is_in_network) then
                fieldptr = get_crest_level_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2967,7 +2966,7 @@ contains
                zcgen((item_index - 1) * 4 + 1) = x_0d_double_ptr
             end if
             return
-         case ("GateHeight", "gateHeight")
+         case ("gateheight")
             if (is_in_network) then
                fieldptr = get_gate_door_height_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2976,7 +2975,7 @@ contains
                zcgen((item_index - 1) * 4 + 3) = x_0d_double_ptr
             end if
             return
-         case ("GateLowerEdgeLevel", "gateLowerEdgeLevel")
+         case ("gateloweredgelevel")
             if (is_in_network) then
                fieldptr = get_gate_lower_edge_level_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2985,7 +2984,7 @@ contains
                zcgen((item_index - 1) * 4 + 2) = x_0d_double_ptr
             end if
             return
-         case ("GateOpeningWidth", "gateOpeningWidth")
+         case ("gateopeningwidth")
             if (is_in_network) then
                fieldptr = get_gate_opening_width_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -2994,7 +2993,7 @@ contains
                zcgen((item_index - 1) * 4 + 4) = x_0d_double_ptr
             end if
             return
-         case ("GateOpeningHorizontalDirection", "gateOpeningHorizontalDirection")
+         case ("gateopeninghorizontaldirection")
             ! TODO: RTC: AvD: get this from gate/genstru params
             return
          end select
@@ -3006,8 +3005,8 @@ contains
          if (item_index <= 0) then
             return
          end if
-         select case (field_name)
-         case ("valveOpeningHeight")
+         select case (str_tolower(field_name))
+         case ("valveopeningheight")
             if (is_in_network) then
                fieldptr = get_valve_opening_height_c_loc(network%sts%struct(item_index))
                fieldptr = xptr ! Set the scalar value of the structure's field pointed being to.
@@ -3121,11 +3120,11 @@ contains
          case (2)
             field_name = "discharge"
          case (3)
-            field_name = "water_level_up"
+            field_name = "waterLevelUp"
          case (4)
-            field_name = "water_level_down"
+            field_name = "waterLevelDown"
          case (5)
-            field_name = "head_difference"
+            field_name = "headDifference"
          end select
          ! WEIRS
       case ("weirs")
@@ -3139,17 +3138,17 @@ contains
          case (4)
             field_name = "velocity"
          case (5)
-            field_name = "flow_area"
+            field_name = "flowArea"
          case (6)
-            field_name = "water_level_up"
+            field_name = "waterLevelUp"
          case (7)
-            field_name = "water_level_down"
+            field_name = "waterLevelDown"
          case (8)
-            field_name = "head_difference"
+            field_name = "headDifference"
          case (9)
-            field_name = "force_difference"
+            field_name = "forceDifference"
          case (10)
-            field_name = "water_level_at_crest"
+            field_name = "waterLevelAtCrest"
          case (11)
             field_name = "crestWidth"
          end select
@@ -3165,19 +3164,19 @@ contains
          case (4)
             field_name = "velocity"
          case (5)
-            field_name = "flow_area"
+            field_name = "flowArea"
          case (6)
-            field_name = "water_level_up"
+            field_name = "waterLevelUp"
          case (7)
-            field_name = "water_level_down"
+            field_name = "waterLevelDown"
          case (8)
-            field_name = "head_difference"
+            field_name = "headDifference"
          case (9)
-            field_name = "opening_height"
+            field_name = "openingHeight"
          case (10)
-            field_name = "force_difference"
+            field_name = "forceDifference"
          case (11)
-            field_name = "water_level_at_crest"
+            field_name = "waterLevelAtCrest"
          case (12)
             field_name = "crestWidth"
          end select
@@ -3197,11 +3196,11 @@ contains
          case (6)
             field_name = "discharge"
          case (7)
-            field_name = "water_level_up"
+            field_name = "waterLevelUp"
          case (8)
-            field_name = "water_level_down"
+            field_name = "waterLevelDown"
          case (9)
-            field_name = "opening_height"
+            field_name = "openingHeight"
          end select
 
          ! GENERALSTUCTURES
@@ -3222,19 +3221,19 @@ contains
          case (7)
             field_name = "velocity"
          case (8)
-            field_name = "flow_area"
+            field_name = "flowArea"
          case (9)
-            field_name = "water_level_up"
+            field_name = "waterLevelUp"
          case (10)
-            field_name = "water_level_down"
+            field_name = "waterLevelDown"
          case (11)
-            field_name = "head_difference"
+            field_name = "headDifference"
          case (12)
-            field_name = "opening_height"
+            field_name = "openingHeight"
          case (13)
-            field_name = "force_difference"
+            field_name = "forceDifference"
          case (14)
-            field_name = "water_level_at_crest"
+            field_name = "waterLevelAtCrest"
          case (15)
             field_name = "crestWidth"
          end select
@@ -3249,19 +3248,19 @@ contains
          case (3)
             field_name = "velocity"
          case (4)
-            field_name = "flow_area"
+            field_name = "flowArea"
          case (5)
-            field_name = "water_level_up"
+            field_name = "waterLevelUp"
          case (6)
-            field_name = "water_level_down"
+            field_name = "waterLevelDown"
          case (7)
-            field_name = "head_difference"
+            field_name = "headDifference"
          case (8)
-            field_name = "opening_height"
+            field_name = "openingHeight"
          case (9)
-            field_name = "crest_level"
+            field_name = "crestLevel"
          case (10)
-            field_name = "gate_lower_edge_level"
+            field_name = "gateLowerEdgeLevel"
          end select
          ! SOURCE-SINKS
       case ("sourcesinks")
