@@ -21,7 +21,8 @@ set(oss_dependencies    wave_data
                         ec_module
                         wave_io
                         wave_kernel
-                        precicef)
+                        precicef
+                        precice_adapter_common)
 
 target_link_libraries(${library_name} ${oss_dependencies})
 
