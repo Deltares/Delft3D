@@ -116,6 +116,7 @@ module m_general_structure
       logical :: uselimitFlowPos !< flag for limiting the maximum discharge through an orifice for positive flow
       real(kind=dp) :: limitFlowNeg !< maximal discharge in positive direction (in case useLimitFLowPos is true)
       real(kind=dp) :: limitFlowpos !< maximal discharge in negative direction (in case useLimitFLowNeg is true
+      logical :: useDensity = .false. !< Indicates whether to use density in calculations.
    end type
 
    interface dealloc
@@ -126,7 +127,7 @@ contains
 
    !> compute FU, RU and AU for a single flow link in a general structure.
    subroutine compute_general_structure(genstr, direction, L0, maxWidth, bob0, fuL, ruL, auL, as1, as2, structwidth, s1m1, s1m2, &
-                                        qtotal, Cz, dxL, dt, SkipDimensionChecks)
+                                        qtotal, Cz, dxL, dt, SkipDimensionChecks, density_left_side, density_right_side)
       ! modules
       use precision, only: compareReal
 
@@ -150,11 +151,11 @@ contains
       real(kind=dp), intent(in) :: dxL !< Length of the flow link.
       real(kind=dp), intent(in) :: dt !< Time step (s).
       logical, intent(in) :: SkipDimensionChecks !< Flag indicating whether the dimensions of the structure is to be limited
-      !< by the cross sectional dimensions of the channel and correct, or not.
-      !
-      !
+                                                 !< by the cross sectional dimensions of the channel and correct, or not.
+      real(kind=dp), intent(in) :: density_left_side !< Density on the left side of the structure.
+      real(kind=dp), intent(in) :: density_right_side !< Density on the right side of the structure.
+
       ! Local variables
-      !
       real(kind=dp) :: alm
       real(kind=dp) :: arm
       real(kind=dp) :: s1ml
@@ -177,9 +178,7 @@ contains
       real(kind=dp) :: hu
       real(kind=dp) :: lambda
       real(kind=dp) :: mugf
-      real(kind=dp) :: rhoast
-      real(kind=dp) :: rholeft
-      real(kind=dp) :: rhoright
+      real(kind=dp) :: density_ratio
       real(kind=dp) :: flowDir
       real(kind=dp) :: ud
       real(kind=dp) :: uu
@@ -199,11 +198,6 @@ contains
       real(kind=dp), dimension(3) :: ru
       real(kind=dp), dimension(3) :: au
       real(kind=dp) :: width_correction_factor
-
-      !
-      !
-      !! executable statements -------------------------------------------------------
-      !
 
       genstr%zs_actual = genstr%zs
       genstr%gateLowerEdgeLevel_actual = genstr%gateLowerEdgeLevel
@@ -227,12 +221,11 @@ contains
       dx_struc = genstr%crestlength
 
       velheight = genstr%velheight
-      !
+      
       call computeUpAndDownStreamParameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
-                                     rholeft, rhoright, crest, hu, hd, uu, ud, flowDir)
-      !
+                                     density_left_side, density_right_side, crest, hu, hd, uu, ud, flowDir)
+      
       ! apply orientation of the flow link to the direction dependend parameters
-
       if (SkipDimensionChecks) then
          bobstru = -1.0e5_dp
       else if (direction > 0) then
@@ -258,10 +251,12 @@ contains
 
       
       call flgtar(genstr, L0, maxWidth, bobstru, direction * flowDir, zs, wstr, w2, wsd, zb2, ds1, ds2, cgf, cgd, cwf, cwd, mugf, lambda)
-      !
-      rhoast = rhoright / rholeft
-      if (flowDir < 0.0_dp) rhoast = 1.0_dp / rhoast
-      !
+      
+      if (flowDir > 0.0_dp) then
+         density_ratio = density_right_side / density_left_side
+      else
+         density_ratio = density_left_side / density_right_side
+      end if
       
       gatefraction = genstr%gateclosedfractiononlink(L0)
       
@@ -282,7 +277,7 @@ contains
          u1L = ru(1) - fu(1) * dsL
          call flqhgs(fu(1), ru(1), u1L, dxL, dt, structwidth, au(1), flowDir, &
                      hu, hd, uu, zs, wstr, w2, wsd, zb2, ds1, ds2, dg, &
-                     rhoast, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(1, L0), velheight)
+                     density_ratio, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(1, L0), velheight)
          ! The flow area is now based ont the corrected structure width. Set au now to the correct value:
          au(1) = au(1)*gatefraction
          
@@ -318,7 +313,7 @@ contains
 
          call flqhgs(fu(2), ru(2), u1L, dxL, dt, structwidth, au(2), flowDir, &
                      hu, hd, uu, zgate, wstr, w2, wsd, zb2, ds1, ds2, dg, &
-                     rhoast, cgf, cgd, cwf, cwd, mugf, 0.0_dp, 0.0_dp, dx_struc, ds, genstr%state(2, L0), velheight)
+                     density_ratio, cgf, cgd, cwf, cwd, mugf, 0.0_dp, 0.0_dp, dx_struc, ds, genstr%state(2, L0), velheight)
          ! The flow area is now based ont the corrected structure width. Set au now to the correct value:
          au(2) = au(2)*gatefraction
       else
@@ -337,7 +332,7 @@ contains
          
          call flqhgs(fu(3), ru(3), u1L, dxL, dt, structwidth, au(3), flowDir, &
                      hu, hd, uu, zs, width_correction_factor * wstr, w2, wsd, zb2, ds1, ds2, dg, &
-                     rhoast, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(3, L0), velheight)
+                     density_ratio, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(3, L0), velheight)
          ! The flow area is now based ont the corrected structure width. Set au now to the correct value:
          au(3) = au(3)*(1_dp - gatefraction)/width_correction_factor
          genstr%sOnCrest(L0) = ds + crest ! waterlevel on crest

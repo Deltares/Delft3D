@@ -38,7 +38,7 @@ contains
 
    subroutine furu_structures()
       use precision, only: dp
-      use m_flow, only: changestructuredimensions, hu, epshu, s1, frcu, u1, v, ifrcutp, au, fu, ru, q1, kmx, u0
+      use m_flow, only: changestructuredimensions, hu, epshu, s1, frcu, u1, v, ifrcutp, au, fu, ru, q1, kmx, u0, use_density, rho, rhomean
       use m_flowgeom, only: lnx1d, wu, ln, kcu, bob0, bl, dx, teta
       use m_flowtimes, only: dts
       use m_general_structure, only: update_widths, compute_general_structure
@@ -76,6 +76,8 @@ contains
       real(kind=dp) :: perimeter
       real(kind=dp) :: wetdown
       real(kind=dp) :: width
+      real(kind=dp) :: density_left_side
+      real(kind=dp) :: density_right_side
 
       logical :: firstiter
       logical :: SkipDimensionChecks
@@ -108,8 +110,17 @@ contains
                if (hu(l) > 0) then
                   k1 = ln(1, L)
                   k2 = ln(2, L)
+
                   select case (network%sts%struct(istru)%type)
                   case (ST_GENERAL_ST)
+                     if (pstru%generalst%useDensity .and. use_density() .and. kmx == 0) then
+                        density_left_side = rho(k1)
+                        density_right_side = rho(k2)
+                     else
+                        density_left_side = rhomean
+                        density_right_side = rhomean
+                     end if
+
                      firstiter = .true.
                      ! The upstream flow area is necessary for computing the upstream velocity height
                      ! For 1d the flow area is computed, using the upstream water depth
@@ -129,7 +140,8 @@ contains
                      Cz = get_chezy(hu(L), frcu(L), u1(L), v(L), ifrcutp(L))
                      au(L) = pstru%au(L0)
                      call compute_general_structure(pstru%generalst, direction, L0, width, bob0(:, L), fu(L), ru(L), &
-                                                  au(L), as1, as2, width, s1(k1), s1(k2), q1(L), Cz, dx(L), dts, SkipDimensionChecks)
+                                                  au(L), as1, as2, width, s1(k1), s1(k2), q1(L), Cz, dx(L), dts, SkipDimensionChecks, &
+                                                  density_left_side, density_right_side)
                      
                   case (ST_DAMBREAK)
                      continue
