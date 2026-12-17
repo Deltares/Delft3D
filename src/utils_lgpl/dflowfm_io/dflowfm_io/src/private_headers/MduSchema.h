@@ -102,10 +102,10 @@ namespace dflowfm_io
         MduSchema& operator=(MduSchema&&) = delete;
 
         /// @brief Returns the overall description of the schema.
-        const std::string& Description() const { return description; };
+        const std::string& Description() const { return description; }
 
         /// @brief Returns all sections in the schema.
-        const std::vector<SectionSchema>& Sections() const { return sections; };
+        const std::vector<SectionSchema>& Sections() const { return sections; }
 
         /// @brief Finds a section schema by name (case-insensitive).
         /// @param name The section name to look up.

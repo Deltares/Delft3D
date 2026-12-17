@@ -1,8 +1,8 @@
 #include "ini/IniProperty.h"
 #include "StringUtils.h"
 
-#include <iostream>
 #include <stdexcept>
+#include <utility>
 
 namespace ini
 {

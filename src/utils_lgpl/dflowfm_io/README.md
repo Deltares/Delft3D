@@ -59,7 +59,7 @@ building the wheel, and regenerating the generated code.
 
 Prerequisites:
 
-- CMake 3.19 or higher (required)
+- CMake 3.26 or higher (required)
 - A C++20 compatible compiler (required)
 - Git (required)
 - Python 3 (required for code generation and Python bindings)
