@@ -479,7 +479,6 @@ contains
       use string_module, only: strcmpi
       use properties, only: prop_get
       use unstruc_files, only: resolvePath
-      use fm_external_forcings_data, only: kbndu, nbndu
 
       ! Arguments
       type(tree_data), pointer, intent(in) :: block_ptr !< Pointer to boundary block in extforce file; child node of the extforce file tree
@@ -497,8 +496,8 @@ contains
       character(len=INI_VALUE_LEN) :: location_file, quantity, forcing_file, property_name, property_value
       type(tree_data), pointer :: key_value_ptr
       character(len=300) :: error_message
-      integer :: operand, facdis
-      logical :: is_successful, position_success, add_discharge_factor
+      integer :: operand
+      logical :: is_successful, add_discharge_factor
       integer :: method, num_items_in_block, j
 
       ! Initialization
