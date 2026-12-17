@@ -16729,11 +16729,13 @@ contains
       end if
 
       call check_netcdf_error(nf90_def_var(ncid, name, itype, idims, idq))
+      write(88,*) 'DefVar:', itype, name, '[', idims, ']', idq
       if (present(namecoord)) then
          call check_netcdf_error(nf90_put_att(ncid, idq, 'coordinates', namecoord))
       end if
       if (present(long_name)) then
          call check_netcdf_error(nf90_put_att(ncid, idq, 'long_name', long_name))
+         write(88,*) 'DefVar:', idq, long_name
       end if
       if (present(unit)) then
          call check_netcdf_error(nf90_put_att(ncid, idq, 'units', unit))
