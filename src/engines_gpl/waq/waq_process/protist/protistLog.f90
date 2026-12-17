@@ -60,6 +60,10 @@ contains
         endif
     end subroutine write_warning
 
+    !
+    ! Now superfluous, used as a debugging tool. Maintaining it, just in case
+    ! we need to functionality again.
+    !
     subroutine check_value( module, segment, value, name )
         character(len=*), intent(in) :: module
         integer, intent(in)          :: segment

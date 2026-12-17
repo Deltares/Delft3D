@@ -164,15 +164,6 @@ contains
                 exat = EXP(-atten)        !    -ve exponent of attenuation                            (-)
 
 
-                call check_value( 'Diat', iseg, PO4 ,     'PO4'       )
-                call check_value( 'Diat', iseg, NH4 ,     'NH4'       )
-                call check_value( 'Diat', iseg, NO3 ,     'NO3'       )
-                call check_value( 'Diat', iseg, Si  ,     'Si '       )
-                call check_value( 'Diat', iseg, Temp,     'Temp'       )
-                call check_value( 'Diat', iseg, PFD,      'PFD'       )
-                call check_value( 'Diat', iseg, atten,    'atten'       )
-                call check_value( 'Diat', iseg, exat,     'exat'       )
-
                 ! species loop
                 speciesLoop : do iSpec = 1, nrSpec
 
@@ -227,43 +218,6 @@ contains
                     if ( si < 0.0 ) then
                         write(88,*) 'Si: ', iseg, si
                     endif
-
-                    call check_value( 'Diat', iseg, protC,    'protC'       )
-                    call check_value( 'Diat', iseg, protN,    'protN      ' )
-                    call check_value( 'Diat', iseg, protP,    'protP      ' )
-                    call check_value( 'Diat', iseg, protSi,   'protSi     ' )
-                    call check_value( 'Diat', iseg, alpha,    'alpha      ' )
-                    call check_value( 'Diat', iseg, ChlCm,    'ChlCm      ' )
-                    call check_value( 'Diat', iseg, ChlCo,    'ChlCo      ' )
-                    call check_value( 'Diat', iseg, CR,       'CR         ' )
-                    call check_value( 'Diat', iseg, FrAut,    'FrAut      ' )
-                    call check_value( 'Diat', iseg, FrDet,    'FrDet      ' )
-                    call check_value( 'Diat', iseg, KtNH4,    'KtNH4      ' )
-                    call check_value( 'Diat', iseg, KtNO3,    'KtNO3      ' )
-                    call check_value( 'Diat', iseg, KtP,      'KtP        ' )
-                    call check_value( 'Diat', iseg, KtSi,     'KtSi       ' )
-                    call check_value( 'Diat', iseg, MrtRT,    'MrtRT      ' )
-                    call check_value( 'Diat', iseg, NCm,      'NCm        ' )
-                    call check_value( 'Diat', iseg, NCo,      'NCo        ' )
-                    call check_value( 'Diat', iseg, NCopt,    'NCopt      ' )
-                    call check_value( 'Diat', iseg, NO3Cm,    'NO3Cm      ' )
-                    call check_value( 'Diat', iseg, NO3Copt,  'NO3Copt    ' )
-                    call check_value( 'Diat', iseg, PCm,      'PCm        ' )
-                    call check_value( 'Diat', iseg, PCo,      'PCo        ' )
-                    call check_value( 'Diat', iseg, PCoNCm,   'PCoNCm     ' )
-                    call check_value( 'Diat', iseg, PCoNCopt, 'PCoNCopt   ' )
-                    call check_value( 'Diat', iseg, PCopt,    'PCopt      ' )
-                    call check_value( 'Diat', iseg, PSDOC,    'PSDOC      ' )
-                    call check_value( 'Diat', iseg, Q10,      'Q10        ' )
-                    call check_value( 'Diat', iseg, redco,    'redco      ' )
-                    call check_value( 'Diat', iseg, relPS,    'relPS      ' )
-                    call check_value( 'Diat', iseg, ReUmNH4,  'ReUmNH4    ' )
-                    call check_value( 'Diat', iseg, ReUmNO3,  'ReUmNO3    ' )
-                    call check_value( 'Diat', iseg, RT,       'RT         ' )
-                    call check_value( 'Diat', iseg, SiCm,     'SiCm       ' )
-                    call check_value( 'Diat', iseg, SiCo,     'SiCo       ' )
-                    call check_value( 'Diat', iseg, SiCopt,   'SiCopt     ' )
-                    call check_value( 'Diat', iseg, UmRT,     'UmRT       ' )
 
 
                     ! Calculate the nutrient quota of the cell-------------------------------------------------------------------------------
@@ -378,31 +332,6 @@ contains
                     process_space_real(ipnt(spInc + 24)) = mrtFrAut
                     process_space_real(ipnt(spInc + 25)) = mrtFrDet
 
-                    call check_value( 'DiatEnd', iseg, NC        , 'NC        ' )
-                    call check_value( 'DiatEnd', iseg, PC        , 'PC        ' )
-                    call check_value( 'DiatEnd', iseg, SC        , 'SC        ' )
-                    call check_value( 'DiatEnd', iseg, ChlC      , 'ChlC      ' )
-                    call check_value( 'DiatEnd', iseg, UmT       , 'UmT       ' )
-                    call check_value( 'DiatEnd', iseg, BR        , 'BR        ' )
-                    call check_value( 'DiatEnd', iseg, NCu       , 'NCu       ' )
-                    call check_value( 'DiatEnd', iseg, PCu       , 'PCu       ' )
-                    call check_value( 'DiatEnd', iseg, SCu       , 'SCu       ' )
-                    call check_value( 'DiatEnd', iseg,  NPSiCu   , ' NPSiCu   ' )
-                    call check_value( 'DiatEnd', iseg,  upP      , ' upP      ' )
-                    call check_value( 'DiatEnd', iseg,  upNH4    , ' upNH4    ' )
-                    call check_value( 'DiatEnd', iseg,  upNO3    , ' upNO3    ' )
-                    call check_value( 'DiatEnd', iseg,  upSi     , ' upSi     ' )
-                    call check_value( 'DiatEnd', iseg,  PSqm     , ' PSqm     ' )
-                    call check_value( 'DiatEnd', iseg,  PS       , ' PS       ' )
-                    call check_value( 'DiatEnd', iseg,  Cfix     , ' Cfix     ' )
-                    call check_value( 'DiatEnd', iseg,  NPP      , ' NPP      ' )
-                    call check_value( 'DiatEnd', iseg,  synChl   , ' synChl   ' )
-                    call check_value( 'DiatEnd', iseg,  degChl   , ' degChl   ' )
-                    call check_value( 'DiatEnd', iseg,  totR     , ' totR     ' )
-                    call check_value( 'DiatEnd', iseg,  Cu       , ' Cu       ' )
-                    call check_value( 'DiatEnd', iseg,  mrt      , ' mrt      ' )
-                    call check_value( 'DiatEnd', iseg,  mrtFrAut , ' mrtFrAut ' )
-                    call check_value( 'DiatEnd', iseg,  mrtFrDet , ' mrtFrDet ' )
 
                     ! FLUXES -------------------------------------------------------------------
                     ! Protist gains------------------------------------------------------------
