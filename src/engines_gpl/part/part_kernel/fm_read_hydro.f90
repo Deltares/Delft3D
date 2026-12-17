@@ -35,9 +35,10 @@ contains
 
     subroutine part_readhydstep(hyd, itime, istat)
         use m_part_flow
-        use m_part_geom, only: ba, ndx, lnx, lne2ln
+        use m_part_geom, only: ba, ndx, lnx, link2exchange
         use m_part_times, only: time1
         use partmem, only: zmodel, laytop
+        use io_ugrid, only: UG_EDGETYPE_BND
         use m_hydmod
         use timers
 
@@ -48,7 +49,7 @@ contains
         integer, intent(inout) :: istat
 
         !  local declarations
-        integer iseg, iq, L, K, iql, offset, isegl, ilay
+        integer iseg, iq, L, K, iql, offset, isegl, ilay, ln
 
         integer(4) ithndl              ! handle to time this subroutine
         data ithndl / 0 /
@@ -59,7 +60,7 @@ contains
                 vol0(iseg) = vol1(iseg)
                 h0(iseg) = h1(iseg)
             end do
-            do iq = 1, hyd%num_exchanges
+            do iq = 1, noqfull
                 q0(iq) = q1(iq)
             end do
         end if
@@ -88,17 +89,18 @@ contains
                     enddo
                 enddo
             endif
-            offset = hyd%num_layers * lnx
-            do K = 1, hyd%num_layers
-                do L = 1, lnx  ! horizontal
-                    iql = lne2ln(L)  !loop at boundary cells
-                    iq = lne2ln(L) + (K - 1) * lnx  !
-                    if (iql <= 0) cycle
-
-                    if (hyd%edge_type(iql) == 2 .or. hyd%edge_type(iql) == 22) then  ! upstream boundary?
-                        q1(iq) = hyd%flow(iq)
-                    else
-                        q1(iq) = -hyd%flow(iq)
+            q1 = 0.0d0
+            do L = 1, lnx  ! horizontal
+               iql = link2exchange(L, 1)  !loop at boundary cells
+               if (iql == 0) cycle
+                  do K = 1, hyd%num_layers
+                    iq = abs(iql) + (K - 1) * lnx
+                    ln = link2exchange(L, K)
+                    if (iql == 0) exit
+                    if (ln < 0) then
+                        q1(iq) = hyd%flow(abs(ln))
+                    else if (ln > 0) then
+                        q1(iq) = -hyd%flow(abs(ln))
                     endif
                 end do
             end do
@@ -108,10 +110,11 @@ contains
             ! - the number of interfaces between the layers is one less than the number of layers,
             !   hence the correction.
             !
+            offset = hyd%num_layers * lnx
             do K = 1, hyd%num_layers - 1
                 do L = 1, hyd%nosegl  ! vertical
-                    iq = offset + L + (K - 1) * hyd%nosegl  !
-                    q1(iq) = hyd%flow(iq)
+                    iq = L + (K - 1) * hyd%nosegl  !
+                    q1(offset + iq) = hyd%flow(hyd%num_exchanges_u_dir + iq)
                 end do
             end do
         end if

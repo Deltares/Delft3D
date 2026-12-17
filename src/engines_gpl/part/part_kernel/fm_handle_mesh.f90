@@ -3,6 +3,8 @@ module m_fm_handle_mesh
     use m_fm_reconst_vel
     use m_fm_particles_in_grid
     use m_hydmod
+    use MessageHandling
+    use iso_c_utils, only: MAXSTRINGLEN
 
     implicit none
 
@@ -39,7 +41,7 @@ contains
 
     subroutine part_fill_networkdata(hyd, waqgeom, openbndsect_coll)
         use network_data, only: kn, xk, yk, zk, xzw, yzw, numk, numL, nump, netcell, lnn, lne
-        use m_part_geom, only: Ndxi, Ndx, Lnx, ba, bl, lne2ln
+        use m_part_geom, only: Ndxi, Ndx, Lnx, ba, bl, link2exchange
         use m_part_flow
         use m_part_transport
         use m_alloc
@@ -47,14 +49,21 @@ contains
         use m_part_mesh
         use m_sferic, only: jsferic, jasfer3D
         use geometry_module, only: dbdistance, sphertocart3D, normaloutchk, comp_masscenter
+        use io_ugrid, only: UG_EDGETYPE_INTERNAL, UG_EDGETYPE_BND
+        use precision_basics, only: comparereal
         use timers
 
         type(t_hydrodynamics), intent(in) :: hyd                    !< description of the hydrodynamics
         type(t_ug_meshgeom), intent(in) :: waqgeom                !< model geometry
         type(t_openbndsect_coll), intent(in) :: openbndsect_coll       ! collection of openbndsects
 
-        integer :: ierr, i, j, k, L, ln, N, num_rows
-        real(8) :: bottomlevel
+        type(t_openbnd_section), pointer   :: openbndsect            ! single section
+        type(t_open_boundary_line),pointer :: openbndlin             ! single open boundary lin
+
+        integer :: ierr, i_sect, i_bnd, bnd_id, i, j, k, L, ln, N, num_rows
+        real(kind = dp) :: bottomlevel
+        real(kind = dp) :: eps
+        character(len=MAXSTRINGLEN)   :: msg
 
         integer(4) ithndl              ! handle to time this subroutine
         data ithndl / 0 /
@@ -65,7 +74,7 @@ contains
         else
             jsferic = 0
         endif
-
+        
         numk = waqgeom%numnode
         call realloc(xk, numk, keepExisting = .false., fill = dmiss)
         call realloc(yk, numk, keepExisting = .false., fill = dmiss)
@@ -80,26 +89,68 @@ contains
 
         numl = waqgeom%numedge
         call realloc(kn, [3, numl], keepExisting = .false., fill = 0)
-        call realloc(lne2ln, numl, keepExisting = .false., fill = 0)
         call realloc(lnn, numl, keepExisting = .false., fill = 0)
         call realloc(lne, [2, numl], keepExisting = .false., fill = 0)
+        nobndl = hyd%nobndl
+        call realloc(xbnd, nobndl, keepExisting = .false., fill = dmiss)
+        call realloc(ybnd, nobndl, keepExisting = .false., fill = dmiss)
+        
         Lnx = 0
         do L = 1, numl
             kn(1, L) = waqgeom%edge_nodes(1, L)
             kn(2, L) = waqgeom%edge_nodes(2, L)
-            if (hyd%edge_type(L) == 1 .or. hyd%edge_type(L) == 2 .or. hyd%edge_type(L) == 21 .or. hyd%edge_type(L) == 22) then
-                Lnx = Lnx + 1
-                lne2ln(L) = Lnx
-                lnn = 2
+            if (hyd%edge_type(L) == UG_EDGETYPE_INTERNAL .or. hyd%edge_type(L) == UG_EDGETYPE_BND) then
+               Lnx = Lnx + 1
+               lnn = 2 ! Should be lnn(L) = 2
             else
-                lne2ln(L) = 0
-                lnn = 1
+               lnn = 1 ! Should be lnn(L) = 1
             endif
             lne(1, L) = max(waqgeom%edge_faces(1, L), 0)
             lne(2, L) = max(waqgeom%edge_faces(2, L), 0)
         enddo
-        call realloc(q0, hyd%num_exchanges, keepExisting = .false., fill = 0d0)
-        call realloc(q1, hyd%num_exchanges, keepExisting = .false., fill = 0d0)
+
+        ! Match boundaries edges with the coordinates from non-point boundaries in the bnd-file to determine the boundary ids
+        do i_sect = 1 , openbndsect_coll%current_size
+            openbndsect => openbndsect_coll%openbndsect_pnts(i_sect)
+            do i_bnd = 1 , openbndsect%openbndlin_coll%current_size
+               openbndlin => openbndsect%openbndlin_coll%openbndlin_pnts(i_bnd)
+               if (comparereal(openbndlin%x1, openbndlin%x2, eps) /= 0 .or. comparereal(openbndlin%y1, openbndlin%y2, eps) /= 0) then
+                  bnd_id = abs(openbndlin%ibnd)
+                  If (bnd_id > 0 .and. bnd_id <= nobndl) then
+                     xbnd(bnd_id) = (openbndlin%x1 + openbndlin%x2) / 2.0d0
+                     ybnd(bnd_id) = (openbndlin%y1 + openbndlin%y2) / 2.0d0
+                  else
+                     write(msg, "(a,i0)") "Warning: openbndlin%ibnd is out of range: ", openbndlin%ibnd
+                     call SetMessage(LEVEL_WARN, msg)
+                  end if
+               end if
+            end do
+        end do
+        eps = 10.0_dp * epsilon(1.0_sp) ! use a single precision esp because the precision from the bnd text-file differs from the waqgeom
+        do L = 1, numl
+            if (hyd%edge_type(L) == UG_EDGETYPE_BND) then
+               do i_bnd = 1, nobndl
+                  if (xbnd(i_bnd) == dmiss .or. ybnd(i_bnd) == dmiss) then
+                     cycle
+                  end if
+                  if (comparereal(xbnd(i_bnd), waqgeom%edgex(L), eps) == 0 .and. comparereal(ybnd(i_bnd), waqgeom%edgey(L), eps) == 0) then
+                     lne(2, L) = -i_bnd
+                     exit
+                  end if
+               end do
+               if (lne(2, L) == 0) then
+                  write(msg, "(a,i0)") "Warning: no boundary id found for edge: ", L
+                  call SetMessage(LEVEL_WARN, msg)
+               end if
+            endif
+        enddo
+        
+        call realloc(link2exchange, [numL, kmx], keepExisting = .false., fill = 0)
+        call fill_link2exchange(hyd)
+               
+        noqfull = hyd%num_layers * lnx + hyd%num_exchanges_z_dir
+        call realloc(q0, noqfull, keepExisting = .false., fill = 0d0)
+        call realloc(q1, noqfull, keepExisting = .false., fill = 0d0)
 
         nump = waqgeom%numface
         Ndx = hyd%num_cells! waqgeom%numface
@@ -152,7 +203,7 @@ contains
     subroutine part_setmesh()
         use m_fm_aux_routines
         use network_data, only: kn, xk, yk, xzw, yzw, numk, numL, nump, netcell, lnn, lne
-        use m_part_geom, only: lne2ln, ba
+        use m_part_geom, only: link2exchange, ba
         use m_alloc
         use m_missing
         use m_part_mesh
@@ -215,8 +266,8 @@ contains
         do L = 1, numL
             edge2node(1, L) = kn(1, L)
             edge2node(2, L) = kn(2, L)
-            if (lne2ln(L) >= 0) then
-                edge2link(L) = lne2ln(L)
+            if (link2exchange(L, 1) /= 0) then
+                edge2link(L) = abs(link2exchange(L, 1))
             end if
         end do
 
@@ -544,12 +595,11 @@ contains
 
     !  initialise grid and hydro data
     subroutine ini_part_grid(hyd)
-        use partmem, only: ihdel, layt, nolayp, tcktot, nmaxp, mmaxp, mnmax2, mnmaxk, laybot
+        use partmem, only: ihdel, layt, nolayp, tcktot, nmaxp, mmaxp, mnmax2, mnmaxk, laybot, lgrid3
         use m_part_flow
         use m_part_transport, only: constituents, numconst
         use m_missing
         use m_alloc
-        use MessageHandling
         use timers
 
         type(t_hydrodynamics) :: hyd           !< description of the hydrodynamics
@@ -592,6 +642,8 @@ contains
         layt = hyd%num_layers
         nolayp = hyd%num_layers
         allocate (tcktot(hyd%num_layers))
+        ! Dummy allocation
+        allocate (lgrid3(0,0))
         do ilay = 1, hyd%num_layers
             tcktot(ilay) = hyd%waq_layers(ilay)
         enddo
@@ -600,5 +652,151 @@ contains
 
         if (timon) call timstop (ithndl)
     end subroutine ini_part_grid
+    
+    subroutine fill_link2exchange(hyd)
+    !> Fill link2exchange based on the pointer table of first layer (ipoint)
+
+    use network_data, only: lne
+    use m_part_flow, only: kmx
+    use m_part_geom, only: Lnx, link2exchange
+    
+    implicit none
+
+    type(t_hydrodynamics), intent(in) :: hyd           !< description of the hydrodynamics
+
+    integer :: nosegl
+    integer :: num_exchanges_u_dir
+    integer :: nobndl
+
+    integer :: i, ifrom, ito, ilayfrom, ilayto, ilink, iexchange, max_cell_from_exchanges, cell_from_exchanges, max_exchange_id
+    logical :: found
+    
+    integer, allocatable :: ipoint_layer(:, :)
+    integer, allocatable :: no_cell_exchange(:)
+    integer, allocatable :: cell_to_cell(:,:)
+    integer, allocatable :: cell_exchange(:,:)
+    integer, allocatable :: exchange2link(:)
+    
+    nosegl = hyd%nosegl
+    num_exchanges_u_dir = hyd%num_exchanges_u_dir
+    nobndl = hyd%nobndl
+    allocate (no_cell_exchange(-nobndl:nosegl))
+    allocate (ipoint_layer(2, num_exchanges_u_dir))
+
+    ! Store layer of each exchange and determine size of lookup tables based on first layer exchanges
+    no_cell_exchange = 0
+    do iexchange = 1, num_exchanges_u_dir
+       ifrom = hyd%ipoint(1, iexchange)
+       ito = hyd%ipoint(2, iexchange)
+       if (ifrom > 0) then
+          ipoint_layer(1, iexchange) = int((ifrom - 1) / nosegl) + 1
+       else if (ifrom < 0) then
+          ipoint_layer(1, iexchange) = (abs(ifrom) - 1) / nobndl + 1
+       end if
+       if (ito > 0) then
+          ipoint_layer(2, iexchange) = int((ito - 1) / nosegl) + 1
+       else if (ito < 0) then
+          ipoint_layer(2, iexchange) = (abs(ito) - 1) / nobndl + 1
+       end if
+       if (ipoint_layer(1, iexchange) > 1 .or. ipoint_layer(2, iexchange) > 1) cycle ! skip exchanges that are not in the first layer
+       if (ifrom >= -nobndl .and. ifrom <= nosegl) then
+          no_cell_exchange(ifrom) = no_cell_exchange(ifrom) + 1
+       end if
+    end do
+    max_cell_from_exchanges = maxval(no_cell_exchange)
+
+    ! Allocate lookup tables
+    allocate (cell_to_cell(-nobndl:nosegl, max_cell_from_exchanges))
+    allocate (cell_exchange(-nobndl:nosegl, max_cell_from_exchanges))
+    no_cell_exchange = 0
+    cell_to_cell = 0
+    cell_exchange = 0
+    
+    ! Fill cell_to_cell and cell_exchange arrays with first layer exchanges
+    ilayfrom = 1
+    do iexchange = 1, num_exchanges_u_dir
+       if (ipoint_layer(1, iexchange) > 1 .or. ipoint_layer(2, iexchange) > 1) cycle ! skip exchanges that are not in the first layer
+       ifrom = hyd%ipoint(1, iexchange)
+       if (ifrom >= -nobndl .and. ifrom <= nosegl) then
+          no_cell_exchange(ifrom) = no_cell_exchange(ifrom) + 1
+          cell_to_cell(ifrom, no_cell_exchange(ifrom)) = hyd%ipoint(2, iexchange)
+          cell_exchange(ifrom, no_cell_exchange(ifrom)) = iexchange
+       end if
+    end do
+    
+    ! Find the correct exchange for each open (internal, boundary) edge in the first layer
+    max_exchange_id = 0
+    do ilink = 1, Lnx
+       ifrom = lne(1, ilink)
+       ito = lne(2, ilink)
+       if (ifrom == 0 .or. ito == 0) cycle
+       ! Find the index of cell_from_exchanges in cell_to_cell
+       found = .false.
+       do i = 1, no_cell_exchange(ifrom)
+          if (cell_to_cell(ifrom, i) == ito .and. link2exchange(cell_exchange(ifrom, i), 1) == 0) then
+             link2exchange(cell_exchange(ifrom, i), 1) = cell_exchange(ifrom, i)
+             max_exchange_id = max(max_exchange_id, cell_exchange(ifrom, i))
+             found = .true.
+             exit
+          end if
+       end do
+       if (.not. found) then
+          do i = 1, no_cell_exchange(ito)
+             if (cell_to_cell(ito, i) == ifrom .and. link2exchange(ilink, 1) == 0) then
+                link2exchange(ilink, 1) = -cell_exchange(ito, i)
+                max_exchange_id = max(max_exchange_id, cell_exchange(ito, i))
+                found = .true.
+                exit
+             end if
+          end do
+       end if
+    end do
+
+    ! Make the backpointer from exchange to link for the first layer
+    allocate (exchange2link(max_exchange_id))
+    do ilink = 1, Lnx
+       if (abs(link2exchange(ilink, 1)) > 0) then
+         exchange2link(abs(link2exchange(ilink, 1))) = ilink
+      end if
+    end do
+
+    ! For each layer, fill link2exchange with the corresponding exchange numbers
+    do iexchange = 1, num_exchanges_u_dir
+       ifrom = 0
+       ito = 0
+       ilayfrom = ipoint_layer(1, iexchange)
+       ilayto = ipoint_layer(2, iexchange)
+       if (ilayfrom <= 1 .or. ilayto <= 1 .or. ilayto /= ilayfrom) cycle ! skip exchanges that are not in the first layer or across layers
+       if (hyd%ipoint(1, iexchange) > 0) then
+          ifrom = mod(hyd%ipoint(1, iexchange) - 1, nosegl) + 1
+       else if (hyd%ipoint(1, iexchange) < 0) then
+          ifrom = mod(hyd%ipoint(1, iexchange) + 1, nobndl) - 1
+       end if
+       if (hyd%ipoint(2, iexchange) > 0) then
+          ito = mod(hyd%ipoint(2, iexchange) - 1, nosegl) + 1
+       else if (hyd%ipoint(2, iexchange) < 0) then
+          ito = mod(hyd%ipoint(2, iexchange) + 1, nobndl) - 1
+       end if
+       if (ifrom == 0 .or. ito == 0) cycle
+       
+       ! Find the index of cell_from_exchanges in cell_to_cell
+       do i = 1, no_cell_exchange(ifrom)
+          if (cell_to_cell(ifrom, i) == ito .and. link2exchange(cell_exchange(ifrom, i), ilayfrom) == 0) then
+             ilink = link2exchange(cell_exchange(ifrom, i), 1)
+             link2exchange(abs(ilink), ilayfrom) = sign(iexchange, ilink)
+             exit
+          end if
+       end do
+    end do
+    
+    ! deallocate tables
+    deallocate (no_cell_exchange)
+    deallocate (cell_to_cell)
+    deallocate (cell_exchange)
+    deallocate (ipoint_layer)
+    deallocate (exchange2link)
+
+    return
+    end subroutine fill_link2exchange
 
 end module m_fm_handle_mesh

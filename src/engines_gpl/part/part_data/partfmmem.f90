@@ -53,6 +53,11 @@ module m_part_flow
 
     ! flow arrays
 
+    ! boundary related, dim = nobndl
+    integer :: nobndl !< Nr. of boundaries
+    double precision, allocatable, target :: xbnd(:) !< [-] Boundary x coordinate {"shape": ["nobndl"]}
+    double precision, allocatable, target :: ybnd(:) !< [-] Boundary y coordinate {"shape": ["nobndl"]}
+
     ! node related, dim = ndx
     double precision, allocatable :: h0(:)       !< [m] layer thickness at start of timestep {"location": "face", "shape": ["ndx"]}
     double precision, allocatable :: h1(:)       !< [m] layer thickness at end   of timestep {"location": "face", "shape": ["ndx"]}
@@ -63,6 +68,7 @@ module m_part_flow
 
     double precision, allocatable :: qw    (:)   !< vertical flux through interface (m3/s)
 
+    integer :: noqfull                       !< number of horizontal and vertical flowlinks in full 3d grid
     double precision, allocatable :: q0(:)   !< [m3/s] discharge     (m3/s) for current time step (makes vol0 -> vol1)
     double precision, allocatable :: q1(:)   !< [m3/s] discharge     (m3/s) for next time time step
 
@@ -80,7 +86,7 @@ module m_part_geom
     integer :: lnx            !< [-] nr of flow links (internal + boundary). First we have 1D links, next 2D links, next boundary links (first 1D, then 2D). {"rank": 0}
     integer, allocatable :: ln    (:, :)    !< [-] 1D link (2,*) node   administration, 1=nd1,  2=nd2   linker en rechter celnr {"shape": [2, "lnkx"]}
     double precision, allocatable :: wu(:)          !< [m] link initial width (m), if < 0 pointer to convtab {"location": "edge", "shape": ["lnx"]}
-    integer, allocatable :: lne2ln(:)      !< netlink to flowlink nr dim = numL
+    integer, allocatable :: link2exchange(:,:)      !< waqgwom flowlink and layer to flo-file iexchange dim = Lnx, kmx
 
 end module m_part_geom
 
