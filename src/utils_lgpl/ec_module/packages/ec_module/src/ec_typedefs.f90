@@ -208,6 +208,7 @@ module m_ec_typedefs
       character(len=maxNameLen), allocatable, dimension(:) :: tsid_q !< list of timeseries identifiers for dischrge cross sections
       integer :: tsidvarid = -1 !< var_id for the timeseries ID variable
       integer :: tsiddimid = -1 !< dim_id for the timeseries IDs coordinate
+      integer :: tsid_qdimid = -1 !< dim_id for the cross-section IDs coordinate
       integer :: timevarid = -1 !< var_id for the designated time variable
       integer :: timedimid = -1 !< dim_id for the time coordinate
       integer :: layerdimid = -1 !< dim_id for the vertical coordinate

@@ -289,7 +289,7 @@ contains
             station_id_found = .true.
          end if
 
-     ! Check for important var: was it the crossections? (for nestinmg of discharge bnds)
+     ! Check for important var: was it the crossections? (for nesting of discharge bnds)
          if (strcmpi(ncptr%variable_names(iVars),'cross_section_name') ) then        
             ! Compose an index timeseries id's 
             ierr = nf90_inquire_variable(ncptr%ncid, iVars, dimids=dimids_tsid)
@@ -306,6 +306,7 @@ contains
                if (ierr /= NF90_NOERR) return
                call replace_char(ncptr%tsid_q(iTims), 0, 32) ! Replace NULL char by whitespace: iachar(' ') == 32
             end do
+            ncptr%tsid_qdimid = dimids_tsid(2)
             station_id_found = .true.
          end if
 
@@ -424,7 +425,7 @@ contains
       integer :: rank, expected_rank
       integer :: ivar, iv
       integer :: ierr, vmax
-      integer :: no_stat_crs
+      integer :: no_stat_crs, location_dimid
       character(len=30), dimension(:), allocatable :: elmnames
       character(len=:) , dimension(:), allocatable :: name_stat_crs
       integer, dimension(:), allocatable :: dimids_check
@@ -467,15 +468,18 @@ contains
          return
       end if
 
-      if (.not. strcmpi(ncstdnames(1),'CROSS_SECTION_DISCHARGE') ) then
+      if (.not. strcmpi(quantity, 'DISCHARGEBND') .and. &
+          .not. strcmpi(ncptr%variable_names(ivar), 'CROSS_SECTION_DISCHARGE')) then
          ! Stations, waterlevels, salinity etc
          no_stat_crs  = size(ncptr%tsid)
          allocate(character(len=len(ncptr%tsid(1))):: name_stat_crs(1:no_stat_crs))
          name_stat_crs = ncptr%tsid
+         location_dimid = ncptr%tsiddimid
       else
          no_stat_crs  = size(ncptr%tsid_q)
          allocate(character(len=len(ncptr%tsid_q(1))):: name_stat_crs(1:no_stat_crs))
          name_stat_crs = ncptr%tsid_q
+         location_dimid = ncptr%tsid_qdimid
       end if
 
       l_id = find_candidates_in_targets(name_stat_crs, [location])
@@ -503,7 +507,7 @@ contains
             return
          end if
          q_id(iv) = ivar
-         dimension_indices(iv) = tEcNCDimensionIndices(station_index=findloc(dimids, ncptr%tsiddimid, dim=1), &
+         dimension_indices(iv) = tEcNCDimensionIndices(station_index=findloc(dimids, location_dimid, dim=1), &
                                                       time_index=findloc(dimids, ncptr%timedimid, dim=1), &
                                                       layer_index=findloc(dimids, ncptr%layerdimid, dim=1))
          rank = size(dimids)
