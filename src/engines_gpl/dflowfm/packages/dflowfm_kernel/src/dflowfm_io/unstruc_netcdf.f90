@@ -12363,6 +12363,8 @@ contains
          call check_error(ierr, 'timestep')
          dts = dt_init
          dti = 1.0_dp / dts
+      else
+         call mess(LEVEL_INFO, 'Skipping time step information on restart file')
       end if
 
       ! Read following variables no matter if it is the same or different partitions
@@ -12398,7 +12400,7 @@ contains
       if (jaoldrstfile == 1) then
          call mess(LEVEL_INFO, 'The restart file is of an old version, therefore no bedlevel info is read')
       else if (.not. use_restart_bedlevel) then
-         call mess(LEVEL_INFO, 'Ignoring bedlevel information on restart file')
+         call mess(LEVEL_INFO, 'Skipping bedlevel information on restart file')
       else if (jased > 0) then
          ierr = get_var_and_shift(imapfile, 'FlowElem_bl', bl, tmpvar1, UNC_LOC_S, kmx, kstart, um%ndxi_own, 1, um%jamergedmap, &
                                   um%inode_own, um%inode_merge)
@@ -12903,7 +12905,9 @@ contains
          end if
 
          ! mfluff
-         if (stmpar%morpar%flufflyr%iflufflyr > 0 .and. stmpar%lsedsus > 0 .and. sedsus_read == stmpar%lsedsus .and. use_restart_bedcomp) then
+         if (.not. use_restart_bedcomp) then
+            call mess(LEVEL_INFO, 'Skipping bed composition information on restart file')
+         else if (stmpar%morpar%flufflyr%iflufflyr > 0 .and. stmpar%lsedsus > 0 .and. sedsus_read == stmpar%lsedsus) then
             ierr = nf90_inq_varid(imapfile, 'mfluff', id_mfluff)
             if (ierr == nf90_noerr) then
                if (allocated(tmpvar)) then

@@ -35,6 +35,7 @@ contains
    module procedure read_solver_sequence
       use dfm_error, only: DFM_GENERICERROR, DFM_NOERR
       use m_flowparameters, only: solver_sequence, FLOW_SOLVER_FM, FLOW_SOLVER_FROZEN_1D2D
+      use m_flow, only: kmx
       use m_flowtimes, only: tfac, dt_user, tstart_user
       use string_module, only: str_lower
       use tree_structures, only: tree_data, tree_count_nodes_byname, tree_num_nodes, tree_get_name
@@ -117,6 +118,10 @@ contains
             solver_sequence(period)%solver = FLOW_SOLVER_FM
          case ('frozen1d2d')
             solver_sequence(period)%solver = FLOW_SOLVER_FROZEN_1D2D
+            if (kmx /= 0) then
+               msg = 'Frozen 1D/2D flow is not supported for 3D models.'
+               exit
+            end if
          case default
             msg = 'Invalid flowSolver in Period block in solver sequence file.'
             exit
