@@ -113,6 +113,14 @@ if(NOT "${CMAKE_CXX_COMPILER_ID}" MATCHES "^(MSVC|GNU)$")
     message(FATAL_ERROR "Only MSVC or g++ are supported C++ compilers")
 endif()
 
+# The MKLConfig defaults are ilp64 (64-bit integers) and intel_thread, so set them explicitly.
+if("${CMAKE_Fortran_COMPILER_ID}" MATCHES "^(Intel|IntelLLVM)$")
+    set(MKL_INTERFACE lp64)
+    set(MKL_THREADING sequential)
+    set(MKL_LINK dynamic)
+    find_package(MKL CONFIG REQUIRED HINTS "$ENV{ONEAPI_ROOT}/mkl/latest")
+endif()
+
 # DFlowFM stack size in bytes, used for OpenMP thread stack and Windows linker /STACK flag
 set(DFLOWFM_STACK_SIZE_BYTES 20000000 CACHE STRING "DFlowFM stack size in bytes")
 
