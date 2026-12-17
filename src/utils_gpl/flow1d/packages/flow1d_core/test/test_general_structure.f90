@@ -1,15 +1,18 @@
 module test_general_structure
+   use precision, only: dp
    use assertions_gtest
    use m_General_Structure
+
    implicit none
+
+   ! Water density constants to test baroclinic effects
+   real(kind=dp), parameter, private :: FRESH_WATER_DENSITY = 1000.0_dp
+   real(kind=dp), parameter, private :: SALT_WATER_DENSITY = 1025.0_dp
 
 contains
 
    !$gtest
    subroutine test_genstru_1d2d_door_not_in_water() bind(C)
-   
-      use precision, only: dp
-
       real(kind=dp) :: q_fully_opened_no_door, q_fully_opened_door_100_percent, q_fully_opened_door_50_percent
       real(kind=dp), parameter :: tolerance = 1e-3_dp
 
@@ -23,19 +26,19 @@ contains
       general_structure%gateclosedfractiononlink(1) = 0.0_dp
       general_structure%gateLowerEdgeLevel = 50.0_dp
       general_structure%gateopeningwidth = general_structure%ws
-      q_fully_opened_no_door = compute(general_structure)
+      q_fully_opened_no_door = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
 
       ! General structure fully opened and door 100 percent closed
       general_structure%gateclosedfractiononlink(1) = 1.0_dp
       general_structure%gateLowerEdgeLevel = 50.0_dp      
       general_structure%gateopeningwidth = 0.0_dp
-      q_fully_opened_door_100_percent = compute(general_structure)
+      q_fully_opened_door_100_percent = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
       
       ! General structure fully opened and door 50 percent closed
       general_structure%gateclosedfractiononlink(1) = 0.5_dp
       general_structure%gateLowerEdgeLevel = 50.0_dp      
       general_structure%gateopeningwidth = 50_dp
-      q_fully_opened_door_50_percent = compute(general_structure)
+      q_fully_opened_door_50_percent = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
 
       call f90_expect_near(q_fully_opened_no_door, q_fully_opened_door_100_percent, tolerance, "The discharge for no door is different from the discharge for a door hanging over the structure.")
       call f90_expect_near(q_fully_opened_door_100_percent, q_fully_opened_door_50_percent, tolerance, "The discharge for no door is different from the discharge for a door partly hanging over the structure.")
@@ -62,14 +65,14 @@ contains
       general_structure%gateLowerEdgeLevel = 50.0_dp
       general_structure%ws = 50.0_dp
       general_structure%gateopeningwidth = general_structure%ws
-      q_w_50m_no_door = compute(general_structure)
+      q_w_50m_no_door = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
 
       ! General structure width 100 percent door opening 50 m gate lower edge level == crest level
       general_structure%gateclosedfractiononlink(1) = 0.5_dp
       general_structure%gateLowerEdgeLevel = general_structure%zs
       general_structure%ws = 100.0_dp
       general_structure%gateopeningwidth = 50.0_dp
-      q_w100_door_opening_50m = compute(general_structure)
+      q_w100_door_opening_50m = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
 
       call f90_expect_near(q_w_50m_no_door, q_w100_door_opening_50m, q_w_50m_no_door*tolerance, &
                "The discharge for no door is different from the discharge for a door obstructing a part of the structure.")
@@ -77,9 +80,10 @@ contains
       
    end subroutine test_genstru_1d2d_crestwidth_reduced
  
-   function compute(general_structure) result(q)
-      use precision, only: dp
+   function compute(general_structure, density_left_side, density_right_side) result(q)
       type(t_GeneralStructure), pointer, intent(inout) :: general_structure
+      real(kind=dp), intent(in) :: density_left_side
+      real(kind=dp), intent(in) :: density_right_side
       
       real(kind=dp) :: fu
       real(kind=dp) :: ru
@@ -150,8 +154,8 @@ contains
                                       dxL = dxl, &
                                       dt = dt, &
                                       SkipDimensionChecks = SkipDimensionChecks, &
-                                      density_left_side = 1000.0_dp, &
-                                      density_right_side = 1000.0_dp)
+                                      density_left_side = density_left_side, &
+                                      density_right_side = density_right_side)
          u = ru - fu * (s1_down - s1_up)
          q_prev = q
          q = u * flow_area
