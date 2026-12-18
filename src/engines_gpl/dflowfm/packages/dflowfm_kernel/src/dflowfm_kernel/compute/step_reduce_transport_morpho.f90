@@ -97,13 +97,13 @@ contains
       call set_kbot_ktop(jazws0=0) ! bottom and top layer indices and new sigma distribution
 
       if (flow_solver == FLOW_SOLVER_FM) then
-         call u1q1() ! the vertical flux qw depends on new sigma => after set_kbot_ktop
+         call u1q1(keep_discharge = .false.) ! the vertical flux qw depends on new sigma => after set_kbot_ktop
          call compute_q_total_1d2d()
          if (itstep == 4) then ! explicit time-step
             call update_s_explicit()
          end if
       else if (flow_solver == FLOW_SOLVER_FROZEN_1D2D) then
-         call u1q1(frozen_1d2d=.true.)
+         call u1q1(keep_discharge = .true.)
          call compute_q_total_1d2d()
       end if
 

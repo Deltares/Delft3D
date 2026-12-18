@@ -70,7 +70,7 @@ contains
       end do
    end subroutine update_frozen_1d2d_velocity
 
-   subroutine u1q1(frozen_1d2d)
+   subroutine u1q1(keep_discharge)
       use precision, only: dp
       use m_flow, only: squ, sqi, qinbnd, qoutbnd, kmx, hu, u1, ru, fu, s1, q1, au, u0, qa, jaqaisq1, q1waq, iadvec, voldhu, vol1, &
                         qin, itstep, sqwave, ag, lbot, ltop, kmxl, ngatesg, l1gatesg, l2gatesg, kgate, ncgensg, l1cgensg, l2cgensg, &
@@ -85,8 +85,7 @@ contains
 
       implicit none
 
-      logical, optional, intent(in) :: frozen_1d2d
-      logical :: keep_discharge
+      logical, intent(in) :: keep_discharge
       integer :: L0, L, k1, k2, k01, k02, LL, k, n, nn, km, n1, n2, kb, kt, Lb, Lt, kmxLL, ng, istru
       real(kind=dp) :: zws0k
       real(kind=dp) :: wb, dsL, sqiuh, qwb, qsigma
@@ -99,12 +98,6 @@ contains
       qinbnd = 0.0_dp
       qoutbnd = 0.0_dp
       ! u1  = 0d0 ; q1  = 0d0 ;  qa = 0d0
-
-      if (present(frozen_1d2d)) then
-         keep_discharge = frozen_1d2d
-      else
-         keep_discharge = .false.
-      end if
 
       if (kmx < 1) then ! original 2D coding              ! 1D2D
 
