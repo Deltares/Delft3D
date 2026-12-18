@@ -211,14 +211,14 @@ contains
          air_viscous_momentum_coeff, air_viscous_heat_coeff, air_viscous_moisture_coeff)
 
       if (air_sea_interaction_model == AIR_SEA_INTERACTION_MODEL_MOST) then
-         if ( .not. any(temperature_model == [TEMPERATURE_MODEL_NONE, TEMPERATURE_MODEL_COMPOSITE])) then
+         if (.not. any(temperature_model == [TEMPERATURE_MODEL_NONE, TEMPERATURE_MODEL_COMPOSITE])) then
             call mess(LEVEL_ERROR, 'AirSeaInteractionModel = MOST is only supported with temperature model = 0 or 5.')
             error = DFM_WRONGINPUT
             return
          end if
          call validate_most_input_providers(error)
          if (is_error_at_any_processor(error)) then
-             return
+            return
          end if
       end if
 
@@ -289,7 +289,7 @@ contains
       if (janudge == ON) then
          call setzcs()
       end if
-      
+
       call initialize_salinity_from_bottom_or_top()
       call initialize_temperature_3D()
       call initialize_sediment_3D()
@@ -741,12 +741,12 @@ contains
             maximum_friction_coefficient = frcu(link)
          end if
       end do
-      
+
       call init_dynamic_vegetation_roughness(error)
 
    end subroutine set_friction_coefficient_by_initial_fields
 
-!> initialize dynamic vegetation roughness   
+!> initialize dynamic vegetation roughness
 !! All links with friction coefficient larger than manning_friction_no_vegetation are considered dynamic vegetation roughness
 !! This assumption is not valid for Chezy roughness, hence the limitation to Manning friction coefficient only.
    subroutine init_dynamic_vegetation_roughness(error)
@@ -764,18 +764,18 @@ contains
       implicit none
 
       integer, intent(inout) :: error
-      
+
       integer :: link
       integer :: k
       integer :: pointscount
       logical :: ex
 
       integer, dimension(:), allocatable :: kp
-   
+
       if (dynamic_vegetation_roughness_enabled == 0) then
          return
       end if
-   
+
       frcu0 = frcu
       dynveg(:) = .false.
       if (md_dynvegpol == ' ') then
@@ -784,14 +784,14 @@ contains
                dynveg(link) = .true.
             end if
          end do
-         
+
       else
          inquire (file=trim(md_dynvegpol), exist=ex)
          if (.not. ex) then
             call mess(LEVEL_ERROR, 'Unable to access dynamic vegetation polygon file "'//trim(md_dynvegpol)//'"')
             error = DFM_WRONGINPUT
             return
-         end if   
+         end if
 
          allocate (kp(1:lnx))
          kp = 0
@@ -807,7 +807,7 @@ contains
             end if
          end do
       end if
-      
+
    end subroutine init_dynamic_vegetation_roughness
 
 !> set friction uniform value on links where_friction_is_not_set

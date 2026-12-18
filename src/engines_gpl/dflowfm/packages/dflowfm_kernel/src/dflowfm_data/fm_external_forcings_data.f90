@@ -409,7 +409,7 @@ contains
 
    !> Release water-level boundary storage, also after partial initialization.
    subroutine deallocate_water_level_boundary_data()
-      
+
       if (allocated(kbndz)) then
          deallocate (kbndz)
       end if

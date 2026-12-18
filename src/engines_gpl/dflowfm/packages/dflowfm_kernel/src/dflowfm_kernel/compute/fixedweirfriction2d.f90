@@ -72,7 +72,7 @@ contains
       weirlength = fixedweirtopwidth
       flatlength = max(weirlength, dx(L) - (weirlength + 2.0_dp * weirheight * fixedweirtalud))
       a = weirlength / (weirlength + flatlength)
-          
+
       if (ifixedweirfrictscheme == 1) then ! simple bedlevel&velocity
          ! assumption + direct linearisation
          if (hs(k1) > 0.0_dp) then

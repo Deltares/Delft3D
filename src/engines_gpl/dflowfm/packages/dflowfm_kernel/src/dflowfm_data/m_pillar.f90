@@ -30,7 +30,7 @@
 module m_pillars
    use precision, only: dp
    use m_reapol, only: reapol
-   use m_filez, only: oldfil      
+   use m_filez, only: oldfil
    use m_polygon, only: npl, xpl, ypl, zpl, dzl
    use m_missing, only: dmiss
    implicit none(type, external)

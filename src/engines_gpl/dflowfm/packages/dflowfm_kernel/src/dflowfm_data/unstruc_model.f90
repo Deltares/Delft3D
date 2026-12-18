@@ -403,7 +403,7 @@ contains
       if (len_trim(md_pillarfile) > 0) then
          if (.not. associated(pillars_collection)) then
             allocate (pillars_collection)
-         end if         
+         end if
          call pillars_collection%initialize(md_pillarfile, pillar_type)
       end if
       ! Load cross sections polygons from file, and load observation cross sections from *.ini files
@@ -510,9 +510,9 @@ contains
       use m_flow_validatestate_data
       use m_array_or_scalar, only: realloc
       use precision_basics, only: equal
-      use m_pillars, only: pillar_type, PILLAR_NONE, PILLAR_DELFT3D_FLOWNODE, & 
-                          PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
-      
+      use m_pillars, only: pillar_type, PILLAR_NONE, PILLAR_DELFT3D_FLOWNODE, &
+                           PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+
       character(*), intent(in) :: filename !< Name of file to be read (the MDU file must be in current working directory).
       integer, intent(out) :: istat !< Return status (0=success)
 
@@ -1065,7 +1065,7 @@ contains
       if (jaPure1D > 5) then
          call mess(LEVEL_ERROR, 'jaPure1D value greater than 5 is not supported.')
       end if
-      
+
       call prop_get(md_ptr, 'numerics', 'Junction1D', jaJunction1D)
 
       call prop_get(md_ptr, 'numerics', 'Zlayercenterbedvel', jaZlayercenterbedvel)
@@ -2645,7 +2645,7 @@ contains
             )
          if (ierror /= DFM_NOERR) then
             istat = ierror
-         end if                              
+         end if
       end if
 
       ! calculate derived coefficients taking into account data from MDU file

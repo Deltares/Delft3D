@@ -187,7 +187,7 @@ contains
                      end if
                      !
                      du = du0 + frL * ustokes(L)
-                  else 
+                  else
                      if (ifixedweirfrictscheme > 0 .and. (iadv(L) == IADV_SUBGRID_WEIR .or. kcu(L) == LINK_1D2D_INTERNAL)) then
                         call fixedweirfriction2D(L, k1, k2, frL)
                      else
@@ -289,7 +289,7 @@ contains
          !Original:  !zbndun = zbndu( (n-1)*kmxd + 1 )
          if (boundary_type == BOUNDARY_VELOCITY_FLUX) then
             zbndun = zbndq(n)
-         else if (boundary_type == BOUNDARY_ABSORBING_GENERATING) then 
+         else if (boundary_type == BOUNDARY_ABSORBING_GENERATING) then
             zbndun = u1(LL) ! set in xbeach_absgen_bc
          else ! other types that use alfsmo
             zbndun = zbndu((n - 1) * kmxd + 1)

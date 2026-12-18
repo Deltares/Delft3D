@@ -53,7 +53,7 @@ contains
       integer :: Lb !< Bottom layer index of the link
       integer :: Lt !< Top layer index of the link
       real(kind=dp) :: CpilL !> Pillar drag factor as 0.5 * Cd * D * velocity_squared_correction_per_width
-      
+
       if (kmx == 0) then
          select case (pillar_type)
          case (PILLAR_DELFT3D_FLOWNODE)
