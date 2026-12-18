@@ -38,9 +38,6 @@
 
 #pragma once
 
-// The following definition is needed since VisualStudio2015 before including <pthread.h>:
-#define HAVE_STRUCT_TIMESPEC
-
 #ifndef _WIN32
     #include "config.h"
 #endif
@@ -49,7 +46,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
