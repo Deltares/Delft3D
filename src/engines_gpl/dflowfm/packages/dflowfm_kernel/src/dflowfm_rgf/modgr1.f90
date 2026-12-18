@@ -60,7 +60,7 @@ contains
       if (NPUT == -1) then
          JA = 0
          if (MP >= MMAX - 1) then
-            call increasegrid(mp + 2, nmax)
+            call increasegrid(m=mp + 2)
 !           CALL OKAY(0)
 !           CALL QNERROR('Grid Becomes too Large in M-Dimension',' ',' ')
             return
@@ -70,7 +70,7 @@ contains
             end if
          end if
          if (NP >= NMAX - 1) then
-            call increasegrid(mmax, np + 2)
+            call increasegrid(n=np + 2)
 !           CALL OKAY(0)
 !           CALL QNERROR('Grid Becomes too Large in N-Dimension',' ',' ')
             return

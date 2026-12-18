@@ -32,14 +32,29 @@
 module m_increase_grid
    implicit none
 contains
+   !> Reallocates the curvilinear grid arrays to hold M x N grid points.
    subroutine INCREASEGRID(M, N)
       use M_GRID, only: mmax, nmax, mnmax, xc, yc, zc, ijc, ijyes
       use m_alloc, only: realloc
       use M_MISSING, only: dxymis
 
-      integer :: m, n
+      integer, optional, intent(in) :: m !< New number of grid points in M-direction. Default: current size.
+      integer, optional, intent(in) :: n !< New number of grid points in N-direction. Default: current size.
 
+      integer :: num_m
+      integer :: num_n
       integer, dimension(2) :: ibounds, iboundsp1
+
+      if (present(m)) then
+         num_m = m
+      else
+         num_m = mmax - 1
+      end if
+      if (present(n)) then
+         num_n = n
+      else
+         num_n = nmax - 1
+      end if
 
       !if (m <= mmax .and. n <= nmax) return
       !Freshly allocate arrays, so that size fits exactly (e.g., for passing as 2D arrays to ecrrea)
@@ -49,9 +64,9 @@ contains
 !      ibounds   = [ mmax, nmax ]
 !      iboundsp1 = [ mmax+1, nmax+1 ]
 
-      mmax = m + 1
-      nmax = n + 1
-      MNMAX = max(M, N)
+      mmax = num_m + 1
+      nmax = num_n + 1
+      MNMAX = max(num_m, num_n)
       ibounds = [mmax, nmax]
       iboundsp1 = ibounds
 

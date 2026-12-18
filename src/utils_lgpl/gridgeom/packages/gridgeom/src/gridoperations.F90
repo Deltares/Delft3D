@@ -239,7 +239,7 @@ contains
       return
    end subroutine SAVENET
 
-   !> Increase the number of net links
+   !> Increase the number of net nodes and/or net links
    subroutine INCREASENETW(K0, L0, also_dxe)
       !LC removed use m_netw
       use network_data
@@ -247,14 +247,27 @@ contains
       use m_missing, only: xymis, dmiss
 
       implicit none
-      integer, intent(in) :: K0 !< New number of net nodes.
-      integer, intent(in) :: L0 !< New number of net links
+      integer, optional, intent(in) :: K0 !< New number of net nodes. Default: current KMAX.
+      integer, optional, intent(in) :: L0 !< New number of net links. Default: current LMAX.
       logical, optional, intent(in) :: also_dxe !< Also allocate the optional dxe array for edge lengths. Default: .false.
 
       integer :: ierr
       integer :: k
       integer :: knxx
+      integer :: num_nodes
+      integer :: num_links
       logical :: also_dxe_
+
+      if (present(K0)) then
+         num_nodes = K0
+      else
+         num_nodes = KMAX
+      end if
+      if (present(L0)) then
+         num_links = L0
+      else
+         num_links = LMAX
+      end if
 
       if (present(also_dxe)) then
          also_dxe_ = also_dxe
@@ -267,12 +280,12 @@ contains
          call realloc(dxe, LMAX, keepExisting=.true., fill=dmiss)
       end if
 
-      if (K0 < KMAX .and. L0 < LMAX) return
+      if (num_nodes < KMAX .and. num_links < LMAX) return
 
       call SAVENET()
 
-      if (KMAX <= K0) then
-         KMAX = K0 + 100000 ! 2 KAN WEG
+      if (KMAX <= num_nodes) then
+         KMAX = num_nodes + 100000 ! 2 KAN WEG
          if (allocated(nod)) then
             do k = 1, size(nod)
                if (allocated(nod(k)%lin)) deallocate (nod(k)%lin)
@@ -297,8 +310,8 @@ contains
          NMK = 0; KC = 1; XK = XYMIS; YK = XYMIS; ZK = dmiss
       end if
 
-      if (LMAX <= L0) then
-         LMAX = L0 + 3 * 100000
+      if (LMAX <= num_links) then
+         LMAX = num_links + 3 * 100000
          if (size(LC) > 0 .and. allocated(kn)) then
             deallocate (KN, LC, RLIN)
          end if
@@ -3614,7 +3627,7 @@ contains
          nmk0 = 0
       end if
 
-      call INCREASENETW(KMAX, LMAX)
+      call INCREASENETW()
 
    end function ggeo_initialize
 

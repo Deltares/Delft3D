@@ -86,6 +86,7 @@ contains
       z00 = 0.0_dp
       cz = 0.0_dp
       nit = 0
+      gsx = 0.0_dp
 
       umodeps = 1.0e-4_dp
 

@@ -363,6 +363,9 @@ contains
                            dk(k) = dk(k) - buoflu(k)
                         end if
                      end if
+                  else
+                     bruva(k) = 0.0_dp
+                     buoflu(k) = 0.0_dp
                   end if
 
                   ! Production, dissipation, and buoyancy term in TKE equation;

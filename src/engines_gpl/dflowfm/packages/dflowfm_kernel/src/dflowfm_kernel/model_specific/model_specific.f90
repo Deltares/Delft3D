@@ -209,7 +209,9 @@ contains
       integer, intent(in) :: Lf !< 2D flow link number
 
       real(kind=dp), save :: zw1(kmxx), uu(kmxx)
-      real(kind=dp) :: dummy
+      real(kind=dp) :: unused_dudy
+      real(kind=dp) :: unused_nut
+      real(kind=dp) :: unused_gamt
       integer :: L, Lb, Lt, kxL
 
       Lb = Lbot(Lf) ! bed layer index
@@ -228,7 +230,7 @@ contains
             end if
             ! call newfil(mout,'uprof.txt')
             do L = Lb - 1, Lt
-               call ENTRYFLOW(zw1, L - Lb + 2, uu(L - Lb + 2), dummy, turkin1(L), tureps1(L), dummy, dummy)
+               call ENTRYFLOW(zw1, L - Lb + 2, uu(L - Lb + 2), unused_dudy, turkin1(L), tureps1(L), unused_nut, unused_gamt)
             end do
             ! write(mout,'(100f6.3)') ( zw1(j)/zw1(kxl+1), j = 1,kxL+1 )
             ! WRITE(MOUT,*) 'U'

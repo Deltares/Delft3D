@@ -94,7 +94,6 @@ contains
       real(kind=dp) :: flow_area_down
       real(kind=dp) :: u
       real(kind=dp) :: q, q_prev, diff
-      real(kind=dp) :: structwidth
       real(kind=dp) :: flow_area
       real(kind=dp) :: bob0(2)
       logical :: SkipDimensionChecks
@@ -135,14 +134,13 @@ contains
          call compute_general_structure(genstr=general_structure,&
                                       direction = 1, &
                                       L0 = 1, &
-                                      maxWidth = maxwidth, &
+                                      link_width = maxwidth, &
                                       bob0 = [-10.0_dp,-10.0_dp], &
                                       fuL = fu, &
                                       ruL = ru, &
                                       auL = flow_area, &
                                       as1 = flow_area_up, &
                                       as2 = flow_area_down, &
-                                      structwidth = structwidth, &
                                       s1m1 = s1_up, &
                                       s1m2 = s1_down, &
                                       qtotal = q, &

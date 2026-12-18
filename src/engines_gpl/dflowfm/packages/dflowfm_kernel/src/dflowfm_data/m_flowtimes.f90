@@ -238,8 +238,9 @@ contains
       time_user = tstart_user !< Next time of external forcings update (steps increment by dt_user).
       tstart_tlfsmo_user = tstart_user !< Start time of tlfsmo (s) w.r.t. refdat
 
-      dnt_user = 0 !< counter for nr of user steps    ( )
-      dnt = 0 !< number of timesteps ( )
+      dnt_user = 0.0_dp !< counter for nr of user steps
+      dnt = 0.0_dp !< number of timesteps
+      dnums1it = 0.0_dp !< total nr of non-linear continuity iterations
 
       fhr = 1.0_dp / 3600.0_dp !< Factor sec hrs
       fday = 1.0_dp / (3600.0_dp * 24.0_dp) !< Factor sec day
