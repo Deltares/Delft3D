@@ -36,6 +36,8 @@
 //
 //------------------------------------------------------------------------------
 
+#include <algorithm>
+
 #include "globals-esm.h"
 #if defined(HAVE_CONFIG_H)
     #include "config.h"
@@ -404,7 +406,7 @@ void* ESM_Shared_Alloc(int thid, int ci, int contextid, const char* name, size_t
         }
 
         int pi = cd->npages++;
-        cd->page[pi].size = max(size, 1024 * cd->pagesize);
+        cd->page[pi].size = std::max(size, static_cast<size_t>(1024 * cd->pagesize));
         cd->page[pi].shmid = shmget(IPC_PRIVATE, cd->page[pi].size, IPC_CREAT | SHM_R | SHM_W);
         if (cd->page[pi].shmid <= 0)
         {
