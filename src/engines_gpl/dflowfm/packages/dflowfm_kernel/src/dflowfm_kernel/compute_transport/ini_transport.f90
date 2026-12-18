@@ -171,8 +171,6 @@ contains
             end do
          else
             !
-            maserrsed = 0.0_dp ! initialise mass error counter
-            !
             ! Map fraction names from sed to constituents (moved from ini_transport)
             !
             do i = ised1, isedn
@@ -199,6 +197,7 @@ contains
          const_names(ispir) = 'secondary_flow_intensity'
       end if
 
+      maserrsed = 0.0_dp ! initialise sediment mass error counter
       tracer_limiter_mass_error = 0.0_dp ! initialise mass error counter
       if (itra1 > 0) then
          do i = itra1, itran

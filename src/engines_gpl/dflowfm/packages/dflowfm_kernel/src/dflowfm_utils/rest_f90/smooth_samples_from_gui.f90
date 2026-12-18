@@ -41,12 +41,14 @@ module m_smooth_samples_from_gui
 contains
 
    subroutine smooth_samples_from_GUI()
+      use precision, only: dp
       use m_smooth_samples, only: smooth_samples
       use m_samples, only: mxsam, mysam, ns, savesam, zs
       use m_qnerror, only: qnerror
       use m_getint, only: getint
 
       integer :: N
+      real(kind=dp), dimension(:), allocatable :: zs_original
 
 !  check if samples are structured
       if (MXSAM * MYSAM /= NS) then
@@ -58,7 +60,8 @@ contains
       call getint('Number of smoothing iterations', N)
 
       call savesam()
-      call smooth_samples(MXSAM, MYSAM, NS, 1, N, zs, zs)
+      zs_original = zs(1:NS)
+      call smooth_samples(MXSAM, MYSAM, NS, 1, N, zs_original, zs)
 
 1234  continue
 

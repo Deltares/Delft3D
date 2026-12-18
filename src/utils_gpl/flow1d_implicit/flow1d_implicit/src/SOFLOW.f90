@@ -730,6 +730,7 @@ subroutine SOFLOW(&
 !c     not used?
 !      storWidth = waoft + ngrid
 !
+   prslot(:,:) = 0.0
    psltvr(:,:) = 0.0
 !
 !    summerdikes input (not used)

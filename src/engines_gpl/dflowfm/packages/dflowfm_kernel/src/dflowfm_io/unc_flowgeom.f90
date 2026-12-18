@@ -193,6 +193,7 @@ contains
 
       integer :: numl2d, numNodes, numFace, numEdge
       integer :: i, l, n, nn, nnSize, netNodeReMappedIndex
+      integer :: edge, edge_end, net_node
       logical :: use_mask
       integer, allocatable :: tmp_edge_nodes(:, :), tmp_edge_type(:)
       integer, pointer :: tmp_edge_faces(:, :)
@@ -348,23 +349,20 @@ contains
          ! Remap net nodes referenced by included edges to a compact output set.
          kc = 0
          netNodeReMappedIndex = 0
-         do i = 1, numEdge
-            nn = edge_nodes(1, i)
-            if (nn > 0 .and. kc(nn) == 0) then
-               netNodeReMappedIndex = netNodeReMappedIndex + 1
-               x2dn(netNodeReMappedIndex) = xk(nn)
-               y2dn(netNodeReMappedIndex) = yk(nn)
-               z2dn(netNodeReMappedIndex) = zk(nn)
-               kc(nn) = netNodeReMappedIndex
-            end if
-            nn = edge_nodes(2, i)
-            if (nn > 0 .and. kc(nn) == 0) then
-               netNodeReMappedIndex = netNodeReMappedIndex + 1
-               x2dn(netNodeReMappedIndex) = xk(nn)
-               y2dn(netNodeReMappedIndex) = yk(nn)
-               z2dn(netNodeReMappedIndex) = zk(nn)
-               kc(nn) = netNodeReMappedIndex
-            end if
+         do edge = 1, numEdge
+            do edge_end = 1, 2
+               net_node = edge_nodes(edge_end, edge)
+               if (net_node <= 0) then
+                  cycle
+               end if
+               if (kc(net_node) == 0) then
+                  netNodeReMappedIndex = netNodeReMappedIndex + 1
+                  x2dn(netNodeReMappedIndex) = xk(net_node)
+                  y2dn(netNodeReMappedIndex) = yk(net_node)
+                  z2dn(netNodeReMappedIndex) = zk(net_node)
+                  kc(net_node) = netNodeReMappedIndex
+               end if
+            end do
          end do
 
          do i = 1, numEdge

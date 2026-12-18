@@ -93,7 +93,8 @@ contains
 
       real(kind=dp), dimension(:), allocatable :: sum_flux_out !total outward-fluxes at flownodes. Used only if diffusion is limited (`jalimitdiff`=1)
       real(kind=dp), dimension(:), allocatable :: sum_horizontal_flux !sum of horizontal fluxes
-      real(kind=dp), dimension(:), allocatable :: dummy_ndx !only used if `limtyp`=6
+      real(kind=dp), dimension(:), allocatable :: dummy_gradient_x !only used if `limtyp`=6
+      real(kind=dp), dimension(:), allocatable :: dummy_gradient_y !only used if `limtyp`=6
 
       real(kind=dp), dimension(:), allocatable :: dummy_link !ATTENTION single precision
 
@@ -117,7 +118,8 @@ contains
       dummy_link = 0.0
 
       call realloc(sum_horizontal_flux, ndx, keepExisting=.true., fill=0.0_dp)
-      call realloc(dummy_ndx, ndx, keepExisting=.true., fill=0.0_dp)
+      call realloc(dummy_gradient_x, ndx, keepExisting=.true., fill=0.0_dp)
+      call realloc(dummy_gradient_y, ndx, keepExisting=.true., fill=0.0_dp)
       call realloc(sum_flux_out, ndx, keepExisting=.true., fill=0.0_dp)
 
       !construct `sum_flux_out`
@@ -136,7 +138,7 @@ contains
       constituent_diffusion = reshape(diffusion, shape=[1, lnx])
 
       call comp_dxiAu()
-      call comp_fluxhor3d(NUMCONST, limiter_type, ndx, lnx, advection_velocity, advection_discharge, sum_flux_out, ba, kbot, lbot, ltop, kmxn, kmxL, constituent_variable, dummy, dummy, dummy_link, NSUBSTEPS, jahorupdate, ndeltasteps, jaupdateconst, horizontal_flux, dummy_ndx, dummy_ndx, 1, dxiAu, difsedsp=constituent_diffusion, background_diffusion_factor=background_diffusion_factor)
+      call comp_fluxhor3d(NUMCONST, limiter_type, ndx, lnx, advection_velocity, advection_discharge, sum_flux_out, ba, kbot, lbot, ltop, kmxn, kmxL, constituent_variable, dummy, dummy, dummy_link, NSUBSTEPS, jahorupdate, ndeltasteps, jaupdateconst, horizontal_flux, dummy_gradient_x, dummy_gradient_y, 1, dxiAu, difsedsp=constituent_diffusion, background_diffusion_factor=background_diffusion_factor)
       call comp_sumhorflux(1, 0, lnkx, ndkx, lbot, ltop, horizontal_flux, sum_horizontal_flux)
       call solve_2D(1, ndx, ba, kbot, ktop, sum_horizontal_flux, vertical_flux, constituent_source, constituent_sink, 1, jaupdate, ndeltasteps, constituent_variable, right_hand_side)
 
