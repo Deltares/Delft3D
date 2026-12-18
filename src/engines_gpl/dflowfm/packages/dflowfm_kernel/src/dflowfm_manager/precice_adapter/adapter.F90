@@ -58,7 +58,7 @@ module fm_precice_adapter
       ! Reading from 2d mesh
       ! wave_significant_height and from_direction are combined into a vector, so that preCICE remapping will not break the relationship between them.
       type(quantity_t) :: wave_significant_height_vector_from_direction = quantity_t(standard_name="wave_significant_height_vector_from_direction", is_active=.false.)
-      type(quantity_t) :: sea_surface_wave_period = quantity_t(standard_name="sea_surface_wave_period", is_active=.false.)
+      type(quantity_t) :: wave_estimated_peak_period = quantity_t(standard_name="wave_estimated_peak_period", is_active=.false.)
       type(quantity_t) :: wave_force = quantity_t(standard_name="wave_force", is_active=.false.)
       ! sbxwav/sbywav (vector, no STD name)
       type(quantity_t) :: wave_forcing_term_in_water_body = quantity_t(standard_name="wave_forcing_term_in_water_body", is_active=.false.)
@@ -693,11 +693,11 @@ contains
          end do
       end if
 
-      ! same pattern for sea_surface_wave_period -> twavcom,
-      if (self%quantities%sea_surface_wave_period%is_active) then
-         call precicef_read_data(self%cell_center_mesh_2d_name, self%quantities%sea_surface_wave_period%standard_name, &
+      ! same pattern for wave_estimated_peak_period -> twavcom,
+      if (self%quantities%wave_estimated_peak_period%is_active) then
+         call precicef_read_data(self%cell_center_mesh_2d_name, self%quantities%wave_estimated_peak_period%standard_name, &
                                  size(self%vertex_ids_2d), self%vertex_ids_2d, current_time_in_window, wave_buffer, &
-                                 len(self%cell_center_mesh_2d_name), len_trim(self%quantities%sea_surface_wave_period%standard_name))
+                                 len(self%cell_center_mesh_2d_name), len_trim(self%quantities%wave_estimated_peak_period%standard_name))
          twavcom(1:self%mesh_2d_size) = wave_buffer
       end if
       ! same pattern wave_orbital_velocity -> uorbwav

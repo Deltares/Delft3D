@@ -40,7 +40,7 @@ if %usePreCICE% EQU 1 (
         cd dwaves
         set PATH=..\%bindir%
         rem The preCICE config file (..\precice_config.xml) is hardcoded in wave_init_precice, so it is not passed here.
-        start "D-Waves" cmd /c "..\%bindir%\wave f34_precice.mdw --online=precice || pause"
+        start "D-Waves" cmd /c "..\%bindir%\wave f34.mdw --online=precice || pause"
         cd ..
     ) else (
         echo Please start D-Waves

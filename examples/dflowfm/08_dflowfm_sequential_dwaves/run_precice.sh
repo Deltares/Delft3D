@@ -38,7 +38,7 @@ if [ "$usePreCICE" = "1" ]; then
     echo "Start computation using preCICE ..."
     if [ "$startDWaves" = "1" ]; then
         # The preCICE config file (../precice_config.xml) is hardcoded in wave_init_precice, so it is not passed here.
-        (cd dwaves && exec "$bindir/wave" f34_precice.mdw --online=precice) &
+        (cd dwaves && exec "$bindir/wave" f34.mdw --online=precice) &
         dwaves_pid=$!
     else
         echo "Please start D-Waves"

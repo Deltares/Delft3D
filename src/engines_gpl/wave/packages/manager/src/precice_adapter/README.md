@@ -14,9 +14,10 @@ The module names of the builder and adapter are prefixed with `wave_` (e.g. `wav
 to distinguish them from the corresponding `fm_` modules in the shared Fortran module directory.
 
 The adapter is wired into the D-Waves run flow in [wave_main.f90](../wave_main.f90) (read -> run -> write per coupling window).
-The adapter sets the mesh with the active points of the first SWAN grid. The example runs D-Flow FM with
-`--precice:coupling=d-waves`, which skips COM-file input without enabling field exchange.
+The adapter sets the mesh with the active points of the first SWAN grid. In D-Flow FM,
+`--precice:coupling=d-waves` skips COM-file input without enabling field exchange.
 This currently registers only the 2D mesh and advances preCICE; all field I/O remains inactive in both engines.
+In preCICE mode, D-Waves ignores MDW settings for COM files and FLOW field input, with a warning.
 The configuration must not request initial field data. Bare `--precice` also performs no field exchange.
 The FM command line derives generic capabilities from the selected coupling partner (`m_precice_coupling_settings`); runtime code does not branch on partner names.
 Coupling to `c-sumo` enables FM flow-field writing and source/sink reading; this adapter requires neither.
