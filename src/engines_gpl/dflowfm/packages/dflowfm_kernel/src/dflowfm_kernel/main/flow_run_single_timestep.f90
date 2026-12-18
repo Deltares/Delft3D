@@ -45,7 +45,7 @@ contains
    subroutine flow_run_single_timestep(key, iresult) ! do only 1 flow timestep
       use m_flow_initialize_fm1dimp_timestep, only: flow_initialize_fm1dimp_timestep
       use m_flow_finalize_fm1dimp_timestep, only: flow_finalize_fm1dimp_timestep
-      use m_velocities_explicit, only: velocities_explicit
+      use m_velocities_explicit, only: velocities_explicit, update_discharge_variables
       use m_transport_sub, only: transport
       use m_step_reduce_transport_morpho, only: step_reduce_transport_morpho
       use m_step_reduce_hydro, only: step_reduce_hydro
@@ -71,11 +71,18 @@ contains
       call timstrt('step_reduce', handle_extra(51)) ! step_reduce
       select case (flow_solver)
       case (FLOW_SOLVER_FM)
-         if (itstep >= 2) then
-            call step_reduce_hydro(key) ! set a computational timestep implicit, reduce, elim conj grad substi
+         if (itstep == 0) then
+            ! progress without updating water levels or velocities
+            call update_discharge_variables()
+            time1 = time0 + dts
+         elseif (itstep == 1) then
+            ! progress without pressure coupling
+            call velocities_explicit()
+            call update_discharge_variables()
+            time1 = time0 + dts
          else
-            call velocities_explicit() ! progress without pressure coupling
-            time1 = time0 + dts ! progress without pressure coupling
+            ! set a computational timestep implicit, reduce, elim conj grad substi
+            call step_reduce_hydro(key)
          end if
       case (FLOW_SOLVER_SRE)
          !time step advanced in <flow_single_timestep>.
