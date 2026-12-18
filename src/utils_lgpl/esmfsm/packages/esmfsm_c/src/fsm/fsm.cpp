@@ -44,11 +44,17 @@
 #define FSM_MAIN
 #include "globals-fsm.h"
 
+#include <mutex>
+#include <system_error>
+
 #if (defined(WIN32))
-static int getpid() { return 0; }
+#include <process.h>
+#define getpid _getpid
 #endif
 
-static pthread_once_t ThreadInit = PTHREAD_ONCE_INIT;
+static std::once_flag ThreadInit;
+static std::mutex Mutex;            // mutual exclusion for global variables
+static thread_local int ThisThreadIndex = -1; // index into FSM.Threads[], -1 until FSM_Init is called on this thread
 
 extern "C" {
 extern void getFullVersionString_ESMFSM(char*);
@@ -56,23 +62,25 @@ extern void getFullVersionString_ESMFSM(char*);
 
 //------------------------------------------------------------------------------
 //  Macro functions
+//  LOCK and UNLOCK operate on a function-local std::unique_lock named lock,
+//  which also releases the mutex when the function returns.
 
 #define LOCK(E)                                  \
     {                                            \
-        if (pthread_mutex_lock(&FSM.Mutex) != 0) \
+        try                                      \
+        {                                        \
+            lock.lock();                         \
+        }                                        \
+        catch (const std::system_error&)         \
         {                                        \
             SetError(thid, "Cannot lock mutex"); \
             RETURN(E)                            \
         }                                        \
     }
 
-#define UNLOCK(E)                                  \
-    {                                              \
-        if (pthread_mutex_unlock(&FSM.Mutex) != 0) \
-        {                                          \
-            SetError(thid, "Cannot unlock mutex"); \
-            RETURN(E)                              \
-        }                                          \
+#define UNLOCK(E)                             \
+    {                                         \
+        if (lock.owns_lock()) lock.unlock(); \
     }
 
 #define GETTHREADLOCK(I, F, E)                                   \
@@ -84,14 +92,13 @@ extern void getFullVersionString_ESMFSM(char*);
             UNLOCK(E)                                            \
             RETURN(E)                                            \
         }                                                        \
-        int* idp;                                                \
-        if ((idp = (int*)pthread_getspecific(FSM.Self)) == NULL) \
+        if (ThisThreadIndex < 0)                                 \
         {                                                        \
             SetError(thid, "Cannot get thread ID in %s", F);     \
             UNLOCK(E)                                            \
             RETURN(E)                                            \
         }                                                        \
-        I = *idp;                                                \
+        I = ThisThreadIndex;                                     \
     }
 
 #define LOOKUP_CONTEXT(C, I, T, F, E)                                                        \
@@ -153,8 +160,7 @@ int STDCALL FSM_Init(int* contextid, int* flags)
     int cid = *contextid;
     int return_value = -999;
     int thid = -999;
-    int* thidp = new int;
-    int* testp;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
     KeyTable* ktab = NULL;
 
     FSM.Flags = *flags;
@@ -163,38 +169,18 @@ int STDCALL FSM_Init(int* contextid, int* flags)
 
     FSM_DEBUG((output, "Entering FSM_Init (contextid=%d, flags=0x%x)", (*contextid), FSM.Flags))
 
-    pthread_once(&ThreadInit, InitProcess);
-    if (FSM.InitFails)
-    {
-        FSM.InitFails = 0;
-        RETURN(FSM_ERROR)
-    }
+    std::call_once(ThreadInit, InitProcess);
 
     //  Determine and set the thread ID
 
     LOCK(FSM_ERROR)
-    thid = *thidp = FSM.NumThreads++;
-
-    if (pthread_setspecific(FSM.Self, (void*)thidp) != 0)
+    if (FSM.NumThreads >= ESM_MAX_THREADS)
     {
-        SetError(thid, "FSM_Init cannot set thread ID");
+        SetError(thid, "Too many threads (%d) for process; FSM_Init fails", ESM_MAX_THREADS);
         UNLOCK(FSM_ERROR)
         RETURN(FSM_ERROR)
     }
-
-    if ((testp = (int*)pthread_getspecific(FSM.Self)) == NULL)
-    {
-        SetError(thid, "FSM_Init cannot get thread ID");
-        UNLOCK(FSM_ERROR)
-        RETURN(FSM_ERROR)
-    }
-
-    if (thid != *testp)
-    {
-        SetError(thid, "FSM_Init thread ID doesn't match self");
-        UNLOCK(FSM_ERROR)
-        RETURN(FSM_ERROR)
-    }
+    thid = ThisThreadIndex = FSM.NumThreads++;
 
     // Initialize ESM
 
@@ -267,6 +253,7 @@ pointer STDCALL FSM_MakePointer(
     pointer ptr = (pointer)NULL;
     pointer return_value = NULL;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
     size_t nbytes;
 
     GETTHREADLOCK(thid, "FSM_MakePointer", NULL)
@@ -394,6 +381,7 @@ pointer STDCALL FSM_GetPointer(
     int kindex;
     pointer return_value = NULL;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
 
     GETTHREADLOCK(thid, "FSM_GetPointer", NULL)
     FSM_DEBUG((output, "Entering FSM_GetPointer (name=\"%s\", *type)", name))
@@ -461,6 +449,7 @@ pointer STDCALL FSM_ReleasePointer(
     pointer ptr = NULL;
     pointer return_value = NULL;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
 
     GETTHREADLOCK(thid, "FSM_ReleasePointer", NULL)
     FSM_DEBUG((output, "Entering FSM_ReleasePointer (name=\"%s\")", name))
@@ -528,6 +517,7 @@ int STDCALL FSM_PrintKeys(void)
 {
     int return_value = -999;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
     char fmt[100];
 
     int contextid = 0;
@@ -593,6 +583,7 @@ int STDCALL FSM_Err(
 {
     int return_value = -999;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
 
     GETTHREADLOCK(thid, "FSM_Error", 0)
 
@@ -618,6 +609,7 @@ int STDCALL FSM_TraceFile(
 {
     int return_value = -999;
     int thid = -999;
+    std::unique_lock<std::mutex> lock(Mutex, std::defer_lock);
 
     GETTHREADLOCK(thid, "FSM_TraceFile", FSM_ERROR)
     FSM_DEBUG((output, "Entering FSM_TraceFile (filename=\"%s\")", filename))
@@ -657,28 +649,8 @@ static void InitProcess(void)
 {
     // This routine is called once to initialze FSM for this process
 
-    FSM.InitFails = 0;
     FSM.NumThreads = 0;
     FSM.NumContexts = 0;
-    FSM.Self = (pthread_key_t)NULL;
-
-    // Create mutual exclusion object for controlling access to global data
-
-    if (pthread_mutex_init(&FSM.Mutex, NULL) != 0)
-    {
-        SetError(-1, "FSM_Init cannot create thread mutex");
-        FSM.InitFails = 1;
-        return;
-    }
-
-    // Create thread-specific pointer to thread ID
-
-    if (pthread_key_create(&FSM.Self, NULL) != 0)
-    {
-        SetError(-1, "FSM_Init cannot create thread-specific key");
-        FSM.InitFails = 1;
-        return;
-    }
 
     // Initialize key pointer table
 

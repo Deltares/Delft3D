@@ -835,7 +835,10 @@ subroutine tricom_step(gdp)
                     & r(ewabr1) ,r(wsbodyu) ,r(wsbodyv) ,r(wsbodyucom) ,r(wsbodyvcom) , &
                     & waveol    ,gdp       )
           call timer_stop(timer_tricom_rest, gdp)
-          if (error) goto 9998
+          if (error) then
+             call vsemnefis
+             goto 9998
+          end if
        endif
        call vsemnefis
        if (roller) then
