@@ -11,7 +11,6 @@ if (UNIX)
     set(configFile "${CMAKE_CURRENT_SOURCE_DIR}/include/config.h") 
 
     add_definitions(-DD3D_PLUGIN_EXT=".so")
-    add_definitions(-DHAVE_STRUCT_TIMESPEC)
 endif(UNIX)
 
 
@@ -66,19 +65,16 @@ if(WIN32)
                                PRIVATE  
                                ${header_path}
                                "${getopt_include_path}"
-                               "${mpi_include_path}"
-                               "${checkout_src_root}/third_party_open/pthreads/include/x64")
+                               "${mpi_include_path}")
 
     # Set the linker properties
     target_link_directories(${library_name}
                             PRIVATE
                             "${getopt_library_path_win}"
-                            "${mpi_library_path}"
-                            "${checkout_src_root}/third_party_open/pthreads/bin/x64")
+                            "${mpi_library_path}")
 
     target_link_libraries(${library_name} PRIVATE ${oss_dependencies}
                                             "${mpi_c_library}"
-                                            "pthreadVC2.lib"
                                             "wsock32.lib"
                                             "netapi32.lib")
 endif()

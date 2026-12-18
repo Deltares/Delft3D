@@ -22,7 +22,7 @@ Deltares developers download them directly and external developers build them lo
   See the note below on the use of different versions.
 - You may use [Visual Studio Code](https://code.visualstudio.com/) as the development environment, but a Visual Studio installation is still required for the C++ compiler and the Intel Fortran installation.
 - [Intel oneAPI 2026.1 toolkit](https://www.intel.com/content/www/us/en/developer/tools/oneapi/oneapi-toolkit-download.html)
-- [CMake 4.4.0 or higher](https://cmake.org/download/) for configuring the build environment.
+- [CMake 4.5.1 or higher](https://cmake.org/download/) for configuring the build environment.
 - [Git](https://gitforwindows.org/) for downloading the Delft3D source code from this repository.
   If you prefer graphical user interfaces over command lines, you may want to additionally install [GitExtensions](https://gitextensions.github.io/) and/or [TortoiseGit](https://tortoisegit.org/).
   The former tool is generally considered more powerful and true to Git.

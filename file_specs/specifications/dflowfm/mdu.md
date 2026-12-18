@@ -280,7 +280,7 @@ This section contains the settings of specific parts of the flow solver, such as
 | `iCoriolisType` 🔬 | Coriolis type. | `5` | <ul><li>**`0`**: no Coriolis force</li><li>**`5`**: default approach for Coriolis (depth dependent and similar to Delft3D-FLOW)</li></ul> |  |  |
 | `zwsbTol` 🔬 | Tolerance for zws(kb-1) at bed. | `0.0` |  |  |  |
 | `cfExpHu` 🔬 | Exponent for including (1-CFL) in sethu. | `1.0` |  |  |  |
-| `jbasqbnddownwindhs` 🔬 | Water depth scheme at discharge boundaries. | `0` | <ul><li>**`0`**: original hu</li><li>**`1`**: downwind hs</li></ul> |  |  |
+| `jbasqbnddownwindhs` ⚠️ | Water depth scheme at discharge boundaries. | `0` | <ul><li>**`0`**: original hu</li><li>**`1`**: downwind hs</li></ul> |  |  |
 | `filterOrder` 🔬 | First-order or second order filter to suppress checkerboarding. | `2` | <ul><li>**`1`**: first order</li><li>**`2`**: second order</li></ul> |  |  |
 | `keepSTBndOnOutflow` 🔬 | Keep salinity and temperature signals on boundary cells at outflow. | `1` | <ul><li>**`0`**: no (like Thatcher-Harleman)</li><li>**`1`**: yes (use prescribed boundary conditions)</li></ul> |  |  |
 | `keepZLayeringAtBed` ⚠️ | Z-layering at bed. | `2` | <ul><li>**`0`**: original bed level</li><li>**`1`**: adapted bed level</li><li>**`2`**: Ztbml approach of Delft3D-FLOW</li></ul> |  |  |
@@ -305,9 +305,9 @@ This section contains the settings of specific parts of the flow solver, such as
 | `zeroZBndInflowAdvection` | Switch for advection at open boundary. | `0` | <ul><li>**`0`**: Neumann</li><li>**`1`**: zero at inflow</li><li>**`2`**: zero at inflow and outflow</li></ul> |  |  |
 | `turbulenceTimeIntegrationFactor` | 0.0=Tur0 from links, 1.0=Tur0 maximal mix of values from links with nodes | `0.0` | `[0.0, 1.0]` | [-] |  |
 | `turbulenceTimeIntegrationMethod` | Where to apply `turbulenceTimeIntegrationFactor` | `2` | <ul><li>**`1`**: apply to all cells</li><li>**`2`**: apply only when vertical layers are horizontally connected</li></ul> |  |  |
-| `locSaltMin` 🔬 | Minimum salinity for case of lock exchange. | `5.0` |  |  |  |
-| `locSaltMax` 🔬 | Maximum salinity for case of lock exchange. | `10.0` |  |  |  |
-| `locSaltLev` 🔬 | Salinity level for case of lock exchange. | `1.0` |  |  |  |
+| `locSaltMin` ⚠️ | Minimum salinity for case of lock exchange. | `5.0` |  |  |  |
+| `locSaltMax` ⚠️ | Maximum salinity for case of lock exchange. | `10.0` |  |  |  |
+| `locSaltLev` ⚠️ | Salinity level for case of lock exchange. | `1.0` |  |  |  |
 | `linContin` 🔬 | Linear continuity. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `cfExpHorMom` 🔬 | Exponent for including (1-CFL) in HO term horizontal momentum. | `1.0` |  |  |  |
 | `coriohhtrsh` 🔬 | Only when `newCorio`=1, 0.0=no safety in hu/hus weightings. | `0.0` | `≥0.0` |  |  |
@@ -321,7 +321,7 @@ This section contains the settings of specific parts of the flow solver, such as
 | `numlimdt_baorg` 🔬 | If previous numlimdt > `numlimdt_baorg` keep original cell area ba in cut cell. | `0` |  |  |  |
 | `cfFacHu` 🔬 | Factor for including (1-CFL) in sethu. | `1.0` |  |  |  |
 | `vertAdvTypMom3OnBnd` 🔬 | Vertical advection type u1 bnd UpwimpL. | `0` | <ul><li>**`0`**: follow javau</li><li>**`1`**: on bnd</li><li>**`2`**: on and near bnd</li></ul> |  |  |
-| `noDerivedTypes` 🔬 | Use derived types. | `5` | <ul><li>**`0`**: use derived types</li><li>**`1`**: less</li><li>**`2`**: lesser</li><li>**`5`**: also deallocate derived types</li></ul> |  |  |
+| `noDerivedTypes` ⚠️ | Use derived types. | `5` | <ul><li>**`0`**: use derived types</li><li>**`1`**: less</li><li>**`2`**: lesser</li><li>**`5`**: also deallocate derived types</li></ul> |  |  |
 | `jarhoxu` 🔬 | Include density gradient in advection term. | `0` | <ul><li>**`0`**: no (strongly advised)</li><li>**`1`**: yes</li><li>**`2`**: also in barotropic and baroclinic pressure term</li><li>**`3`**: also in vertical advection</li><li>**`4`**: also in vertical advection</li></ul> |  |  |
 | `ilutype` 🔬 | TODO. | `0` |  |  |  |
 | `nlevel` 🔬 | TODO. | `0` |  |  |  |
@@ -917,7 +917,7 @@ This section contains settings for the atmospheric stability module.
 | Keyword | Description | Default | Supported values | Unit | Format |
 | ------- | ----------- | ------- | ---------------- | ---- | ------ |
 | `airSeaInteractionModel` | Air-sea interaction model to be used in the atmospheric stability module. | `none` | <ul><li>**`none`**: No air-sea interaction model.</li><li>**`most`**: Monin-Obukhov similarity theory.</li></ul> |  |  |
-| `stabilityFunctions` | Atmospheric stability function to be used in the atmospheric stability module. | `none` | <ul><li>**`none`**: No atmospheric stability function.</li><li>**`ecmwf`**: ECMWF atmospheric stability function.</li></ul> |  |  |
+| `stabilityFunctions` | Atmospheric stability functions to be used in the atmospheric stability module. | `none` | <ul><li>**`none`**: No atmospheric stability functions.</li><li>**`ecmwf`**: ECMWF atmospheric stability functions.</li></ul> |  |  |
 | `freeConvection` | Free convection setting in the atmospheric stability module. | `off` | <ul><li>**`off`**: Free convection is off.</li><li>**`on`**: Free convection is on.</li></ul> |  |  |
 | `salinityDependentEvaporationMethod` | Salinity dependent evaporation method setting in the atmospheric stability module. | `none` | <ul><li>**`none`**: No salinity dependent evaporation method.</li><li>**`constant`**: Constant salinity dependent evaporation method.</li><li>**`linear`**: Salinity dependent evaporation is a linear function of local salinity.</li></ul> |  |  |
 | `QsatFactor` | Salinity reduction factor for saturation humidity in bulk formula. Only relevant if salinityDependentEvaporationMethod keyword is set to 'constant'. | `1.0` | `[0.0, 1.0]` |  |  |
@@ -996,7 +996,6 @@ The keyword and options listed below are available for research purposes.
 | `[numerics] ilutype` |  |
 | `[numerics] jarhoxu` |  |
 | `[numerics] jaupwindsrc` |  |
-| `[numerics] jbasqbnddownwindhs` |  |
 | `[numerics] jposhchk` |  |
 | `[numerics] keepSTBndOnOutflow` |  |
 | `[numerics] lateral_fixedweir_minimal_1d2d_embankment` |  |
@@ -1005,14 +1004,10 @@ The keyword and options listed below are available for research purposes.
 | `[numerics] limTypW` |  |
 | `[numerics] linContin` |  |
 | `[numerics] linkDriedMx` |  |
-| `[numerics] locSaltLev` |  |
-| `[numerics] locSaltMax` |  |
-| `[numerics] locSaltMin` |  |
 | `[numerics] logProfKepsBndIn` |  |
 | `[numerics] minTimeStepBreak` |  |
 | `[numerics] newCorio` |  |
 | `[numerics] nlevel` |  |
-| `[numerics] noDerivedTypes` |  |
 | `[numerics] numlimdt_baorg` |  |
 | `[numerics] petscPreconditionerReuse` |  |
 | `[numerics] pillarFarFieldVelocity` |  |
@@ -1152,9 +1147,14 @@ The keywords and options listed below are deprecated and will be removed in a fu
 | `[model]` | Section has been replaced with `[general]` section. |
 | `[model] mduFormatVersion` | Use `[general] fileVersion` instead. |
 | `[numerics] filter` | Keyword no longer supported, the provided value is ignored. |
+| `[numerics] jbasqbnddownwindhs` | Once the keyword is removed/becomes obsolete, `jbasqbnddownwindhs = 1` will be used. |
 | `[numerics] keepZLayeringAtBed` | Use `[geometry] keepZLayeringAtBed` instead. |
+| `[numerics] locSaltLev` | Keyword will be removed in a future release. |
+| `[numerics] locSaltMax` | Keyword will be removed in a future release. |
+| `[numerics] locSaltMin` | Keyword will be removed in a future release. |
 | `[numerics] logProfAtUBndIn` | Once the keyword is removed/becomes obsolete, `logProfAtUBndIn = 1` will be used. |
 | `[numerics] maxItPresDens` | Keyword will be removed in a future release. |
+| `[numerics] noDerivedTypes` | Once the keyword is removed/becomes obsolete, `noDerivedTypes = 5` will be used. |
 | `[numerics] sobekdfm_relax` | Keyword no longer supported, the provided value is ignored. Use `[numerics] lateral_fixedweir_relax` instead. |
 | `[numerics] vertAdvTypSal` | Use `[numerics] verticalAdvectionType` instead. |
 | `[numerics] vertAdvTypTem` | Use `[numerics] verticalAdvectionType` instead. |

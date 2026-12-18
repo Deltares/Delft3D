@@ -32,6 +32,8 @@ class Delft3DRecipe(ConanFile):
         self.requires("codesynthesis-xsd/4.2.0")
         if self.settings.os == "Linux":
             self.requires("util-linux-libuuid/2.41.2")
+        if self.settings.os == "Windows":
+            self.requires("pthreads4w/3.0.0")
 
     def generate(self):
         save(
@@ -47,6 +49,7 @@ class Delft3DRecipe(ConanFile):
         self.options["zlib"].shared = True
         self.options["hdf5"].shared = True
         self.options["netcdf"].shared = True
+        self.options["netcdf"].build_utilities = True
         self.options["netcdf-fortran"].shared = True
         self.options["proj"].shared = True
         self.options["gdal"].shared = True
@@ -126,3 +129,5 @@ class Delft3DRecipe(ConanFile):
         self.options["gklib"].shared = self.settings.os != "Windows"
         # Xerces-C++ is only used by FBC (D-RTC).
         self.options["xerces-c"].shared = True
+        if self.settings.os == "Windows":
+            self.options["pthreads4w"].shared = True

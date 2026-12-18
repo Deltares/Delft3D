@@ -35,8 +35,8 @@ namespace pre_c_sumo::precice
         std::vector<double> source_z_bottom_vector;             ///< Lower z-boundaries of sources.
         std::vector<double> source_z_top_vector;                ///< Upper z-boundaries of sources.
         std::vector<double> discharge_vector;                   ///< Discharge values [m3/s].
-        std::vector<double> momentum_magnitude_weighted_vector; ///< Effective source speeds [m/s].
-        std::vector<double> momentum_direction_vector;          ///< Towards bearings, clockwise from north [degrees].
+        std::vector<double> velocity_magnitude_vector;          ///< Effective source velocities [m/s].
+        std::vector<double> velocity_direction_vector;          ///< Towards bearings, clockwise from north [degrees].
         std::array<std::vector<double>, max_number_of_constituents>
             constituents_vectors; ///< Constituent values, one vector per constituent ID.
     };
@@ -61,13 +61,13 @@ namespace pre_c_sumo::precice
          * @param source_z_bottom Lower z-boundary of the source [m].
          * @param source_z_top Upper z-boundary of the source [m].
          * @param discharge Discharge value [m³/s].
-         * @param momentum_magnitude_weighted Effective source speed [m/s], used by FM to reconstruct source area.
-         * @param momentum_direction Source direction [degrees clockwise from north, pointing towards].
+         * @param velocity_magnitude Source velocity [m/s].
+         * @param velocity_direction Source direction [degrees clockwise from north, pointing towards].
          * @param constituents Constituent values, up to the supported maximum; missing entries are zero-filled.
          */
         void add_entry(double sink_x, double sink_y, double sink_z_bottom, double sink_z_top, double source_x,
                        double source_y, double source_z_bottom, double source_z_top, double discharge,
-                       double momentum_magnitude_weighted, double momentum_direction, std::vector<double> constituents);
+                       double velocity_magnitude, double velocity_direction, std::vector<double> constituents);
 
         /**
          * @brief Clears all stored data from the instance.

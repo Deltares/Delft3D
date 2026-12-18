@@ -37,8 +37,8 @@ TEST(PreciceSourceSinkConnectionsTest, KeepsAttributesAlignedAndClearsAllBuffers
     EXPECT_EQ(data.source_z_bottom_vector, (std::vector<double>{7, 27}));
     EXPECT_EQ(data.source_z_top_vector, (std::vector<double>{8, 28}));
     EXPECT_EQ(data.discharge_vector, (std::vector<double>{9, 29}));
-    EXPECT_EQ(data.momentum_magnitude_weighted_vector, (std::vector<double>{10, 30}));
-    EXPECT_EQ(data.momentum_direction_vector, (std::vector<double>{11, 31}));
+    EXPECT_EQ(data.velocity_magnitude_vector, (std::vector<double>{10, 30}));
+    EXPECT_EQ(data.velocity_direction_vector, (std::vector<double>{11, 31}));
     EXPECT_EQ(data.constituents_vectors[0], (std::vector<double>{12, 32}));
     EXPECT_EQ(data.constituents_vectors[1], (std::vector<double>{13, 0}));
     for (std::size_t index = 2; index < data.constituents_vectors.size(); ++index)
@@ -58,8 +58,8 @@ TEST(PreciceSourceSinkConnectionsTest, KeepsAttributesAlignedAndClearsAllBuffers
     EXPECT_EQ(data.source_z_bottom_vector, (std::vector<double>{47}));
     EXPECT_EQ(data.source_z_top_vector, (std::vector<double>{48}));
     EXPECT_EQ(data.discharge_vector, (std::vector<double>{49}));
-    EXPECT_EQ(data.momentum_magnitude_weighted_vector, (std::vector<double>{50}));
-    EXPECT_EQ(data.momentum_direction_vector, (std::vector<double>{51}));
+    EXPECT_EQ(data.velocity_magnitude_vector, (std::vector<double>{50}));
+    EXPECT_EQ(data.velocity_direction_vector, (std::vector<double>{51}));
     for (const auto& constituents : data.constituents_vectors)
     {
         EXPECT_EQ(constituents, (std::vector<double>{0}));
