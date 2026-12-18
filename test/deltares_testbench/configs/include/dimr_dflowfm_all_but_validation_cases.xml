@@ -9857,6 +9857,85 @@
       </file>
     </checks>
   </testCase>
+  <testCase name="e02_f500_c09_morpho_free_upstream" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f500_implicit1d/c09_morpho_free_upstream</path>
+
+    <checks>
+      <file name="dflowfmoutput/c31_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh1d_mor_bl" toleranceAbsolute="0.001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f500_c10_morpho_prescribed_depth" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f500_implicit1d/c10_morpho_prescribed_depth</path>
+
+    <checks>
+      <file name="dflowfmoutput/c31_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh1d_mor_bl" toleranceAbsolute="0.001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f500_c11_morpho_prescribed_depth_rate" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f500_implicit1d/c11_morpho_prescribed_depth_rate</path>
+
+    <checks>
+      <file name="dflowfmoutput/c31_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh1d_mor_bl" toleranceAbsolute="0.001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f500_c12_morpho_transport_with_pores" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f500_implicit1d/c12_morpho_transport_with_pores</path>
+
+    <checks>
+      <file name="dflowfmoutput/c31_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh1d_mor_bl" toleranceAbsolute="0.001"/>
+          <parameter name="mesh1d_sbn" toleranceAbsolute="1e-7"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f500_c13_morpho_transport_without_pores" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f500_implicit1d/c13_morpho_transport_without_pores</path>
+
+    <checks>
+      <file name="dflowfmoutput/c31_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh1d_mor_bl" toleranceAbsolute="0.001"/>
+          <parameter name="mesh1d_sbn" toleranceAbsolute="1e-7"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f500_c14_morpho_prescribed_bed_level" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f500_implicit1d/c14_morpho_prescribed_bed_level</path>
+
+    <checks>
+      <file name="dflowfmoutput/c31_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh1d_mor_bl" toleranceAbsolute="0.001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f500_c15_morpho_prescribed_bed_level_rate" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f500_implicit1d/c15_morpho_prescribed_bed_level_rate</path>
+
+    <checks>
+      <file name="dflowfmoutput/c31_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh1d_mor_bl" toleranceAbsolute="0.001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
   <testCase name="e02_f044_c01_waveforcing_1" ref="dflowfm_default">
     <path version="DVC">e02_dflowfm/f044_offline_waves/c01_waveforcing_1</path>
 
