@@ -35,19 +35,16 @@ if (WIN32)
 
     target_include_directories(${executable_name} 
                                PRIVATE
-                               "${checkout_src_root}/third_party_open/mpich2/include"
-                               "${checkout_src_root}/third_party_open/pthreads/include/x64")
+                               "${checkout_src_root}/third_party_open/mpich2/include")
 
     # Set the linker properties
     target_link_directories(${executable_name}
                             PRIVATE
-                            "${checkout_src_root}/third_party_open/mpich2/x64/lib"
-                            "${checkout_src_root}/third_party_open/pthreads/bin/x64")
+                            "${checkout_src_root}/third_party_open/mpich2/x64/lib")
 
     target_link_libraries(${executable_name} ${oss_dependencies} 
                                              "fmpich2.lib"
-                                             "mpi.lib"
-                                             "pthreadVC2.lib")
+                                             "mpi.lib")
 endif(WIN32)
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})
