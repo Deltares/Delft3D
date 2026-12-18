@@ -35,6 +35,7 @@ module m_flowparameters
    use messagehandling, only: idlen
    use m_array_or_scalar, only: t_array_or_scalar
    use string_module, only: str_tolower
+   use m_pillars, only: pillar_type, PILLAR_NONE
 
    implicit none(type, external)
 
@@ -59,7 +60,7 @@ module m_flowparameters
    !< bed level of the channel.
    integer :: lincontin !< 0 = no, 1 = yes linear continuity
 
-   integer :: Perot_type !< Perot weigthing type of cell center velocities ucx, ucy
+   integer :: Perot_type !< Perot weighting type of cell center velocities ucx, ucy
                         !! in vectors:
                         !! 0 : uc*sum(w) = sum (u W)
                         !! 1 : uc*A      = sum(u dxa W)
@@ -188,12 +189,6 @@ module m_flowparameters
    integer :: jacreep !< Include anti-creep calculation, (0=no, 1=yes)
 
    integer :: jasecflow !< 0: no, 1: yes
-
-   integer :: pillar_method !< Switch for methods for computing bridge pillars
-   integer, parameter :: PILLAR_NONE = 0 !< pillar_method not active
-   integer, parameter :: PILLAR_DELFT3D_FLOWNODE = 1 !< pillar_method based on reduced surface area (top view)
-   integer, parameter :: PILLAR_VEGETATION_BAPTIST = 2 !< pillar_method using vegetation approach of
-   integer, parameter :: PILLAR_DELFT3D_FLOWLINK = 3 !< pillar_method based on reduced cross-sectional area (side view)
 
    integer :: jaequili !< secondary flow intensity gets calculated as equilibrium (0=no, 1=yes)
 
@@ -327,7 +322,7 @@ module m_flowparameters
 
    integer :: ifixedweirscheme !< 0 = no, 1 = compact stencil, 2 = whole tile lifted, full subgrid weir + factor
    integer :: ifixedweirscheme1D2D !< 0 = use regular fixedweirscheme also on 1D2D links, 1 = iterative 1d2d lateral coupling on 1D2D links
-   integer :: ifxedweirfrictscheme !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
+   integer :: ifixedweirfrictscheme !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
    integer :: jasetadjacentbobs = 0 !< also lift adjacent bobs and bl of kadecel
    real(kind=dp) :: fixedweircontraction !< flow width = flow width*fixedweircontraction
    real(kind=dp) :: fixedweirtopwidth !< , e.g. 4.00 (m)
@@ -480,7 +475,7 @@ module m_flowparameters
    integer :: jaupwindsrc !< 1st-order upwind advection (1) or higher-order (0)
 
    integer :: jadiffusiononbnd = 1 !< 0 switches off diffusion on open boundaries
-   
+
    integer :: jasedtrails !< sedtrails custom averaged output - 0: no (default) ; 1: yes
 
    integer :: jasourcesink !< 1: source+sink 2:source 3:sink for sediment
@@ -758,7 +753,7 @@ contains
 
       jasecflow = 0 ! include secondary flow (0=no, 1=yes)
 
-      pillar_method = PILLAR_NONE ! Switch for methods for computing bridge pillars
+      pillar_type = PILLAR_NONE ! Switch for methods for computing bridge pillars
 
       jaequili = 0 ! equilibrium secondary flow (0=no, 1=yes)
 
@@ -902,7 +897,7 @@ contains
       fixedweirtopfrictcoef = dmiss !< if .ne. dmiss, use this friction coefficient on top width
       fixedweirtalud = 4.0_dp !< e.g. 1 to 4 talud
       isimplefixedweirs = 1
-      ifxedweirfrictscheme = 0 !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
+      ifixedweirfrictscheme = 0 !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
 
       iNormalMethod = 0
       jaimplicit = 0

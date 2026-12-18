@@ -125,6 +125,14 @@
       }
     },
     {
+      "type": "added",
+      "target": {
+        "section": "geometry",
+        "property": "pillarType",
+        "enum_value": null
+      }
+    },
+    {
       "type": "changed",
       "target": {
         "section": "ice",
@@ -2161,6 +2169,33 @@
       "field": "value_type",
       "old_value": "float",
       "new_value": "list[float]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "veg",
+        "property": "vegetationModelNr",
+        "enum_value": null
+      },
+      "field": "description",
+      "old_value": "Vegetation model nr.",
+      "new_value": "Vegetation model nr. (This can also be automatically set to 1 by setting PillarType=vegetationbaptist)."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "veg",
+        "property": "vegetationModelNr",
+        "enum_value": "2"
+      }
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "veg",
+        "property": "vegetationModelNr",
+        "enum_value": "3"
+      }
     }
   ]
 }
