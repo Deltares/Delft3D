@@ -46,7 +46,7 @@ contains
       use fm_external_forcings_data, only: Cpil
       use m_vegetation, only: rnveg, diaveg, stemheight
       use gridoperations
-      use m_pillars, only: pillars_collection, t_pillars, pillar_type, PILLAR_UNDEFINED, &
+      use m_pillars, only: pillars_collection, pillar_type, PILLAR_UNDEFINED, &
                            PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       use m_crspath
       use m_crspath_on_flowgeom
@@ -67,7 +67,6 @@ contains
       integer :: nPath
       type(tcrspath), dimension(:), allocatable :: Path
       integer, dimension(:), allocatable :: idum
-      type(t_pillars), pointer :: pillar, pillars
 
       select case (pillar_type)
       case (PILLAR_DELFT3D_FLOWNODE)
