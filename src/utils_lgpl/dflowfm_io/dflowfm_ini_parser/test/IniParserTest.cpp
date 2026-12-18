@@ -19,16 +19,16 @@ namespace ini::test
 
     TEST(IniParserTest, Parse_EmptyString_ReturnsIniDataWithoutSections)
     {
-        const IniData iniData = Parse("");
+        const IniData ini_data = parse("");
 
-        EXPECT_TRUE(iniData.GetSections().empty());
+        EXPECT_TRUE(ini_data.getSections().empty());
     }
 
     TEST(IniParserTest, Parse_EmptyLinesString_ReturnsIniDataWithoutSections)
     {
-        const IniData iniData = Parse("\n\n");
+        const IniData ini_data = parse("\n\n");
 
-        EXPECT_TRUE(iniData.GetSections().empty());
+        EXPECT_TRUE(ini_data.getSections().empty());
     }
 
     // -------------------------------------------------------------------------
@@ -41,9 +41,9 @@ namespace ini::test
 
     TEST_P(IniParserValidSectionFormatTest, Parse_ValidSectionFormat_IniDataHasSection)
     {
-        const IniData iniData = Parse(GetParam());
+        const IniData ini_data = parse(GetParam());
 
-        EXPECT_TRUE(iniData.HasSection("section"));
+        EXPECT_TRUE(ini_data.hasSection("section"));
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserValidSectionFormatTest,
@@ -54,9 +54,9 @@ namespace ini::test
         using namespace std::string_literals;
         const std::string ini = "[section\0]"s;
 
-        const IniData iniData = Parse(ini);
+        const IniData ini_data = parse(ini);
 
-        EXPECT_TRUE(iniData.HasSection("section"));
+        EXPECT_TRUE(ini_data.hasSection("section"));
     }
 
     class IniParserSpecialCharactersSectionNameTest : public ::testing::TestWithParam<std::string>
@@ -65,11 +65,11 @@ namespace ini::test
 
     TEST_P(IniParserSpecialCharactersSectionNameTest, Parse_SpecialCharactersInSectionName_IniDataHasSection)
     {
-        const std::string sectionName = GetParam();
+        const std::string section_name = GetParam();
 
-        const IniData iniData = Parse("[" + sectionName + "]");
+        const IniData ini_data = parse("[" + section_name + "]");
 
-        EXPECT_TRUE(iniData.HasSection(sectionName));
+        EXPECT_TRUE(ini_data.hasSection(section_name));
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserSpecialCharactersSectionNameTest,
@@ -87,7 +87,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(GetParam());
+                    parse(GetParam());
                 }
                 catch (const std::format_error& ex)
                 {
@@ -112,7 +112,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(GetParam());
+                    parse(GetParam());
                 }
                 catch (const std::format_error& ex)
                 {
@@ -133,21 +133,22 @@ namespace ini::test
            Parse_DuplicateSectionNamesAndAllowDuplicateSectionsIsFalse_ThrowsFormatError)
     {
         IniParserOptions options;
-        options.allowDuplicateSections = false;
+        options.allow_duplicate_sections = false;
 
-        const auto& [firstName, secondName] = GetParam();
-        const std::string ini = std::format("[{}]\n[{}]", firstName, secondName);
-        const std::string expectedError = std::format("Error on line 2: duplicate section with name '{}'.", secondName);
+        const auto& [first_name, second_name] = GetParam();
+        const std::string ini = std::format("[{}]\n[{}]", first_name, second_name);
+        const std::string expected_error =
+            std::format("Error on line 2: duplicate section with name '{}'.", second_name);
 
         EXPECT_THROW(
             {
                 try
                 {
-                    Parse(ini, {}, options);
+                    parse(ini, {}, options);
                 }
                 catch (const std::format_error& ex)
                 {
-                    EXPECT_STREQ(ex.what(), expectedError.c_str());
+                    EXPECT_STREQ(ex.what(), expected_error.c_str());
                     throw;
                 }
             },
@@ -158,15 +159,15 @@ namespace ini::test
            Parse_DuplicateSectionNamesAndAllowDuplicateSectionsIsTrue_IniDataHasMultipleSections)
     {
         IniParserOptions options;
-        options.allowDuplicateSections = true;
+        options.allow_duplicate_sections = true;
 
-        const auto& [firstName, secondName] = GetParam();
-        const std::string ini = std::format("[{}]\n[{}]", firstName, secondName);
+        const auto& [first_name, second_name] = GetParam();
+        const std::string ini = std::format("[{}]\n[{}]", first_name, second_name);
 
-        const IniData iniData = Parse(ini, {}, options);
+        const IniData ini_data = parse(ini, {}, options);
 
-        EXPECT_EQ(iniData.GetSections().size(), 2);
-        ASSERT_TRUE(iniData.HasSection(firstName));
+        EXPECT_EQ(ini_data.getSections().size(), 2);
+        ASSERT_TRUE(ini_data.hasSection(first_name));
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserDuplicateSectionNamesTest,
@@ -177,16 +178,16 @@ namespace ini::test
     {
         const std::string ini = "[section1]\n[section2]";
 
-        const IniData iniData = Parse(ini);
+        const IniData ini_data = parse(ini);
 
-        ASSERT_TRUE(iniData.HasSection("section1"));
-        ASSERT_TRUE(iniData.HasSection("section2"));
+        ASSERT_TRUE(ini_data.hasSection("section1"));
+        ASSERT_TRUE(ini_data.hasSection("section2"));
 
-        const IniSection& section1 = iniData.GetSection("section1");
-        const IniSection& section2 = iniData.GetSection("section2");
+        const IniSection& section1 = ini_data.getSection("section1");
+        const IniSection& section2 = ini_data.getSection("section2");
 
-        EXPECT_EQ(section1.GetLineNumber(), 1);
-        EXPECT_EQ(section2.GetLineNumber(), 2);
+        EXPECT_EQ(section1.getLineNumber(), 1);
+        EXPECT_EQ(section2.getLineNumber(), 2);
     }
 
     // -------------------------------------------------------------------------
@@ -199,9 +200,9 @@ namespace ini::test
 
     TEST_P(IniParserSectionWithCommentFormatTest, Parse_SectionWithCommentFormat_IniDataHasSection)
     {
-        const IniData iniData = Parse(GetParam());
+        const IniData ini_data = parse(GetParam());
 
-        EXPECT_TRUE(iniData.HasSection("section"));
+        EXPECT_TRUE(ini_data.hasSection("section"));
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserSectionWithCommentFormatTest,
@@ -222,7 +223,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(ini);
+                    parse(ini);
                 }
                 catch (const std::format_error& ex)
                 {
@@ -244,11 +245,11 @@ namespace ini::test
     {
         const std::string ini = GetParam() + "\n[section]";
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_EQ(section.GetComments().size(), 1);
-        EXPECT_EQ(section.GetComments()[0], "section comment");
+        ASSERT_EQ(section.getComments().size(), 1);
+        EXPECT_EQ(section.getComments()[0], "section comment");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserSectionCommentLineTest,
@@ -263,11 +264,11 @@ namespace ini::test
     {
         const std::string ini = "#" + GetParam() + "\n[section]";
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_EQ(section.GetComments().size(), 1);
-        EXPECT_EQ(section.GetComments()[0], "");
+        ASSERT_EQ(section.getComments().size(), 1);
+        EXPECT_EQ(section.getComments()[0], "");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserEmptySectionCommentTest, ::testing::Values("", " ", "\t"));
@@ -275,36 +276,36 @@ namespace ini::test
     TEST(IniParserTest, Parse_SectionWithCommentLineAndParseCommentsIsFalse_SectionCommentsIsEmpty)
     {
         IniParserOptions options;
-        options.parseComments = false;
+        options.parse_comments = false;
 
         const std::string ini = "# section comment\n[section]";
 
-        const IniData iniData = Parse(ini, {}, options);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini, {}, options);
+        const IniSection& section = ini_data.getSection("section");
 
-        EXPECT_TRUE(section.GetComments().empty());
+        EXPECT_TRUE(section.getComments().empty());
     }
 
     TEST(IniParserTest, Parse_SectionWithInlineComment_SectionCommentsIsEmpty)
     {
-        const IniData iniData = Parse("[section] # inline comment");
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse("[section] # inline comment");
+        const IniSection& section = ini_data.getSection("section");
 
-        EXPECT_TRUE(section.GetComments().empty());
+        EXPECT_TRUE(section.getComments().empty());
     }
 
     TEST(IniParserTest, Parse_MultipleSectionsWithCommentLines_EachSectionHasOwnComments)
     {
         const std::string ini = "# comment 1\n[section1]\n# comment 2\n# comment 3\n[section2]\n[section3]";
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section1 = iniData.GetSection("section1");
-        const IniSection& section2 = iniData.GetSection("section2");
-        const IniSection& section3 = iniData.GetSection("section3");
+        const IniData ini_data = parse(ini);
+        const IniSection& section1 = ini_data.getSection("section1");
+        const IniSection& section2 = ini_data.getSection("section2");
+        const IniSection& section3 = ini_data.getSection("section3");
 
-        EXPECT_EQ(section1.GetComments(), std::vector<std::string>{"comment 1"});
-        EXPECT_EQ(section2.GetComments(), (std::vector<std::string>{"comment 2", "comment 3"}));
-        EXPECT_TRUE(section3.GetComments().empty());
+        EXPECT_EQ(section1.getComments(), std::vector<std::string>{"comment 1"});
+        EXPECT_EQ(section2.getComments(), (std::vector<std::string>{"comment 2", "comment 3"}));
+        EXPECT_TRUE(section3.getComments().empty());
     }
 
     // -------------------------------------------------------------------------
@@ -319,13 +320,13 @@ namespace ini::test
     {
         const std::string ini = "[section]\n" + GetParam();
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_TRUE(section.HasProperty("property"));
-        const IniProperty& property = section.GetProperty("property");
+        ASSERT_TRUE(section.hasProperty("property"));
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetValue(), "value");
+        EXPECT_EQ(property.getValue(), "value");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserValidPropertyFormatTest,
@@ -337,35 +338,35 @@ namespace ini::test
 
     TEST_P(IniParserSpecialCharactersPropertyKeyTest, Parse_SpecialCharactersInPropertyKey_SectionHasProperty)
     {
-        const std::string propertyKey = GetParam();
-        const std::string ini = "[section]\n" + propertyKey + "=value";
+        const std::string property_key = GetParam();
+        const std::string ini = "[section]\n" + property_key + "=value";
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_TRUE(section.HasProperty(propertyKey));
-        const IniProperty& property = section.GetProperty(propertyKey);
+        ASSERT_TRUE(section.hasProperty(property_key));
+        const IniProperty& property = section.getProperty(property_key);
 
-        EXPECT_EQ(property.GetValue(), "value");
+        EXPECT_EQ(property.getValue(), "value");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserSpecialCharactersPropertyKeyTest,
                              ::testing::Values("_property_1", ".property_1", "-property_1", "property_1", "property-1",
-                                               "property~1", "property*1", "property.1", "property\\1",
-                                               "property²", "p][r[o]p][e[]rt[y"));
+                                               "property~1", "property*1", "property.1", "property\\1", "property²",
+                                               "p][r[o]p][e[]rt[y"));
 
     TEST(IniParserTest, Parse_PropertyWithNullChar_SectionHasProperty)
     {
         using namespace std::string_literals;
         const std::string ini = "[section]\nprop\0erty=val\0ue"s;
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_TRUE(section.HasProperty("property"));
-        const IniProperty& property = section.GetProperty("property");
+        ASSERT_TRUE(section.hasProperty("property"));
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetValue(), "value");
+        EXPECT_EQ(property.getValue(), "value");
     }
 
     TEST(IniParserTest, Parse_PropertyWithoutSection_ThrowsFormatError)
@@ -374,7 +375,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse("property = value");
+                    parse("property = value");
                 }
                 catch (const std::format_error& ex)
                 {
@@ -397,7 +398,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(ini);
+                    parse(ini);
                 }
                 catch (const std::format_error& ex)
                 {
@@ -423,7 +424,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(ini);
+                    parse(ini);
                 }
                 catch (const std::format_error& ex)
                 {
@@ -445,21 +446,21 @@ namespace ini::test
            Parse_PropertyKeyWithSpacesAndAllowPropertyKeysWithSpacesIsTrue_SectionHasProperty)
     {
         IniParserOptions options;
-        options.allowPropertyKeysWithSpaces = true;
+        options.allow_property_keys_with_spaces = true;
 
-        const std::string propertyKey = GetParam();
-        const std::string ini = "[section]\n" + propertyKey + "=value";
+        const std::string property_key = GetParam();
+        const std::string ini = "[section]\n" + property_key + "=value";
 
-        std::string normalizedKey = propertyKey;
-        std::replace(normalizedKey.begin(), normalizedKey.end(), '\t', ' ');
+        std::string normalized_key = property_key;
+        std::replace(normalized_key.begin(), normalized_key.end(), '\t', ' ');
 
-        const IniData iniData = Parse(ini, {}, options);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini, {}, options);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_TRUE(section.HasProperty(normalizedKey));
-        const IniProperty& property = section.GetProperty(normalizedKey);
+        ASSERT_TRUE(section.hasProperty(normalized_key));
+        const IniProperty& property = section.getProperty(normalized_key);
 
-        EXPECT_EQ(property.GetValue(), "value");
+        EXPECT_EQ(property.getValue(), "value");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserPropertyKeyWithSpacesAllowedTest,
@@ -473,21 +474,22 @@ namespace ini::test
            Parse_DuplicatePropertyKeysAndAllowDuplicatePropertiesIsFalse_ThrowsFormatError)
     {
         IniParserOptions options;
-        options.allowDuplicateProperties = false;
+        options.allow_duplicate_properties = false;
 
-        const auto& [firstKey, secondKey] = GetParam();
-        const std::string ini = std::format("[section]\n{}=value1\n{}=value2", firstKey, secondKey);
-        const std::string expectedError = std::format("Error on line 3: duplicate property with key '{}'.", secondKey);
+        const auto& [first_key, second_key] = GetParam();
+        const std::string ini = std::format("[section]\n{}=value1\n{}=value2", first_key, second_key);
+        const std::string expected_error =
+            std::format("Error on line 3: duplicate property with key '{}'.", second_key);
 
         EXPECT_THROW(
             {
                 try
                 {
-                    Parse(ini, {}, options);
+                    parse(ini, {}, options);
                 }
                 catch (const std::format_error& ex)
                 {
-                    EXPECT_STREQ(ex.what(), expectedError.c_str());
+                    EXPECT_STREQ(ex.what(), expected_error.c_str());
                     throw;
                 }
             },
@@ -498,16 +500,16 @@ namespace ini::test
            Parse_DuplicatePropertyKeysAndAllowDuplicatePropertiesIsTrue_SectionHasProperties)
     {
         IniParserOptions options;
-        options.allowDuplicateProperties = true;
+        options.allow_duplicate_properties = true;
 
-        const auto& [firstKey, secondKey] = GetParam();
-        const std::string ini = std::format("[section]\n{}=value1\n{}=value2", firstKey, secondKey);
+        const auto& [first_key, second_key] = GetParam();
+        const std::string ini = std::format("[section]\n{}=value1\n{}=value2", first_key, second_key);
 
-        const IniData iniData = Parse(ini, {}, options);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini, {}, options);
+        const IniSection& section = ini_data.getSection("section");
 
-        EXPECT_EQ(section.GetProperties().size(), 2);
-        ASSERT_TRUE(section.HasProperty(firstKey));
+        EXPECT_EQ(section.getProperties().size(), 2);
+        ASSERT_TRUE(section.hasProperty(first_key));
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserDuplicatePropertyKeysTest,
@@ -518,30 +520,30 @@ namespace ini::test
     {
         const std::string ini = "[section]\nproperty1=value1\nproperty2=value2";
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_TRUE(section.HasProperty("property1"));
-        ASSERT_TRUE(section.HasProperty("property2"));
+        ASSERT_TRUE(section.hasProperty("property1"));
+        ASSERT_TRUE(section.hasProperty("property2"));
 
-        const IniProperty& property1 = section.GetProperty("property1");
-        const IniProperty& property2 = section.GetProperty("property2");
+        const IniProperty& property1 = section.getProperty("property1");
+        const IniProperty& property2 = section.getProperty("property2");
 
-        EXPECT_EQ(property1.GetLineNumber(), 2);
-        EXPECT_EQ(property2.GetLineNumber(), 3);
+        EXPECT_EQ(property1.getLineNumber(), 2);
+        EXPECT_EQ(property2.getLineNumber(), 3);
     }
 
     TEST(IniParserTest, Parse_PropertyWithoutValue_PropertyHasEmptyValue)
     {
         const std::string ini = "[section]\nproperty=";
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_TRUE(section.HasProperty("property"));
-        const IniProperty& property = section.GetProperty("property");
+        ASSERT_TRUE(section.hasProperty("property"));
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_TRUE(property.GetValue().empty());
+        EXPECT_TRUE(property.getValue().empty());
     }
 
     class IniParserSpecialCharactersPropertyValueTest : public ::testing::TestWithParam<std::string>
@@ -550,17 +552,17 @@ namespace ini::test
 
     TEST_P(IniParserSpecialCharactersPropertyValueTest, Parse_SpecialCharactersInPropertyValue_SectionHasProperty)
     {
-        const std::string propertyValue = GetParam();
-        const std::string ini = "[section]\nproperty=" + propertyValue;
+        const std::string property_value = GetParam();
+        const std::string ini = "[section]\nproperty=" + property_value;
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_TRUE(section.HasProperty("property"));
+        ASSERT_TRUE(section.hasProperty("property"));
 
-        const IniProperty& property = section.GetProperty("property");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetValue(), propertyValue);
+        EXPECT_EQ(property.getValue(), property_value);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserSpecialCharactersPropertyValueTest,
@@ -579,13 +581,13 @@ namespace ini::test
     {
         const std::string ini = "[section]\n" + GetParam();
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
 
-        ASSERT_TRUE(section.HasProperty("property"));
-        const IniProperty& property = section.GetProperty("property");
+        ASSERT_TRUE(section.hasProperty("property"));
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetValue(), "value");
+        EXPECT_EQ(property.getValue(), "value");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserPropertyWithCommentFormatTest,
@@ -595,19 +597,19 @@ namespace ini::test
 
     TEST(IniParserTest, Parse_AssignmentOnlyInInlineComment_ThrowsFormatError)
     {
-        EXPECT_THROW(Parse("[section]\nproperty#note=value"), std::format_error);
+        EXPECT_THROW(parse("[section]\nproperty#note=value"), std::format_error);
     }
 
     TEST(IniParserTest, Parse_PropertyWithCommentLines_CommentLinesAreIgnored)
     {
         const std::string ini = "[section]\n# property comment 1\n# property comment 2\nkey=value";
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("key");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("key");
 
-        EXPECT_TRUE(section.GetComments().empty());
-        EXPECT_TRUE(property.GetComment().empty());
+        EXPECT_TRUE(section.getComments().empty());
+        EXPECT_TRUE(property.getComment().empty());
     }
 
     class IniParserPropertyInvalidCommentDelimiterTest : public ::testing::TestWithParam<char>
@@ -623,7 +625,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(ini);
+                    parse(ini);
                 }
                 catch (const std::format_error& ex)
                 {
@@ -641,25 +643,25 @@ namespace ini::test
     {
         const std::string ini = "[section]\nproperty=value # inline comment";
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetComment(), "inline comment");
+        EXPECT_EQ(property.getComment(), "inline comment");
     }
 
     TEST(IniParserTest, Parse_PropertyWithInlineCommentAndParseCommentsIsFalse_PropertyCommentIsEmpty)
     {
         IniParserOptions options;
-        options.parseComments = false;
+        options.parse_comments = false;
 
         const std::string ini = "[section]\nproperty=value # inline comment";
 
-        const IniData iniData = Parse(ini, {}, options);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini, {}, options);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_TRUE(property.GetComment().empty());
+        EXPECT_TRUE(property.getComment().empty());
     }
 
     class IniParserPropertyEmptyValueAndCommentTest : public ::testing::TestWithParam<std::string>
@@ -671,12 +673,12 @@ namespace ini::test
     {
         const std::string ini = "[section]\nproperty=#" + GetParam();
 
-        const IniData iniData = Parse(ini);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_TRUE(property.GetValue().empty());
-        EXPECT_TRUE(property.GetComment().empty());
+        EXPECT_TRUE(property.getValue().empty());
+        EXPECT_TRUE(property.getComment().empty());
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserPropertyEmptyValueAndCommentTest,
@@ -693,20 +695,20 @@ namespace ini::test
     TEST_P(IniParserMultiLineValueTest, Parse_PropertyWithMultiLineValue_PropertyHasMultiLineValue)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         IniScheme scheme;
         const char delimiter = GetParam();
-        scheme.multiLineValueDelimiter = delimiter;
+        scheme.multi_line_value_delimiter = delimiter;
 
         const std::string ini = "[section]\nproperty=value1 " + std::string(1, delimiter) + "\nvalue2 " +
                                 std::string(1, delimiter) + "\nvalue3";
 
-        const IniData iniData = Parse(ini, scheme, options);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini, scheme, options);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetValue(), "value1\nvalue2\nvalue3");
+        EXPECT_EQ(property.getValue(), "value1\nvalue2\nvalue3");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserMultiLineValueTest, ::testing::Values('-', '^', '$', '&', '\\'));
@@ -714,24 +716,24 @@ namespace ini::test
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueWithoutDelimiter_PropertyHasMultiLineValue)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         IniScheme scheme;
-        scheme.multiLineValueDelimiter = std::nullopt;
+        scheme.multi_line_value_delimiter = std::nullopt;
 
         const std::string ini = "[section]\nproperty=value1\nvalue2\nvalue3";
 
-        const IniData iniData = Parse(ini, scheme, options);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini, scheme, options);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetValue(), "value1\nvalue2\nvalue3");
+        EXPECT_EQ(property.getValue(), "value1\nvalue2\nvalue3");
     }
 
     TEST(IniParserTest, Parse_PropertyMultiLineValueWithoutDelimiterAndDelimiterConfigured_ThrowsFormatError)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         const std::string ini = "[section]\nproperty=value1\nvalue2";
 
@@ -739,7 +741,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(ini, {}, options);
+                    parse(ini, {}, options);
                 }
                 catch (const std::format_error& ex)
                 {
@@ -753,7 +755,7 @@ namespace ini::test
     TEST(IniParserTest, Parse_MultiLineValueWithoutProperty_ThrowsFormatError)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         const std::string ini = "[section]\nvalue1 \\\nvalue2 \\\nvalue3";
 
@@ -761,7 +763,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(ini, {}, options);
+                    parse(ini, {}, options);
                 }
                 catch (const std::format_error& ex)
                 {
@@ -775,7 +777,7 @@ namespace ini::test
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueAndAllowMultiLineValuesIsFalse_ThrowsFormatError)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = false;
+        options.allow_multi_line_values = false;
 
         const std::string ini = "[section]\nproperty=value1 \\\nvalue2 \\\nvalue3";
 
@@ -783,7 +785,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(ini, {}, options);
+                    parse(ini, {}, options);
                 }
                 catch (const std::format_error& ex)
                 {
@@ -797,7 +799,7 @@ namespace ini::test
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueAndContinuationAfterSection_ThrowsFormatError)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         const std::string ini = "[section]\nproperty=value1 \\\n[section2]\nvalue2";
 
@@ -805,7 +807,7 @@ namespace ini::test
             {
                 try
                 {
-                    Parse(ini, {}, options);
+                    parse(ini, {}, options);
                 }
                 catch (const std::format_error& ex)
                 {
@@ -819,63 +821,63 @@ namespace ini::test
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueAndCommentLines_CommentLinesAreIgnored)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         const std::string ini =
             "[section]\nproperty=value1 \\\n# value comment 1\nvalue2 \\\n# value comment 2\nvalue3";
 
-        const IniData iniData = Parse(ini, {}, options);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini, {}, options);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_TRUE(section.GetComments().empty());
-        EXPECT_TRUE(property.GetComment().empty());
-        EXPECT_EQ(property.GetValue(), "value1\nvalue2\nvalue3");
+        EXPECT_TRUE(section.getComments().empty());
+        EXPECT_TRUE(property.getComment().empty());
+        EXPECT_EQ(property.getValue(), "value1\nvalue2\nvalue3");
     }
 
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueAndInlineComment_PropertyHasComment)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         const std::string ini = "[section]\nproperty=value1 \\ # comment1\nvalue2 \\ # comment2\nvalue3 # comment3";
 
-        const IniData iniData = Parse(ini, {}, options);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini, {}, options);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetComment(), "comment1\ncomment2\ncomment3");
-        EXPECT_EQ(property.GetValue(), "value1\nvalue2\nvalue3");
+        EXPECT_EQ(property.getComment(), "comment1\ncomment2\ncomment3");
+        EXPECT_EQ(property.getValue(), "value1\nvalue2\nvalue3");
     }
 
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueAndAssignmentInContinuationComment_PropertyHasComment)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         const std::string ini = "[section]\nproperty=value1 \\\nvalue2 # note = text\nnext=value3";
-        const IniData iniData = Parse(ini, {}, options);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini, {}, options);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetValue(), "value1\nvalue2");
-        EXPECT_EQ(property.GetComment(), "note = text");
-        EXPECT_EQ(section.GetProperty("next").GetValue(), "value3");
+        EXPECT_EQ(property.getValue(), "value1\nvalue2");
+        EXPECT_EQ(property.getComment(), "note = text");
+        EXPECT_EQ(section.getProperty("next").getValue(), "value3");
     }
 
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueAndInlineCommentAndParseCommentsIsFalse_PropertyCommentIsEmpty)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
-        options.parseComments = false;
+        options.allow_multi_line_values = true;
+        options.parse_comments = false;
 
         const std::string ini = "[section]\nproperty=value1 \\ # comment1\nvalue2 \\ # comment2\nvalue3 # comment3";
 
-        const IniData iniData = Parse(ini, {}, options);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini, {}, options);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_TRUE(property.GetComment().empty());
+        EXPECT_TRUE(property.getComment().empty());
     }
 
     // -------------------------------------------------------------------------
@@ -885,47 +887,47 @@ namespace ini::test
     TEST(IniParserTest, Parse_WithIniSchemeConfigured_ReturnsExpectedIniData)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         IniScheme scheme;
-        scheme.sectionStartDelimiter = '<';
-        scheme.sectionEndDelimiter = '>';
-        scheme.propertyAssignmentDelimiter = ':';
-        scheme.commentDelimiter = ';';
-        scheme.multiLineValueDelimiter = '-';
+        scheme.section_start_delimiter = '<';
+        scheme.section_end_delimiter = '>';
+        scheme.property_assignment_delimiter = ':';
+        scheme.comment_delimiter = ';';
+        scheme.multi_line_value_delimiter = '-';
 
         const std::string ini = "<section>\nproperty1:value1 - ; comment1\nvalue2 ; comment2";
 
-        const IniData iniData = Parse(ini, scheme, options);
+        const IniData ini_data = parse(ini, scheme, options);
 
         IniData expected;
         IniSection section("section");
-        section.SetLineNumber(1);
+        section.setLineNumber(1);
         IniProperty property("property1", "value1\nvalue2", "comment1\ncomment2");
-        property.SetLineNumber(2);
-        section.AddProperty(property);
-        expected.AddSection(std::move(section));
+        property.setLineNumber(2);
+        section.addProperty(property);
+        expected.addSection(std::move(section));
 
-        EXPECT_EQ(iniData, expected);
+        EXPECT_EQ(ini_data, expected);
     }
 
     TEST(IniParserTest, Parse_AssignmentInContinuationCommentWithCustomScheme_ContinuesProperty)
     {
         IniParserOptions options;
-        options.allowMultiLineValues = true;
+        options.allow_multi_line_values = true;
 
         IniScheme scheme;
-        scheme.propertyAssignmentDelimiter = ':';
-        scheme.commentDelimiter = ';';
+        scheme.property_assignment_delimiter = ':';
+        scheme.comment_delimiter = ';';
 
         const std::string ini = "[section]\nproperty:value1 \\\nvalue2 ; note: text\nnext:value3";
-        const IniData iniData = Parse(ini, scheme, options);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(ini, scheme, options);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetValue(), "value1\nvalue2");
-        EXPECT_EQ(property.GetComment(), "note: text");
-        EXPECT_EQ(section.GetProperty("next").GetValue(), "value3");
+        EXPECT_EQ(property.getValue(), "value1\nvalue2");
+        EXPECT_EQ(property.getComment(), "note: text");
+        EXPECT_EQ(section.getProperty("next").getValue(), "value3");
     }
 
     // -------------------------------------------------------------------------
@@ -935,7 +937,7 @@ namespace ini::test
     TEST(IniParserTest, Parse_ValidStream_KeepsStreamOpen)
     {
         std::istringstream stream("");
-        Parse(stream);
+        parse(stream);
 
         EXPECT_FALSE(stream.bad());
     }
@@ -945,11 +947,11 @@ namespace ini::test
         const std::string ini = "[section]\nproperty1=value¹²³";
         std::istringstream stream(ini);
 
-        const IniData iniData = Parse(stream);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property1");
+        const IniData ini_data = parse(stream);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property1");
 
-        EXPECT_EQ(property.GetValue(), "value¹²³");
+        EXPECT_EQ(property.getValue(), "value¹²³");
     }
 
     TEST(IniParserTest, Parse_Utf8BomEncodedTextWithUnicodeCharacters_ReadsFromStream)
@@ -957,11 +959,11 @@ namespace ini::test
         const std::string ini = "\xEF\xBB\xBF[section]\nproperty=value¹²³";
         std::istringstream stream(ini);
 
-        const IniData iniData = Parse(stream);
-        const IniSection& section = iniData.GetSection("section");
-        const IniProperty& property = section.GetProperty("property");
+        const IniData ini_data = parse(stream);
+        const IniSection& section = ini_data.getSection("section");
+        const IniProperty& property = section.getProperty("property");
 
-        EXPECT_EQ(property.GetValue(), "value¹²³");
+        EXPECT_EQ(property.getValue(), "value¹²³");
     }
 
 } // namespace ini::test

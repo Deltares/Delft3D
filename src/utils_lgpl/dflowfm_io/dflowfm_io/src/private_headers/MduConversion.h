@@ -26,14 +26,14 @@ namespace dflowfm_io
     namespace conversion
     {
         /// @brief Converts the parsed INI file representation to a typed @ref MduData.
-        /// @param iniData The parsed MDU file contents to convert.
+        /// @param ini_data The parsed MDU file contents to convert.
         /// @param schema  The schema to validate and convert against.
-        std::pair<MduData, IssueReport> ToMduData(const ini::IniData& iniData, const MduSchema& schema);
+        std::pair<MduData, IssueReport> toMduData(const ini::IniData& ini_data, const MduSchema& schema);
 
         /// @brief Converts typed @ref MduData to an INI file representation.
-        /// @param mduData The typed MDU data to convert.
+        /// @param mdu_data The typed MDU data to convert.
         /// @param schema The schema describing section/property order.
-        ini::IniData ToIniData(const MduData& mduData, const MduSchema& schema);
+        ini::IniData toIniData(const MduData& mdu_data, const MduSchema& schema);
 
         /// @brief Converts a raw MDU value string into a typed @ref Value.
         /// @param schema The schema of the property whose value is being converted.
@@ -41,7 +41,7 @@ namespace dflowfm_io
         /// @return The converted @ref Value.
         /// @throws std::invalid_argument if @p raw is not a valid representation for the
         ///         property's @ref schema.
-        Value ValueFromString(const PropertySchema& schema, std::string_view raw);
+        Value valueFromString(const PropertySchema& schema, std::string_view raw);
 
         /// @brief Converts a typed @ref Value into its raw MDU string representation.
         /// @param schema The schema of the property whose value is being converted.
@@ -50,7 +50,7 @@ namespace dflowfm_io
         /// @return The raw string representation of @p value for use in an MDU file.
         /// @throws std::invalid_argument if @p value is not a valid representation for the
         ///         property's @ref ValueType
-        std::string ValueToString(const PropertySchema& schema, const Value& value);
+        std::string valueToString(const PropertySchema& schema, const Value& value);
     } // namespace conversion
 
 } // namespace dflowfm_io

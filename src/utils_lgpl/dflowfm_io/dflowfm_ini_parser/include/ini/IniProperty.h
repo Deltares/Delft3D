@@ -32,36 +32,36 @@ namespace ini
         IniProperty(std::string key, IniProperty&& other);
 
         /// @brief Gets the key of the property.
-        const std::string& GetKey() const { return key; }
+        const std::string& getKey() const { return key_; }
 
         /// @brief Gets the value of the property.
         /// @details The value can be a single value or a multi-value string where individual
         ///          values are separated by a delimiter.
-        const std::string& GetValue() const { return value; }
+        const std::string& getValue() const { return value_; }
 
         /// @brief Sets the value of the property.
         /// @param value The new value.
-        void SetValue(std::string value) { this->value = std::move(value); }
+        void setValue(std::string value) { value_ = std::move(value); }
 
         /// @brief Gets the comment associated with the property.
-        const std::string& GetComment() const { return comment; }
+        const std::string& getComment() const { return comment_; }
 
         /// @brief Sets the comment associated with the property.
         /// @param value The new comment.
-        void SetComment(std::string value) { comment = std::move(value); }
+        void setComment(std::string value) { comment_ = std::move(value); }
 
         /// @brief Gets the line number where the property is located in the INI file.
-        int GetLineNumber() const { return lineNumber; }
+        int getLineNumber() const { return line_number_; }
 
         /// @brief Sets the line number where the property is located in the INI file.
         /// @param value The new line number.
-        void SetLineNumber(int value) { lineNumber = value; }
+        void setLineNumber(int value) { line_number_ = value; }
 
         /// @brief Creates a new @ref IniProperty with the specified key and string value.
         /// @param key The key of the property.
         /// @param value The value to store.
         /// @throws std::invalid_argument When @p key is empty.
-        static IniProperty Create(std::string key, std::string value)
+        static IniProperty create(std::string key, std::string value)
         {
             return IniProperty(std::move(key), std::move(value));
         }
@@ -73,9 +73,9 @@ namespace ini
         /// @param value The value to convert and store.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        static IniProperty Create(std::string key, const T& value)
+        static IniProperty create(std::string key, const T& value)
         {
-            return IniProperty(std::move(key), conversion::ToString(value));
+            return IniProperty(std::move(key), conversion::toString(value));
         }
 
         /// @brief Creates a new @ref IniProperty with the specified key and a delimited string
@@ -86,33 +86,33 @@ namespace ini
         /// @param separator The character used to separate the values. The default is a space.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        static IniProperty Create(std::string key, const std::vector<T>& values, char separator = ' ')
+        static IniProperty create(std::string key, const std::vector<T>& values, char separator = ' ')
         {
-            return IniProperty(std::move(key), conversion::ToMultiValueString(values, separator));
+            return IniProperty(std::move(key), conversion::toMultiValueString(values, separator));
         }
 
         /// @brief Returns whether the property has a non-empty value.
         /// @return @c true if the property has a value; otherwise @c false.
-        bool HasValue() const;
+        bool hasValue() const;
 
         /// @brief Returns whether the property has a non-empty comment.
         /// @return @c true if the property has a comment; otherwise @c false.
-        bool HasComment() const;
+        bool hasComment() const;
 
         /// @brief Tries to convert the property value to the specified type.
         /// @tparam T The type to convert to.
         /// @return The converted value if successful; otherwise std::nullopt.
         template <typename T>
-        std::optional<T> TryGetValue() const
+        std::optional<T> tryGetValue() const
         {
-            if (!HasValue())
+            if (!hasValue())
             {
                 return std::nullopt;
             }
 
             try
             {
-                return conversion::FromString<T>(value);
+                return conversion::fromString<T>(value_);
             }
             catch (const std::exception&)
             {
@@ -126,16 +126,16 @@ namespace ini
         /// @param delimiter The character used to separate the values. The default is a space.
         /// @return The converted values if successful; otherwise std::nullopt.
         template <typename T>
-        std::optional<std::vector<T>> TryGetValues(char delimiter = ' ') const
+        std::optional<std::vector<T>> tryGetValues(char delimiter = ' ') const
         {
-            if (!HasValue())
+            if (!hasValue())
             {
                 return std::nullopt;
             }
 
             try
             {
-                return conversion::FromMultiValueString<T>(value, delimiter);
+                return conversion::fromMultiValueString<T>(value_, delimiter);
             }
             catch (const std::exception&)
             {
@@ -147,9 +147,9 @@ namespace ini
         /// @tparam T The type of the value.
         /// @param value The new value to convert and store.
         template <typename T>
-        void SetValue(const T& value)
+        void setValue(const T& value)
         {
-            this->value = conversion::ToString(value);
+            value_ = conversion::toString(value);
         }
 
         /// @brief Sets the property value by converting the specified collection to a delimited string.
@@ -157,15 +157,15 @@ namespace ini
         /// @param values The collection of values to convert and store.
         /// @param separator The character used to separate the values. The default is a space.
         template <typename T>
-        void SetValues(const std::vector<T>& values, char separator = ' ')
+        void setValues(const std::vector<T>& values, char separator = ' ')
         {
-            value = conversion::ToMultiValueString(values, separator);
+            value_ = conversion::toMultiValueString(values, separator);
         }
 
         /// @brief Returns whether the key of this property equals @p other (case-insensitive).
         /// @param other The key to compare against.
         /// @throws std::invalid_argument When @p other is empty.
-        bool IsKeyEqualTo(std::string_view other) const;
+        bool isKeyEqualTo(std::string_view other) const;
 
         /// @brief Returns whether this property is equal to @p other.
         /// @details Two properties are equal when their keys, values and comments are equal.
@@ -176,10 +176,10 @@ namespace ini
         bool operator!=(const IniProperty& other) const;
 
     private:
-        int lineNumber{0};
-        std::string key;
-        std::string value;
-        std::string comment;
+        int line_number_{0};
+        std::string key_;
+        std::string value_;
+        std::string comment_;
     };
 
 } // namespace ini

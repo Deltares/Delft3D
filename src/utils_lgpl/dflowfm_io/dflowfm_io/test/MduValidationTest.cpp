@@ -18,8 +18,8 @@ namespace dflowfm_io::test
     class MduValidationTest : public ::testing::Test
     {
     protected:
-        const MduSchema& schema = TestSchema();
-        ini::IniData iniData = TestIniData();
+        const MduSchema& schema = testSchema();
+        ini::IniData ini_data = testIniData();
     };
 
     // -------------------------------------------------------------------------
@@ -28,16 +28,16 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_FullyCompliantInput_HasNoErrors)
     {
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_FALSE(HasIssue(report, Severity::Error));
+        EXPECT_FALSE(hasIssue(report, Severity::Error));
     }
 
     TEST_F(MduValidationTest, Validate_FullyCompliantInput_HasNoWarnings)
     {
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_FALSE(HasIssue(report, Severity::Warning));
+        EXPECT_FALSE(hasIssue(report, Severity::Warning));
     }
 
     // -------------------------------------------------------------------------
@@ -46,16 +46,16 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_MissingRequiredSection_ReturnsError)
     {
-        const IssueReport report = validation::Validate(ini::IniData{}, schema);
+        const IssueReport report = validation::validate(ini::IniData{}, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Error));
+        EXPECT_TRUE(hasIssue(report, Severity::Error));
     }
 
     TEST_F(MduValidationTest, Validate_MissingRequiredSection_ErrorMentionsSectionName)
     {
-        const IssueReport report = validation::Validate(ini::IniData{}, schema);
+        const IssueReport report = validation::validate(ini::IniData{}, schema);
 
-        const Issue* error = FirstIssue(report, Severity::Error);
+        const Issue* error = firstIssue(report, Severity::Error);
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("general"), std::string::npos);
     }
@@ -66,20 +66,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_MissingRequiredProperty_ReturnsError)
     {
-        iniData.GetSection("general").RemoveAllProperties("fileVersion");
+        ini_data.getSection("general").removeAllProperties("fileVersion");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Error));
+        EXPECT_TRUE(hasIssue(report, Severity::Error));
     }
 
     TEST_F(MduValidationTest, Validate_MissingRequiredProperty_ErrorMentionsSectionAndProperty)
     {
-        iniData.GetSection("general").RemoveAllProperties("fileVersion");
+        ini_data.getSection("general").removeAllProperties("fileVersion");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* error = FirstIssue(report, Severity::Error);
+        const Issue* error = firstIssue(report, Severity::Error);
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("general"), std::string::npos);
         EXPECT_NE(error->message.find("fileVersion"), std::string::npos);
@@ -91,20 +91,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_RequiredPropertyWithoutValue_ReturnsError)
     {
-        iniData.GetSection("general").SetPropertyValue("fileVersion", "");
+        ini_data.getSection("general").setPropertyValue("fileVersion", "");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Error));
+        EXPECT_TRUE(hasIssue(report, Severity::Error));
     }
 
     TEST_F(MduValidationTest, Validate_RequiredPropertyWithoutValue_ErrorMentionsSectionAndProperty)
     {
-        iniData.GetSection("general").SetPropertyValue("fileVersion", "");
+        ini_data.getSection("general").setPropertyValue("fileVersion", "");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* error = FirstIssue(report, Severity::Error);
+        const Issue* error = firstIssue(report, Severity::Error);
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("general"), std::string::npos);
         EXPECT_NE(error->message.find("fileVersion"), std::string::npos);
@@ -116,20 +116,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_OptionalPropertyWithoutValue_ReturnsInfo)
     {
-        iniData.GetSection("geometry").SetPropertyValue("bedLevUni", "");
+        ini_data.getSection("geometry").setPropertyValue("bedLevUni", "");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Info));
+        EXPECT_TRUE(hasIssue(report, Severity::Info));
     }
 
     TEST_F(MduValidationTest, Validate_OptionalPropertyWithoutValue_InfoMentionsSectionAndPropertyAndDefault)
     {
-        iniData.GetSection("geometry").SetPropertyValue("bedLevUni", "");
+        ini_data.getSection("geometry").setPropertyValue("bedLevUni", "");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* info = FirstIssue(report, Severity::Info);
+        const Issue* info = firstIssue(report, Severity::Info);
         ASSERT_NE(info, nullptr);
         EXPECT_NE(info->message.find("geometry"), std::string::npos);
         EXPECT_NE(info->message.find("bedLevUni"), std::string::npos);
@@ -142,20 +142,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_MissingOptionalPropertyWithDefault_ReturnsDebug)
     {
-        iniData.GetSection("geometry").RemoveAllProperties("bedLevUni");
+        ini_data.getSection("geometry").removeAllProperties("bedLevUni");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Debug));
+        EXPECT_TRUE(hasIssue(report, Severity::Debug));
     }
 
     TEST_F(MduValidationTest, Validate_MissingOptionalPropertyWithDefault_DebugMentionsSectionAndPropertyAndDefault)
     {
-        iniData.GetSection("geometry").RemoveAllProperties("bedLevUni");
+        ini_data.getSection("geometry").removeAllProperties("bedLevUni");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* debug = FirstIssue(report, Severity::Debug);
+        const Issue* debug = firstIssue(report, Severity::Debug);
         ASSERT_NE(debug, nullptr);
         EXPECT_NE(debug->message.find("geometry"), std::string::npos);
         EXPECT_NE(debug->message.find("bedLevUni"), std::string::npos);
@@ -168,20 +168,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_UnknownSection_ReturnsWarning)
     {
-        iniData.AddSection("UnknownSection_XYZ");
+        ini_data.addSection("UnknownSection_XYZ");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Warning));
+        EXPECT_TRUE(hasIssue(report, Severity::Warning));
     }
 
     TEST_F(MduValidationTest, Validate_UnknownSection_WarningMentionsSectionName)
     {
-        iniData.AddSection("UnknownSection_XYZ");
+        ini_data.addSection("UnknownSection_XYZ");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* warning = FirstIssue(report, Severity::Warning);
+        const Issue* warning = firstIssue(report, Severity::Warning);
         ASSERT_NE(warning, nullptr);
         EXPECT_NE(warning->message.find("UnknownSection_XYZ"), std::string::npos);
     }
@@ -192,20 +192,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_UnknownProperty_ReturnsWarning)
     {
-        iniData.GetSection("general").AddProperty("unknownProperty_XYZ", "value");
+        ini_data.getSection("general").addProperty("unknownProperty_XYZ", "value");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Warning));
+        EXPECT_TRUE(hasIssue(report, Severity::Warning));
     }
 
     TEST_F(MduValidationTest, Validate_UnknownProperty_WarningMentionsSectionAndProperty)
     {
-        iniData.GetSection("general").AddProperty("unknownProperty_XYZ", "value");
+        ini_data.getSection("general").addProperty("unknownProperty_XYZ", "value");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* warning = FirstIssue(report, Severity::Warning);
+        const Issue* warning = firstIssue(report, Severity::Warning);
         ASSERT_NE(warning, nullptr);
         EXPECT_NE(warning->message.find("general"), std::string::npos);
         EXPECT_NE(warning->message.find("unknownProperty_XYZ"), std::string::npos);
@@ -217,20 +217,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_ObsoleteSection_ReturnsError)
     {
-        iniData.AddSection("model");
+        ini_data.addSection("model");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Error));
+        EXPECT_TRUE(hasIssue(report, Severity::Error));
     }
 
     TEST_F(MduValidationTest, Validate_ObsoleteSection_ErrorMentionsSection)
     {
-        iniData.AddSection("model");
+        ini_data.addSection("model");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* error = FirstIssue(report, Severity::Error);
+        const Issue* error = firstIssue(report, Severity::Error);
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("obsolete"), std::string::npos);
         EXPECT_NE(error->message.find("model"), std::string::npos);
@@ -238,12 +238,12 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_ObsoleteSectionWithObsoleteProperty_ErrorMentionsProperty)
     {
-        ini::IniSection& section = iniData.AddSection("model");
-        section.AddProperty("convertLongCulverts", "1");
+        ini::IniSection& section = ini_data.addSection("model");
+        section.addProperty("convertLongCulverts", "1");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* error = FindIssue(report, Severity::Error, "convertLongCulverts");
+        const Issue* error = findIssue(report, Severity::Error, "convertLongCulverts");
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("obsolete"), std::string::npos);
         EXPECT_NE(error->message.find("model"), std::string::npos);
@@ -252,55 +252,55 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_ObsoleteSectionWithDeprecatedProperty_NoMessageForProperty)
     {
-        ini::IniSection& section = iniData.AddSection("model");
-        section.AddProperty("mduFormatVersion", "1.09");
+        ini::IniSection& section = ini_data.addSection("model");
+        section.addProperty("mduFormatVersion", "1.09");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* issue = FindIssue(report, "mduFormatVersion");
+        const Issue* issue = findIssue(report, "mduFormatVersion");
         EXPECT_EQ(issue, nullptr);
     }
 
     TEST_F(MduValidationTest, Validate_ObsoleteSectionWithDeprecatedEnumValue_NoMessageForProperty)
     {
-        ini::IniSection& section = iniData.AddSection("model");
-        section.SetPropertyValue("autoStart", "2");
+        ini::IniSection& section = ini_data.addSection("model");
+        section.setPropertyValue("autoStart", "2");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* issue = FindIssue(report, "autoStart");
+        const Issue* issue = findIssue(report, "autoStart");
         EXPECT_EQ(issue, nullptr);
     }
 
     TEST_F(MduValidationTest, Validate_ObsoleteSectionWithAvailableProperty_NoMessageForProperty)
     {
-        ini::IniSection& section = iniData.AddSection("model");
-        section.AddProperty("program", "D-Flow FM");
+        ini::IniSection& section = ini_data.addSection("model");
+        section.addProperty("program", "D-Flow FM");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* issue = FindIssue(report, "program");
+        const Issue* issue = findIssue(report, "program");
         EXPECT_EQ(issue, nullptr);
     }
 
     TEST_F(MduValidationTest, Validate_ObsoleteSectionMissingRequiredProperty_NoMessageForProperty)
     {
-        iniData.AddSection("model");
+        ini_data.addSection("model");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* issue = FindIssue(report, "program");
+        const Issue* issue = findIssue(report, "program");
         EXPECT_EQ(issue, nullptr);
     }
 
     TEST_F(MduValidationTest, Validate_ObsoleteSectionWithUnknownProperty_NoMessageForProperty)
     {
-        ini::IniSection& section = iniData.AddSection("model");
-        section.AddProperty("someUnknownKey", "value");
+        ini::IniSection& section = ini_data.addSection("model");
+        section.addProperty("someUnknownKey", "value");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* issue = FindIssue(report, "someUnknownKey");
+        const Issue* issue = findIssue(report, "someUnknownKey");
         EXPECT_EQ(issue, nullptr);
     }
 
@@ -310,20 +310,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_DeprecatedSection_ReturnsWarning)
     {
-        iniData.AddSection("sediment");
+        ini_data.addSection("sediment");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Warning));
+        EXPECT_TRUE(hasIssue(report, Severity::Warning));
     }
 
     TEST_F(MduValidationTest, Validate_DeprecatedSection_WarningMentionsSection)
     {
-        iniData.AddSection("sediment");
+        ini_data.addSection("sediment");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* warning = FirstIssue(report, Severity::Warning);
+        const Issue* warning = firstIssue(report, Severity::Warning);
         ASSERT_NE(warning, nullptr);
         EXPECT_NE(warning->message.find("deprecated"), std::string::npos);
         EXPECT_NE(warning->message.find("sediment"), std::string::npos);
@@ -331,12 +331,12 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_DeprecatedSectionWithObsoleteProperty_ErrorMentionsProperty)
     {
-        ini::IniSection& section = iniData.AddSection("sediment");
-        section.AddProperty("morMaxDtEps", "0.0");
+        ini::IniSection& section = ini_data.addSection("sediment");
+        section.addProperty("morMaxDtEps", "0.0");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* error = FindIssue(report, Severity::Error, "morMaxDtEps");
+        const Issue* error = findIssue(report, Severity::Error, "morMaxDtEps");
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("obsolete"), std::string::npos);
         EXPECT_NE(error->message.find("sediment"), std::string::npos);
@@ -346,12 +346,12 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_DeprecatedSectionWithObsoleteEnumValue_ErrorMentionsPropertyAndValue)
     {
-        ini::IniSection& section = iniData.AddSection("sediment");
-        section.SetPropertyValue("sedimentModelNr", "2");
+        ini::IniSection& section = ini_data.addSection("sediment");
+        section.setPropertyValue("sedimentModelNr", "2");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* error = FindIssue(report, Severity::Error, "sedimentModelNr");
+        const Issue* error = findIssue(report, Severity::Error, "sedimentModelNr");
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("obsolete"), std::string::npos);
         EXPECT_NE(error->message.find("sediment"), std::string::npos);
@@ -361,12 +361,12 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_DeprecatedSectionWithDeprecatedProperty_WarningMentionsProperty)
     {
-        ini::IniSection& section = iniData.AddSection("sediment");
-        section.AddProperty("morFile", "test.mor");
+        ini::IniSection& section = ini_data.addSection("sediment");
+        section.addProperty("morFile", "test.mor");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* warning = FindIssue(report, Severity::Warning, "morFile");
+        const Issue* warning = findIssue(report, Severity::Warning, "morFile");
         ASSERT_NE(warning, nullptr);
         EXPECT_NE(warning->message.find("deprecated"), std::string::npos);
         EXPECT_NE(warning->message.find("sediment"), std::string::npos);
@@ -375,12 +375,12 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_DeprecatedSectionWithDeprecatedEnumValue_WarningMentionsPropertyAndValue)
     {
-        ini::IniSection& section = iniData.AddSection("sediment");
-        section.SetPropertyValue("sedimentModelNr", "1");
+        ini::IniSection& section = ini_data.addSection("sediment");
+        section.setPropertyValue("sedimentModelNr", "1");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* warning = FindIssue(report, Severity::Warning, "sedimentModelNr");
+        const Issue* warning = findIssue(report, Severity::Warning, "sedimentModelNr");
         ASSERT_NE(warning, nullptr);
         EXPECT_NE(warning->message.find("deprecated"), std::string::npos);
         EXPECT_NE(warning->message.find("sediment"), std::string::npos);
@@ -390,12 +390,12 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_DeprecatedSectionWithAvaiableProperty_NoMessageForProperty)
     {
-        ini::IniSection& section = iniData.AddSection("sediment");
-        section.AddProperty("nrOfSedFractions", "0");
+        ini::IniSection& section = ini_data.addSection("sediment");
+        section.addProperty("nrOfSedFractions", "0");
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* issue = FindIssue(report, "nrOfSedFractions");
+        const Issue* issue = findIssue(report, "nrOfSedFractions");
         EXPECT_EQ(issue, nullptr);
     }
 
@@ -405,20 +405,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_ObsoleteProperty_ReturnsError)
     {
-        iniData.GetSection("numerics").SetPropertyValue("qhRelax", 0.02);
+        ini_data.getSection("numerics").setPropertyValue("qhRelax", 0.02);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Error));
+        EXPECT_TRUE(hasIssue(report, Severity::Error));
     }
 
     TEST_F(MduValidationTest, Validate_ObsoleteProperty_ErrorMentionsSectionAndPropertyAndSinceRelease)
     {
-        iniData.GetSection("numerics").SetPropertyValue("qhRelax", 0.02);
+        ini_data.getSection("numerics").setPropertyValue("qhRelax", 0.02);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* error = FirstIssue(report, Severity::Error);
+        const Issue* error = firstIssue(report, Severity::Error);
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("obsolete"), std::string::npos);
         EXPECT_NE(error->message.find("2022.02"), std::string::npos);
@@ -432,20 +432,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_ObsoleteEnumValue_ReturnsError)
     {
-        iniData.GetSection("geometry").SetPropertyValue("layerType", 4);
+        ini_data.getSection("geometry").setPropertyValue("layerType", 4);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Error));
+        EXPECT_TRUE(hasIssue(report, Severity::Error));
     }
 
     TEST_F(MduValidationTest, Validate_ObsoleteEnumValue_ErrorMentionsSectionAndPropertyAndValueAndSinceRelease)
     {
-        iniData.GetSection("geometry").SetPropertyValue("layerType", 4);
+        ini_data.getSection("geometry").setPropertyValue("layerType", 4);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* error = FirstIssue(report, Severity::Error);
+        const Issue* error = firstIssue(report, Severity::Error);
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("obsolete"), std::string::npos);
         EXPECT_NE(error->message.find("2026.02"), std::string::npos);
@@ -460,20 +460,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_DeprecatedProperty_ReturnsWarning)
     {
-        iniData.GetSection("numerics").SetPropertyValue("vertAdvTypSal", 6);
+        ini_data.getSection("numerics").setPropertyValue("vertAdvTypSal", 6);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Warning));
+        EXPECT_TRUE(hasIssue(report, Severity::Warning));
     }
 
     TEST_F(MduValidationTest, Validate_DeprecatedProperty_WarningMentionsSectionAndProperty)
     {
-        iniData.GetSection("numerics").SetPropertyValue("vertAdvTypSal", 6);
+        ini_data.getSection("numerics").setPropertyValue("vertAdvTypSal", 6);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* warning = FirstIssue(report, Severity::Warning);
+        const Issue* warning = firstIssue(report, Severity::Warning);
         ASSERT_NE(warning, nullptr);
         EXPECT_NE(warning->message.find("deprecated"), std::string::npos);
         EXPECT_NE(warning->message.find("numerics"), std::string::npos);
@@ -482,25 +482,25 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_DeprecatedPropertyWithDeprecatedEnumValue_ReturnsOnlyPropertyWarning)
     {
-        iniData.GetSection("numerics").SetPropertyValue("vertAdvTypSal", 4);
+        ini_data.getSection("numerics").setPropertyValue("vertAdvTypSal", 4);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* warning = FindIssue(report, Severity::Warning, "vertAdvTypSal");
+        const Issue* warning = findIssue(report, Severity::Warning, "vertAdvTypSal");
         ASSERT_NE(warning, nullptr);
-        EXPECT_EQ(FindIssue(report, Severity::Warning, "vertAdvTypSal=4"), nullptr);
-        EXPECT_FALSE(HasIssue(report, Severity::Error));
+        EXPECT_EQ(findIssue(report, Severity::Warning, "vertAdvTypSal=4"), nullptr);
+        EXPECT_FALSE(hasIssue(report, Severity::Error));
     }
 
     TEST_F(MduValidationTest, Validate_DeprecatedPropertyWithObsoleteEnumValue_ReturnsErrorAndPropertyWarning)
     {
-        iniData.GetSection("numerics").SetPropertyValue("vertAdvTypSal", 0);
+        ini_data.getSection("numerics").setPropertyValue("vertAdvTypSal", 0);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* warning = FindIssue(report, Severity::Warning, "vertAdvTypSal");
+        const Issue* warning = findIssue(report, Severity::Warning, "vertAdvTypSal");
         ASSERT_NE(warning, nullptr);
-        const Issue* error = FindIssue(report, Severity::Error, "vertAdvTypSal=0");
+        const Issue* error = findIssue(report, Severity::Error, "vertAdvTypSal=0");
         ASSERT_NE(error, nullptr);
         EXPECT_NE(error->message.find("obsolete"), std::string::npos);
         EXPECT_NE(error->message.find("2026.02"), std::string::npos);
@@ -512,20 +512,20 @@ namespace dflowfm_io::test
 
     TEST_F(MduValidationTest, Validate_DeprecatedEnumValue_ReturnsWarning)
     {
-        iniData.GetSection("geometry").SetPropertyValue("layerType", 3);
+        ini_data.getSection("geometry").setPropertyValue("layerType", 3);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        EXPECT_TRUE(HasIssue(report, Severity::Warning));
+        EXPECT_TRUE(hasIssue(report, Severity::Warning));
     }
 
     TEST_F(MduValidationTest, Validate_DeprecatedEnumValue_WarningMentionsSectionAndPropertyAndValue)
     {
-        iniData.GetSection("geometry").SetPropertyValue("layerType", 3);
+        ini_data.getSection("geometry").setPropertyValue("layerType", 3);
 
-        const IssueReport report = validation::Validate(iniData, schema);
+        const IssueReport report = validation::validate(ini_data, schema);
 
-        const Issue* warning = FirstIssue(report, Severity::Warning);
+        const Issue* warning = firstIssue(report, Severity::Warning);
         ASSERT_NE(warning, nullptr);
         EXPECT_NE(warning->message.find("deprecated"), std::string::npos);
         EXPECT_NE(warning->message.find("geometry"), std::string::npos);

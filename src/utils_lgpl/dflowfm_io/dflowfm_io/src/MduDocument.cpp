@@ -17,67 +17,60 @@ namespace dflowfm_io
 {
     namespace
     {
-        const ini::IniFileOptions mduIniOptions = {
-            .parserOptions =
+        const ini::IniFileOptions mdu_ini_options = {
+            .parser_options =
                 {
-                    .allowDuplicateSections = false,
-                    .allowDuplicateProperties = false,
-                    .allowMultiLineValues = true,
+                    .allow_duplicate_sections = false,
+                    .allow_duplicate_properties = false,
+                    .allow_multi_line_values = true,
                 },
-            .formatterOptions =
+            .formatter_options = 
                 {
-                    .propertyKeyWidth = 42,
-                    .propertyValueWidth = 20,
-                    .writeEmptySections = false
+                    .property_key_width = 42,
+                    .property_value_width = 20,
+                    .write_empty_sections = false
                 },
         };
 
-        void EnsureEnumInRange(const MduSchema& schema, std::string_view key, const IntEnumValue& value)
+        void ensureEnumInRange(const MduSchema& schema, std::string_view key, const IntEnumValue& value)
         {
-            const auto* ps = schema.FindProperty(key);
-            if (ps && !schema.FindEnumValue(*ps, std::to_string(value.value)))
-                throw std::out_of_range(
-                    std::format("Enum value '{}' is out of range for '{}'.", value.value, key));
+            const auto* ps = schema.findProperty(key);
+            if (ps && !schema.findEnumValue(*ps, std::to_string(value.value)))
+                throw std::out_of_range(std::format("Enum value '{}' is out of range for '{}'.", value.value, key));
         }
 
-        void EnsureEnumInRange(const MduSchema& schema, std::string_view key, const StringEnumValue& value)
+        void ensureEnumInRange(const MduSchema& schema, std::string_view key, const StringEnumValue& value)
         {
-            const auto* ps = schema.FindProperty(key);
-            if (ps && !schema.FindEnumValue(*ps, value.value))
-                throw std::out_of_range(
-                    std::format("Enum value '{}' is out of range for '{}'.", value.value, key));
+            const auto* ps = schema.findProperty(key);
+            if (ps && !schema.findEnumValue(*ps, value.value))
+                throw std::out_of_range(std::format("Enum value '{}' is out of range for '{}'.", value.value, key));
         }
 
-        void EnsureKeyInSchema(const MduSchema& schema, std::string_view key)
+        void ensureKeyInSchema(const MduSchema& schema, std::string_view key)
         {
-            if (!schema.FindProperty(key))
-                throw std::invalid_argument(
-                    std::format("Unknown MDU property: '{}'.", key));
+            if (!schema.findProperty(key)) throw std::invalid_argument(std::format("Unknown MDU property: '{}'.", key));
         }
 
-        void EnsureValueInRange(const MduSchema& schema, std::string_view key, const Value& value)
+        void ensureValueInRange(const MduSchema& schema, std::string_view key, const Value& value)
         {
-            if (const auto* intEnum = std::get_if<IntEnumValue>(&value))
-                EnsureEnumInRange(schema, key, *intEnum);
-            else if (const auto* stringEnum = std::get_if<StringEnumValue>(&value))
-                EnsureEnumInRange(schema, key, *stringEnum);
+            if (const auto* int_enum = std::get_if<IntEnumValue>(&value))
+                ensureEnumInRange(schema, key, *int_enum);
+            else if (const auto* string_enum = std::get_if<StringEnumValue>(&value))
+                ensureEnumInRange(schema, key, *string_enum);
         }
     } // namespace
 
     struct MduDocument::Impl
     {
-        explicit Impl(const MduSchema& schema)
-            : schema(schema), mduData(schema.DefaultValues()) {}
+        explicit Impl(const MduSchema& schema) : schema(schema), mdu_data(schema.defaultValues()) {}
 
         const MduSchema& schema;
-        MduData mduData;
+        MduData mdu_data;
     };
 
-    MduDocument::MduDocument()
-        : MduDocument(GetGeneratedMduSchema()) {}
+    MduDocument::MduDocument() : MduDocument(getGeneratedMduSchema()) {}
 
-    MduDocument::MduDocument(const MduSchema& schema)
-        : impl(std::make_unique<Impl>(schema)) {}
+    MduDocument::MduDocument(const MduSchema& schema) : impl_(std::make_unique<Impl>(schema)) {}
 
     MduDocument::~MduDocument() = default;
 
@@ -85,45 +78,45 @@ namespace dflowfm_io
 
     MduDocument& MduDocument::operator=(MduDocument&& other) noexcept = default;
 
-    IssueReport MduDocument::LoadFromString(std::string_view text)
+    IssueReport MduDocument::loadFromString(std::string_view text)
     {
-        const ini::IniData iniData = ini::Parse(text, mduIniOptions.scheme, mduIniOptions.parserOptions);
-        std::pair<MduData, IssueReport> result = conversion::ToMduData(iniData, impl->schema);
-        impl->mduData = std::move(result.first);
+        const ini::IniData ini_data = ini::parse(text, mdu_ini_options.scheme, mdu_ini_options.parser_options);
+        std::pair<MduData, IssueReport> result = conversion::toMduData(ini_data, impl_->schema);
+        impl_->mdu_data = std::move(result.first);
         return std::move(result.second);
     }
 
-    IssueReport MduDocument::LoadFromFile(const std::filesystem::path& path)
+    IssueReport MduDocument::loadFromFile(const std::filesystem::path& path)
     {
-        const ini::IniData iniData = ini::Load(path, mduIniOptions);
-        std::pair<MduData, IssueReport> result = conversion::ToMduData(iniData, impl->schema);
-        impl->mduData = std::move(result.first);
+        const ini::IniData ini_data = ini::load(path, mdu_ini_options);
+        std::pair<MduData, IssueReport> result = conversion::toMduData(ini_data, impl_->schema);
+        impl_->mdu_data = std::move(result.first);
         return std::move(result.second);
     }
 
-    std::string MduDocument::SaveToString() const
+    std::string MduDocument::saveToString() const
     {
-        const ini::IniData iniData = conversion::ToIniData(impl->mduData, impl->schema);
-        return ini::Format(iniData, mduIniOptions.scheme, mduIniOptions.formatterOptions);
+        const ini::IniData ini_data = conversion::toIniData(impl_->mdu_data, impl_->schema);
+        return ini::format(ini_data, mdu_ini_options.scheme, mdu_ini_options.formatter_options);
     }
 
-    void MduDocument::SaveToFile(const std::filesystem::path& path) const
+    void MduDocument::saveToFile(const std::filesystem::path& path) const
     {
-        const ini::IniData iniData = conversion::ToIniData(impl->mduData, impl->schema);
-        ini::Save(path, iniData, mduIniOptions);
+        const ini::IniData ini_data = conversion::toIniData(impl_->mdu_data, impl_->schema);
+        ini::save(path, ini_data, mdu_ini_options);
     }
 
-    void MduDocument::SetValue(std::string_view key, Value value)
+    void MduDocument::setValue(std::string_view key, Value value)
     {
-        EnsureKeyInSchema(impl->schema, key);
-        EnsureValueInRange(impl->schema, key, value);
-        impl->mduData.setValue(key, std::move(value));
+        ensureKeyInSchema(impl_->schema, key);
+        ensureValueInRange(impl_->schema, key, value);
+        impl_->mdu_data.setValue(key, std::move(value));
     }
 
-    const Value& MduDocument::GetStoredValue(std::string_view key) const
+    const Value& MduDocument::getStoredValue(std::string_view key) const
     {
-        EnsureKeyInSchema(impl->schema, key);
-        return impl->mduData.getValue(key);
+        ensureKeyInSchema(impl_->schema, key);
+        return impl_->mdu_data.getValue(key);
     }
 
 } // namespace dflowfm_io

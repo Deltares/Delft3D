@@ -5,51 +5,50 @@
 
 namespace dflowfm_io
 {
-    void IssueReport::AddIssue(Severity severity, std::optional<int> lineNumber, std::string message)
+    void IssueReport::addIssue(Severity severity, std::optional<int> line_number, std::string message)
     {
-        auto it = std::upper_bound(issues.begin(), issues.end(), lineNumber,
-                                [](const std::optional<int>& line, const Issue& issue) {
-                                    return line < issue.lineNumber;
-                                });
-        issues.emplace(it, severity, std::move(message), lineNumber);
+        auto it = std::upper_bound(
+            issues_.begin(), issues_.end(), line_number,
+            [](const std::optional<int>& line, const Issue& issue) { return line < issue.line_number; });
+        issues_.emplace(it, severity, std::move(message), line_number);
     }
 
-    std::span<const Issue> IssueReport::GetIssues() const { return issues; }
+    std::span<const Issue> IssueReport::getIssues() const { return issues_; }
 
-    std::string IssueReport::Format(Severity minSeverity) const
+    std::string IssueReport::format(Severity min_severity) const
     {
         std::ostringstream oss;
-        for (const auto& issue : issues)
+        for (const auto& issue : issues_)
         {
-            if (issue.severity < minSeverity)
+            if (issue.severity < min_severity)
             {
                 continue;
             }
 
-            std::string severityStr;
+            std::string severity_str;
             switch (issue.severity)
             {
                 case Severity::Debug:
-                    severityStr = "Debug";
+                    severity_str = "Debug";
                     break;
                 case Severity::Info:
-                    severityStr = "Info";
+                    severity_str = "Info";
                     break;
                 case Severity::Warning:
-                    severityStr = "Warning";
+                    severity_str = "Warning";
                     break;
                 case Severity::Error:
-                    severityStr = "Error";
+                    severity_str = "Error";
                     break;
             }
 
-            if (issue.lineNumber)
+            if (issue.line_number)
             {
-                oss << std::format("{} on line {}: {}\n", severityStr, *issue.lineNumber, issue.message);
+                oss << std::format("{} on line {}: {}\n", severity_str, *issue.line_number, issue.message);
             }
             else
             {
-                oss << std::format("{}: {}\n", severityStr, issue.message);
+                oss << std::format("{}: {}\n", severity_str, issue.message);
             }
         }
 

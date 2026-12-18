@@ -17,79 +17,79 @@ namespace ini
     struct IniScheme
     {
         /// @brief The delimiter used to indicate comments in INI data.
-        char commentDelimiter = '#';
+        char comment_delimiter = '#';
 
         /// @brief The delimiter used to indicate the start of sections in INI data.
-        char sectionStartDelimiter = '[';
+        char section_start_delimiter = '[';
 
         /// @brief The delimiter used to indicate the end of sections in INI data.
-        char sectionEndDelimiter = ']';
+        char section_end_delimiter = ']';
 
         /// @brief The delimiter used to separate property keys and values in INI data.
-        char propertyAssignmentDelimiter = '=';
+        char property_assignment_delimiter = '=';
 
         /// @brief The delimiter marking a value continuing on the next line.
         ///        If empty, every following non-property line continues the value.
-        std::optional<char> multiLineValueDelimiter{'\\'};
+        std::optional<char> multi_line_value_delimiter{'\\'};
     };
 
     /// @brief Represents the options for parsing INI data.
     struct IniParserOptions
     {
         /// @brief Indicates whether property keys with whitespace are allowed during parsing.
-        bool allowPropertyKeysWithSpaces = false;
+        bool allow_property_keys_with_spaces = false;
 
         /// @brief Indicates whether duplicate sections are allowed during parsing.
-        bool allowDuplicateSections = true;
+        bool allow_duplicate_sections = true;
 
         /// @brief Indicates whether duplicate properties within a section are allowed during parsing.
-        bool allowDuplicateProperties = true;
+        bool allow_duplicate_properties = true;
 
         /// @brief Indicates whether multi-line property values are allowed during parsing.
-        bool allowMultiLineValues = false;
+        bool allow_multi_line_values = false;
 
         /// @brief Indicates whether property and section comments are parsed.
-        bool parseComments = true;
+        bool parse_comments = true;
     };
 
     /// @brief Represents the options for formatting INI data.
     struct IniFormatterOptions
     {
         /// @brief Returns options configured for formatting without any whitespace padding.
-        static IniFormatterOptions EmptySpace()
+        static IniFormatterOptions emptySpace()
         {
             IniFormatterOptions options;
-            options.propertyIndentationLevel = 0;
-            options.propertyKeyWidth = 0;
-            options.propertyValueWidth = 0;
-            options.propertyAssignmentPadding = 0;
-            options.propertyCommentPadding = 0;
+            options.property_indentation_level = 0;
+            options.property_key_width = 0;
+            options.property_value_width = 0;
+            options.property_assignment_padding = 0;
+            options.property_comment_padding = 0;
             return options;
         }
 
         /// @brief The indentation level (number of spaces) before each property key.
-        int propertyIndentationLevel = 0;
+        int property_indentation_level = 0;
 
         /// @brief The minimum width reserved for the property key column.
-        int propertyKeyWidth = 21;
+        int property_key_width = 21;
 
         /// @brief The minimum width reserved for the property value column.
-        int propertyValueWidth = 20;
+        int property_value_width = 20;
 
         /// @brief The number of spaces padding around the property assignment delimiter.
-        int propertyAssignmentPadding = 1;
+        int property_assignment_padding = 1;
 
         /// @brief The number of spaces between the property value and the comment.
-        int propertyCommentPadding = 1;
+        int property_comment_padding = 1;
 
         /// @brief Indicates whether comments are written during formatting.
-        bool writeComments = true;
+        bool write_comments = true;
 
         /// @brief Indicates whether sections without properties are written.
-        bool writeEmptySections = true;
+        bool write_empty_sections = true;
 
         /// @brief Indicates whether properties without a value are written.
-        bool writePropertyWithoutValue = false;
+        bool write_property_without_value = false;
     };
 
     /// @brief Represents the options for reading and writing INI files.
@@ -102,10 +102,10 @@ namespace ini
         IniScheme scheme;
 
         /// @brief The options controlling parsing behavior.
-        IniParserOptions parserOptions;
+        IniParserOptions parser_options;
 
         /// @brief The options controlling formatting behavior.
-        IniFormatterOptions formatterOptions;
+        IniFormatterOptions formatter_options;
     };
 
 } // namespace ini

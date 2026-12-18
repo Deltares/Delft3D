@@ -43,7 +43,7 @@ namespace ini
     /// @param s The string to trim.
     /// @param c The character to remove from the end of @p s.
     /// @return A copy of @p s with all trailing occurrences of @p c removed.
-    inline std::string trim_end(std::string s, unsigned c)
+    inline std::string trimEnd(std::string s, unsigned c)
     {
         s.erase(std::find_if(s.rbegin(), s.rend(), [c](unsigned ch) { return ch != c; }).base(), s.end());
         return s;

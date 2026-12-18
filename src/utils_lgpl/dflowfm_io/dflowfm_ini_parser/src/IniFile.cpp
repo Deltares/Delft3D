@@ -7,7 +7,7 @@
 
 namespace ini
 {
-    IniData Load(const std::filesystem::path& path, const IniFileOptions& options)
+    IniData load(const std::filesystem::path& path, const IniFileOptions& options)
     {
         if (path.empty())
         {
@@ -20,17 +20,17 @@ namespace ini
             throw std::ios_base::failure("Failed to open file for reading: " + path.string());
         }
 
-        return Load(in, options);
+        return load(in, options);
     }
 
-    IniData Load(std::istream& in, const IniFileOptions& options)
+    IniData load(std::istream& in, const IniFileOptions& options)
     {
         if (in.fail())
         {
             throw std::ios_base::failure("Stream is not in a readable state.");
         }
 
-        IniData parsed = Parse(in, options.scheme, options.parserOptions);
+        IniData parsed = parse(in, options.scheme, options.parser_options);
         if (in.bad() || (in.fail() && !in.eof()))
         {
             throw std::ios_base::failure("Failed to read INI stream.");
@@ -38,7 +38,7 @@ namespace ini
         return parsed;
     }
 
-    void Save(const std::filesystem::path& path, const IniData& data, const IniFileOptions& options)
+    void save(const std::filesystem::path& path, const IniData& data, const IniFileOptions& options)
     {
         if (path.empty())
         {
@@ -51,7 +51,7 @@ namespace ini
             throw std::ios_base::failure("Failed to open file for writing: " + path.string());
         }
 
-        Save(out, data, options);
+        save(out, data, options);
         out.close();
         if (out.fail())
         {
@@ -59,14 +59,14 @@ namespace ini
         }
     }
 
-    void Save(std::ostream& out, const IniData& data, const IniFileOptions& options)
+    void save(std::ostream& out, const IniData& data, const IniFileOptions& options)
     {
         if (out.fail())
         {
             throw std::ios_base::failure("Stream is not in a writable state.");
         }
 
-        Format(data, out, options.scheme, options.formatterOptions);
+        format(data, out, options.scheme, options.formatter_options);
         if (out.fail())
         {
             throw std::ios_base::failure("Failed to write INI stream.");

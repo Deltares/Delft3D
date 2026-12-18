@@ -45,7 +45,7 @@ CPP_TEMPLATE = """\
 namespace dflowfm_io
 {{
     /// @brief Builds an @ref MduSchema from the MDU specification.
-    inline MduSchema BuildMduSchema()
+    inline MduSchema buildMduSchema()
     {{
         return MduSchema {{
             {description},

@@ -26,7 +26,7 @@ namespace dflowfm_io
             requires std::ranges::sized_range<Entries>
         explicit MduData(Entries&& entries)
         {
-            data_entries.reserve(std::ranges::size(entries));
+            data_entries_.reserve(std::ranges::size(entries));
             for (const auto& [key, value] : entries)
             {
                 addEntry(key, value);
@@ -102,7 +102,7 @@ namespace dflowfm_io
         void addEntry(std::string_view key, const Value& value);
 
         /// @brief The underlying storage mapping lowercase fully qualified keys to their @ref Value.
-        std::unordered_map<std::string, Value> data_entries;
+        std::unordered_map<std::string, Value> data_entries_;
     };
 
 } // namespace dflowfm_io

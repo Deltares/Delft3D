@@ -14,27 +14,27 @@ namespace ini::test
 
     TEST(IniDataTest, Constructor_InitializesProperties)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_TRUE(iniData.GetSections().empty());
-        EXPECT_EQ(iniData.GetSections().size(), 0);
+        EXPECT_TRUE(ini_data.getSections().empty());
+        EXPECT_EQ(ini_data.getSections().size(), 0);
     }
 
     TEST(IniDataTest, Constructor_CopyConstructor_CopiesSections)
     {
         IniSection section("Section1");
-        section.AddProperty("TestKey", "TestValue");
+        section.addProperty("TestKey", "TestValue");
 
-        IniData iniData;
-        iniData.AddSection(section);
+        IniData ini_data;
+        ini_data.addSection(section);
 
-        IniData copiedIniData(iniData);
+        IniData copied_ini_data(ini_data);
 
-        ASSERT_EQ(copiedIniData.GetSections().size(), 1);
+        ASSERT_EQ(copied_ini_data.getSections().size(), 1);
 
-        const IniSection& copiedSection = copiedIniData.GetSections()[0];
-        EXPECT_NE(&copiedSection, &section);
-        EXPECT_EQ(copiedSection, section);
+        const IniSection& copied_section = copied_ini_data.getSections()[0];
+        EXPECT_NE(&copied_section, &section);
+        EXPECT_EQ(copied_section, section);
     }
 
     // -------------------------------------------------------------------------
@@ -43,50 +43,50 @@ namespace ini::test
 
     TEST(IniDataTest, GetSections_Iteration_EmptyData_BeginEqualsEnd)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_EQ(iniData.GetSections().begin(), iniData.GetSections().end());
+        EXPECT_EQ(ini_data.getSections().begin(), ini_data.getSections().end());
     }
 
     TEST(IniDataTest, GetSections_Iteration_WithSections_IteratesInOrder)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
-        iniData.AddSection("Section2");
-        iniData.AddSection("Section3");
+        IniData ini_data;
+        ini_data.addSection("Section1");
+        ini_data.addSection("Section2");
+        ini_data.addSection("Section3");
 
-        auto it = iniData.GetSections().begin();
-        EXPECT_EQ((it++)->GetName(), "Section1");
-        EXPECT_EQ((it++)->GetName(), "Section2");
-        EXPECT_EQ((it++)->GetName(), "Section3");
-        EXPECT_EQ(it, iniData.GetSections().end());
+        auto it = ini_data.getSections().begin();
+        EXPECT_EQ((it++)->getName(), "Section1");
+        EXPECT_EQ((it++)->getName(), "Section2");
+        EXPECT_EQ((it++)->getName(), "Section3");
+        EXPECT_EQ(it, ini_data.getSections().end());
     }
 
     TEST(IniDataTest, GetSections_ConstOwner_ViewsStoredSections)
     {
-        IniData mutableIniData;
-        mutableIniData.AddSection("Section1");
-        mutableIniData.AddSection("Section2");
-        const IniData& iniData = mutableIniData;
+        IniData mutable_ini_data;
+        mutable_ini_data.addSection("Section1");
+        mutable_ini_data.addSection("Section2");
+        const IniData& ini_data = mutable_ini_data;
 
-        auto sections = iniData.GetSections();
+        auto sections = ini_data.getSections();
 
-        EXPECT_EQ(sections.data(), &iniData.GetSection("Section1"));
+        EXPECT_EQ(sections.data(), &ini_data.getSection("Section1"));
         EXPECT_EQ(sections.size(), 2);
     }
 
     TEST(IniDataTest, GetSections_NonConstOwner_ViewsStoredSections)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
-        iniData.AddSection("Section2");
+        IniData ini_data;
+        ini_data.addSection("Section1");
+        ini_data.addSection("Section2");
 
-        auto sections = iniData.GetSections();
-        EXPECT_EQ(sections.data(), &iniData.GetSection("Section1"));
+        auto sections = ini_data.getSections();
+        EXPECT_EQ(sections.data(), &ini_data.getSection("Section1"));
 
         ASSERT_EQ(sections.size(), 2);
-        EXPECT_EQ(sections[0].GetName(), "Section1");
-        EXPECT_EQ(sections[1].GetName(), "Section2");
+        EXPECT_EQ(sections[0].getName(), "Section1");
+        EXPECT_EQ(sections[1].getName(), "Section2");
     }
 
     // -------------------------------------------------------------------------
@@ -95,34 +95,34 @@ namespace ini::test
 
     TEST(IniDataTest, GetSections_Size_EmptyData_ReturnsZero)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_EQ(iniData.GetSections().size(), 0);
+        EXPECT_EQ(ini_data.getSections().size(), 0);
     }
 
     TEST(IniDataTest, GetSections_Size_WithSections_ReturnsCorrectCount)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
-        iniData.AddSection("Section2");
-        iniData.AddSection("Section3");
+        IniData ini_data;
+        ini_data.addSection("Section1");
+        ini_data.addSection("Section2");
+        ini_data.addSection("Section3");
 
-        EXPECT_EQ(iniData.GetSections().size(), 3);
+        EXPECT_EQ(ini_data.getSections().size(), 3);
     }
 
     TEST(IniDataTest, GetSections_Empty_EmptyData_ReturnsTrue)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_TRUE(iniData.GetSections().empty());
+        EXPECT_TRUE(ini_data.getSections().empty());
     }
 
     TEST(IniDataTest, GetSections_Empty_WithSections_ReturnsFalse)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
+        IniData ini_data;
+        ini_data.addSection("Section1");
 
-        EXPECT_FALSE(iniData.GetSections().empty());
+        EXPECT_FALSE(ini_data.getSections().empty());
     }
 
     // -------------------------------------------------------------------------
@@ -131,31 +131,31 @@ namespace ini::test
 
     TEST(IniDataTest, AddSection_EmptyName_ThrowsInvalidArgument)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_THROW(iniData.AddSection(""), std::invalid_argument);
+        EXPECT_THROW(ini_data.addSection(""), std::invalid_argument);
     }
 
     TEST(IniDataTest, AddSection_ValidSectionName_AddsSection)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        IniSection& section = iniData.AddSection("TestSection");
+        IniSection& section = ini_data.addSection("TestSection");
 
-        EXPECT_EQ(section.GetName(), "TestSection");
-        EXPECT_EQ(iniData.GetSections().size(), 1);
+        EXPECT_EQ(section.getName(), "TestSection");
+        EXPECT_EQ(ini_data.getSections().size(), 1);
     }
 
     TEST(IniDataTest, AddSection_SameSectionName_AddsBothSections)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        iniData.AddSection("TestSection");
-        iniData.AddSection("TestSection");
+        ini_data.addSection("TestSection");
+        ini_data.addSection("TestSection");
 
-        ASSERT_EQ(iniData.GetSections().size(), 2);
-        EXPECT_EQ(iniData.GetSections()[0].GetName(), "TestSection");
-        EXPECT_EQ(iniData.GetSections()[1].GetName(), "TestSection");
+        ASSERT_EQ(ini_data.getSections().size(), 2);
+        EXPECT_EQ(ini_data.getSections()[0].getName(), "TestSection");
+        EXPECT_EQ(ini_data.getSections()[1].getName(), "TestSection");
     }
 
     // -------------------------------------------------------------------------
@@ -164,43 +164,43 @@ namespace ini::test
 
     TEST(IniDataTest, AddSection_ValidSection_AddsSection)
     {
-        IniData iniData;
+        IniData ini_data;
         IniSection section("TestSection");
 
-        iniData.AddSection(section);
+        ini_data.addSection(section);
 
-        ASSERT_EQ(iniData.GetSections().size(), 1);
-        EXPECT_EQ(iniData.GetSections()[0].GetName(), "TestSection");
+        ASSERT_EQ(ini_data.getSections().size(), 1);
+        EXPECT_EQ(ini_data.getSections()[0].getName(), "TestSection");
     }
 
     TEST(IniDataTest, AddSection_SameSection_AddsBothSections)
     {
-        IniData iniData;
+        IniData ini_data;
         IniSection section1("TestSection");
         IniSection section2("TestSection");
 
-        iniData.AddSection(section1);
-        iniData.AddSection(section2);
+        ini_data.addSection(section1);
+        ini_data.addSection(section2);
 
-        EXPECT_EQ(iniData.GetSections().size(), 2);
-        EXPECT_EQ(iniData.GetSections()[0], section1);
-        EXPECT_EQ(iniData.GetSections()[1], section2);
+        EXPECT_EQ(ini_data.getSections().size(), 2);
+        EXPECT_EQ(ini_data.getSections()[0], section1);
+        EXPECT_EQ(ini_data.getSections()[1], section2);
     }
 
     TEST(IniDataTest, AddSection_ValidSections_PreservesOrder)
     {
-        IniData iniData;
+        IniData ini_data;
         IniSection section1("TestSection1");
         IniSection section2("TestSection2");
         IniSection section3("TestSection3");
 
-        iniData.AddSection(section3);
-        iniData.AddSection(section2);
-        iniData.AddSection(section1);
+        ini_data.addSection(section3);
+        ini_data.addSection(section2);
+        ini_data.addSection(section1);
 
-        EXPECT_EQ(iniData.GetSections()[0], section3);
-        EXPECT_EQ(iniData.GetSections()[1], section2);
-        EXPECT_EQ(iniData.GetSections()[2], section1);
+        EXPECT_EQ(ini_data.getSections()[0], section3);
+        EXPECT_EQ(ini_data.getSections()[1], section2);
+        EXPECT_EQ(ini_data.getSections()[2], section1);
     }
 
     // -------------------------------------------------------------------------
@@ -209,15 +209,15 @@ namespace ini::test
 
     TEST(IniDataTest, AddSections_ValidSections_AddsSections)
     {
-        IniData iniData;
+        IniData ini_data;
         IniSection section1("Section1");
         IniSection section2("Section2");
 
-        iniData.AddSections({section1, section2});
+        ini_data.addSections({section1, section2});
 
-        EXPECT_EQ(iniData.GetSections().size(), 2);
-        EXPECT_EQ(iniData.GetSections()[0], section1);
-        EXPECT_EQ(iniData.GetSections()[1], section2);
+        EXPECT_EQ(ini_data.getSections().size(), 2);
+        EXPECT_EQ(ini_data.getSections()[0], section1);
+        EXPECT_EQ(ini_data.getSections()[1], section2);
     }
 
     // -------------------------------------------------------------------------
@@ -226,9 +226,9 @@ namespace ini::test
 
     TEST(IniDataTest, HasSection_EmptyName_ThrowsInvalidArgument)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_THROW(iniData.HasSection(""), std::invalid_argument);
+        EXPECT_THROW(ini_data.hasSection(""), std::invalid_argument);
     }
 
     class IniDataHasSectionCaseInsensitiveTest : public ::testing::TestWithParam<std::string>
@@ -237,10 +237,10 @@ namespace ini::test
 
     TEST_P(IniDataHasSectionCaseInsensitiveTest, HasSection_ExistingCaseInsensitiveName_ReturnsTrue)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
 
-        EXPECT_TRUE(iniData.HasSection(GetParam()));
+        EXPECT_TRUE(ini_data.hasSection(GetParam()));
     }
 
     INSTANTIATE_TEST_SUITE_P(IniDataTest, IniDataHasSectionCaseInsensitiveTest,
@@ -248,10 +248,10 @@ namespace ini::test
 
     TEST(IniDataTest, HasSection_SectionDoesNotExist_ReturnsFalse)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
 
-        EXPECT_FALSE(iniData.HasSection("OtherSection"));
+        EXPECT_FALSE(ini_data.hasSection("OtherSection"));
     }
 
     // -------------------------------------------------------------------------
@@ -260,9 +260,9 @@ namespace ini::test
 
     TEST(IniDataTest, GetSection_EmptyName_ThrowsInvalidArgument)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_THROW(iniData.GetSection(""), std::invalid_argument);
+        EXPECT_THROW(ini_data.getSection(""), std::invalid_argument);
     }
 
     class IniDataFindSectionCaseInsensitiveTest : public ::testing::TestWithParam<std::string>
@@ -271,12 +271,12 @@ namespace ini::test
 
     TEST_P(IniDataFindSectionCaseInsensitiveTest, GetSection_ExistingCaseInsensitiveName_ReturnsSection)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
 
-        const IniSection& section = iniData.GetSection(GetParam());
+        const IniSection& section = ini_data.getSection(GetParam());
 
-        EXPECT_EQ(section.GetName(), "TestSection");
+        EXPECT_EQ(section.getName(), "TestSection");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniDataTest, IniDataFindSectionCaseInsensitiveTest,
@@ -284,10 +284,10 @@ namespace ini::test
 
     TEST(IniDataTest, GetSection_NonExistingName_ThrowsOutOfRange)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
 
-        EXPECT_THROW(iniData.GetSection("NonExistingName"), std::out_of_range);
+        EXPECT_THROW(ini_data.getSection("NonExistingName"), std::out_of_range);
     }
 
     // -------------------------------------------------------------------------
@@ -296,9 +296,9 @@ namespace ini::test
 
     TEST(IniDataTest, FindSection_EmptyName_ThrowsInvalidArgument)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_THROW(iniData.FindSection(""), std::invalid_argument);
+        EXPECT_THROW(ini_data.findSection(""), std::invalid_argument);
     }
 
     class IniDataFindSectionPointerCaseInsensitiveTest : public ::testing::TestWithParam<std::string>
@@ -307,13 +307,13 @@ namespace ini::test
 
     TEST_P(IniDataFindSectionPointerCaseInsensitiveTest, FindSection_ExistingCaseInsensitiveName_ReturnsSection)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
 
-        const IniSection* section = iniData.FindSection(GetParam());
+        const IniSection* section = ini_data.findSection(GetParam());
 
         ASSERT_NE(section, nullptr);
-        EXPECT_EQ(section->GetName(), "TestSection");
+        EXPECT_EQ(section->getName(), "TestSection");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniDataTest, IniDataFindSectionPointerCaseInsensitiveTest,
@@ -321,23 +321,23 @@ namespace ini::test
 
     TEST(IniDataTest, FindSection_NonExistingName_ReturnsNullptr)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
 
-        EXPECT_EQ(iniData.FindSection("NonExistingName"), nullptr);
+        EXPECT_EQ(ini_data.findSection("NonExistingName"), nullptr);
     }
 
     TEST(IniDataTest, FindSection_MultipleSectionsSameName_ReturnsFirstMatch)
     {
-        IniData iniData;
-        IniSection& first = iniData.AddSection("TestSection");
-        first.AddProperty("Key", "FirstValue");
-        iniData.AddSection("TestSection").AddProperty("Key", "SecondValue");
+        IniData ini_data;
+        IniSection& first = ini_data.addSection("TestSection");
+        first.addProperty("Key", "FirstValue");
+        ini_data.addSection("TestSection").addProperty("Key", "SecondValue");
 
-        const IniSection* found = iniData.FindSection("TestSection");
+        const IniSection* found = ini_data.findSection("TestSection");
 
         ASSERT_NE(found, nullptr);
-        EXPECT_EQ(found->GetPropertyValue("Key"), "FirstValue");
+        EXPECT_EQ(found->getPropertyValue("Key"), "FirstValue");
     }
 
     // -------------------------------------------------------------------------
@@ -346,41 +346,41 @@ namespace ini::test
 
     TEST(IniDataTest, HasProperty_EmptySectionName_ThrowsInvalidArgument)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_THROW(iniData.HasProperty("", "TestKey"), std::invalid_argument);
+        EXPECT_THROW(ini_data.hasProperty("", "TestKey"), std::invalid_argument);
     }
 
     TEST(IniDataTest, HasProperty_EmptyKey_ThrowsInvalidArgument)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
 
-        EXPECT_THROW(iniData.HasProperty("TestSection", ""), std::invalid_argument);
+        EXPECT_THROW(ini_data.hasProperty("TestSection", ""), std::invalid_argument);
     }
 
     TEST(IniDataTest, HasProperty_ExistingSectionAndKey_ReturnsTrue)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        EXPECT_TRUE(iniData.HasProperty("TestSection", "TestKey"));
+        EXPECT_TRUE(ini_data.hasProperty("TestSection", "TestKey"));
     }
 
     TEST(IniDataTest, HasProperty_NonExistingSection_ReturnsFalse)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        EXPECT_FALSE(iniData.HasProperty("OtherSection", "TestKey"));
+        EXPECT_FALSE(ini_data.hasProperty("OtherSection", "TestKey"));
     }
 
     TEST(IniDataTest, HasProperty_NonExistingKey_ReturnsFalse)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        EXPECT_FALSE(iniData.HasProperty("TestSection", "OtherKey"));
+        EXPECT_FALSE(ini_data.hasProperty("TestSection", "OtherKey"));
     }
 
     // -------------------------------------------------------------------------
@@ -389,54 +389,54 @@ namespace ini::test
 
     TEST(IniDataTest, GetProperty_EmptySectionName_ThrowsInvalidArgument)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_THROW(iniData.GetProperty("", "TestKey"), std::invalid_argument);
+        EXPECT_THROW(ini_data.getProperty("", "TestKey"), std::invalid_argument);
     }
 
     TEST(IniDataTest, GetProperty_EmptyKey_ThrowsInvalidArgument)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
 
-        EXPECT_THROW(iniData.GetProperty("TestSection", ""), std::invalid_argument);
+        EXPECT_THROW(ini_data.getProperty("TestSection", ""), std::invalid_argument);
     }
 
     TEST(IniDataTest, GetProperty_ExistingSectionAndKey_ReturnsProperty)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        const IniProperty& property = iniData.GetProperty("TestSection", "TestKey");
+        const IniProperty& property = ini_data.getProperty("TestSection", "TestKey");
 
-        EXPECT_EQ(property.GetValue(), "TestValue");
+        EXPECT_EQ(property.getValue(), "TestValue");
     }
 
     TEST(IniDataTest, GetProperty_NonExistingSection_ThrowsOutOfRange)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        EXPECT_THROW(iniData.GetProperty("OtherSection", "TestKey"), std::out_of_range);
+        EXPECT_THROW(ini_data.getProperty("OtherSection", "TestKey"), std::out_of_range);
     }
 
     TEST(IniDataTest, GetProperty_NonExistingKey_ThrowsOutOfRange)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        EXPECT_THROW(iniData.GetProperty("TestSection", "OtherKey"), std::out_of_range);
+        EXPECT_THROW(ini_data.getProperty("TestSection", "OtherKey"), std::out_of_range);
     }
 
     TEST(IniDataTest, GetProperty_NonConstIniData_AllowsModifyingProperty)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        IniProperty& property = iniData.GetProperty("TestSection", "TestKey");
-        property.SetValue("UpdatedValue");
+        IniProperty& property = ini_data.getProperty("TestSection", "TestKey");
+        property.setValue("UpdatedValue");
 
-        EXPECT_EQ(iniData.GetProperty("TestSection", "TestKey").GetValue(), "UpdatedValue");
+        EXPECT_EQ(ini_data.getProperty("TestSection", "TestKey").getValue(), "UpdatedValue");
     }
 
     // -------------------------------------------------------------------------
@@ -445,44 +445,44 @@ namespace ini::test
 
     TEST(IniDataTest, FindProperty_EmptySectionName_ThrowsInvalidArgument)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_THROW(iniData.FindProperty("", "TestKey"), std::invalid_argument);
+        EXPECT_THROW(ini_data.findProperty("", "TestKey"), std::invalid_argument);
     }
 
     TEST(IniDataTest, FindProperty_EmptyKey_ThrowsInvalidArgument)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
 
-        EXPECT_THROW(iniData.FindProperty("TestSection", ""), std::invalid_argument);
+        EXPECT_THROW(ini_data.findProperty("TestSection", ""), std::invalid_argument);
     }
 
     TEST(IniDataTest, FindProperty_ExistingSectionAndKey_ReturnsProperty)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        const IniProperty* property = iniData.FindProperty("TestSection", "TestKey");
+        const IniProperty* property = ini_data.findProperty("TestSection", "TestKey");
 
         ASSERT_NE(property, nullptr);
-        EXPECT_EQ(property->GetValue(), "TestValue");
+        EXPECT_EQ(property->getValue(), "TestValue");
     }
 
     TEST(IniDataTest, FindProperty_NonExistingSection_ReturnsNullptr)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        EXPECT_EQ(iniData.FindProperty("OtherSection", "TestKey"), nullptr);
+        EXPECT_EQ(ini_data.findProperty("OtherSection", "TestKey"), nullptr);
     }
 
     TEST(IniDataTest, FindProperty_NonExistingKey_ReturnsNullptr)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection").AddProperty("TestKey", "TestValue");
+        IniData ini_data;
+        ini_data.addSection("TestSection").addProperty("TestKey", "TestValue");
 
-        EXPECT_EQ(iniData.FindProperty("TestSection", "OtherKey"), nullptr);
+        EXPECT_EQ(ini_data.findProperty("TestSection", "OtherKey"), nullptr);
     }
 
     // -------------------------------------------------------------------------
@@ -491,52 +491,52 @@ namespace ini::test
 
     TEST(IniDataTest, RemoveSection_ExistingSection_RemovesSection)
     {
-        IniData iniData;
-        IniSection& section = iniData.AddSection("TestSection");
+        IniData ini_data;
+        IniSection& section = ini_data.addSection("TestSection");
 
-        iniData.RemoveSection(section);
+        ini_data.removeSection(section);
 
-        EXPECT_TRUE(iniData.GetSections().empty());
+        EXPECT_TRUE(ini_data.getSections().empty());
     }
 
     TEST(IniDataTest, RemoveSection_SameSectionDifferentInstance_RemovesFirstMatchingSection)
     {
-        IniData iniData;
-        iniData.AddSection("TestSection");
+        IniData ini_data;
+        ini_data.addSection("TestSection");
         IniSection other("TestSection");
 
-        iniData.RemoveSection(other);
+        ini_data.removeSection(other);
 
-        EXPECT_TRUE(iniData.GetSections().empty());
+        EXPECT_TRUE(ini_data.getSections().empty());
     }
 
     TEST(IniDataTest, RemoveSection_DifferentSection_DoesNotRemoveSection)
     {
-        IniData iniData;
-        IniSection& section1 = iniData.AddSection("TestSection");
+        IniData ini_data;
+        IniSection& section1 = ini_data.addSection("TestSection");
         IniSection section2("OtherSection");
 
-        iniData.RemoveSection(section2);
+        ini_data.removeSection(section2);
 
-        ASSERT_EQ(iniData.GetSections().size(), 1);
-        EXPECT_EQ(iniData.GetSections()[0], section1);
+        ASSERT_EQ(ini_data.getSections().size(), 1);
+        EXPECT_EQ(ini_data.getSections()[0], section1);
     }
 
     TEST(IniDataTest, RemoveSection_ExistingSection_PreservesOrder)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
-        iniData.AddSection("Section2");
-        iniData.AddSection("Section3");
+        IniData ini_data;
+        ini_data.addSection("Section1");
+        ini_data.addSection("Section2");
+        ini_data.addSection("Section3");
 
-        iniData.RemoveSection(iniData.GetSections()[0]);
+        ini_data.removeSection(ini_data.getSections()[0]);
 
-        iniData.AddSection("Section4");
+        ini_data.addSection("Section4");
 
-        ASSERT_EQ(iniData.GetSections().size(), 3);
-        EXPECT_EQ(iniData.GetSections()[0].GetName(), "Section2");
-        EXPECT_EQ(iniData.GetSections()[1].GetName(), "Section3");
-        EXPECT_EQ(iniData.GetSections()[2].GetName(), "Section4");
+        ASSERT_EQ(ini_data.getSections().size(), 3);
+        EXPECT_EQ(ini_data.getSections()[0].getName(), "Section2");
+        EXPECT_EQ(ini_data.getSections()[1].getName(), "Section3");
+        EXPECT_EQ(ini_data.getSections()[2].getName(), "Section4");
     }
 
     // -------------------------------------------------------------------------
@@ -545,9 +545,9 @@ namespace ini::test
 
     TEST(IniDataTest, RemoveAllSections_EmptyName_ThrowsInvalidArgument)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_THROW(iniData.RemoveAllSections(""), std::invalid_argument);
+        EXPECT_THROW(ini_data.removeAllSections(""), std::invalid_argument);
     }
 
     class IniDataRemoveAllSectionsCaseInsensitiveTest : public ::testing::TestWithParam<std::string>
@@ -557,15 +557,15 @@ namespace ini::test
     TEST_P(IniDataRemoveAllSectionsCaseInsensitiveTest,
            RemoveAllSections_ExistingCaseInsensitiveName_RemovesMatchingSections)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
-        iniData.AddSection("Section2");
-        iniData.AddSection("Section1");
+        IniData ini_data;
+        ini_data.addSection("Section1");
+        ini_data.addSection("Section2");
+        ini_data.addSection("Section1");
 
-        iniData.RemoveAllSections(GetParam());
+        ini_data.removeAllSections(GetParam());
 
-        EXPECT_FALSE(iniData.HasSection("Section1"));
-        EXPECT_EQ(iniData.GetSections().size(), 1);
+        EXPECT_FALSE(ini_data.hasSection("Section1"));
+        EXPECT_EQ(ini_data.getSections().size(), 1);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniDataTest, IniDataRemoveAllSectionsCaseInsensitiveTest,
@@ -573,12 +573,12 @@ namespace ini::test
 
     TEST(IniDataTest, RemoveAllSections_NonExistingName_DoesNothing)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
+        IniData ini_data;
+        ini_data.addSection("Section1");
 
-        iniData.RemoveAllSections("NonExistingName");
+        ini_data.removeAllSections("NonExistingName");
 
-        EXPECT_EQ(iniData.GetSections().size(), 1);
+        EXPECT_EQ(ini_data.getSections().size(), 1);
     }
 
     // -------------------------------------------------------------------------
@@ -587,25 +587,25 @@ namespace ini::test
 
     TEST(IniDataTest, RemoveAllSections_PredicateMatches_RemovesMatchingSections)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
-        iniData.AddSection("Section2");
-        iniData.AddSection("Section1");
+        IniData ini_data;
+        ini_data.addSection("Section1");
+        ini_data.addSection("Section2");
+        ini_data.addSection("Section1");
 
-        iniData.RemoveAllSections([](const IniSection& s) { return s.IsNameEqualTo("Section1"); });
+        ini_data.removeAllSections([](const IniSection& s) { return s.isNameEqualTo("Section1"); });
 
-        EXPECT_EQ(iniData.GetSections().size(), 1);
-        EXPECT_FALSE(iniData.HasSection("Section1"));
+        EXPECT_EQ(ini_data.getSections().size(), 1);
+        EXPECT_FALSE(ini_data.hasSection("Section1"));
     }
 
     TEST(IniDataTest, RemoveAllSections_PredicateDoesNotMatch_DoesNothing)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
+        IniData ini_data;
+        ini_data.addSection("Section1");
 
-        iniData.RemoveAllSections([](const IniSection&) { return false; });
+        ini_data.removeAllSections([](const IniSection&) { return false; });
 
-        EXPECT_EQ(iniData.GetSections().size(), 1);
+        EXPECT_EQ(ini_data.getSections().size(), 1);
     }
 
     // -------------------------------------------------------------------------
@@ -614,22 +614,22 @@ namespace ini::test
 
     TEST(IniDataTest, ClearSections_WithSections_RemovesAllSections)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
-        iniData.AddSection("Section2");
+        IniData ini_data;
+        ini_data.addSection("Section1");
+        ini_data.addSection("Section2");
 
-        iniData.ClearSections();
+        ini_data.clearSections();
 
-        EXPECT_TRUE(iniData.GetSections().empty());
+        EXPECT_TRUE(ini_data.getSections().empty());
     }
 
     TEST(IniDataTest, ClearSections_WithoutSections_DoesNothing)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        iniData.ClearSections();
+        ini_data.clearSections();
 
-        EXPECT_TRUE(iniData.GetSections().empty());
+        EXPECT_TRUE(ini_data.getSections().empty());
     }
 
     // -------------------------------------------------------------------------
@@ -642,10 +642,10 @@ namespace ini::test
 
     TEST_P(IniDataRenameSectionsInvalidNameTest, RenameSections_NameIsEmpty_ThrowsInvalidArgument)
     {
-        IniData iniData;
-        auto [oldName, newName] = GetParam();
+        IniData ini_data;
+        auto [old_name, new_name] = GetParam();
 
-        EXPECT_THROW(iniData.RenameSections(oldName, newName), std::invalid_argument);
+        EXPECT_THROW(ini_data.renameSections(old_name, new_name), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniDataTest, IniDataRenameSectionsInvalidNameTest,
@@ -658,17 +658,17 @@ namespace ini::test
     TEST_P(IniDataRenameSectionsCaseInsensitiveTest,
            RenameSections_ExistingCaseInsensitiveName_RenamesAllMatchingSections)
     {
-        IniData iniData;
-        iniData.AddSection("Name1");
-        iniData.AddSection("Name2");
-        iniData.AddSection("Name1");
+        IniData ini_data;
+        ini_data.addSection("Name1");
+        ini_data.addSection("Name2");
+        ini_data.addSection("Name1");
 
-        iniData.RenameSections(GetParam(), "NewName");
+        ini_data.renameSections(GetParam(), "NewName");
 
-        ASSERT_EQ(iniData.GetSections().size(), 3);
-        EXPECT_EQ(iniData.GetSections()[0].GetName(), "NewName");
-        EXPECT_EQ(iniData.GetSections()[1].GetName(), "Name2");
-        EXPECT_EQ(iniData.GetSections()[2].GetName(), "NewName");
+        ASSERT_EQ(ini_data.getSections().size(), 3);
+        EXPECT_EQ(ini_data.getSections()[0].getName(), "NewName");
+        EXPECT_EQ(ini_data.getSections()[1].getName(), "Name2");
+        EXPECT_EQ(ini_data.getSections()[2].getName(), "NewName");
     }
 
     INSTANTIATE_TEST_SUITE_P(IniDataTest, IniDataRenameSectionsCaseInsensitiveTest,
@@ -676,14 +676,14 @@ namespace ini::test
 
     TEST(IniDataTest, RenameSections_SectionDoesNotExist_NoChanges)
     {
-        IniData iniData;
-        iniData.AddSection("Name1");
-        iniData.AddSection("Name2");
+        IniData ini_data;
+        ini_data.addSection("Name1");
+        ini_data.addSection("Name2");
 
-        iniData.RenameSections("NonExistentName", "NewName");
+        ini_data.renameSections("NonExistentName", "NewName");
 
-        EXPECT_EQ(iniData.GetSections()[0].GetName(), "Name1");
-        EXPECT_EQ(iniData.GetSections()[1].GetName(), "Name2");
+        EXPECT_EQ(ini_data.getSections()[0].getName(), "Name1");
+        EXPECT_EQ(ini_data.getSections()[1].getName(), "Name2");
     }
 
     // -------------------------------------------------------------------------
@@ -692,50 +692,50 @@ namespace ini::test
 
     TEST(IniDataTest, Equals_SameReference_ReturnsTrue)
     {
-        IniData iniData;
+        IniData ini_data;
 
-        EXPECT_TRUE(iniData == iniData);
+        EXPECT_TRUE(ini_data == ini_data);
     }
 
     TEST(IniDataTest, Equals_SameIniDataCaseInsensitive_ReturnsTrue)
     {
-        IniData iniData1;
-        IniData iniData2;
+        IniData ini_data1;
+        IniData ini_data2;
 
-        iniData1.AddSection("TestSection");
-        iniData2.AddSection("TESTSECTION");
+        ini_data1.addSection("TestSection");
+        ini_data2.addSection("TESTSECTION");
 
-        EXPECT_TRUE(iniData1 == iniData2);
+        EXPECT_TRUE(ini_data1 == ini_data2);
     }
 
     TEST(IniDataTest, Equals_DifferentIniData_ReturnsFalse)
     {
-        IniData iniData1;
-        IniData iniData2;
+        IniData ini_data1;
+        IniData ini_data2;
 
-        iniData1.AddSection("TestSection");
-        iniData2.AddSection("OtherSection");
+        ini_data1.addSection("TestSection");
+        ini_data2.addSection("OtherSection");
 
-        EXPECT_FALSE(iniData1 == iniData2);
+        EXPECT_FALSE(ini_data1 == ini_data2);
     }
 
     TEST(IniDataTest, Equals_EmptyIniData_ReturnsTrue)
     {
-        IniData iniData1;
-        IniData iniData2;
+        IniData ini_data1;
+        IniData ini_data2;
 
-        EXPECT_TRUE(iniData1 == iniData2);
+        EXPECT_TRUE(ini_data1 == ini_data2);
     }
 
     TEST(IniDataTest, NotEquals_DifferentIniData_ReturnsTrue)
     {
-        IniData iniData1;
-        IniData iniData2;
+        IniData ini_data1;
+        IniData ini_data2;
 
-        iniData1.AddSection("TestSection");
-        iniData2.AddSection("OtherSection");
+        ini_data1.addSection("TestSection");
+        ini_data2.addSection("OtherSection");
 
-        EXPECT_TRUE(iniData1 != iniData2);
+        EXPECT_TRUE(ini_data1 != ini_data2);
     }
 
     // -------------------------------------------------------------------------
@@ -744,24 +744,24 @@ namespace ini::test
 
     TEST(IniDataTest, GetSections_Index_ValidIndices_ReturnSections)
     {
-        IniData iniData;
-        iniData.AddSection("Section1");
-        iniData.AddSection("Section2");
-        iniData.AddSection("Section3");
+        IniData ini_data;
+        ini_data.addSection("Section1");
+        ini_data.addSection("Section2");
+        ini_data.addSection("Section3");
 
-        EXPECT_EQ(iniData.GetSections()[0].GetName(), "Section1");
-        EXPECT_EQ(iniData.GetSections()[1].GetName(), "Section2");
-        EXPECT_EQ(iniData.GetSections()[2].GetName(), "Section3");
+        EXPECT_EQ(ini_data.getSections()[0].getName(), "Section1");
+        EXPECT_EQ(ini_data.getSections()[1].getName(), "Section2");
+        EXPECT_EQ(ini_data.getSections()[2].getName(), "Section3");
     }
 
     TEST(IniDataTest, GetSections_Index_ConstOwner_ReturnsSection)
     {
-        IniData iniData;
-        IniSection& section = iniData.AddSection("TestSection");
+        IniData ini_data;
+        IniSection& section = ini_data.addSection("TestSection");
 
-        const IniData& constIniData = iniData;
+        const IniData& const_ini_data = ini_data;
 
-        EXPECT_EQ(constIniData.GetSections()[0], section);
+        EXPECT_EQ(const_ini_data.getSections()[0], section);
     }
 
 } // namespace ini::test

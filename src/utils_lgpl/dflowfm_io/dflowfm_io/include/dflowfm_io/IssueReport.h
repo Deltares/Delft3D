@@ -22,9 +22,9 @@ namespace dflowfm_io
     /// @brief A single diagnostic issue.
     struct Issue
     {
-        Severity severity;             ///< Severity level of the issue.
-        std::string message;           ///< Human-readable description of the issue.
-        std::optional<int> lineNumber; ///< Line number in the source file where the issue occurred, if known.
+        Severity severity;              ///< Severity level of the issue.
+        std::string message;            ///< Human-readable description of the issue.
+        std::optional<int> line_number; ///< Line number in the source file where the issue occurred, if known.
     };
 
     /// @brief Collects diagnostic issues produced during parsing or validation.
@@ -35,26 +35,26 @@ namespace dflowfm_io
     {
     public:
         /// @brief Adds an issue without a line number.
-        /// @tparam Level Severity level of the issue.
+        /// @tparam level Severity level of the issue.
         /// @tparam Args Types of the format arguments.
         /// @param fmt A std::format-compatible format string.
         /// @param args Arguments to substitute into the format string.
-        template <Severity Level, typename... Args>
-        void Add(std::format_string<Args...> fmt, Args&&... args)
+        template <Severity level, typename... Args>
+        void add(std::format_string<Args...> fmt, Args&&... args)
         {
-            AddIssue(Level, std::nullopt, std::format(fmt, std::forward<Args>(args)...));
+            addIssue(level, std::nullopt, std::format(fmt, std::forward<Args>(args)...));
         }
 
         /// @brief Adds an issue associated with a specific source line.
-        /// @tparam Level Severity level of the issue.
+        /// @tparam level Severity level of the issue.
         /// @tparam Args Types of the format arguments.
-        /// @param lineNumber 1-based line number in the source file.
+        /// @param line_number 1-based line number in the source file.
         /// @param fmt A std::format-compatible format string.
         /// @param args Arguments to substitute into the format string.
-        template <Severity Level, typename... Args>
-        void Add(int lineNumber, std::format_string<Args...> fmt, Args&&... args)
+        template <Severity level, typename... Args>
+        void add(int line_number, std::format_string<Args...> fmt, Args&&... args)
         {
-            AddIssue(Level, lineNumber, std::format(fmt, std::forward<Args>(args)...));
+            addIssue(level, line_number, std::format(fmt, std::forward<Args>(args)...));
         }
 
         /// @brief Formats all issues into a human-readable multi-line string.
@@ -62,18 +62,18 @@ namespace dflowfm_io
         ///          - `"<Severity>: <message>\n"` when no line number is present, or
         ///          - `"<Severity> on line <n>: <message>\n"` when a line number is present.
         ///          Issues are ordered by line number (issues without a line number first).
-        /// @param minSeverity Only issues with a severity greater than or equal to this value are
+        /// @param min_severity Only issues with a severity greater than or equal to this value are
         ///                    included. Defaults to @ref Severity::Debug (includes all issues).
         /// @return A string containing all formatted issues, or an empty string if there are none.
-        std::string Format(Severity minSeverity = Severity::Debug) const;
+        std::string format(Severity min_severity = Severity::Debug) const;
 
         /// @brief Returns the recorded issues in sorted order.
-        std::span<const Issue> GetIssues() const;
+        std::span<const Issue> getIssues() const;
 
     private:
-        std::vector<Issue> issues;
+        std::vector<Issue> issues_;
 
-        void AddIssue(Severity severity, std::optional<int> lineNumber, std::string message);
+        void addIssue(Severity severity, std::optional<int> line_number, std::string message);
     };
 
 } // namespace dflowfm_io

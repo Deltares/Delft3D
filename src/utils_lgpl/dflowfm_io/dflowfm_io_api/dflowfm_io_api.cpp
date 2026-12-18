@@ -22,40 +22,36 @@ namespace
     {
         switch (severity)
         {
-        case dflowfm_io::Severity::Warning:
-            return MDU_SEVERITY_WARNING;
-        case dflowfm_io::Severity::Error:
-            return MDU_SEVERITY_ERROR;
-        case dflowfm_io::Severity::Info:
-            return MDU_SEVERITY_INFO;
-        case dflowfm_io::Severity::Debug:
-            return MDU_SEVERITY_DEBUG;
-        default:
-            throw std::logic_error("Unknown issue severity");
+            case dflowfm_io::Severity::Warning:
+                return MDU_SEVERITY_WARNING;
+            case dflowfm_io::Severity::Error:
+                return MDU_SEVERITY_ERROR;
+            case dflowfm_io::Severity::Info:
+                return MDU_SEVERITY_INFO;
+            case dflowfm_io::Severity::Debug:
+                return MDU_SEVERITY_DEBUG;
+            default:
+                throw std::logic_error("Unknown issue severity");
         }
     }
 } // namespace
 
 struct mdu_handle_t
 {
-    dflowfm_io::MduDocument mduDocument;
-    dflowfm_io::IssueReport lastIssueReport;
+    dflowfm_io::MduDocument mdu_document;
+    dflowfm_io::IssueReport last_issue_report;
 
-    dflowfm_io_api::helpers::StringStorage stringStorage;
-    std::vector<mdu_issue_t> storedIssues;
+    dflowfm_io_api::helpers::StringStorage string_storage;
+    std::vector<mdu_issue_t> stored_issues;
 };
 
-const char* dflowfm_io_get_last_error()
-{
-    return last_error.c_str();
-}
+const char* dflowfm_io_get_last_error() { return last_error.c_str(); }
 
 dflowfm_io_result_t mdu_create(mdu_handle_t** handle_out)
 {
     ENSURE_ARGUMENT_NOT_NULL(handle_out);
-    
-    return exceptionToResult([&]()
-    {
+
+    return exceptionToResult([&]() {
         *handle_out = new mdu_handle_t();
     });
 }
@@ -64,8 +60,7 @@ dflowfm_io_result_t mdu_destroy(mdu_handle_t** handle)
 {
     ENSURE_ARGUMENT_NOT_NULL(handle);
 
-    return exceptionToResult([&]()
-    {
+    return exceptionToResult([&]() {
         if (*handle)
         {
             delete *handle;
@@ -79,9 +74,8 @@ dflowfm_io_result_t mdu_load_from_file(mdu_handle_t* handle, const char* filenam
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(filename);
 
-    return exceptionToResult([&]()
-    {
-        handle->lastIssueReport = handle->mduDocument.LoadFromFile(std::filesystem::path(filename));
+    return exceptionToResult([&]() {
+        handle->last_issue_report = handle->mdu_document.loadFromFile(std::filesystem::path(filename));
     });
 }
 
@@ -90,9 +84,8 @@ dflowfm_io_result_t mdu_load_from_string(mdu_handle_t* handle, const char* data,
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(data);
 
-    return exceptionToResult([&]()
-    {
-        handle->lastIssueReport = handle->mduDocument.LoadFromString(std::string_view(data, size));
+    return exceptionToResult([&]() {
+        handle->last_issue_report = handle->mdu_document.loadFromString(std::string_view(data, size));
     });
 }
 
@@ -101,9 +94,8 @@ dflowfm_io_result_t mdu_save_to_file(mdu_handle_t* handle, const char* filename)
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(filename);
 
-    return exceptionToResult([&]()
-    {
-        handle->mduDocument.SaveToFile(std::filesystem::path(filename));
+    return exceptionToResult([&]() {
+        handle->mdu_document.saveToFile(std::filesystem::path(filename));
     });
 }
 
@@ -112,9 +104,8 @@ dflowfm_io_result_t mdu_save_to_string(mdu_handle_t* handle, const char** data_o
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(data_out);
 
-    return exceptionToResult([&]()
-    {
-        *data_out = handle->stringStorage.clearAndStore(handle->mduDocument.SaveToString());
+    return exceptionToResult([&]() {
+        *data_out = handle->string_storage.clearAndStore(handle->mdu_document.saveToString());
     });
 }
 
@@ -124,9 +115,8 @@ dflowfm_io_result_t mdu_get_int(mdu_handle_t* handle, const char* key, int32_t* 
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(int_out);
 
-    return exceptionToResult([&]()
-    {
-        *int_out = handle->mduDocument.GetValue<int>(key);
+    return exceptionToResult([&]() {
+        *int_out = handle->mdu_document.getValue<int>(key);
     });
 }
 
@@ -136,9 +126,8 @@ dflowfm_io_result_t mdu_get_bool(mdu_handle_t* handle, const char* key, dflowfm_
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(bool_out);
 
-    return exceptionToResult([&]()
-    {
-        *bool_out = handle->mduDocument.GetValue<bool>(key) ? DFLOWFM_IO_TRUE : DFLOWFM_IO_FALSE;
+    return exceptionToResult([&]() {
+        *bool_out = handle->mdu_document.getValue<bool>(key) ? DFLOWFM_IO_TRUE : DFLOWFM_IO_FALSE;
     });
 }
 
@@ -148,9 +137,8 @@ dflowfm_io_result_t mdu_get_double(mdu_handle_t* handle, const char* key, double
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(double_out);
 
-    return exceptionToResult([&]()
-    {
-        *double_out = handle->mduDocument.GetValue<double>(key);
+    return exceptionToResult([&]() {
+        *double_out = handle->mdu_document.getValue<double>(key);
     });
 }
 
@@ -160,9 +148,8 @@ dflowfm_io_result_t mdu_get_string(mdu_handle_t* handle, const char* key, const 
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(string_out);
 
-    return exceptionToResult([&]()
-    {
-        *string_out = handle->stringStorage.clearAndStore(handle->mduDocument.GetValue<std::string>(key));
+    return exceptionToResult([&]() {
+        *string_out = handle->string_storage.clearAndStore(handle->mdu_document.getValue<std::string>(key));
     });
 }
 
@@ -172,23 +159,24 @@ dflowfm_io_result_t mdu_get_path(mdu_handle_t* handle, const char* key, const ch
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(path_out);
 
-    return exceptionToResult([&]()
-    {
-        *path_out = handle->stringStorage.clearAndStore(handle->mduDocument.GetValue<std::filesystem::path>(key).string());
+    return exceptionToResult([&]() {
+        *path_out =
+            handle->string_storage.clearAndStore(handle->mdu_document.getValue<std::filesystem::path>(key).string());
     });
 }
 
-dflowfm_io_result_t mdu_get_datetime(mdu_handle_t* handle, const char* key, int64_t* epoch_out, dflowfm_io_bool_t* has_value_out)
+dflowfm_io_result_t mdu_get_datetime(mdu_handle_t* handle, const char* key, int64_t* epoch_out,
+                                     dflowfm_io_bool_t* has_value_out)
 {
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(epoch_out);
     ENSURE_ARGUMENT_NOT_NULL(has_value_out);
 
-    return exceptionToResult([&]()
-    {
-        const auto& tp = handle->mduDocument.GetValue<std::optional<std::chrono::system_clock::time_point>>(key);
-        *epoch_out = tp.has_value() ? std::chrono::duration_cast<std::chrono::seconds>(tp->time_since_epoch()).count() : 0;
+    return exceptionToResult([&]() {
+        const auto& tp = handle->mdu_document.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
+        *epoch_out =
+            tp.has_value() ? std::chrono::duration_cast<std::chrono::seconds>(tp->time_since_epoch()).count() : 0;
         *has_value_out = tp.has_value() ? DFLOWFM_IO_TRUE : DFLOWFM_IO_FALSE;
     });
 }
@@ -199,9 +187,9 @@ dflowfm_io_result_t mdu_get_string_enum(mdu_handle_t* handle, const char* key, c
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(enum_out);
 
-    return exceptionToResult([&]()
-    {
-        *enum_out = handle->stringStorage.clearAndStore(handle->mduDocument.GetValue<dflowfm_io::StringEnumValue>(key).value);
+    return exceptionToResult([&]() {
+        *enum_out =
+            handle->string_storage.clearAndStore(handle->mdu_document.getValue<dflowfm_io::StringEnumValue>(key).value);
     });
 }
 
@@ -211,55 +199,54 @@ dflowfm_io_result_t mdu_get_int_enum(mdu_handle_t* handle, const char* key, int3
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(enum_out);
 
-    return exceptionToResult([&]()
-    {
-        *enum_out = handle->mduDocument.GetValue<dflowfm_io::IntEnumValue>(key).value;
+    return exceptionToResult([&]() {
+        *enum_out = handle->mdu_document.getValue<dflowfm_io::IntEnumValue>(key).value;
     });
 }
 
-dflowfm_io_result_t mdu_get_string_list(mdu_handle_t* handle, const char* key, const char*** string_list_out, uint64_t* size_out)
+dflowfm_io_result_t mdu_get_string_list(mdu_handle_t* handle, const char* key, const char*** string_list_out,
+                                        uint64_t* size_out)
 {
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(string_list_out);
     ENSURE_ARGUMENT_NOT_NULL(size_out);
 
-    return exceptionToResult([&]()
-    {
-        auto strings = handle->mduDocument.GetValue<std::vector<std::string>>(key);
-        *string_list_out = handle->stringStorage.clearAndStore(std::move(strings), *size_out);
+    return exceptionToResult([&]() {
+        auto strings = handle->mdu_document.getValue<std::vector<std::string>>(key);
+        *string_list_out = handle->string_storage.clearAndStore(std::move(strings), *size_out);
     });
 }
 
-dflowfm_io_result_t mdu_get_path_list(mdu_handle_t* handle, const char* key, const char*** path_list_out, uint64_t* size_out)
+dflowfm_io_result_t mdu_get_path_list(mdu_handle_t* handle, const char* key, const char*** path_list_out,
+                                      uint64_t* size_out)
 {
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(path_list_out);
     ENSURE_ARGUMENT_NOT_NULL(size_out);
 
-    return exceptionToResult([&]()
-    {
-        const auto& paths = handle->mduDocument.GetValue<std::vector<std::filesystem::path>>(key);
+    return exceptionToResult([&]() {
+        const auto& paths = handle->mdu_document.getValue<std::vector<std::filesystem::path>>(key);
 
         std::vector<std::string> path_strings;
         path_strings.reserve(paths.size());
         for (const auto& p : paths) path_strings.push_back(p.string());
 
-        *path_list_out = handle->stringStorage.clearAndStore(std::move(path_strings), *size_out);
+        *path_list_out = handle->string_storage.clearAndStore(std::move(path_strings), *size_out);
     });
 }
 
-dflowfm_io_result_t mdu_get_double_list(mdu_handle_t* handle, const char* key, const double** double_list_out, uint64_t* size_out)
+dflowfm_io_result_t mdu_get_double_list(mdu_handle_t* handle, const char* key, const double** double_list_out,
+                                        uint64_t* size_out)
 {
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(double_list_out);
     ENSURE_ARGUMENT_NOT_NULL(size_out);
 
-    return exceptionToResult([&]()
-    {
-        const auto& doubles = handle->mduDocument.GetValue<std::vector<double>>(key);
+    return exceptionToResult([&]() {
+        const auto& doubles = handle->mdu_document.getValue<std::vector<double>>(key);
         *double_list_out = doubles.data();
         *size_out = doubles.size();
     });
@@ -270,9 +257,8 @@ dflowfm_io_result_t mdu_set_int(mdu_handle_t* handle, const char* key, int32_t v
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
 
-    return exceptionToResult([&]()
-    {
-        handle->mduDocument.SetValue(key, value);
+    return exceptionToResult([&]() {
+        handle->mdu_document.setValue(key, value);
     });
 }
 
@@ -281,9 +267,8 @@ dflowfm_io_result_t mdu_set_bool(mdu_handle_t* handle, const char* key, dflowfm_
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
 
-    return exceptionToResult([&]()
-    {
-        handle->mduDocument.SetValue(key, value != DFLOWFM_IO_FALSE);
+    return exceptionToResult([&]() {
+        handle->mdu_document.setValue(key, value != DFLOWFM_IO_FALSE);
     });
 }
 
@@ -292,9 +277,8 @@ dflowfm_io_result_t mdu_set_double(mdu_handle_t* handle, const char* key, double
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
 
-    return exceptionToResult([&]()
-    {
-        handle->mduDocument.SetValue(key, value);
+    return exceptionToResult([&]() {
+        handle->mdu_document.setValue(key, value);
     });
 }
 
@@ -304,9 +288,8 @@ dflowfm_io_result_t mdu_set_string(mdu_handle_t* handle, const char* key, const 
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(value);
 
-    return exceptionToResult([&]()
-    {
-        handle->mduDocument.SetValue(key, std::string(value));
+    return exceptionToResult([&]() {
+        handle->mdu_document.setValue(key, std::string(value));
     });
 }
 
@@ -316,9 +299,8 @@ dflowfm_io_result_t mdu_set_path(mdu_handle_t* handle, const char* key, const ch
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(value);
 
-    return exceptionToResult([&]()
-    {
-        handle->mduDocument.SetValue(key, std::filesystem::path(value));
+    return exceptionToResult([&]() {
+        handle->mdu_document.setValue(key, std::filesystem::path(value));
     });
 }
 
@@ -327,12 +309,10 @@ dflowfm_io_result_t mdu_set_datetime(mdu_handle_t* handle, const char* key, int6
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
 
-    return exceptionToResult([&]()
-    {
+    return exceptionToResult([&]() {
         std::optional<std::chrono::system_clock::time_point> tp;
-        if (has_value != DFLOWFM_IO_FALSE)
-            tp = std::chrono::system_clock::time_point(std::chrono::seconds(epoch));
-        handle->mduDocument.SetValue(key, tp);
+        if (has_value != DFLOWFM_IO_FALSE) tp = std::chrono::system_clock::time_point(std::chrono::seconds(epoch));
+        handle->mdu_document.setValue(key, tp);
     });
 }
 
@@ -342,9 +322,8 @@ dflowfm_io_result_t mdu_set_string_enum(mdu_handle_t* handle, const char* key, c
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARGUMENT_NOT_NULL(enum_value);
 
-    return exceptionToResult([&]()
-    {
-        handle->mduDocument.SetValue(key, dflowfm_io::StringEnumValue{std::string(enum_value)});
+    return exceptionToResult([&]() {
+        handle->mdu_document.setValue(key, dflowfm_io::StringEnumValue{std::string(enum_value)});
     });
 }
 
@@ -353,9 +332,8 @@ dflowfm_io_result_t mdu_set_int_enum(mdu_handle_t* handle, const char* key, int3
     ENSURE_ARGUMENT_NOT_NULL(handle);
     ENSURE_ARGUMENT_NOT_NULL(key);
 
-    return exceptionToResult([&]()
-    {
-        handle->mduDocument.SetValue(key, dflowfm_io::IntEnumValue{enum_value});
+    return exceptionToResult([&]() {
+        handle->mdu_document.setValue(key, dflowfm_io::IntEnumValue{enum_value});
     });
 }
 
@@ -365,10 +343,10 @@ dflowfm_io_result_t mdu_set_string_list(mdu_handle_t* handle, const char* key, c
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARRAY_ARGUMENT_NOT_NULL(string_list, size);
 
-    return exceptionToResult([&]()
-    {
-        auto values = size == 0 ? std::vector<std::string>{} : std::vector<std::string>(string_list, string_list + size);
-        handle->mduDocument.SetValue(key, std::move(values));
+    return exceptionToResult([&]() {
+        auto values =
+            size == 0 ? std::vector<std::string>{} : std::vector<std::string>(string_list, string_list + size);
+        handle->mdu_document.setValue(key, std::move(values));
     });
 }
 
@@ -378,12 +356,11 @@ dflowfm_io_result_t mdu_set_path_list(mdu_handle_t* handle, const char* key, con
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARRAY_ARGUMENT_NOT_NULL(path_list, size);
 
-    return exceptionToResult([&]()
-    {
+    return exceptionToResult([&]() {
         std::vector<std::filesystem::path> vec;
         vec.reserve(size);
         for (uint64_t i = 0; i < size; ++i) vec.emplace_back(path_list[i]);
-        handle->mduDocument.SetValue(key, std::move(vec));
+        handle->mdu_document.setValue(key, std::move(vec));
     });
 }
 
@@ -393,10 +370,9 @@ dflowfm_io_result_t mdu_set_double_list(mdu_handle_t* handle, const char* key, c
     ENSURE_ARGUMENT_NOT_NULL(key);
     ENSURE_ARRAY_ARGUMENT_NOT_NULL(double_list, size);
 
-    return exceptionToResult([&]()
-    {
+    return exceptionToResult([&]() {
         auto values = size == 0 ? std::vector<double>{} : std::vector<double>(double_list, double_list + size);
-        handle->mduDocument.SetValue(key, std::move(values));
+        handle->mdu_document.setValue(key, std::move(values));
     });
 }
 
@@ -407,18 +383,17 @@ dflowfm_io_result_t mdu_get_issue_list(mdu_handle_t* handle, const mdu_issue_t**
     ENSURE_ARGUMENT_NOT_NULL(size_out);
 
     return exceptionToResult([&]() {
-        handle->storedIssues.clear();
-        const auto& issues = handle->lastIssueReport.GetIssues();
-        handle->storedIssues.reserve(issues.size());
+        handle->stored_issues.clear();
+        const auto& issues = handle->last_issue_report.getIssues();
+        handle->stored_issues.reserve(issues.size());
         for (const auto& issue : issues)
         {
-            handle->storedIssues.push_back(mdu_issue_t{
-                .line_number = issue.lineNumber.value_or(-1),
-                .severity = toCSeverity(issue.severity),
-                .message = issue.message.c_str()});
+            handle->stored_issues.push_back(mdu_issue_t{.line_number = issue.line_number.value_or(-1),
+                                                        .severity = toCSeverity(issue.severity),
+                                                        .message = issue.message.c_str()});
         }
 
-        *issue_list_out = handle->storedIssues.data();
-        *size_out = handle->storedIssues.size();
+        *issue_list_out = handle->stored_issues.data();
+        *size_out = handle->stored_issues.size();
     });
 }

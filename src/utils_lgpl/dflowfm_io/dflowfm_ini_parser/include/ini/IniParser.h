@@ -15,7 +15,7 @@ namespace ini
     /// @param options The options controlling parsing.
     /// @return An IniData object containing the parsed INI data.
     /// @throws std::format_error When the INI text has an invalid format.
-    IniData Parse(std::string_view ini, IniScheme scheme = {}, IniParserOptions options = {});
+    IniData parse(std::string_view ini, IniScheme scheme = {}, IniParserOptions options = {});
 
     /// @brief Parses INI-formatted text from the specified stream to an INI data object.
     /// @param stream The stream from which to read the INI-formatted text.
@@ -23,6 +23,6 @@ namespace ini
     /// @param options The options controlling parsing.
     /// @return An IniData object containing the parsed INI data.
     /// @throws std::format_error When the INI text has an invalid format.
-    IniData Parse(std::istream& stream, IniScheme scheme = {}, IniParserOptions options = {});
+    IniData parse(std::istream& stream, IniScheme scheme = {}, IniParserOptions options = {});
 
 } // namespace ini

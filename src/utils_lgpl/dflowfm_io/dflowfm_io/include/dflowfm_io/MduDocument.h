@@ -20,7 +20,7 @@ namespace dflowfm_io
     /// validated against the MDU schema on load; any issues are accessible via
     /// the returned @ref IssueReport.
     ///
-    /// Individual property values can be read and written via @ref GetValue and @ref SetValue.
+    /// Individual property values can be read and written via @ref getValue and @ref setValue.
     class MduDocument
     {
     public:
@@ -43,7 +43,7 @@ namespace dflowfm_io
         /// @param text The MDU-formatted text to load.
         /// @return The issues found during loading.
         /// @throws std::format_error if the text violates the INI parsing rules.
-        IssueReport LoadFromString(std::string_view text);
+        IssueReport loadFromString(std::string_view text);
 
         /// @brief Loads and validates MDU data from a file.
         /// @param path The path of the file to load.
@@ -51,17 +51,17 @@ namespace dflowfm_io
         /// @throws std::invalid_argument if @p path is empty.
         /// @throws std::ios_base::failure if the file cannot be read.
         /// @throws std::format_error if the file contents violate the INI parsing rules.
-        IssueReport LoadFromFile(const std::filesystem::path& path);
+        IssueReport loadFromFile(const std::filesystem::path& path);
 
         /// @brief Saves the current MDU data to a string.
         /// @return The MDU-formatted text.
-        std::string SaveToString() const;
+        std::string saveToString() const;
 
         /// @brief Saves the current MDU data to a file.
         /// @param path The path of the file to write. The file is created or overwritten.
         /// @throws std::invalid_argument if @p path is empty.
         /// @throws std::ios_base::failure if the file cannot be written.
-        void SaveToFile(const std::filesystem::path& path) const;
+        void saveToFile(const std::filesystem::path& path) const;
 
         /// @brief Returns the value of a property as the requested type.
         /// @tparam T The expected value type (must be one of the @ref Value variant alternatives).
@@ -70,9 +70,9 @@ namespace dflowfm_io
         /// @throws std::invalid_argument if @p key is not defined in the MDU schema.
         /// @throws std::bad_variant_access if the stored value is not of type @p T.
         template <typename T>
-        const T& GetValue(std::string_view key) const
+        const T& getValue(std::string_view key) const
         {
-            return std::get<T>(GetStoredValue(key));
+            return std::get<T>(getStoredValue(key));
         }
 
         /// @brief Sets the value of a property.
@@ -82,9 +82,9 @@ namespace dflowfm_io
         /// @throws std::invalid_argument if @p key is not defined in the MDU schema.
         /// @throws std::out_of_range if @p value is outside the allowed range for the property.
         template <typename T>
-        void SetValue(std::string_view key, T value)
+        void setValue(std::string_view key, T value)
         {
-            SetValue(key, Value(std::move(value)));
+            setValue(key, Value(std::move(value)));
         }
 
         /// @brief Sets the value of a property.
@@ -92,14 +92,14 @@ namespace dflowfm_io
         /// @param value The value to store.
         /// @throws std::invalid_argument if @p key is not defined in the MDU schema.
         /// @throws std::out_of_range if @p value is outside the allowed range for the property.
-        void SetValue(std::string_view key, Value value);
+        void setValue(std::string_view key, Value value);
 
     private:
         struct Impl;
-        std::unique_ptr<Impl> impl;
+        std::unique_ptr<Impl> impl_;
 
         /// @throws std::invalid_argument if @p key is not defined in the MDU schema.
-        const Value& GetStoredValue(std::string_view key) const;
+        const Value& getStoredValue(std::string_view key) const;
     };
 
 } // namespace dflowfm_io

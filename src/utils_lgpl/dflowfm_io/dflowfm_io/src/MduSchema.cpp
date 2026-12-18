@@ -11,103 +11,105 @@ namespace dflowfm_io
 {
     namespace
     {
-        std::unordered_map<std::string, const SectionSchema*> CreateSectionMap(const MduSchema& schema)
+        std::unordered_map<std::string, const SectionSchema*> createSectionMap(const MduSchema& schema)
         {
-            std::unordered_map<std::string, const SectionSchema*> sectionMap;
-            for (const auto& sectionSchema : schema.Sections())
-                if (!sectionMap.emplace(tolower(sectionSchema.name), &sectionSchema).second)
-                    throw std::logic_error(std::format("Duplicate section in MDU schema: [{}].", sectionSchema.name));
+            std::unordered_map<std::string, const SectionSchema*> section_map;
+            for (const auto& section_schema : schema.sections())
+                if (!section_map.emplace(tolower(section_schema.name), &section_schema).second)
+                    throw std::logic_error(std::format("Duplicate section in MDU schema: [{}].", section_schema.name));
 
-            return sectionMap;
+            return section_map;
         }
 
-        std::unordered_map<std::string, const PropertySchema*> CreatePropertyMap(const MduSchema& schema)
+        std::unordered_map<std::string, const PropertySchema*> createPropertyMap(const MduSchema& schema)
         {
-            std::unordered_map<std::string, const PropertySchema*> propertyMap;
-            for (const auto& sectionSchema : schema.Sections())
-                for (const auto& propertySchema : sectionSchema.properties)
-                    if (!propertyMap.emplace(FormatKey(sectionSchema.name, propertySchema.key), &propertySchema).second)
+            std::unordered_map<std::string, const PropertySchema*> property_map;
+            for (const auto& section_schema : schema.sections())
+                for (const auto& property_schema : section_schema.properties)
+                    if (!property_map.emplace(formatKey(section_schema.name, property_schema.key), &property_schema)
+                             .second)
                         throw std::logic_error(std::format("Duplicate property in MDU schema: [{}].{}.",
-                                                           sectionSchema.name, propertySchema.key));
+                                                           section_schema.name, property_schema.key));
 
-            return propertyMap;
+            return property_map;
         }
 
-        std::unordered_map<std::string, Value> CreateDefaultValues(const MduSchema& schema)
+        std::unordered_map<std::string, Value> createDefaultValues(const MduSchema& schema)
         {
-            std::unordered_map<std::string, Value> defaultValues;
-            for (const auto& sectionSchema : schema.Sections())
+            std::unordered_map<std::string, Value> default_values;
+            for (const auto& section_schema : schema.sections())
             {
-                if (sectionSchema.status.type == StatusType::Obsolete) continue;
+                if (section_schema.status.type == StatusType::Obsolete) continue;
 
-                for (const auto& propertySchema : sectionSchema.properties)
+                for (const auto& property_schema : section_schema.properties)
                 {
-                    if (schema.IsObsolete(propertySchema, propertySchema.default_value)) continue;
+                    if (schema.isObsolete(property_schema, property_schema.default_value)) continue;
 
-                    Value value = conversion::ValueFromString(propertySchema, propertySchema.default_value);
-                    std::string key = FormatKey(sectionSchema.name, propertySchema.key);
-                    defaultValues[std::move(key)] = std::move(value);
+                    Value value = conversion::valueFromString(property_schema, property_schema.default_value);
+                    std::string key = formatKey(section_schema.name, property_schema.key);
+                    default_values[std::move(key)] = std::move(value);
                 }
             }
 
-            return defaultValues;
+            return default_values;
         }
     } // namespace
 
     MduSchema::MduSchema(std::string description, std::vector<SectionSchema> sections)
-        : description(std::move(description)),
-          sections(std::move(sections)),
-          section_map(CreateSectionMap(*this)),
-          property_map(CreatePropertyMap(*this)),
-          default_values(CreateDefaultValues(*this))
+        : description_(std::move(description)),
+          sections_(std::move(sections)),
+          section_map_(createSectionMap(*this)),
+          property_map_(createPropertyMap(*this)),
+          default_values_(createDefaultValues(*this))
     {
     }
 
-    const SectionSchema* MduSchema::FindSection(std::string_view name) const
+    const SectionSchema* MduSchema::findSection(std::string_view name) const
     {
-        auto it = section_map.find(tolower(name));
-        return it != section_map.end() ? it->second : nullptr;
+        auto it = section_map_.find(tolower(name));
+        return it != section_map_.end() ? it->second : nullptr;
     }
 
-    const PropertySchema* MduSchema::FindProperty(std::string_view key) const
+    const PropertySchema* MduSchema::findProperty(std::string_view key) const
     {
-        auto it = property_map.find(tolower(key));
-        return it != property_map.end() ? it->second : nullptr;
+        auto it = property_map_.find(tolower(key));
+        return it != property_map_.end() ? it->second : nullptr;
     }
 
-    const PropertySchema* MduSchema::FindProperty(std::string_view section, std::string_view property) const
+    const PropertySchema* MduSchema::findProperty(std::string_view section, std::string_view property) const
     {
-        auto it = property_map.find(FormatKey(section, property));
-        return it != property_map.end() ? it->second : nullptr;
+        auto it = property_map_.find(formatKey(section, property));
+        return it != property_map_.end() ? it->second : nullptr;
     }
 
-    const EnumValueSchema* MduSchema::FindEnumValue(const PropertySchema& propertySchema, std::string_view rawValue) const
+    const EnumValueSchema* MduSchema::findEnumValue(const PropertySchema& property_schema,
+                                                    std::string_view raw_value) const
     {
-        if (propertySchema.value_type != ValueType::StringEnum && propertySchema.value_type != ValueType::IntEnum)
+        if (property_schema.value_type != ValueType::StringEnum && property_schema.value_type != ValueType::IntEnum)
             return nullptr;
 
-        for (const auto& enumValueSchema : propertySchema.enum_values)
-            if (iequals(rawValue, enumValueSchema.value)) return &enumValueSchema;
+        for (const auto& enum_value_schema : property_schema.enum_values)
+            if (iequals(raw_value, enum_value_schema.value)) return &enum_value_schema;
 
         return nullptr;
     }
 
-    bool MduSchema::IsObsolete(const PropertySchema& propertySchema, std::string_view rawValue) const
+    bool MduSchema::isObsolete(const PropertySchema& property_schema, std::string_view raw_value) const
     {
-        if (propertySchema.status.type == StatusType::Obsolete) return true;
+        if (property_schema.status.type == StatusType::Obsolete) return true;
 
-        const auto* enumValueSchema = FindEnumValue(propertySchema, rawValue);
-        return enumValueSchema && enumValueSchema->status.type == StatusType::Obsolete;
+        const auto* enum_value_schema = findEnumValue(property_schema, raw_value);
+        return enum_value_schema && enum_value_schema->status.type == StatusType::Obsolete;
     }
 
-    std::string FormatKey(std::string_view section, std::string_view property)
+    std::string formatKey(std::string_view section, std::string_view property)
     {
         return tolower(std::format("{}.{}", section, property));
     }
 
-    const MduSchema& GetGeneratedMduSchema()
+    const MduSchema& getGeneratedMduSchema()
     {
-        static const MduSchema instance = BuildMduSchema();
+        static const MduSchema instance = buildMduSchema();
         return instance;
     }
 

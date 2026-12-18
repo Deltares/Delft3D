@@ -19,11 +19,11 @@ namespace ini
     ///          with key-value pairs.
     ///
     ///          It is allowed to add multiple properties with the same key within a section.
-    ///          When using methods like @ref GetProperty, @ref GetPropertyValue and @ref SetPropertyValue,
+    ///          When using methods like @ref getProperty, @ref getPropertyValue and @ref setPropertyValue,
     ///          the first property found with the specified key is operated upon.
     ///
     ///          Properties can be either single-value or multi-value, both of which use
-    ///          @ref IniProperty::GetValue() for storage. Single-value properties contain a
+    ///          @ref IniProperty::getValue() for storage. Single-value properties contain a
     ///          single value string, while multi-value properties contain a multi-value string.
     ///
     ///          Property keys are compared in a case-insensitive manner.
@@ -43,28 +43,28 @@ namespace ini
         IniSection(std::string name, IniSection&& other);
 
         /// @brief Gets the name of the section.
-        const std::string& GetName() const { return name; }
+        const std::string& getName() const { return name_; }
 
         /// @brief Gets the line number where the section is located in the INI file.
-        int GetLineNumber() const { return lineNumber; }
+        int getLineNumber() const { return line_number_; }
 
         /// @brief Sets the line number where the section is located in the INI file.
         /// @param value The new line number.
-        void SetLineNumber(int value) { lineNumber = value; }
+        void setLineNumber(int value) { line_number_ = value; }
 
         /// @brief Gets a read-only view of the properties in the section.
         /// @details The view must not outlive this object and must be reacquired after adding or removing properties.
-        std::span<const IniProperty> GetProperties() const { return properties; }
+        std::span<const IniProperty> getProperties() const { return properties_; }
 
         /// @brief Returns the comments associated with this section.
-        const std::vector<std::string>& GetComments() const { return comments; }
+        const std::vector<std::string>& getComments() const { return comments_; }
 
         /// @brief Adds a new property with the specified key and optional string value to the section.
         /// @param key The key of the property.
         /// @param value The value of the property. Defaults to an empty string.
         /// @return A reference to the added property.
         /// @throws std::invalid_argument When @p key is empty.
-        IniProperty& AddProperty(std::string key, std::string value = {});
+        IniProperty& addProperty(std::string key, std::string value = {});
 
         /// @brief Adds a new property with the specified key and value to the section.
         /// @tparam T The type of the value.
@@ -73,15 +73,15 @@ namespace ini
         /// @return A reference to the added property.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        IniProperty& AddProperty(std::string key, const T& value)
+        IniProperty& addProperty(std::string key, const T& value)
         {
-            return AddProperty(IniProperty::Create(std::move(key), value));
+            return addProperty(IniProperty::create(std::move(key), value));
         }
 
         /// @brief Adds a property to the section.
         /// @param property The property to add.
         /// @return A reference to the added property.
-        IniProperty& AddProperty(IniProperty property);
+        IniProperty& addProperty(IniProperty property);
 
         /// @brief Adds a new multi-value property with the specified key and values to the section.
         /// @tparam T The type of the values.
@@ -91,9 +91,9 @@ namespace ini
         /// @return A reference to the added property.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        IniProperty& AddProperty(std::string key, const std::vector<T>& values, char separator = ' ')
+        IniProperty& addProperty(std::string key, const std::vector<T>& values, char separator = ' ')
         {
-            return AddProperty(IniProperty::Create(std::move(key), values, separator));
+            return addProperty(IniProperty::create(std::move(key), values, separator));
         }
 
         /// @brief Adds multiple properties with the same key to the section, each with a different value.
@@ -102,76 +102,76 @@ namespace ini
         /// @param values The collection of values for the properties to add.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        void AddProperties(std::string key, const std::vector<T>& values)
+        void addProperties(std::string key, const std::vector<T>& values)
         {
             for (const auto& value : values)
             {
-                AddProperty(key, value);
+                addProperty(key, value);
             }
         }
 
         /// @brief Adds a collection of properties to the section.
-        /// @param propertiesToAdd The properties to add.
-        void AddProperties(std::vector<IniProperty> propertiesToAdd);
+        /// @param properties_to_add The properties to add.
+        void addProperties(std::vector<IniProperty> properties_to_add);
 
         /// @brief Returns whether the section contains a property with the specified key.
         /// @param key The key to search for (case-insensitive).
         /// @return @c true if a matching property was found; otherwise @c false.
         /// @throws std::invalid_argument When @p key is empty.
-        bool HasProperty(std::string_view key) const;
+        bool hasProperty(std::string_view key) const;
 
         /// @brief Returns the first property with the specified key.
         /// @param key The key to search for (case-insensitive).
         /// @return A reference to the first matching property.
         /// @throws std::invalid_argument When @p key is empty.
         /// @throws std::out_of_range When no property with @p key was found.
-        IniProperty& GetProperty(std::string_view key);
+        IniProperty& getProperty(std::string_view key);
 
-        /// @copydoc IniSection::GetProperty(std::string_view)
-        const IniProperty& GetProperty(std::string_view key) const;
+        /// @copydoc IniSection::getProperty(std::string_view)
+        const IniProperty& getProperty(std::string_view key) const;
 
         /// @brief Finds the first property with the specified key.
         /// @param key The key to search for (case-insensitive).
         /// @return A pointer to the first matching property, or @c nullptr when none is found.
         /// @throws std::invalid_argument When @p key is empty.
-        IniProperty* FindProperty(std::string_view key);
+        IniProperty* findProperty(std::string_view key);
 
-        /// @copydoc IniSection::FindProperty(std::string_view)
-        const IniProperty* FindProperty(std::string_view key) const;
+        /// @copydoc IniSection::findProperty(std::string_view)
+        const IniProperty* findProperty(std::string_view key) const;
 
         /// @brief Gets the value of the first property with the specified key, or a default value
         ///        if the property is not found.
         /// @param key The key to search for (case-insensitive).
-        /// @param defaultValue The value to return if the property is not found.
-        /// @return The value of the first matching property, or @p defaultValue if not found.
+        /// @param default_value The value to return if the property is not found.
+        /// @return The value of the first matching property, or @p default_value if not found.
         /// @throws std::invalid_argument When @p key is empty.
-        std::string GetPropertyValue(std::string_view key, const std::string& defaultValue = {}) const;
+        std::string getPropertyValue(std::string_view key, const std::string& default_value = {}) const;
 
         /// @brief Gets the converted value of the first property with the specified key, or a
         ///        default value if the property is not found or conversion fails.
         /// @tparam T The target type to convert the property value to.
         /// @param key The key to search for (case-insensitive).
-        /// @param defaultValue The value to return if the property is not found or conversion fails.
-        /// @return The converted value of the first matching property, or @p defaultValue.
+        /// @param default_value The value to return if the property is not found or conversion fails.
+        /// @return The converted value of the first matching property, or @p default_value.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        T GetPropertyValue(std::string_view key, const T& defaultValue = {}) const
+        T getPropertyValue(std::string_view key, const T& default_value = {}) const
         {
-            const IniProperty* property = FindProperty(key);
+            const IniProperty* property = findProperty(key);
             if (property == nullptr)
             {
-                return defaultValue;
+                return default_value;
             }
 
-            auto convertedValue = property->TryGetValue<T>();
-            return std::move(convertedValue).value_or(defaultValue);
+            auto converted_value = property->tryGetValue<T>();
+            return std::move(converted_value).value_or(default_value);
         }
 
         /// @brief Gets the values of all properties with the specified key.
         /// @param key The key to search for (case-insensitive).
         /// @return The values of all matching properties that have a non-empty value.
         /// @throws std::invalid_argument When @p key is empty.
-        std::vector<std::string> GetAllPropertyValues(std::string_view key) const;
+        std::vector<std::string> getAllPropertyValues(std::string_view key) const;
 
         /// @brief Gets the converted values of all properties with the specified key.
         /// @tparam T The target type to convert the property values to.
@@ -179,19 +179,19 @@ namespace ini
         /// @return The successfully converted values of all matching properties.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        std::vector<T> GetAllPropertyValues(std::string_view key) const
+        std::vector<T> getAllPropertyValues(std::string_view key) const
         {
             std::vector<T> result;
-            for (const auto& property : properties)
+            for (const auto& property : properties_)
             {
-                if (!property.IsKeyEqualTo(key))
+                if (!property.isKeyEqualTo(key))
                 {
                     continue;
                 }
 
-                if (auto convertedValue = property.TryGetValue<T>())
+                if (auto converted_value = property.tryGetValue<T>())
                 {
-                    result.push_back(std::move(*convertedValue));
+                    result.push_back(std::move(*converted_value));
                 }
             }
 
@@ -205,16 +205,16 @@ namespace ini
         /// @return The converted values, or an empty collection if the property was not found.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        std::vector<T> GetPropertyValues(std::string_view key, char delimiter = ' ') const
+        std::vector<T> getPropertyValues(std::string_view key, char delimiter = ' ') const
         {
-            const IniProperty* property = FindProperty(key);
+            const IniProperty* property = findProperty(key);
             if (property == nullptr)
             {
                 return {};
             }
 
-            auto convertedValues = property->TryGetValues<T>(delimiter);
-            return std::move(convertedValues).value_or(std::vector<T>{});
+            auto converted_values = property->tryGetValues<T>(delimiter);
+            return std::move(converted_values).value_or(std::vector<T>{});
         }
 
         /// @brief Sets the value of the first property with the specified key, or adds a new
@@ -223,7 +223,7 @@ namespace ini
         /// @param value The value to set.
         /// @return A reference to the added or updated property.
         /// @throws std::invalid_argument When @p key is empty.
-        IniProperty& SetPropertyValue(std::string_view key, std::string value);
+        IniProperty& setPropertyValue(std::string_view key, std::string value);
 
         /// @brief Sets the value of the first property with the specified key, or adds a new
         ///        property if none is found.
@@ -233,15 +233,15 @@ namespace ini
         /// @return A reference to the added or updated property.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        IniProperty& SetPropertyValue(std::string_view key, const T& value)
+        IniProperty& setPropertyValue(std::string_view key, const T& value)
         {
-            IniProperty* property = FindProperty(key);
+            IniProperty* property = findProperty(key);
             if (property == nullptr)
             {
-                return AddProperty(std::string(key), value);
+                return addProperty(std::string(key), value);
             }
 
-            property->SetValue(value);
+            property->setValue(value);
             return *property;
         }
 
@@ -254,65 +254,65 @@ namespace ini
         /// @return A reference to the added or updated property.
         /// @throws std::invalid_argument When @p key is empty.
         template <typename T>
-        IniProperty& SetPropertyValues(std::string_view key, const std::vector<T>& values, char separator = ' ')
+        IniProperty& setPropertyValues(std::string_view key, const std::vector<T>& values, char separator = ' ')
         {
-            IniProperty* property = FindProperty(key);
+            IniProperty* property = findProperty(key);
             if (property == nullptr)
             {
-                return AddProperty(std::string(key), values, separator);
+                return addProperty(std::string(key), values, separator);
             }
 
-            property->SetValues(values, separator);
+            property->setValues(values, separator);
             return *property;
         }
 
         /// @brief Removes the specified property from the section.
         /// @param property The property to remove.
         /// @details Returns silently if the property was not found in the section.
-        void RemoveProperty(const IniProperty& property);
+        void removeProperty(const IniProperty& property);
 
         /// @brief Removes all properties with the specified key from the section.
         /// @param key The key of the properties to remove (case-insensitive).
         /// @details Returns silently if no property with the specified key was found.
         /// @throws std::invalid_argument When @p key is empty.
-        void RemoveAllProperties(std::string key);
+        void removeAllProperties(std::string key);
 
         /// @brief Removes all properties matching the specified predicate from the section.
         /// @param predicate A function that defines the conditions of the properties to remove.
         /// @details Returns silently if no property matched the predicate.
-        void RemoveAllProperties(const std::function<bool(const IniProperty&)>& predicate);
+        void removeAllProperties(const std::function<bool(const IniProperty&)>& predicate);
 
         /// @brief Removes all properties from the section.
-        void ClearProperties();
+        void clearProperties();
 
         /// @brief Renames all properties with the specified old key to the new key.
-        /// @param oldKey The key of the properties to rename (case-insensitive).
-        /// @param newKey The new key to assign.
-        /// @details Returns silently if no property with @p oldKey was found.
-        /// @throws std::invalid_argument When @p oldKey or @p newKey is empty.
-        void RenameProperties(std::string oldKey, std::string newKey);
+        /// @param old_key The key of the properties to rename (case-insensitive).
+        /// @param new_key The new key to assign.
+        /// @details Returns silently if no property with @p old_key was found.
+        /// @throws std::invalid_argument When @p old_key or @p new_key is empty.
+        void renameProperties(std::string old_key, std::string new_key);
 
         /// @brief Adds a comment to the section.
         /// @param comment The comment to add.
-        void AddComment(std::string comment);
+        void addComment(std::string comment);
 
         /// @brief Adds a collection of comments to the section.
-        /// @param commentsToAdd The comments to add.
-        void AddComments(std::vector<std::string> commentsToAdd);
+        /// @param comments_to_add The comments to add.
+        void addComments(std::vector<std::string> comments_to_add);
 
         /// @brief Removes the specified comment from the section.
         /// @param comment The comment to remove.
         /// @details Returns silently if the comment was not found.
         /// @throws std::invalid_argument When @p comment is empty.
-        void RemoveComment(std::string_view comment);
+        void removeComment(std::string_view comment);
 
         /// @brief Removes all comments from the section.
-        void ClearComments();
+        void clearComments();
 
         /// @brief Returns whether the name of this section equals @p other (case-insensitive).
         /// @param other The name to compare against.
         /// @throws std::invalid_argument When @p other is empty.
-        bool IsNameEqualTo(std::string_view other) const;
+        bool isNameEqualTo(std::string_view other) const;
 
         /// @brief Returns whether this section is equal to @p other.
         /// @details Two sections are equal when their names, properties and comments are equal.
@@ -323,10 +323,10 @@ namespace ini
         bool operator!=(const IniSection& other) const;
 
     private:
-        int lineNumber{0};
-        std::string name;
-        std::vector<IniProperty> properties;
-        std::vector<std::string> comments;
+        int line_number_{0};
+        std::string name_;
+        std::vector<IniProperty> properties_;
+        std::vector<std::string> comments_;
     };
 
 } // namespace ini

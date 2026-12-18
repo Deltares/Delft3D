@@ -14,158 +14,158 @@ namespace ini
 
     namespace
     {
-        void WriteNewLine(std::ostream& stream) { stream << '\n'; }
+        void writeNewLine(std::ostream& stream) { stream << '\n'; }
 
-        void WriteComment(std::string_view comment, std::ostream& stream, const IniScheme& scheme,
+        void writeComment(std::string_view comment, std::ostream& stream, const IniScheme& scheme,
                           const IniFormatterOptions& options)
         {
             if (comment.empty()) return;
 
-            stream << scheme.commentDelimiter;
+            stream << scheme.comment_delimiter;
 
-            if (options.propertyCommentPadding > 0)
+            if (options.property_comment_padding > 0)
             {
-                stream << std::setw(options.propertyCommentPadding) << "";
+                stream << std::setw(options.property_comment_padding) << "";
             }
 
             stream << comment;
         }
 
-        void WriteComments(const std::vector<std::string>& comments, std::ostream& stream, const IniScheme& scheme,
+        void writeComments(const std::vector<std::string>& comments, std::ostream& stream, const IniScheme& scheme,
                            const IniFormatterOptions& options)
         {
             for (const std::string& comment : comments)
             {
-                WriteComment(comment, stream, scheme, options);
-                WriteNewLine(stream);
+                writeComment(comment, stream, scheme, options);
+                writeNewLine(stream);
             }
         }
 
-        bool CanWriteProperty(const IniProperty& property, const IniFormatterOptions& options)
+        bool canWriteProperty(const IniProperty& property, const IniFormatterOptions& options)
         {
-            return property.HasValue() || options.writePropertyWithoutValue;
+            return property.hasValue() || options.write_property_without_value;
         }
 
-        void WriteProperty(const IniProperty& property, std::ostream& stream, const IniScheme& scheme,
+        void writeProperty(const IniProperty& property, std::ostream& stream, const IniScheme& scheme,
                            const IniFormatterOptions& options)
         {
-            if (options.propertyIndentationLevel > 0) stream << std::setw(options.propertyIndentationLevel) << "";
+            if (options.property_indentation_level > 0) stream << std::setw(options.property_indentation_level) << "";
 
-            const std::string& key = property.GetKey();
-            if (options.propertyKeyWidth > 0)
+            const std::string& key = property.getKey();
+            if (options.property_key_width > 0)
             {
-                stream << std::left << std::setw(options.propertyKeyWidth) << key;
+                stream << std::left << std::setw(options.property_key_width) << key;
             }
             else
             {
                 stream << key;
             }
 
-            if (options.propertyAssignmentPadding > 0)
+            if (options.property_assignment_padding > 0)
             {
-                stream << std::setw(options.propertyAssignmentPadding) << "";
+                stream << std::setw(options.property_assignment_padding) << "";
             }
 
-            stream << scheme.propertyAssignmentDelimiter;
+            stream << scheme.property_assignment_delimiter;
 
-            if (options.propertyAssignmentPadding > 0)
+            if (options.property_assignment_padding > 0)
             {
-                stream << std::setw(options.propertyAssignmentPadding) << "";
+                stream << std::setw(options.property_assignment_padding) << "";
             }
 
-            if (options.propertyValueWidth > 0)
+            if (options.property_value_width > 0)
             {
                 // If the key exceeded the configurable key width, reduce the value width to compensate
-                const int keyOverflow = static_cast<int>(key.size()) - options.propertyKeyWidth;
-                const int adjustedValueWidth = options.propertyValueWidth - std::max(0, keyOverflow);
+                const int key_overflow = static_cast<int>(key.size()) - options.property_key_width;
+                const int adjusted_value_width = options.property_value_width - std::max(0, key_overflow);
 
-                if (adjustedValueWidth > 0)
+                if (adjusted_value_width > 0)
                 {
-                    stream << std::left << std::setw(adjustedValueWidth) << property.GetValue();
+                    stream << std::left << std::setw(adjusted_value_width) << property.getValue();
                 }
                 else
                 {
-                    stream << property.GetValue();
+                    stream << property.getValue();
                 }
             }
             else
             {
-                stream << property.GetValue();
+                stream << property.getValue();
             }
 
-            if (options.writeComments && property.HasComment())
+            if (options.write_comments && property.hasComment())
             {
-                if (options.propertyCommentPadding > 0)
+                if (options.property_comment_padding > 0)
                 {
-                    stream << std::setw(options.propertyCommentPadding) << "";
+                    stream << std::setw(options.property_comment_padding) << "";
                 }
 
-                WriteComment(property.GetComment(), stream, scheme, options);
+                writeComment(property.getComment(), stream, scheme, options);
             }
         }
 
-        void WriteProperties(const IniSection& section, std::ostream& stream, const IniScheme& scheme,
+        void writeProperties(const IniSection& section, std::ostream& stream, const IniScheme& scheme,
                              const IniFormatterOptions& options)
         {
-            for (const IniProperty& property : section.GetProperties())
+            for (const IniProperty& property : section.getProperties())
             {
-                if (CanWriteProperty(property, options))
+                if (canWriteProperty(property, options))
                 {
-                    WriteProperty(property, stream, scheme, options);
-                    WriteNewLine(stream);
+                    writeProperty(property, stream, scheme, options);
+                    writeNewLine(stream);
                 }
             }
         }
 
-        bool CanWriteSection(const IniSection& section, const IniFormatterOptions& options)
+        bool canWriteSection(const IniSection& section, const IniFormatterOptions& options)
         {
-            return !section.GetProperties().empty() || options.writeEmptySections;
+            return !section.getProperties().empty() || options.write_empty_sections;
         }
 
-        void WriteSection(const IniSection& section, std::ostream& stream, const IniScheme& scheme,
+        void writeSection(const IniSection& section, std::ostream& stream, const IniScheme& scheme,
                           const IniFormatterOptions& options)
         {
-            const std::vector<std::string>& comments = section.GetComments();
+            const std::vector<std::string>& comments = section.getComments();
 
-            if (options.writeComments && !comments.empty())
+            if (options.write_comments && !comments.empty())
             {
-                WriteComments(comments, stream, scheme, options);
+                writeComments(comments, stream, scheme, options);
             }
 
-            stream << scheme.sectionStartDelimiter << section.GetName() << scheme.sectionEndDelimiter;
+            stream << scheme.section_start_delimiter << section.getName() << scheme.section_end_delimiter;
 
-            if (!section.GetProperties().empty())
+            if (!section.getProperties().empty())
             {
-                WriteNewLine(stream);
-                WriteProperties(section, stream, scheme, options);
+                writeNewLine(stream);
+                writeProperties(section, stream, scheme, options);
             }
         }
 
-        void WriteSections(const IniData& iniData, std::ostream& stream, const IniScheme& scheme,
+        void writeSections(const IniData& ini_data, std::ostream& stream, const IniScheme& scheme,
                            const IniFormatterOptions& options)
         {
-            for (const IniSection& section : iniData.GetSections())
+            for (const IniSection& section : ini_data.getSections())
             {
-                if (CanWriteSection(section, options))
+                if (canWriteSection(section, options))
                 {
-                    WriteSection(section, stream, scheme, options);
-                    WriteNewLine(stream);
+                    writeSection(section, stream, scheme, options);
+                    writeNewLine(stream);
                 }
             }
         }
 
     } // namespace
 
-    std::string Format(const IniData& iniData, IniScheme scheme, IniFormatterOptions options)
+    std::string format(const IniData& ini_data, IniScheme scheme, IniFormatterOptions options)
     {
         std::ostringstream oss;
-        Format(iniData, oss, std::move(scheme), std::move(options));
+        format(ini_data, oss, std::move(scheme), std::move(options));
         return std::move(oss).str();
     }
 
-    void Format(const IniData& iniData, std::ostream& stream, IniScheme scheme, IniFormatterOptions options)
+    void format(const IniData& ini_data, std::ostream& stream, IniScheme scheme, IniFormatterOptions options)
     {
-        WriteSections(iniData, stream, scheme, options);
+        writeSections(ini_data, stream, scheme, options);
     }
 
 } // namespace ini

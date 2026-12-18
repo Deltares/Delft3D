@@ -17,243 +17,242 @@ namespace dflowfm_io::conversion
 
     namespace
     {
-        std::string GetExpectedValueDescription(const PropertySchema& propertySchema)
+        std::string getExpectedValueDescription(const PropertySchema& property_schema)
         {
             static constexpr std::string_view prefix = "Expected value type: ";
-            switch (propertySchema.value_type)
+            switch (property_schema.value_type)
             {
-                case ValueType::String: return std::format("{}\"string\"", prefix);
-                case ValueType::Int: return std::format("{}\"integer\"", prefix);
-                case ValueType::IntBool: return std::format("{}\"integer (0 or 1)\"", prefix);
-                case ValueType::Float: return std::format("{}\"float\"", prefix);
-                case ValueType::Path: return std::format("{}\"path\"", prefix);
-                case ValueType::PathList: return std::format("{}\"list of paths (separated by whitespace)\"", prefix);
-                case ValueType::FloatList: return std::format("{}\"list of floats (separated by whitespace)\"", prefix);
-                case ValueType::StringList: return std::format("{}\"list of strings (separated by whitespace)\"", prefix);
+                case ValueType::String:
+                    return std::format("{}\"string\"", prefix);
+                case ValueType::Int:
+                    return std::format("{}\"integer\"", prefix);
+                case ValueType::IntBool:
+                    return std::format("{}\"integer (0 or 1)\"", prefix);
+                case ValueType::Float:
+                    return std::format("{}\"float\"", prefix);
+                case ValueType::Path:
+                    return std::format("{}\"path\"", prefix);
+                case ValueType::PathList:
+                    return std::format("{}\"list of paths (separated by whitespace)\"", prefix);
+                case ValueType::FloatList:
+                    return std::format("{}\"list of floats (separated by whitespace)\"", prefix);
+                case ValueType::StringList:
+                    return std::format("{}\"list of strings (separated by whitespace)\"", prefix);
                 case ValueType::StringEnum:
-                case ValueType::IntEnum:
-                {
+                case ValueType::IntEnum: {
                     std::string values;
-                    for (const auto& ev : propertySchema.enum_values)
+                    for (const auto& ev : property_schema.enum_values)
                     {
                         if (!values.empty()) values += ", ";
                         values += std::format("\"{}\"", ev.value);
                     }
                     return std::format("Supported values: {}", values);
                 }
-                case ValueType::DateTime:
-                {
-                    const std::string dateTimeFormat =
-                        propertySchema.format.has_value() && *propertySchema.format == FormatType::Date
-                        ? "yyyymmdd"
-                        : "yyyymmddhhmmss";
-                    return std::format("{}\"datetime with format {}\"", prefix, dateTimeFormat);
+                case ValueType::DateTime: {
+                    const std::string date_time_format =
+                        property_schema.format.has_value() && *property_schema.format == FormatType::Date
+                            ? "yyyymmdd"
+                            : "yyyymmddhhmmss";
+                    return std::format("{}\"datetime with format {}\"", prefix, date_time_format);
                 }
-                default: throw std::invalid_argument(
-                    std::format("Unhandled ValueType: {}", static_cast<int>(propertySchema.value_type)));
+                default:
+                    throw std::invalid_argument(
+                        std::format("Unhandled ValueType: {}", static_cast<int>(property_schema.value_type)));
             }
         }
 
-        ini::FloatFormat GetFloatFormat(const PropertySchema& schema)
+        ini::FloatFormat getFloatFormat(const PropertySchema& schema)
         {
-            if (schema.format == FormatType::Fixed)
-                return ini::FloatFormat::Fixed;
-            if (schema.format == FormatType::Scientific)
-                return ini::FloatFormat::Scientific;
+            if (schema.format == FormatType::Fixed) return ini::FloatFormat::Fixed;
+            if (schema.format == FormatType::Scientific) return ini::FloatFormat::Scientific;
             return ini::FloatFormat::General;
         }
 
-        ini::TimePointFormat GetTimePointFormat(const PropertySchema& schema)
+        ini::TimePointFormat getTimePointFormat(const PropertySchema& schema)
         {
             return (schema.format.has_value() && schema.format.value() == FormatType::Date)
                        ? ini::TimePointFormat::CompactDateOnly
                        : ini::TimePointFormat::CompactDateTime;
         }
 
-        Value DateTimeFromString(const PropertySchema& schema, std::string_view raw)
+        Value dateTimeFromString(const PropertySchema& schema, std::string_view raw)
         {
-            if (raw.empty())
-                return std::optional<std::chrono::system_clock::time_point>{};
-            
+            if (raw.empty()) return std::optional<std::chrono::system_clock::time_point>{};
+
             return std::optional<std::chrono::system_clock::time_point>{
-                ini::conversion::FromString(raw, GetTimePointFormat(schema))};
+                ini::conversion::fromString(raw, getTimePointFormat(schema))};
         }
 
-        [[noreturn]] void ThrowInvalidEnumValue(const PropertySchema& schema, std::string_view raw)
+        [[noreturn]] void throwInvalidEnumValue(const PropertySchema& schema, std::string_view raw)
         {
             throw std::invalid_argument(
                 std::format("Enum value '{}' is not a valid value for property '{}'.", raw, schema.key));
         }
 
-        Value StringEnumFromString(const PropertySchema& schema, std::string_view raw)
+        Value stringEnumFromString(const PropertySchema& schema, std::string_view raw)
         {
             for (const auto& ev : schema.enum_values)
                 if (iequals(ev.value, raw)) return StringEnumValue{ev.value};
-            ThrowInvalidEnumValue(schema, raw);
+            throwInvalidEnumValue(schema, raw);
         }
 
-        Value IntEnumFromString(const PropertySchema& schema, std::string_view raw)
+        Value intEnumFromString(const PropertySchema& schema, std::string_view raw)
         {
             for (const auto& ev : schema.enum_values)
-                if (iequals(ev.value, raw))
-                    return IntEnumValue{ini::conversion::FromString<int>(ev.value)};
-            ThrowInvalidEnumValue(schema, raw);
+                if (iequals(ev.value, raw)) return IntEnumValue{ini::conversion::fromString<int>(ev.value)};
+            throwInvalidEnumValue(schema, raw);
         }
 
-        std::string DateTimeToString(const PropertySchema& schema, const Value& value)
+        std::string dateTimeToString(const PropertySchema& schema, const Value& value)
         {
-            const auto& dateTimeValue = std::get<std::optional<std::chrono::system_clock::time_point>>(value);
-            if (!dateTimeValue.has_value())
-                return std::string{};
+            const auto& date_time_value = std::get<std::optional<std::chrono::system_clock::time_point>>(value);
+            if (!date_time_value.has_value()) return std::string{};
 
-            return ini::conversion::ToString(*dateTimeValue, GetTimePointFormat(schema));
+            return ini::conversion::toString(*date_time_value, getTimePointFormat(schema));
         }
 
-        std::string StringEnumToString(const PropertySchema& schema, const Value& value)
+        std::string stringEnumToString(const PropertySchema& schema, const Value& value)
         {
-            const auto& enumValue = std::get<StringEnumValue>(value);
+            const auto& enum_value = std::get<StringEnumValue>(value);
             for (const auto& ev : schema.enum_values)
-                if (iequals(ev.value, enumValue.value)) return ev.value;
-            ThrowInvalidEnumValue(schema, enumValue.value);
+                if (iequals(ev.value, enum_value.value)) return ev.value;
+            throwInvalidEnumValue(schema, enum_value.value);
         }
 
-        std::string IntEnumToString(const PropertySchema& schema, const Value& value)
+        std::string intEnumToString(const PropertySchema& schema, const Value& value)
         {
-            const auto& enumValue = std::get<IntEnumValue>(value);
-            auto valueStr = ini::conversion::ToString(enumValue.value);
+            const auto& enum_value = std::get<IntEnumValue>(value);
+            auto value_str = ini::conversion::toString(enum_value.value);
             for (const auto& ev : schema.enum_values)
-                if (ev.value == valueStr) return valueStr;
-            ThrowInvalidEnumValue(schema, valueStr);
+                if (ev.value == value_str) return value_str;
+            throwInvalidEnumValue(schema, value_str);
         }
 
     } // namespace
 
-    std::pair<MduData, IssueReport> ToMduData(const ini::IniData& iniData, const MduSchema& schema)
+    std::pair<MduData, IssueReport> toMduData(const ini::IniData& ini_data, const MduSchema& schema)
     {
-        IssueReport report = validation::Validate(iniData, schema);
-        MduData mduData(schema.DefaultValues());
+        IssueReport report = validation::validate(ini_data, schema);
+        MduData mdu_data(schema.defaultValues());
 
-        for (const auto& sectionSchema : schema.Sections())
+        for (const auto& section_schema : schema.sections())
         {
-            if (sectionSchema.status.type == StatusType::Obsolete)
-                continue;
+            if (section_schema.status.type == StatusType::Obsolete) continue;
 
-            for (const auto& propertySchema : sectionSchema.properties)
+            for (const auto& property_schema : section_schema.properties)
             {
-                const auto* iniProperty = iniData.FindProperty(sectionSchema.name, propertySchema.key);
+                const auto* ini_property = ini_data.findProperty(section_schema.name, property_schema.key);
 
-                if (!iniProperty || !iniProperty->HasValue())
-                    continue;
+                if (!ini_property || !ini_property->hasValue()) continue;
 
-                if (schema.IsObsolete(propertySchema, iniProperty->GetValue()))
-                    continue;
+                if (schema.isObsolete(property_schema, ini_property->getValue())) continue;
 
-                const std::string key = FormatKey(sectionSchema.name, propertySchema.key);
+                const std::string key = formatKey(section_schema.name, property_schema.key);
 
                 try
                 {
-                    auto converted_value = ValueFromString(propertySchema, iniProperty->GetValue());
-                    mduData.setValue(key, std::move(converted_value));
+                    auto converted_value = valueFromString(property_schema, ini_property->getValue());
+                    mdu_data.setValue(key, std::move(converted_value));
                 }
                 catch (const std::exception&)
                 {
-                    const std::string expected = GetExpectedValueDescription(propertySchema);
-                    report.Add<Severity::Error>(iniProperty->GetLineNumber(), "Property [{}].{} contains invalid value: \"{}\". {}.",
-                                                sectionSchema.name, propertySchema.key, iniProperty->GetValue(), expected);
+                    const std::string expected = getExpectedValueDescription(property_schema);
+                    report.add<Severity::Error>(
+                        ini_property->getLineNumber(), "Property [{}].{} contains invalid value: \"{}\". {}.",
+                        section_schema.name, property_schema.key, ini_property->getValue(), expected);
                 }
             }
         }
 
-        return {std::move(mduData), std::move(report)};
+        return {std::move(mdu_data), std::move(report)};
     }
 
-    ini::IniData ToIniData(const MduData& mduData, const MduSchema& schema)
+    ini::IniData toIniData(const MduData& mdu_data, const MduSchema& schema)
     {
-        ini::IniData iniData;
+        ini::IniData ini_data;
 
-        for (const auto& sectionSchema : schema.Sections())
+        for (const auto& section_schema : schema.sections())
         {
-            auto& iniSection = iniData.AddSection(sectionSchema.name);
+            auto& ini_section = ini_data.addSection(section_schema.name);
 
-            for (const auto& propertySchema : sectionSchema.properties)
+            for (const auto& property_schema : section_schema.properties)
             {
-                const std::string key = FormatKey(sectionSchema.name, propertySchema.key);
-                if (!mduData.hasValue(key))
+                const std::string key = formatKey(section_schema.name, property_schema.key);
+                if (!mdu_data.hasValue(key))
                 {
                     continue;
                 }
 
-                auto value = ValueToString(propertySchema, mduData.getValue(key));
+                auto value = valueToString(property_schema, mdu_data.getValue(key));
 
-                ini::IniProperty property(propertySchema.key, std::move(value), propertySchema.description);
-                iniSection.AddProperty(std::move(property));
+                ini::IniProperty property(property_schema.key, std::move(value), property_schema.description);
+                ini_section.addProperty(std::move(property));
             }
         }
 
-        return iniData;
+        return ini_data;
     }
 
-    Value ValueFromString(const PropertySchema& schema, std::string_view raw)
+    Value valueFromString(const PropertySchema& schema, std::string_view raw)
     {
         switch (schema.value_type)
         {
             case ValueType::String:
-                return ini::conversion::FromString<std::string>(raw);
+                return ini::conversion::fromString<std::string>(raw);
             case ValueType::Int:
-                return ini::conversion::FromString<int>(raw);
+                return ini::conversion::fromString<int>(raw);
             case ValueType::Float:
-                return ini::conversion::FromString<double>(raw);
+                return ini::conversion::fromString<double>(raw);
             case ValueType::IntBool:
-                return ini::conversion::FromString<bool>(raw);
+                return ini::conversion::fromString<bool>(raw);
             case ValueType::Path:
-                return ini::conversion::FromString<std::filesystem::path>(raw);
+                return ini::conversion::fromString<std::filesystem::path>(raw);
             case ValueType::DateTime:
-                return DateTimeFromString(schema, raw);
+                return dateTimeFromString(schema, raw);
             case ValueType::StringList:
-                return ini::conversion::FromMultiValueString<std::string>(raw);
+                return ini::conversion::fromMultiValueString<std::string>(raw);
             case ValueType::PathList:
-                return ini::conversion::FromMultiValueString<std::filesystem::path>(raw);
+                return ini::conversion::fromMultiValueString<std::filesystem::path>(raw);
             case ValueType::FloatList:
-                return ini::conversion::FromMultiValueString<double>(raw);
+                return ini::conversion::fromMultiValueString<double>(raw);
             case ValueType::StringEnum:
-                return StringEnumFromString(schema, raw);
+                return stringEnumFromString(schema, raw);
             case ValueType::IntEnum:
-                return IntEnumFromString(schema, raw);
+                return intEnumFromString(schema, raw);
             default:
-                throw std::logic_error(
-                    std::format("Unhandled ValueType for property '{}'.", schema.key));
+                throw std::logic_error(std::format("Unhandled ValueType for property '{}'.", schema.key));
         }
     }
 
-    std::string ValueToString(const PropertySchema& schema, const Value& value)
+    std::string valueToString(const PropertySchema& schema, const Value& value)
     {
         switch (schema.value_type)
         {
             case ValueType::String:
-                return ini::conversion::ToString(std::get<std::string>(value));
+                return ini::conversion::toString(std::get<std::string>(value));
             case ValueType::Int:
-                return ini::conversion::ToString(std::get<int>(value));
+                return ini::conversion::toString(std::get<int>(value));
             case ValueType::Float:
-                return ini::conversion::ToString(std::get<double>(value), GetFloatFormat(schema));
+                return ini::conversion::toString(std::get<double>(value), getFloatFormat(schema));
             case ValueType::IntBool:
-                return ini::conversion::ToString(std::get<bool>(value), ini::BoolFormat::ZeroOne);
+                return ini::conversion::toString(std::get<bool>(value), ini::BoolFormat::ZeroOne);
             case ValueType::Path:
-                return ini::conversion::ToString(std::get<std::filesystem::path>(value));
+                return ini::conversion::toString(std::get<std::filesystem::path>(value));
             case ValueType::DateTime:
-                return DateTimeToString(schema, value);
+                return dateTimeToString(schema, value);
             case ValueType::StringList:
-                return ini::conversion::ToMultiValueString(std::get<std::vector<std::string>>(value));
+                return ini::conversion::toMultiValueString(std::get<std::vector<std::string>>(value));
             case ValueType::PathList:
-                return ini::conversion::ToMultiValueString(std::get<std::vector<std::filesystem::path>>(value));
+                return ini::conversion::toMultiValueString(std::get<std::vector<std::filesystem::path>>(value));
             case ValueType::FloatList:
-                return ini::conversion::ToMultiValueString(std::get<std::vector<double>>(value), GetFloatFormat(schema));
+                return ini::conversion::toMultiValueString(std::get<std::vector<double>>(value),
+                                                           getFloatFormat(schema));
             case ValueType::StringEnum:
-                return StringEnumToString(schema, value);
+                return stringEnumToString(schema, value);
             case ValueType::IntEnum:
-                return IntEnumToString(schema, value);
+                return intEnumToString(schema, value);
             default:
-                throw std::logic_error(
-                    std::format("Unhandled ValueType for property '{}'.", schema.key));
+                throw std::logic_error(std::format("Unhandled ValueType for property '{}'.", schema.key));
         }
     }
 

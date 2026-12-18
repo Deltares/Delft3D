@@ -10,63 +10,55 @@
 
 namespace ini::test
 {
-    using time_point = std::chrono::system_clock::time_point;
+    using TimePoint = std::chrono::system_clock::time_point;
 
     template <typename... Args>
-    concept CanParseTimePoint = requires(Args... args) {
-        conversion::FromString(args...);
-    };
+    concept CanParseTimePoint = requires(Args... args) { conversion::fromString(args...); };
 
     template <typename... Args>
-    concept CanFormatTimePoint = requires(Args... args) {
-        conversion::ToString(args...);
-    };
+    concept CanFormatTimePoint = requires(Args... args) { conversion::toString(args...); };
 
     template <typename... Args>
-    concept CanParseTimePointList = requires(Args... args) {
-        conversion::FromMultiValueString(args...);
-    };
+    concept CanParseTimePointList = requires(Args... args) { conversion::fromMultiValueString(args...); };
 
     template <typename... Args>
-    concept CanFormatTimePointList = requires(Args... args) {
-        conversion::ToMultiValueString(args...);
-    };
+    concept CanFormatTimePointList = requires(Args... args) { conversion::toMultiValueString(args...); };
 
     static_assert(!CanParseTimePoint<const std::string&>);
     static_assert(CanParseTimePoint<const std::string&, TimePointFormat>);
-    static_assert(!CanFormatTimePoint<time_point>);
-    static_assert(CanFormatTimePoint<time_point, TimePointFormat>);
+    static_assert(!CanFormatTimePoint<TimePoint>);
+    static_assert(CanFormatTimePoint<TimePoint, TimePointFormat>);
     static_assert(!CanParseTimePointList<const std::string&>);
     static_assert(CanParseTimePointList<const std::string&, TimePointFormat>);
-    static_assert(!CanFormatTimePointList<const std::vector<time_point>&>);
-    static_assert(CanFormatTimePointList<const std::vector<time_point>&, TimePointFormat>);
-    static_assert(std::same_as<decltype(conversion::FromString<int>("")), int>);
+    static_assert(!CanFormatTimePointList<const std::vector<TimePoint>&>);
+    static_assert(CanFormatTimePointList<const std::vector<TimePoint>&, TimePointFormat>);
+    static_assert(std::same_as<decltype(conversion::fromString<int>("")), int>);
     static_assert(
-        std::same_as<decltype(static_cast<std::string (*)(int)>(&conversion::ToString)), std::string (*)(int)>);
-    static_assert(std::same_as<decltype(conversion::FromMultiValueString<int>("")), std::vector<int>>);
-    static_assert(std::same_as<decltype(conversion::FromString<double>("")), double>);
-    static_assert(std::same_as<decltype(conversion::FromMultiValueString<double>("")), std::vector<double>>);
-    static_assert(std::same_as<decltype(static_cast<std::string (*)(double, FloatFormat)>(&conversion::ToString)),
+        std::same_as<decltype(static_cast<std::string (*)(int)>(&conversion::toString)), std::string (*)(int)>);
+    static_assert(std::same_as<decltype(conversion::fromMultiValueString<int>("")), std::vector<int>>);
+    static_assert(std::same_as<decltype(conversion::fromString<double>("")), double>);
+    static_assert(std::same_as<decltype(conversion::fromMultiValueString<double>("")), std::vector<double>>);
+    static_assert(std::same_as<decltype(static_cast<std::string (*)(double, FloatFormat)>(&conversion::toString)),
                                std::string (*)(double, FloatFormat)>);
     static_assert(std::same_as<decltype(static_cast<std::string (*)(const std::vector<double>&, FloatFormat, char)>(
-                                   &conversion::ToMultiValueString)),
+                                   &conversion::toMultiValueString)),
                                std::string (*)(const std::vector<double>&, FloatFormat, char)>);
 
     TEST(IniValueConversionTest, NamedIntegerConverters_RoundTripScalarAndListValues)
     {
         const int value = 42;
-        EXPECT_EQ(conversion::FromString<int>(conversion::ToString(value)), value);
+        EXPECT_EQ(conversion::fromString<int>(conversion::toString(value)), value);
         const std::vector<int> values{1, value};
-        EXPECT_EQ(conversion::FromMultiValueString<int>(conversion::ToMultiValueString(values, ';'), ';'), values);
-        EXPECT_EQ(conversion::FromString<int>(" 42 \r\n"), value);
-        EXPECT_THROW(conversion::FromString<int>("42x"), std::invalid_argument);
+        EXPECT_EQ(conversion::fromMultiValueString<int>(conversion::toMultiValueString(values, ';'), ';'), values);
+        EXPECT_EQ(conversion::fromString<int>(" 42 \r\n"), value);
+        EXPECT_THROW(conversion::fromString<int>("42x"), std::invalid_argument);
     }
 
     TEST(IniValueConversionTest, IntegerFromString_IntLimits_ReturnsValues)
     {
         for (const int value : {std::numeric_limits<int>::min(), std::numeric_limits<int>::max()})
         {
-            EXPECT_EQ(conversion::FromString<int>(std::to_string(value)), value);
+            EXPECT_EQ(conversion::fromString<int>(std::to_string(value)), value);
         }
     }
 
@@ -75,39 +67,40 @@ namespace ini::test
         const int min = std::numeric_limits<int>::min();
         const int max = std::numeric_limits<int>::max();
 
-        EXPECT_EQ(conversion::ToMultiValueString({min, 0, max}, ';'),
+        EXPECT_EQ(conversion::toMultiValueString({min, 0, max}, ';'),
                   std::to_string(min) + ";0;" + std::to_string(max));
     }
 
     TEST(IniValueConversionTest, IntegerFromString_OutsideIntRange_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<int>(std::to_string(std::numeric_limits<int>::max()) + "0"),
+        EXPECT_THROW(conversion::fromString<int>(std::to_string(std::numeric_limits<int>::max()) + "0"),
                      std::invalid_argument);
-        EXPECT_THROW(conversion::FromString<int>(std::to_string(std::numeric_limits<int>::min()) + "0"),
+        EXPECT_THROW(conversion::fromString<int>(std::to_string(std::numeric_limits<int>::min()) + "0"),
                      std::invalid_argument);
     }
 
     TEST(IniValueConversionTest, NamedDoubleConverters_RoundTripValuesAndParseFortranNotation)
     {
         const double value = 1.5;
-        EXPECT_EQ(conversion::FromString<double>(conversion::ToString(value)), value);
-        EXPECT_EQ(conversion::FromString<double>(" 1.5D+0 \r\n"), value);
+        EXPECT_EQ(conversion::fromString<double>(conversion::toString(value)), value);
+        EXPECT_EQ(conversion::fromString<double>(" 1.5D+0 \r\n"), value);
         const std::vector<double> values{value, 2.5};
-        EXPECT_EQ(conversion::FromMultiValueString<double>(
-                      conversion::ToMultiValueString(values, FloatFormat::Scientific, ';'), ';'), values);
-        EXPECT_THROW(conversion::FromString<double>("1.5x"), std::invalid_argument);
+        EXPECT_EQ(conversion::fromMultiValueString<double>(
+                      conversion::toMultiValueString(values, FloatFormat::Scientific, ';'), ';'),
+                  values);
+        EXPECT_THROW(conversion::fromString<double>("1.5x"), std::invalid_argument);
     }
 
     TEST(IniValueConversionTest, FloatingPointFromString_PreservesDoublePrecision)
     {
-        EXPECT_DOUBLE_EQ(conversion::FromString<double>("1.23456789012345"), 1.23456789012345);
-        EXPECT_EQ(conversion::FromMultiValueString<double>(" 1.23456789012345;;2.5\r\n; ", ';'),
+        EXPECT_DOUBLE_EQ(conversion::fromString<double>("1.23456789012345"), 1.23456789012345);
+        EXPECT_EQ(conversion::fromMultiValueString<double>(" 1.23456789012345;;2.5\r\n; ", ';'),
                   (std::vector<double>{1.23456789012345, 2.5}));
     }
 
     TEST(IniValueConversionTest, BoolListToString_ExplicitFormatAndDelimiter_ReturnsFormattedValues)
     {
-        EXPECT_EQ(conversion::ToMultiValueString({true, false}, BoolFormat::YesNo, ';'), "yes;no");
+        EXPECT_EQ(conversion::toMultiValueString({true, false}, BoolFormat::YesNo, ';'), "yes;no");
     }
 
     // -------------------------------------------------------------------------
@@ -116,12 +109,12 @@ namespace ini::test
 
     TEST(IniValueConversionTest, ToString_TrueValue_ReturnsFormattedString)
     {
-        EXPECT_EQ(conversion::ToString(true), "True");
+        EXPECT_EQ(conversion::toString(true), "True");
     }
 
     TEST(IniValueConversionTest, ToString_FalseValue_ReturnsFormattedString)
     {
-        EXPECT_EQ(conversion::ToString(false), "False");
+        EXPECT_EQ(conversion::toString(false), "False");
     }
 
     // -------------------------------------------------------------------------
@@ -136,7 +129,7 @@ namespace ini::test
     TEST_P(IniValueConversionToStringBoolExplicitFormatTest, ToString_BoolValue_ExplicitFormat_ReturnsFormattedString)
     {
         auto [value, format, expected] = GetParam();
-        EXPECT_EQ(conversion::ToString(value, format), expected);
+        EXPECT_EQ(conversion::toString(value, format), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToStringBoolExplicitFormatTest,
@@ -158,12 +151,11 @@ namespace ini::test
     TEST_P(IniValueConversionToStringIntTest, ToString_IntValue_ReturnsFormattedString)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::ToString(value), expected);
+        EXPECT_EQ(conversion::toString(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToStringIntTest,
-                             ::testing::Values(std::make_pair(0, "0"),
-                                               std::make_pair(42, "42"),
+                             ::testing::Values(std::make_pair(0, "0"), std::make_pair(42, "42"),
                                                std::make_pair(-100, "-100")));
 
     // -------------------------------------------------------------------------
@@ -177,12 +169,11 @@ namespace ini::test
     TEST_P(IniValueConversionToStringFloatTest, ToString_FloatValue_ReturnsFormattedString)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::ToString(value), expected);
+        EXPECT_EQ(conversion::toString(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToStringFloatTest,
-                             ::testing::Values(std::make_pair(0.0f, "0.0"),
-                                               std::make_pair(3.14f, "3.14"),
+                             ::testing::Values(std::make_pair(0.0f, "0.0"), std::make_pair(3.14f, "3.14"),
                                                std::make_pair(-1.5f, "-1.5")));
 
     // -------------------------------------------------------------------------
@@ -197,7 +188,7 @@ namespace ini::test
     TEST_P(IniValueConversionToStringFloatExplicitFormatTest, ToString_FloatValue_ExplicitFormat_ReturnsFormattedString)
     {
         auto [format, expected] = GetParam();
-        EXPECT_EQ(conversion::ToString(3.14f, format), expected);
+        EXPECT_EQ(conversion::toString(3.14f, format), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToStringFloatExplicitFormatTest,
@@ -216,12 +207,11 @@ namespace ini::test
     TEST_P(IniValueConversionToStringDoubleTest, ToString_DoubleValue_ReturnsFormattedString)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::ToString(value), expected);
+        EXPECT_EQ(conversion::toString(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToStringDoubleTest,
-                             ::testing::Values(std::make_pair(0.0, "0.0"),
-                                               std::make_pair(2.718281828, "2.718281828"),
+                             ::testing::Values(std::make_pair(0.0, "0.0"), std::make_pair(2.718281828, "2.718281828"),
                                                std::make_pair(-12345.6789, "-12345.6789")));
 
     // -------------------------------------------------------------------------
@@ -233,10 +223,11 @@ namespace ini::test
     {
     };
 
-    TEST_P(IniValueConversionToStringDoubleExplicitFormatTest, ToString_DoubleValue_ExplicitFormat_ReturnsFormattedString)
+    TEST_P(IniValueConversionToStringDoubleExplicitFormatTest,
+           ToString_DoubleValue_ExplicitFormat_ReturnsFormattedString)
     {
         auto [format, expected] = GetParam();
-        EXPECT_EQ(conversion::ToString(3.14, format), expected);
+        EXPECT_EQ(conversion::toString(3.14, format), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToStringDoubleExplicitFormatTest,
@@ -248,17 +239,17 @@ namespace ini::test
     // ToString - time_point
     // -------------------------------------------------------------------------
 
-    class IniValueConversionToStringTimePointTest : public ::testing::TestWithParam<std::pair<time_point, std::string>>
+    class IniValueConversionToStringTimePointTest : public ::testing::TestWithParam<std::pair<TimePoint, std::string>>
     {
     };
 
     TEST_P(IniValueConversionToStringTimePointTest, ToString_TimePointValue_ReturnsFormattedString)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::ToString(value, TimePointFormat::CompactDateTime), expected);
+        EXPECT_EQ(conversion::toString(value, TimePointFormat::CompactDateTime), expected);
     }
 
-    static time_point MakeTimePoint(int year, int month, int day, int hour, int min, int sec)
+    static TimePoint makeTimePoint(int year, int month, int day, int hour, int min, int sec)
     {
         using namespace std::chrono;
         return sys_days{year_month_day{year_month_day{std::chrono::year(year) / month / day}}} + hours(hour) +
@@ -266,8 +257,8 @@ namespace ini::test
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToStringTimePointTest,
-                             ::testing::Values(std::make_pair(MakeTimePoint(2023, 8, 14, 15, 30, 0), "20230814153000"),
-                                               std::make_pair(MakeTimePoint(2000, 1, 1, 0, 0, 0), "20000101000000")));
+                             ::testing::Values(std::make_pair(makeTimePoint(2023, 8, 14, 15, 30, 0), "20230814153000"),
+                                               std::make_pair(makeTimePoint(2000, 1, 1, 0, 0, 0), "20000101000000")));
 
     // -------------------------------------------------------------------------
     // ToString - time_point with TimePointFormat
@@ -282,7 +273,7 @@ namespace ini::test
            ToString_TimePointValue_ExplicitFormat_ReturnsFormattedString)
     {
         auto [format, expected] = GetParam();
-        EXPECT_EQ(conversion::ToString(MakeTimePoint(2023, 8, 14, 15, 30, 0), format), expected);
+        EXPECT_EQ(conversion::toString(makeTimePoint(2023, 8, 14, 15, 30, 0), format), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToStringTimePointExplicitFormatTest,
@@ -305,12 +296,13 @@ namespace ini::test
     TEST_P(IniValueConversionToStringPathTest, ToString_PathValue_ReturnsFormattedString)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::ToString(value), expected);
+        EXPECT_EQ(conversion::toString(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToStringPathTest,
                              ::testing::Values(std::make_pair(std::filesystem::path("foo/bar.txt"), "foo/bar.txt"),
-                                               std::make_pair(std::filesystem::path("C:\\some\\path"), "C:\\some\\path"),
+                                               std::make_pair(std::filesystem::path("C:\\some\\path"),
+                                                              "C:\\some\\path"),
                                                std::make_pair(std::filesystem::path("relative"), "relative"),
                                                std::make_pair(std::filesystem::path(""), "")));
 
@@ -320,17 +312,17 @@ namespace ini::test
 
     TEST(IniValueConversionTest, ToString_EmptyStringValue_ReturnsEmptyString)
     {
-        EXPECT_EQ(conversion::ToString(std::string("")), "");
+        EXPECT_EQ(conversion::toString(std::string("")), "");
     }
 
     TEST(IniValueConversionTest, ToString_WhitespaceStringValue_ReturnsWhitespaceString)
     {
-        EXPECT_EQ(conversion::ToString(std::string(" ")), " ");
+        EXPECT_EQ(conversion::toString(std::string(" ")), " ");
     }
 
     TEST(IniValueConversionTest, ToString_NonEmptyStringValue_ReturnsFormattedString)
     {
-        EXPECT_EQ(conversion::ToString(std::string("Hello, World!")), "Hello, World!");
+        EXPECT_EQ(conversion::toString(std::string("Hello, World!")), "Hello, World!");
     }
 
     // -------------------------------------------------------------------------
@@ -339,7 +331,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromString_EmptyBooleanString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<bool>(""), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<bool>(""), std::invalid_argument);
     }
 
     class IniValueConversionFromStringInvalidBoolTest : public ::testing::TestWithParam<std::string>
@@ -348,7 +340,7 @@ namespace ini::test
 
     TEST_P(IniValueConversionFromStringInvalidBoolTest, FromString_InvalidBooleanFormattedString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<bool>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<bool>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringInvalidBoolTest,
@@ -361,7 +353,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromStringBoolTest, FromString_BooleanFormattedString_ReturnsBooleanValue)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::FromString<bool>(value), expected);
+        EXPECT_EQ(conversion::fromString<bool>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringBoolTest,
@@ -377,7 +369,7 @@ namespace ini::test
     // -------------------------------------------------------------------------
 
     class IniValueConversionFromStringTimePointExplicitFormatTest
-        : public ::testing::TestWithParam<std::tuple<std::string, TimePointFormat, time_point>>
+        : public ::testing::TestWithParam<std::tuple<std::string, TimePointFormat, TimePoint>>
     {
     };
 
@@ -385,21 +377,22 @@ namespace ini::test
            FromString_TimePointValue_ExplicitFormat_ReturnsTimePointValue)
     {
         auto [value, format, expected] = GetParam();
-        EXPECT_EQ(conversion::FromString(value, format), expected);
+        EXPECT_EQ(conversion::fromString(value, format), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
         IniValueConversionTest, IniValueConversionFromStringTimePointExplicitFormatTest,
         ::testing::Values(
-            std::make_tuple("2023-08-14 12:10:01", TimePointFormat::IsoDateTime, MakeTimePoint(2023, 8, 14, 12, 10, 1)),
-            std::make_tuple("2022-12-31", TimePointFormat::IsoDate, MakeTimePoint(2022, 12, 31, 0, 0, 0)),
-            std::make_tuple("20200130120000", TimePointFormat::CompactDateTime, MakeTimePoint(2020, 1, 30, 12, 0, 0)),
-            std::make_tuple("20200130", TimePointFormat::CompactDateOnly, MakeTimePoint(2020, 1, 30, 0, 0, 0)),
-            std::make_tuple("2020/01/01 00:00:00", TimePointFormat::SlashDateTime, MakeTimePoint(2020, 1, 1, 0, 0, 0)),
-            std::make_tuple("2020/01/01", TimePointFormat::SlashDate, MakeTimePoint(2020, 1, 1, 0, 0, 0)),
-            std::make_tuple("20010101", TimePointFormat::CompactDateOnly, MakeTimePoint(2001, 1, 1, 0, 0, 0)),
-            std::make_tuple("20231231235959", TimePointFormat::CompactDateTime, MakeTimePoint(2023, 12, 31, 23, 59, 59)),
-            std::make_tuple(" 2022-12-31 \r\n", TimePointFormat::IsoDate, MakeTimePoint(2022, 12, 31, 0, 0, 0))));
+            std::make_tuple("2023-08-14 12:10:01", TimePointFormat::IsoDateTime, makeTimePoint(2023, 8, 14, 12, 10, 1)),
+            std::make_tuple("2022-12-31", TimePointFormat::IsoDate, makeTimePoint(2022, 12, 31, 0, 0, 0)),
+            std::make_tuple("20200130120000", TimePointFormat::CompactDateTime, makeTimePoint(2020, 1, 30, 12, 0, 0)),
+            std::make_tuple("20200130", TimePointFormat::CompactDateOnly, makeTimePoint(2020, 1, 30, 0, 0, 0)),
+            std::make_tuple("2020/01/01 00:00:00", TimePointFormat::SlashDateTime, makeTimePoint(2020, 1, 1, 0, 0, 0)),
+            std::make_tuple("2020/01/01", TimePointFormat::SlashDate, makeTimePoint(2020, 1, 1, 0, 0, 0)),
+            std::make_tuple("20010101", TimePointFormat::CompactDateOnly, makeTimePoint(2001, 1, 1, 0, 0, 0)),
+            std::make_tuple("20231231235959", TimePointFormat::CompactDateTime,
+                            makeTimePoint(2023, 12, 31, 23, 59, 59)),
+            std::make_tuple(" 2022-12-31 \r\n", TimePointFormat::IsoDate, makeTimePoint(2022, 12, 31, 0, 0, 0))));
 
     class IniValueConversionFromStringTimePointMismatchedFormatTest
         : public ::testing::TestWithParam<std::pair<std::string, TimePointFormat>>
@@ -410,7 +403,7 @@ namespace ini::test
            FromString_TimePointValue_MismatchedExplicitFormat_ThrowsInvalidArgument)
     {
         auto [value, format] = GetParam();
-        EXPECT_THROW(conversion::FromString(value, format), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString(value, format), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringTimePointMismatchedFormatTest,
@@ -430,7 +423,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromString_EmptyTimePointValue_ExplicitFormat_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString("", TimePointFormat::IsoDateTime), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString("", TimePointFormat::IsoDateTime), std::invalid_argument);
     }
 
     // -------------------------------------------------------------------------
@@ -439,7 +432,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromString_EmptyIntegerString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<int>(""), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<int>(""), std::invalid_argument);
     }
 
     class IniValueConversionFromStringInvalidIntTest : public ::testing::TestWithParam<std::string>
@@ -448,7 +441,7 @@ namespace ini::test
 
     TEST_P(IniValueConversionFromStringInvalidIntTest, FromString_InvalidIntegerFormattedString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<int>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<int>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringInvalidIntTest,
@@ -461,7 +454,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromStringIntTest, FromString_IntegerFormattedString_ReturnsIntegerValue)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::FromString<int>(value), expected);
+        EXPECT_EQ(conversion::fromString<int>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringIntTest,
@@ -476,7 +469,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromString_EmptyFloatString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<float>(""), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<float>(""), std::invalid_argument);
     }
 
     class IniValueConversionFromStringInvalidFloatTest : public ::testing::TestWithParam<std::string>
@@ -485,7 +478,7 @@ namespace ini::test
 
     TEST_P(IniValueConversionFromStringInvalidFloatTest, FromString_InvalidFloatFormattedString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<float>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<float>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringInvalidFloatTest,
@@ -498,16 +491,13 @@ namespace ini::test
     TEST_P(IniValueConversionFromStringFloatTest, FromString_FloatFormattedString_ReturnsFloatValue)
     {
         auto [value, expected] = GetParam();
-        EXPECT_FLOAT_EQ(conversion::FromString<float>(value), expected);
+        EXPECT_FLOAT_EQ(conversion::fromString<float>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringFloatTest,
-                             ::testing::Values(std::make_pair("3.14", 3.14f),
-                                               std::make_pair("1.23", 1.23f),
-                                               std::make_pair("0", 0.0f),
-                                               std::make_pair("-100.456", -100.456f),
-                                               std::make_pair("1e3", 1000.0f),
-                                               std::make_pair("2.5e-3", 0.0025f),
+                             ::testing::Values(std::make_pair("3.14", 3.14f), std::make_pair("1.23", 1.23f),
+                                               std::make_pair("0", 0.0f), std::make_pair("-100.456", -100.456f),
+                                               std::make_pair("1e3", 1000.0f), std::make_pair("2.5e-3", 0.0025f),
                                                std::make_pair("1234.567890", 1234.56789f),
                                                std::make_pair("-1.2e+02", -120.0f)));
 
@@ -518,12 +508,11 @@ namespace ini::test
     TEST_P(IniValueConversionFromStringFortranFloatTest, FromString_FortranFormattedFloatString_ReturnsFloatValue)
     {
         auto [value, expected] = GetParam();
-        EXPECT_FLOAT_EQ(conversion::FromString<float>(value), expected);
+        EXPECT_FLOAT_EQ(conversion::fromString<float>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringFortranFloatTest,
-                             ::testing::Values(std::make_pair("1.5D2", 1.5e2f),
-                                               std::make_pair("1.5d2", 1.5e2f),
+                             ::testing::Values(std::make_pair("1.5D2", 1.5e2f), std::make_pair("1.5d2", 1.5e2f),
                                                std::make_pair("-3.25D-01", -3.25e-1f)));
 
     class IniValueConversionFromStringInvalidFortranFloatTest : public ::testing::TestWithParam<std::string>
@@ -533,7 +522,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromStringInvalidFortranFloatTest,
            FromString_InvalidFortranFormattedFloatString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<float>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<float>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringInvalidFortranFloatTest,
@@ -545,7 +534,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromString_EmptyDoubleString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<double>(""), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<double>(""), std::invalid_argument);
     }
 
     class IniValueConversionFromStringInvalidDoubleTest : public ::testing::TestWithParam<std::string>
@@ -554,7 +543,7 @@ namespace ini::test
 
     TEST_P(IniValueConversionFromStringInvalidDoubleTest, FromString_InvalidDoubleFormattedString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<double>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<double>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringInvalidDoubleTest,
@@ -567,27 +556,25 @@ namespace ini::test
     TEST_P(IniValueConversionFromStringDoubleTest, FromString_DoubleFormattedString_ReturnsDoubleValue)
     {
         auto [value, expected] = GetParam();
-        EXPECT_DOUBLE_EQ(conversion::FromString<double>(value), expected);
+        EXPECT_DOUBLE_EQ(conversion::fromString<double>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringDoubleTest,
-                             ::testing::Values(std::make_pair("0", 0.0),
-                                               std::make_pair("3.34343e+00", 3.34343),
-                                               std::make_pair("1.23", 1.23),
-                                               std::make_pair("-100.456", -100.456),
-                                               std::make_pair("1e3", 1000.0),
-                                               std::make_pair("2.5e-3", 0.0025),
+                             ::testing::Values(std::make_pair("0", 0.0), std::make_pair("3.34343e+00", 3.34343),
+                                               std::make_pair("1.23", 1.23), std::make_pair("-100.456", -100.456),
+                                               std::make_pair("1e3", 1000.0), std::make_pair("2.5e-3", 0.0025),
                                                std::make_pair("1234.567890", 1234.56789),
                                                std::make_pair("-1.2e+02", -120.0)));
 
-    class IniValueConversionFromStringFortranDoubleTest : public ::testing::TestWithParam<std::pair<std::string, double>>
+    class IniValueConversionFromStringFortranDoubleTest
+        : public ::testing::TestWithParam<std::pair<std::string, double>>
     {
     };
 
     TEST_P(IniValueConversionFromStringFortranDoubleTest, FromString_FortranFormattedDoubleString_ReturnsDoubleValue)
     {
         auto [value, expected] = GetParam();
-        EXPECT_DOUBLE_EQ(conversion::FromString<double>(value), expected);
+        EXPECT_DOUBLE_EQ(conversion::fromString<double>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringFortranDoubleTest,
@@ -595,12 +582,9 @@ namespace ini::test
                                                std::make_pair("1.234d+05", 1.234e5),
                                                std::make_pair("1.234D-05", 1.234e-5),
                                                std::make_pair("1.234d-05", 1.234e-5),
-                                               std::make_pair("-1.234D+05", -1.234e5),
-                                               std::make_pair("5D3", 5e3),
-                                               std::make_pair("5d3", 5e3),
-                                               std::make_pair("1.5D2", 1.5e2),
-                                               std::make_pair("1.5d2", 1.5e2),
-                                               std::make_pair("-3.25D-01", -3.25e-1)));
+                                               std::make_pair("-1.234D+05", -1.234e5), std::make_pair("5D3", 5e3),
+                                               std::make_pair("5d3", 5e3), std::make_pair("1.5D2", 1.5e2),
+                                               std::make_pair("1.5d2", 1.5e2), std::make_pair("-3.25D-01", -3.25e-1)));
 
     class IniValueConversionFromStringInvalidFortranDoubleTest : public ::testing::TestWithParam<std::string>
     {
@@ -609,7 +593,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromStringInvalidFortranDoubleTest,
            FromString_InvalidFortranFormattedDoubleString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromString<double>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString<double>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringInvalidFortranDoubleTest,
@@ -628,7 +612,7 @@ namespace ini::test
            FromString_InvalidTimePointFormattedString_ThrowsInvalidArgument)
     {
         auto [value, format] = GetParam();
-        EXPECT_THROW(conversion::FromString(value, format), std::invalid_argument);
+        EXPECT_THROW(conversion::fromString(value, format), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringInvalidTimePointTest,
@@ -653,12 +637,13 @@ namespace ini::test
     TEST_P(IniValueConversionFromStringPathTest, FromString_PathFormattedString_ReturnsPathValue)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::FromString<conversion::path>(value), expected);
+        EXPECT_EQ(conversion::fromString<conversion::Path>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringPathTest,
                              ::testing::Values(std::make_pair("foo/bar.txt", std::filesystem::path("foo/bar.txt")),
-                                               std::make_pair("C:\\some\\path", std::filesystem::path("C:\\some\\path")),
+                                               std::make_pair("C:\\some\\path",
+                                                              std::filesystem::path("C:\\some\\path")),
                                                std::make_pair("relative", std::filesystem::path("relative")),
                                                std::make_pair(" trimmed ", std::filesystem::path("trimmed"))));
 
@@ -673,12 +658,11 @@ namespace ini::test
     TEST_P(IniValueConversionFromStringStringTest, FromString_StringValue_ReturnsStringValue)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::FromString<std::string>(value), expected);
+        EXPECT_EQ(conversion::fromString<std::string>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromStringStringTest,
-                             ::testing::Values(std::make_pair("", ""), 
-                                               std::make_pair("   ", ""),
+                             ::testing::Values(std::make_pair("", ""), std::make_pair("   ", ""),
                                                std::make_pair("Hello, World!", "Hello, World!"),
                                                std::make_pair(" XYZ ", "XYZ")));
 
@@ -694,7 +678,7 @@ namespace ini::test
     TEST_P(IniValueConversionToMultiValueStringBoolTest, ToMultiValueString_BooleanValues_ReturnsFormattedString)
     {
         auto [values, expected] = GetParam();
-        EXPECT_EQ(conversion::ToMultiValueString(values), expected);
+        EXPECT_EQ(conversion::toMultiValueString(values), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToMultiValueStringBoolTest,
@@ -714,7 +698,7 @@ namespace ini::test
     TEST_P(IniValueConversionToMultiValueStringIntTest, ToMultiValueString_IntegerValues_ReturnsFormattedString)
     {
         auto [values, expected] = GetParam();
-        EXPECT_EQ(conversion::ToMultiValueString(values), expected);
+        EXPECT_EQ(conversion::toMultiValueString(values), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToMultiValueStringIntTest,
@@ -734,14 +718,14 @@ namespace ini::test
     TEST_P(IniValueConversionToMultiValueStringFloatTest, ToMultiValueString_FloatValues_ReturnsFormattedString)
     {
         auto [values, expected] = GetParam();
-        EXPECT_EQ(conversion::ToMultiValueString(values), expected);
+        EXPECT_EQ(conversion::toMultiValueString(values), expected);
     }
 
-    INSTANTIATE_TEST_SUITE_P(
-        IniValueConversionTest, IniValueConversionToMultiValueStringFloatTest,
-        ::testing::Values(std::make_pair(std::vector<float>{3.14f, -11.12f, 89.44f}, "3.14 -11.12 89.44"),
-                          std::make_pair(std::vector<float>{0.0f, 1.5f, -2.6f}, "0.0 1.5 -2.6"),
-                          std::make_pair(std::vector<float>{100.0f}, "100.0")));
+    INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionToMultiValueStringFloatTest,
+                             ::testing::Values(std::make_pair(std::vector<float>{3.14f, -11.12f, 89.44f},
+                                                              "3.14 -11.12 89.44"),
+                                               std::make_pair(std::vector<float>{0.0f, 1.5f, -2.6f}, "0.0 1.5 -2.6"),
+                                               std::make_pair(std::vector<float>{100.0f}, "100.0")));
 
     // -------------------------------------------------------------------------
     // ToMultiValueString - float with FloatFormat
@@ -757,7 +741,7 @@ namespace ini::test
     {
         auto [format, separator, expected] = GetParam();
         const std::vector<float> values{3.14f, -1.5f};
-        EXPECT_EQ(conversion::ToMultiValueString(values, format, separator), expected);
+        EXPECT_EQ(conversion::toMultiValueString(values, format, separator), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
@@ -779,7 +763,7 @@ namespace ini::test
     TEST_P(IniValueConversionToMultiValueStringDoubleTest, ToMultiValueString_DoubleValues_ReturnsFormattedString)
     {
         auto [values, expected] = GetParam();
-        EXPECT_EQ(conversion::ToMultiValueString(values), expected);
+        EXPECT_EQ(conversion::toMultiValueString(values), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
@@ -802,7 +786,7 @@ namespace ini::test
     {
         auto [format, separator, expected] = GetParam();
         std::vector<double> values = {3.14, -1.5};
-        EXPECT_EQ(conversion::ToMultiValueString(values, format, separator), expected);
+        EXPECT_EQ(conversion::toMultiValueString(values, format, separator), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
@@ -817,7 +801,7 @@ namespace ini::test
     // -------------------------------------------------------------------------
 
     class IniValueConversionToMultiValueStringTimePointTest
-        : public ::testing::TestWithParam<std::pair<std::vector<time_point>, std::string>>
+        : public ::testing::TestWithParam<std::pair<std::vector<TimePoint>, std::string>>
     {
     };
 
@@ -825,22 +809,18 @@ namespace ini::test
            ToMultiValueString_MultipleTimePointValues_ReturnsFormattedString)
     {
         auto [values, expected] = GetParam();
-        EXPECT_EQ(conversion::ToMultiValueString(values, TimePointFormat::CompactDateTime), expected);
+        EXPECT_EQ(conversion::toMultiValueString(values, TimePointFormat::CompactDateTime), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
         IniValueConversionTest, IniValueConversionToMultiValueStringTimePointTest,
-        ::testing::Values(
-            std::make_pair(std::vector<time_point>{
-                                MakeTimePoint(2020, 1, 1, 0, 0, 0)}, "20200101000000"),
-            std::make_pair(std::vector<time_point>{
-                                MakeTimePoint(2021, 1, 4, 18, 0, 0),
-                                MakeTimePoint(2023, 8, 14, 15, 30, 0)},
-                            "20210104180000 20230814153000"),
-            std::make_pair(std::vector<time_point>{
-                                MakeTimePoint(2020, 12, 31, 23, 59, 59),
-                                MakeTimePoint(2020, 1, 1, 12, 0, 0)},
-                            "20201231235959 20200101120000")));
+        ::testing::Values(std::make_pair(std::vector<TimePoint>{makeTimePoint(2020, 1, 1, 0, 0, 0)}, "20200101000000"),
+                          std::make_pair(std::vector<TimePoint>{makeTimePoint(2021, 1, 4, 18, 0, 0),
+                                                                makeTimePoint(2023, 8, 14, 15, 30, 0)},
+                                         "20210104180000 20230814153000"),
+                          std::make_pair(std::vector<TimePoint>{makeTimePoint(2020, 12, 31, 23, 59, 59),
+                                                                makeTimePoint(2020, 1, 1, 12, 0, 0)},
+                                         "20201231235959 20200101120000")));
 
     // -------------------------------------------------------------------------
     // ToMultiValueString - time_point with TimePointFormat
@@ -855,8 +835,8 @@ namespace ini::test
            ToMultiValueString_TimePointValues_ExplicitFormat_ReturnsFormattedString)
     {
         auto [format, separator, expected] = GetParam();
-        std::vector<time_point> values = {MakeTimePoint(2020, 1, 1, 0, 0, 0), MakeTimePoint(2021, 1, 4, 18, 0, 0)};
-        EXPECT_EQ(conversion::ToMultiValueString(values, format, separator), expected);
+        std::vector<TimePoint> values = {makeTimePoint(2020, 1, 1, 0, 0, 0), makeTimePoint(2021, 1, 4, 18, 0, 0)};
+        EXPECT_EQ(conversion::toMultiValueString(values, format, separator), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
@@ -876,7 +856,7 @@ namespace ini::test
     TEST_P(IniValueConversionToMultiValueStringPathTest, ToMultiValueString_PathValues_ReturnsFormattedString)
     {
         auto [values, expected] = GetParam();
-        EXPECT_EQ(conversion::ToMultiValueString(values), expected);
+        EXPECT_EQ(conversion::toMultiValueString(values), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
@@ -897,7 +877,7 @@ namespace ini::test
     TEST_P(IniValueConversionToMultiValueStringStringTest, ToMultiValueString_StringValues_ReturnsFormattedString)
     {
         auto [values, expected] = GetParam();
-        EXPECT_EQ(conversion::ToMultiValueString(values), expected);
+        EXPECT_EQ(conversion::toMultiValueString(values), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
@@ -915,20 +895,20 @@ namespace ini::test
     TEST(IniValueConversionTest, ToMultiValueString_CustomSeparator_ReturnsFormattedString)
     {
         std::vector<int> values = {1, 2, 3};
-        EXPECT_EQ(conversion::ToMultiValueString(values, ';'), "1;2;3");
+        EXPECT_EQ(conversion::toMultiValueString(values, ';'), "1;2;3");
     }
 
     TEST(IniValueConversionTest, ToMultiValueString_BoolValuesAndCustomSeparator_UsesDefaultFormat)
     {
         const std::vector<bool> values{true, false};
 
-        EXPECT_EQ(conversion::ToMultiValueString(values, ';'), "True;False");
+        EXPECT_EQ(conversion::toMultiValueString(values, ';'), "True;False");
     }
 
     TEST(IniValueConversionTest, ToMultiValueString_FloatingPointValuesAndCustomSeparator_UsesDefaultFormat)
     {
-        EXPECT_EQ(conversion::ToMultiValueString(std::vector<float>{1.5f, 2.5f}, ';'), "1.5;2.5");
-        EXPECT_EQ(conversion::ToMultiValueString(std::vector<double>{1.5, 2.5}, ';'), "1.5;2.5");
+        EXPECT_EQ(conversion::toMultiValueString(std::vector<float>{1.5f, 2.5f}, ';'), "1.5;2.5");
+        EXPECT_EQ(conversion::toMultiValueString(std::vector<double>{1.5, 2.5}, ';'), "1.5;2.5");
     }
 
     // -------------------------------------------------------------------------
@@ -937,7 +917,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromMultiValueString_EmptyBooleanString_ReturnsEmptyVector)
     {
-        EXPECT_EQ(conversion::FromMultiValueString<bool>(""), std::vector<bool>{});
+        EXPECT_EQ(conversion::fromMultiValueString<bool>(""), std::vector<bool>{});
     }
 
     class IniValueConversionFromMultiValueStringInvalidBoolTest : public ::testing::TestWithParam<std::string>
@@ -947,7 +927,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromMultiValueStringInvalidBoolTest,
            FromMultiValueString_InvalidBooleanFormattedString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromMultiValueString<bool>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromMultiValueString<bool>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromMultiValueStringInvalidBoolTest,
@@ -962,7 +942,7 @@ namespace ini::test
            FromMultiValueString_BooleanFormattedString_ReturnsBooleanValues)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::FromMultiValueString<bool>(value), expected);
+        EXPECT_EQ(conversion::fromMultiValueString<bool>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
@@ -973,7 +953,8 @@ namespace ini::test
                           std::make_pair("False ", std::vector<bool>{false}),
                           std::make_pair("False\r\nFalse\r\nFalse", std::vector<bool>{false, false, false}),
                           std::make_pair("False No 0", std::vector<bool>{false, false, false}),
-                          std::make_pair("true false 1 0 yes no", std::vector<bool>{true, false, true, false, true, false})));
+                          std::make_pair("true false 1 0 yes no",
+                                         std::vector<bool>{true, false, true, false, true, false})));
 
     // -------------------------------------------------------------------------
     // FromMultiValueString - int
@@ -981,7 +962,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromMultiValueString_EmptyIntegerString_ReturnsEmptyVector)
     {
-        EXPECT_EQ(conversion::FromMultiValueString<int>(""), std::vector<int>{});
+        EXPECT_EQ(conversion::fromMultiValueString<int>(""), std::vector<int>{});
     }
 
     class IniValueConversionFromMultiValueStringInvalidIntTest : public ::testing::TestWithParam<std::string>
@@ -991,7 +972,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromMultiValueStringInvalidIntTest,
            FromMultiValueString_InvalidIntegerFormattedString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromMultiValueString<int>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromMultiValueString<int>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromMultiValueStringInvalidIntTest,
@@ -1006,7 +987,7 @@ namespace ini::test
            FromMultiValueString_IntegerFormattedString_ReturnsIntegerValues)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::FromMultiValueString<int>(value), expected);
+        EXPECT_EQ(conversion::fromMultiValueString<int>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromMultiValueStringIntTest,
@@ -1026,7 +1007,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromMultiValueString_EmptyFloatString_ReturnsEmptyVector)
     {
-        EXPECT_EQ(conversion::FromMultiValueString<float>(""), std::vector<float>{});
+        EXPECT_EQ(conversion::fromMultiValueString<float>(""), std::vector<float>{});
     }
 
     class IniValueConversionFromMultiValueStringInvalidFloatTest : public ::testing::TestWithParam<std::string>
@@ -1036,7 +1017,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromMultiValueStringInvalidFloatTest,
            FromMultiValueString_InvalidFloatFormattedString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromMultiValueString<float>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromMultiValueString<float>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromMultiValueStringInvalidFloatTest,
@@ -1053,7 +1034,7 @@ namespace ini::test
            FromMultiValueString_FloatFormattedString_ReturnsFloatValues)
     {
         auto [value, expected] = GetParam();
-        const std::vector<float> result = conversion::FromMultiValueString<float>(value);
+        const std::vector<float> result = conversion::fromMultiValueString<float>(value);
         ASSERT_EQ(result.size(), expected.size());
         for (std::size_t i = 0; i < result.size(); ++i)
         {
@@ -1081,7 +1062,7 @@ namespace ini::test
            FromMultiValueString_FortranFormattedFloatString_ReturnsFloatValues)
     {
         auto [value, expected] = GetParam();
-        const std::vector<float> result = conversion::FromMultiValueString<float>(value);
+        const std::vector<float> result = conversion::fromMultiValueString<float>(value);
         ASSERT_EQ(result.size(), expected.size());
         for (std::size_t i = 0; i < result.size(); ++i)
         {
@@ -1089,11 +1070,11 @@ namespace ini::test
         }
     }
 
-    INSTANTIATE_TEST_SUITE_P(
-        IniValueConversionTest, IniValueConversionFromMultiValueStringFortranFloatTest,
-        ::testing::Values(std::make_pair("1.5D2 -3.25d-01", std::vector<float>{1.5e2f, -3.25e-1f}),
-                          std::make_pair("1.5d2\r\n2.5D1", std::vector<float>{1.5e2f, 2.5e1f}),
-                          std::make_pair("5D3 1.0e2 -2.0", std::vector<float>{5e3f, 1.0e2f, -2.0f})));
+    INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromMultiValueStringFortranFloatTest,
+                             ::testing::Values(std::make_pair("1.5D2 -3.25d-01", std::vector<float>{1.5e2f, -3.25e-1f}),
+                                               std::make_pair("1.5d2\r\n2.5D1", std::vector<float>{1.5e2f, 2.5e1f}),
+                                               std::make_pair("5D3 1.0e2 -2.0",
+                                                              std::vector<float>{5e3f, 1.0e2f, -2.0f})));
 
     // -------------------------------------------------------------------------
     // FromMultiValueString - double
@@ -1101,7 +1082,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromMultiValueString_EmptyDoubleString_ReturnsEmptyVector)
     {
-        EXPECT_EQ(conversion::FromMultiValueString<double>(""), std::vector<double>{});
+        EXPECT_EQ(conversion::fromMultiValueString<double>(""), std::vector<double>{});
     }
 
     class IniValueConversionFromMultiValueStringInvalidDoubleTest : public ::testing::TestWithParam<std::string>
@@ -1111,7 +1092,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromMultiValueStringInvalidDoubleTest,
            FromMultiValueString_InvalidDoubleFormattedString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromMultiValueString<double>(GetParam()), std::invalid_argument);
+        EXPECT_THROW(conversion::fromMultiValueString<double>(GetParam()), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromMultiValueStringInvalidDoubleTest,
@@ -1128,7 +1109,7 @@ namespace ini::test
            FromMultiValueString_DoubleFormattedString_ReturnsDoubleValues)
     {
         auto [value, expected] = GetParam();
-        const std::vector<double> result = conversion::FromMultiValueString<double>(value);
+        const std::vector<double> result = conversion::fromMultiValueString<double>(value);
         ASSERT_EQ(result.size(), expected.size());
         for (std::size_t i = 0; i < result.size(); ++i)
         {
@@ -1156,7 +1137,7 @@ namespace ini::test
            FromMultiValueString_FortranFormattedDoubleString_ReturnsDoubleValues)
     {
         auto [value, expected] = GetParam();
-        const std::vector<double> result = conversion::FromMultiValueString<double>(value);
+        const std::vector<double> result = conversion::fromMultiValueString<double>(value);
         ASSERT_EQ(result.size(), expected.size());
         for (std::size_t i = 0; i < result.size(); ++i)
         {
@@ -1177,7 +1158,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromMultiValueString_EmptyTimePointString_ReturnsEmptyVector)
     {
-        EXPECT_EQ(conversion::FromMultiValueString("", TimePointFormat::IsoDate), std::vector<time_point>{});
+        EXPECT_EQ(conversion::fromMultiValueString("", TimePointFormat::IsoDate), std::vector<TimePoint>{});
     }
 
     class IniValueConversionFromMultiValueStringInvalidTimePointTest : public ::testing::TestWithParam<std::string>
@@ -1187,20 +1168,18 @@ namespace ini::test
     TEST_P(IniValueConversionFromMultiValueStringInvalidTimePointTest,
            FromMultiValueString_InvalidTimePointFormattedString_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(conversion::FromMultiValueString(GetParam(), TimePointFormat::IsoDate), std::invalid_argument);
+        EXPECT_THROW(conversion::fromMultiValueString(GetParam(), TimePointFormat::IsoDate), std::invalid_argument);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniValueConversionTest, IniValueConversionFromMultiValueStringInvalidTimePointTest,
                              ::testing::Values("invalid", "2023-08-14 invalid", "true false",
                                                "12/31/2020 2020/01/01 12:00:00 invalid",
-                                               "2023-08-14 12:00:00 invalid 2022-01-01",
-                                               "invalid date1 invalid date2",
-                                               "2021-01-04 18:00:00 invalid time",
-                                               "2023/08/14 15:30:00 invalid format",
+                                               "2023-08-14 12:00:00 invalid 2022-01-01", "invalid date1 invalid date2",
+                                               "2021-01-04 18:00:00 invalid time", "2023/08/14 15:30:00 invalid format",
                                                "2021-01-01 2020/12/31"));
 
     class IniValueConversionFromMultiValueStringTimePointTest
-        : public ::testing::TestWithParam<std::tuple<std::string, TimePointFormat, std::vector<time_point>>>
+        : public ::testing::TestWithParam<std::tuple<std::string, TimePointFormat, std::vector<TimePoint>>>
     {
     };
 
@@ -1208,7 +1187,7 @@ namespace ini::test
            FromMultiValueString_TimePointFormattedString_ReturnsTimePointValues)
     {
         auto [value, format, expected] = GetParam();
-        const auto result = conversion::FromMultiValueString(value, format);
+        const auto result = conversion::fromMultiValueString(value, format);
 
         ASSERT_EQ(result.size(), expected.size());
         for (std::size_t i = 0; i < result.size(); ++i)
@@ -1220,26 +1199,26 @@ namespace ini::test
     INSTANTIATE_TEST_SUITE_P(
         IniValueConversionTest, IniValueConversionFromMultiValueStringTimePointTest,
         ::testing::Values(std::make_tuple("2023-08-14", TimePointFormat::IsoDate,
-                                          std::vector<time_point>{MakeTimePoint(2023, 8, 14, 0, 0, 0)}),
+                                          std::vector<TimePoint>{makeTimePoint(2023, 8, 14, 0, 0, 0)}),
                           std::make_tuple("2021-01-01\r\n2022-01-01", TimePointFormat::IsoDate,
-                                          std::vector<time_point>{MakeTimePoint(2021, 1, 1, 0, 0, 0),
-                                                                  MakeTimePoint(2022, 1, 1, 0, 0, 0)}),
+                                          std::vector<TimePoint>{makeTimePoint(2021, 1, 1, 0, 0, 0),
+                                                                 makeTimePoint(2022, 1, 1, 0, 0, 0)}),
                           std::make_tuple("2021/01/01 2020/12/31", TimePointFormat::SlashDate,
-                                          std::vector<time_point>{MakeTimePoint(2021, 1, 1, 0, 0, 0),
-                                                                  MakeTimePoint(2020, 12, 31, 0, 0, 0)})));
+                                          std::vector<TimePoint>{makeTimePoint(2021, 1, 1, 0, 0, 0),
+                                                                 makeTimePoint(2020, 12, 31, 0, 0, 0)})));
 
     TEST(IniValueConversionTest, FromMultiValueString_TimePointsWithCustomDelimiter_ReturnsTimePointValues)
     {
-        const auto result = conversion::FromMultiValueString(" ; 2023-08-14 12:10:01;;\r\n2020-01-01 00:00:00; ",
+        const auto result = conversion::fromMultiValueString(" ; 2023-08-14 12:10:01;;\r\n2020-01-01 00:00:00; ",
                                                              TimePointFormat::IsoDateTime, ';');
 
-        EXPECT_EQ(result, (std::vector<time_point>{
-                              MakeTimePoint(2023, 8, 14, 12, 10, 1), MakeTimePoint(2020, 1, 1, 0, 0, 0)}));
+        EXPECT_EQ(result,
+                  (std::vector<TimePoint>{makeTimePoint(2023, 8, 14, 12, 10, 1), makeTimePoint(2020, 1, 1, 0, 0, 0)}));
     }
 
     TEST(IniValueConversionTest, FromMultiValueString_WhitespaceTimePointString_ReturnsEmptyVector)
     {
-        EXPECT_TRUE(conversion::FromMultiValueString(" ;\r\n; ", TimePointFormat::IsoDate, ';').empty());
+        EXPECT_TRUE(conversion::fromMultiValueString(" ;\r\n; ", TimePointFormat::IsoDate, ';').empty());
     }
 
     // -------------------------------------------------------------------------
@@ -1248,7 +1227,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromMultiValueString_EmptyPathString_ReturnsEmptyVector)
     {
-        EXPECT_EQ(conversion::FromMultiValueString<conversion::path>(""), std::vector<std::filesystem::path>{});
+        EXPECT_EQ(conversion::fromMultiValueString<conversion::Path>(""), std::vector<std::filesystem::path>{});
     }
 
     class IniValueConversionFromMultiValueStringPathTest
@@ -1259,7 +1238,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromMultiValueStringPathTest, FromMultiValueString_PathFormattedString_ReturnsPathValues)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::FromMultiValueString<conversion::path>(value), expected);
+        EXPECT_EQ(conversion::fromMultiValueString<conversion::Path>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
@@ -1274,7 +1253,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromMultiValueString_EmptyString_ReturnsEmptyVector)
     {
-        EXPECT_EQ(conversion::FromMultiValueString<std::string>(""), std::vector<std::string>{});
+        EXPECT_EQ(conversion::fromMultiValueString<std::string>(""), std::vector<std::string>{});
     }
 
     class IniValueConversionFromMultiValueStringStringTest
@@ -1285,7 +1264,7 @@ namespace ini::test
     TEST_P(IniValueConversionFromMultiValueStringStringTest, FromMultiValueString_StringValue_ReturnsStringValues)
     {
         auto [value, expected] = GetParam();
-        EXPECT_EQ(conversion::FromMultiValueString<std::string>(value), expected);
+        EXPECT_EQ(conversion::fromMultiValueString<std::string>(value), expected);
     }
 
     INSTANTIATE_TEST_SUITE_P(
@@ -1301,7 +1280,7 @@ namespace ini::test
 
     TEST(IniValueConversionTest, FromMultiValueString_CustomDelimiter_ReturnsValues)
     {
-        const std::vector<int> result = conversion::FromMultiValueString<int>("1;2;3", ';');
+        const std::vector<int> result = conversion::fromMultiValueString<int>("1;2;3", ';');
         EXPECT_EQ(result, (std::vector<int>{1, 2, 3}));
     }
 

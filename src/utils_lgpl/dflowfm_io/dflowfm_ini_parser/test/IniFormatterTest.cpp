@@ -15,40 +15,40 @@ namespace ini::test
     // Fixtures
     // -------------------------------------------------------------------------
 
-    static IniProperty CreateProperty(const std::string& key = "property", const std::string& value = "value",
+    static IniProperty createProperty(const std::string& key = "property", const std::string& value = "value",
                                       const std::string& comment = "comment")
     {
         return IniProperty(key, value, comment);
     }
 
-    static IniSection CreateEmptySection() { return IniSection("section"); }
+    static IniSection createEmptySection() { return IniSection("section"); }
 
-    static IniSection CreateSection(const std::string& name = "section")
+    static IniSection createSection(const std::string& name = "section")
     {
         IniSection section(name);
-        section.AddProperty(CreateProperty("property1", "value1"));
-        section.AddProperty(CreateProperty("property2", "value2"));
-        section.AddProperty(CreateProperty("property3", "value3"));
+        section.addProperty(createProperty("property1", "value1"));
+        section.addProperty(createProperty("property2", "value2"));
+        section.addProperty(createProperty("property3", "value3"));
         return section;
     }
 
-    static IniData CreateEmptyIniData() { return IniData(); }
+    static IniData createEmptyIniData() { return IniData(); }
 
-    static IniData CreateIniData(const IniSection& section)
+    static IniData createIniData(const IniSection& section)
     {
-        IniData iniData;
-        iniData.AddSection(section);
-        return iniData;
+        IniData ini_data;
+        ini_data.addSection(section);
+        return ini_data;
     }
 
-    static IniData CreateIniDataWithSingleSection() { return CreateIniData(CreateSection()); }
+    static IniData createIniDataWithSingleSection() { return createIniData(createSection()); }
 
-    static IniData CreateIniDataFromProperty(const std::string& key = "property", const std::string& value = "value",
+    static IniData createIniDataFromProperty(const std::string& key = "property", const std::string& value = "value",
                                              const std::string& comment = "comment")
     {
-        IniSection section = CreateEmptySection();
-        section.AddProperty(CreateProperty(key, value, comment));
-        return CreateIniData(section);
+        IniSection section = createEmptySection();
+        section.addProperty(createProperty(key, value, comment));
+        return createIniData(section);
     }
 
     // -------------------------------------------------------------------------
@@ -57,9 +57,9 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_EmptyIniData_ReturnsEmptyString)
     {
-        IniData iniData = CreateEmptyIniData();
+        IniData ini_data = createEmptyIniData();
 
-        const std::string ini = Format(iniData);
+        const std::string ini = format(ini_data);
 
         EXPECT_EQ(ini, "");
     }
@@ -70,9 +70,9 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_EmptySection_ReturnsFormattedString)
     {
-        IniData iniData = CreateIniData(CreateEmptySection());
+        IniData ini_data = createIniData(createEmptySection());
 
-        const std::string ini = Format(iniData);
+        const std::string ini = format(ini_data);
         const std::string expected = "[section]\n";
 
         EXPECT_EQ(ini, expected);
@@ -80,13 +80,13 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_SectionWithComments_ReturnsFormattedString)
     {
-        IniSection section = CreateEmptySection();
-        section.AddComment("comment1");
-        section.AddComment("comment2");
+        IniSection section = createEmptySection();
+        section.addComment("comment1");
+        section.addComment("comment2");
 
-        IniData iniData = CreateIniData(section);
+        IniData ini_data = createIniData(section);
 
-        const std::string ini = Format(iniData);
+        const std::string ini = format(ini_data);
         const std::string expected =
             "# comment1\n"
             "# comment2\n"
@@ -97,13 +97,13 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_SectionWithEmptyComment_WritesEmptyLine)
     {
-        IniSection section = CreateEmptySection();
-        section.AddComment("comment");
-        section.AddComment("");
+        IniSection section = createEmptySection();
+        section.addComment("comment");
+        section.addComment("");
 
-        IniData iniData = CreateIniData(section);
+        IniData ini_data = createIniData(section);
 
-        const std::string ini = Format(iniData);
+        const std::string ini = format(ini_data);
         const std::string expected =
             "# comment\n"
             "\n"
@@ -114,15 +114,15 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_SectionWithCommentsAndWriteCommentsIsFalse_ReturnsFormattedString)
     {
-        IniSection section = CreateEmptySection();
-        section.AddComment("comment1");
-        section.AddComment("comment2");
+        IniSection section = createEmptySection();
+        section.addComment("comment1");
+        section.addComment("comment2");
 
-        IniData iniData = CreateIniData(section);
+        IniData ini_data = createIniData(section);
         IniFormatterOptions options;
-        options.writeComments = false;
+        options.write_comments = false;
 
-        const std::string ini = Format(iniData, {}, options);
+        const std::string ini = format(ini_data, {}, options);
         const std::string expected = "[section]\n";
 
         EXPECT_EQ(ini, expected);
@@ -134,11 +134,11 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_WriteEmptySectionsIsFalse_SkipsEmptySection)
     {
-        IniData iniData = CreateIniData(CreateEmptySection());
+        IniData ini_data = createIniData(createEmptySection());
         IniFormatterOptions options;
-        options.writeEmptySections = false;
+        options.write_empty_sections = false;
 
-        const std::string ini = Format(iniData, {}, options);
+        const std::string ini = format(ini_data, {}, options);
         const std::string expected = "";
 
         EXPECT_EQ(ini, expected);
@@ -146,11 +146,11 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_WriteEmptySectionsIsTrue_WritesEmptySection)
     {
-        IniData iniData = CreateIniData(CreateEmptySection());
+        IniData ini_data = createIniData(createEmptySection());
         IniFormatterOptions options;
-        options.writeEmptySections = true;
+        options.write_empty_sections = true;
 
-        const std::string ini = Format(iniData, {}, options);
+        const std::string ini = format(ini_data, {}, options);
         const std::string expected = "[section]\n";
 
         EXPECT_EQ(ini, expected);
@@ -162,9 +162,9 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_PropertiesAndComments_ReturnsFormattedString)
     {
-        IniData iniData = CreateIniDataWithSingleSection();
+        IniData ini_data = createIniDataWithSingleSection();
 
-        const std::string ini = Format(iniData);
+        const std::string ini = format(ini_data);
         const std::string expected =
             "[section]\n"
             "property1             = value1               # comment\n"
@@ -177,9 +177,9 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_PropertyAndEmptyComment_SkipsComment)
     {
-        IniData iniData = CreateIniDataFromProperty("property", "value", "");
+        IniData ini_data = createIniDataFromProperty("property", "value", "");
 
-        const std::string ini = Format(iniData);
+        const std::string ini = format(ini_data);
         const std::string expected =
             "[section]\n"
             "property              = value               \n"
@@ -190,11 +190,11 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_PropertiesAndCommentsAndWriteCommentsIsFalse_ReturnsFormattedString)
     {
-        IniData iniData = CreateIniDataWithSingleSection();
+        IniData ini_data = createIniDataWithSingleSection();
         IniFormatterOptions options;
-        options.writeComments = false;
+        options.write_comments = false;
 
-        const std::string ini = Format(iniData, {}, options);
+        const std::string ini = format(ini_data, {}, options);
         const std::string expected =
             "[section]\n"
             "property1             = value1              \n"
@@ -211,11 +211,11 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_WritePropertyWithoutValueIsFalse_SkipsEmptyValueProperty)
     {
-        IniData iniData = CreateIniDataFromProperty("property", "", "");
+        IniData ini_data = createIniDataFromProperty("property", "", "");
         IniFormatterOptions options;
-        options.writePropertyWithoutValue = false;
+        options.write_property_without_value = false;
 
-        const std::string ini = Format(iniData, {}, options);
+        const std::string ini = format(ini_data, {}, options);
         const std::string expected =
             "[section]\n"
             "\n";
@@ -225,11 +225,11 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_WritePropertyWithoutValueIsTrue_WritesEmptyValueProperty)
     {
-        IniData iniData = CreateIniDataFromProperty("property", "", "");
+        IniData ini_data = createIniDataFromProperty("property", "", "");
         IniFormatterOptions options;
-        options.writePropertyWithoutValue = true;
+        options.write_property_without_value = true;
 
-        const std::string ini = Format(iniData, {}, options);
+        const std::string ini = format(ini_data, {}, options);
         const std::string expected =
             "[section]\n"
             "property              =                     \n"
@@ -244,15 +244,15 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_WithPropertyFormattingConfigured_ReturnsFormattedString)
     {
-        IniData iniData = CreateIniDataWithSingleSection();
+        IniData ini_data = createIniDataWithSingleSection();
         IniFormatterOptions options;
-        options.propertyIndentationLevel = 4;
-        options.propertyKeyWidth = 10;
-        options.propertyValueWidth = 10;
-        options.propertyAssignmentPadding = 1;
-        options.propertyCommentPadding = 1;
+        options.property_indentation_level = 4;
+        options.property_key_width = 10;
+        options.property_value_width = 10;
+        options.property_assignment_padding = 1;
+        options.property_comment_padding = 1;
 
-        const std::string ini = Format(iniData, {}, options);
+        const std::string ini = format(ini_data, {}, options);
         const std::string expected =
             "[section]\n"
             "    property1  = value1     # comment\n"
@@ -265,19 +265,19 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_PropertyKeyExceedsKeyWidth_CompensatesValueWidth)
     {
-        IniSection section = CreateEmptySection();
-        section.AddProperty(CreateProperty("short", "value1", "comment1"));
-        section.AddProperty(CreateProperty("averylongkey", "value2", "comment2"));
-        section.AddProperty(CreateProperty("medium", "value3", "comment3"));
+        IniSection section = createEmptySection();
+        section.addProperty(createProperty("short", "value1", "comment1"));
+        section.addProperty(createProperty("averylongkey", "value2", "comment2"));
+        section.addProperty(createProperty("medium", "value3", "comment3"));
 
-        IniData iniData = CreateIniData(section);
+        IniData ini_data = createIniData(section);
         IniFormatterOptions options;
-        options.propertyKeyWidth = 10;
-        options.propertyValueWidth = 10;
-        options.propertyAssignmentPadding = 1;
-        options.propertyCommentPadding = 1;
+        options.property_key_width = 10;
+        options.property_value_width = 10;
+        options.property_assignment_padding = 1;
+        options.property_comment_padding = 1;
 
-        const std::string ini = Format(iniData, {}, options);
+        const std::string ini = format(ini_data, {}, options);
         const std::string expected =
             "[section]\n"
             "short      = value1     # comment1\n"
@@ -290,10 +290,10 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_WithEmptySpacePropertyFormattingConfigured_ReturnsFormattedString)
     {
-        IniData iniData = CreateIniDataWithSingleSection();
-        IniFormatterOptions options = IniFormatterOptions::EmptySpace();
+        IniData ini_data = createIniDataWithSingleSection();
+        IniFormatterOptions options = IniFormatterOptions::emptySpace();
 
-        const std::string ini = Format(iniData, {}, options);
+        const std::string ini = format(ini_data, {}, options);
         const std::string expected =
             "[section]\n"
             "property1=value1#comment\n"
@@ -315,9 +315,9 @@ namespace ini::test
     TEST_P(IniFormatterSpecialCharactersTest, Format_PropertyWithSpecialCharacters_ReturnsFormattedString)
     {
         auto [key, value] = GetParam();
-        IniData iniData = CreateIniDataFromProperty(key, value, "");
+        IniData ini_data = createIniDataFromProperty(key, value, "");
 
-        const std::string ini = Format(iniData);
+        const std::string ini = format(ini_data);
 
         EXPECT_TRUE(ini.find(key) != std::string::npos) << "Expected key '" << key << "' in:\n" << ini;
         EXPECT_TRUE(ini.find(value) != std::string::npos) << "Expected value '" << value << "' in:\n" << ini;
@@ -335,15 +335,15 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_WithIniSchemeConfigured_ReturnsFormattedString)
     {
-        IniData iniData = CreateIniDataWithSingleSection();
+        IniData ini_data = createIniDataWithSingleSection();
 
         IniScheme scheme;
-        scheme.commentDelimiter = ';';
-        scheme.sectionStartDelimiter = '<';
-        scheme.sectionEndDelimiter = '>';
-        scheme.propertyAssignmentDelimiter = ':';
+        scheme.comment_delimiter = ';';
+        scheme.section_start_delimiter = '<';
+        scheme.section_end_delimiter = '>';
+        scheme.property_assignment_delimiter = ':';
 
-        const std::string ini = Format(iniData, scheme);
+        const std::string ini = format(ini_data, scheme);
         const std::string expected =
             "<section>\n"
             "property1             : value1               ; comment\n"
@@ -360,20 +360,20 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_EmptyIniData_WritesEmptyStringToStream)
     {
-        IniData iniData = CreateEmptyIniData();
+        IniData ini_data = createEmptyIniData();
 
         std::ostringstream oss;
-        Format(iniData, oss);
+        format(ini_data, oss);
 
         EXPECT_EQ(oss.str(), "");
     }
 
     TEST(IniFormatterTest, Format_SectionWithPropertiesAndComments_WritesToStream)
     {
-        IniData iniData = CreateIniDataWithSingleSection();
+        IniData ini_data = createIniDataWithSingleSection();
 
         std::ostringstream oss;
-        Format(iniData, oss);
+        format(ini_data, oss);
 
         const std::string expected =
             "[section]\n"
@@ -387,14 +387,14 @@ namespace ini::test
 
     TEST(IniFormatterTest, Format_FormatToStreamAndFormatToString_ReturnSameResult)
     {
-        IniData iniData = CreateIniDataWithSingleSection();
+        IniData ini_data = createIniDataWithSingleSection();
 
-        const std::string fromString = Format(iniData);
+        const std::string from_string = format(ini_data);
 
         std::ostringstream oss;
-        Format(iniData, oss);
+        format(ini_data, oss);
 
-        EXPECT_EQ(fromString, oss.str());
+        EXPECT_EQ(from_string, oss.str());
     }
 
 } // namespace ini::test

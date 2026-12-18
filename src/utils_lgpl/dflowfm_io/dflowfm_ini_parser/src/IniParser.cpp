@@ -19,404 +19,392 @@ namespace ini
         class ParsingContext
         {
         public:
-            ParsingContext(const IniScheme& scheme, const IniParserOptions& options) : scheme(scheme), options(options)
+            ParsingContext(const IniScheme& scheme, const IniParserOptions& options)
+                : scheme_(scheme), options_(options)
             {
             }
 
-            IniData Parse(std::istream& stream);
+            IniData parse(std::istream& stream);
 
         private:
-            const IniScheme& scheme;
-            const IniParserOptions& options;
+            const IniScheme& scheme_;
+            const IniParserOptions& options_;
 
-            IniData iniData;
-            IniSection* currentSection{nullptr};
-            IniProperty* currentProperty{nullptr};
+            IniData ini_data_;
+            IniSection* current_section_{nullptr};
+            IniProperty* current_property_{nullptr};
 
-            std::vector<std::string> values;
-            std::vector<std::string> blockComments;
-            std::vector<std::string> inlineComments;
+            std::vector<std::string> values_;
+            std::vector<std::string> block_comments_;
+            std::vector<std::string> inline_comments_;
 
-            std::unordered_set<std::string> foundSections;
-            std::unordered_set<std::string> foundProperties;
-            std::unordered_set<char> invalidStartChars;
+            std::unordered_set<std::string> found_sections_;
+            std::unordered_set<std::string> found_properties_;
+            std::unordered_set<char> invalid_start_chars_;
 
-            std::string currentLine;
-            int lineNumber{0};
-            bool multiLineContinuation{false};
+            std::string current_line_;
+            int line_number_{0};
+            bool multi_line_continuation_{false};
 
-            void SetInvalidChars();
-            void CleanCurrentLine();
-            void StripByteOrderMark();
-            void ParseCurrentLine();
+            void setInvalidChars();
+            void cleanCurrentLine();
+            void stripByteOrderMark();
+            void parseCurrentLine();
 
-            bool IsEmptyLine() const;
-            bool IsValidLineStart() const;
-            bool IsCommentLine() const;
-            bool IsSectionLine() const;
-            bool IsPropertyLine() const;
-            bool IsMultiLineContinuation() const;
+            bool isEmptyLine() const;
+            bool isValidLineStart() const;
+            bool isCommentLine() const;
+            bool isSectionLine() const;
+            bool isPropertyLine() const;
+            bool isMultiLineContinuation() const;
 
-            void HandleInvalidLineFormat() const;
+            void handleInvalidLineFormat() const;
 
-            void ParseCommentLine();
-            void ParseSectionLine();
-            void ParsePropertyLine();
-            void ParseMultiLineValueLine();
+            void parseCommentLine();
+            void parseSectionLine();
+            void parsePropertyLine();
+            void parseMultiLineValueLine();
 
-            void ValidateSectionName(std::string_view name);
-            void ValidatePropertyKey(std::string_view key);
-            void ValidatePropertyValue(std::string_view value);
+            void validateSectionName(std::string_view name);
+            void validatePropertyKey(std::string_view key);
+            void validatePropertyValue(std::string_view value);
 
-            void AddNewSection(std::string name);
-            void AddNewProperty(std::string key, std::string value, std::string comment = {});
-            void AddValueAndComment(std::string value, std::string comment);
-            void FinalizeCurrentProperty();
+            void addNewSection(std::string name);
+            void addNewProperty(std::string key, std::string value, std::string comment = {});
+            void addValueAndComment(std::string value, std::string comment);
+            void finalizeCurrentProperty();
 
-            bool HasMultiLineContinuation(std::string_view value) const;
-            std::string CleanupMultiLineValue(std::string value) const;
+            bool hasMultiLineContinuation(std::string_view value) const;
+            std::string cleanupMultiLineValue(std::string value) const;
         };
 
-        IniData ParsingContext::Parse(std::istream& stream)
+        IniData ParsingContext::parse(std::istream& stream)
         {
-            SetInvalidChars();
+            setInvalidChars();
 
-            while (std::getline(stream, currentLine))
+            while (std::getline(stream, current_line_))
             {
-                lineNumber++;
-                CleanCurrentLine();
-                ParseCurrentLine();
+                line_number_++;
+                cleanCurrentLine();
+                parseCurrentLine();
             }
 
-            FinalizeCurrentProperty();
-            return std::move(iniData);
+            finalizeCurrentProperty();
+            return std::move(ini_data_);
         }
 
-        void ParsingContext::SetInvalidChars()
+        void ParsingContext::setInvalidChars()
         {
-            invalidStartChars = {'*', ':', ';', ']', '[', '\\', '?', '!', '@', '#', '$',
-                                 '%', '^', '&', '(', ')', '<',  '>', '|', '~', '`'};
+            invalid_start_chars_ = {'*', ':', ';', ']', '[', '\\', '?', '!', '@', '#', '$',
+                                    '%', '^', '&', '(', ')', '<',  '>', '|', '~', '`'};
 
-            invalidStartChars.erase(scheme.commentDelimiter);
-            invalidStartChars.erase(scheme.sectionStartDelimiter);
+            invalid_start_chars_.erase(scheme_.comment_delimiter);
+            invalid_start_chars_.erase(scheme_.section_start_delimiter);
         }
 
-        void ParsingContext::CleanCurrentLine()
+        void ParsingContext::cleanCurrentLine()
         {
-            if (lineNumber == 1)
+            if (line_number_ == 1)
             {
-                StripByteOrderMark();
+                stripByteOrderMark();
             }
 
-            currentLine.erase(std::remove(currentLine.begin(), currentLine.end(), '\0'), currentLine.end());
-            std::replace(currentLine.begin(), currentLine.end(), '\t', ' ');
-            currentLine = trim(std::move(currentLine));
+            current_line_.erase(std::remove(current_line_.begin(), current_line_.end(), '\0'), current_line_.end());
+            std::replace(current_line_.begin(), current_line_.end(), '\t', ' ');
+            current_line_ = trim(std::move(current_line_));
         }
 
-        void ParsingContext::StripByteOrderMark()
+        void ParsingContext::stripByteOrderMark()
         {
-            constexpr std::string_view utf8BOM = "\xEF\xBB\xBF";
-            if (currentLine.starts_with(utf8BOM))
+            constexpr std::string_view utf8_bom = "\xEF\xBB\xBF";
+            if (current_line_.starts_with(utf8_bom))
             {
-                currentLine.erase(0, utf8BOM.size());
+                current_line_.erase(0, utf8_bom.size());
             }
         }
 
-        void ParsingContext::ParseCurrentLine()
+        void ParsingContext::parseCurrentLine()
         {
-            if (IsEmptyLine())
+            if (isEmptyLine())
             {
                 return;
             }
 
-            if (!IsValidLineStart())
+            if (!isValidLineStart())
             {
-                HandleInvalidLineFormat();
+                handleInvalidLineFormat();
             }
 
-            if (IsCommentLine())
+            if (isCommentLine())
             {
-                ParseCommentLine();
+                parseCommentLine();
             }
-            else if (IsSectionLine())
+            else if (isSectionLine())
             {
-                FinalizeCurrentProperty();
-                ParseSectionLine();
+                finalizeCurrentProperty();
+                parseSectionLine();
             }
-            else if (IsPropertyLine())
+            else if (isPropertyLine())
             {
-                FinalizeCurrentProperty();
-                ParsePropertyLine();
+                finalizeCurrentProperty();
+                parsePropertyLine();
             }
-            else if (IsMultiLineContinuation())
+            else if (isMultiLineContinuation())
             {
-                ParseMultiLineValueLine();
+                parseMultiLineValueLine();
             }
             else
             {
-                HandleInvalidLineFormat();
+                handleInvalidLineFormat();
             }
         }
 
-        bool ParsingContext::IsEmptyLine() const
+        bool ParsingContext::isEmptyLine() const { return current_line_.empty(); }
+
+        bool ParsingContext::isValidLineStart() const
         {
-            return currentLine.empty();
+            return invalid_start_chars_.find(current_line_[0]) == invalid_start_chars_.end();
         }
 
-        bool ParsingContext::IsValidLineStart() const
+        bool ParsingContext::isCommentLine() const { return current_line_[0] == scheme_.comment_delimiter; }
+
+        bool ParsingContext::isSectionLine() const { return current_line_[0] == scheme_.section_start_delimiter; }
+
+        bool ParsingContext::isPropertyLine() const
         {
-            return invalidStartChars.find(currentLine[0]) == invalidStartChars.end();
+            const std::size_t assignment_index = current_line_.find(scheme_.property_assignment_delimiter);
+            const std::size_t comment_index = current_line_.find(scheme_.comment_delimiter);
+
+            return assignment_index < comment_index;
         }
 
-        bool ParsingContext::IsCommentLine() const
+        bool ParsingContext::isMultiLineContinuation() const { return multi_line_continuation_; }
+
+        void ParsingContext::handleInvalidLineFormat() const
         {
-            return currentLine[0] == scheme.commentDelimiter;
+            throw std::format_error(std::format("Error on line {}: invalid INI-formatted text.", line_number_));
         }
 
-        bool ParsingContext::IsSectionLine() const
+        void ParsingContext::parseCommentLine()
         {
-            return currentLine[0] == scheme.sectionStartDelimiter;
-        }
-
-        bool ParsingContext::IsPropertyLine() const
-        {
-            const std::size_t assignmentIndex = currentLine.find(scheme.propertyAssignmentDelimiter);
-            const std::size_t commentIndex = currentLine.find(scheme.commentDelimiter);
-            
-            return assignmentIndex < commentIndex;
-        }
-
-        bool ParsingContext::IsMultiLineContinuation() const
-        {
-            return multiLineContinuation;
-        }
-
-        void ParsingContext::HandleInvalidLineFormat() const
-        {
-            throw std::format_error(std::format("Error on line {}: invalid INI-formatted text.", lineNumber));
-        }
-
-        void ParsingContext::ParseCommentLine()
-        {
-            if (!options.parseComments)
+            if (!options_.parse_comments)
             {
                 return;
             }
 
-            const std::size_t commentIndex = currentLine.find(scheme.commentDelimiter);
-            std::string comment = trim(currentLine.substr(commentIndex + 1));
+            const std::size_t comment_index = current_line_.find(scheme_.comment_delimiter);
+            std::string comment = trim(current_line_.substr(comment_index + 1));
 
-            blockComments.push_back(std::move(comment));
+            block_comments_.push_back(std::move(comment));
         }
 
-        void ParsingContext::ParseSectionLine()
+        void ParsingContext::parseSectionLine()
         {
-            const std::size_t commentIndex = currentLine.find(scheme.commentDelimiter);
-            const std::string sectionPart =
-                commentIndex != std::string::npos ? trim(currentLine.substr(0, commentIndex)) : currentLine;
+            const std::size_t comment_index = current_line_.find(scheme_.comment_delimiter);
+            const std::string section_part =
+                comment_index != std::string::npos ? trim(current_line_.substr(0, comment_index)) : current_line_;
 
-            const std::size_t endIndex = sectionPart.rfind(scheme.sectionEndDelimiter);
+            const std::size_t end_index = section_part.rfind(scheme_.section_end_delimiter);
 
-            if (endIndex == std::string::npos ||
-                sectionPart.back() != scheme.sectionEndDelimiter ||
-                sectionPart.find(scheme.sectionStartDelimiter, 1) != std::string::npos ||
-                sectionPart.find(scheme.sectionEndDelimiter) != endIndex)
+            if (end_index == std::string::npos || section_part.back() != scheme_.section_end_delimiter ||
+                section_part.find(scheme_.section_start_delimiter, 1) != std::string::npos ||
+                section_part.find(scheme_.section_end_delimiter) != end_index)
             {
-                HandleInvalidLineFormat();
+                handleInvalidLineFormat();
             }
 
-            std::string sectionName = trim(sectionPart.substr(1, endIndex - 1));
+            std::string section_name = trim(section_part.substr(1, end_index - 1));
 
-            ValidateSectionName(sectionName);
-            AddNewSection(std::move(sectionName));
+            validateSectionName(section_name);
+            addNewSection(std::move(section_name));
         }
 
-        void ParsingContext::ValidateSectionName(std::string_view name)
+        void ParsingContext::validateSectionName(std::string_view name)
         {
             if (name.empty())
             {
-                throw std::format_error(std::format("Error on line {}: section name cannot be empty.", lineNumber));
+                throw std::format_error(std::format("Error on line {}: section name cannot be empty.", line_number_));
             }
 
-            if (!options.allowDuplicateSections && !foundSections.insert(tolower(name)).second)
+            if (!options_.allow_duplicate_sections && !found_sections_.insert(tolower(name)).second)
             {
                 throw std::format_error(
-                    std::format("Error on line {}: duplicate section with name '{}'.", lineNumber, name));
+                    std::format("Error on line {}: duplicate section with name '{}'.", line_number_, name));
             }
 
-            if (!options.allowDuplicateProperties)
+            if (!options_.allow_duplicate_properties)
             {
-                foundProperties.clear();
+                found_properties_.clear();
             }
         }
 
-        void ParsingContext::AddNewSection(std::string name)
+        void ParsingContext::addNewSection(std::string name)
         {
-            IniSection& section = iniData.AddSection(std::move(name));
+            IniSection& section = ini_data_.addSection(std::move(name));
 
-            section.SetLineNumber(lineNumber);
-            section.AddComments(std::move(blockComments));
+            section.setLineNumber(line_number_);
+            section.addComments(std::move(block_comments_));
 
-            currentSection = &section;
+            current_section_ = &section;
 
-            blockComments.clear();
+            block_comments_.clear();
         }
 
-        void ParsingContext::ParsePropertyLine()
+        void ParsingContext::parsePropertyLine()
         {
-            if (currentSection == nullptr)
+            if (current_section_ == nullptr)
             {
                 throw std::format_error(
-                    std::format("Error on line {}: properties must be defined within a section.", lineNumber));
+                    std::format("Error on line {}: properties must be defined within a section.", line_number_));
             }
 
-            const std::size_t assignmentIndex = currentLine.find(scheme.propertyAssignmentDelimiter);
-            std::string key = trim(currentLine.substr(0, assignmentIndex));
-            ValidatePropertyKey(key);
+            const std::size_t assignment_index = current_line_.find(scheme_.property_assignment_delimiter);
+            std::string key = trim(current_line_.substr(0, assignment_index));
+            validatePropertyKey(key);
 
-            const std::size_t valueStartIndex = assignmentIndex + 1;
-            const std::size_t commentIndex = currentLine.find(scheme.commentDelimiter, valueStartIndex);
+            const std::size_t value_start_index = assignment_index + 1;
+            const std::size_t comment_index = current_line_.find(scheme_.comment_delimiter, value_start_index);
 
-            std::string value = commentIndex != std::string::npos
-                                    ? trim(currentLine.substr(valueStartIndex, commentIndex - valueStartIndex))
-                                    : trim(currentLine.substr(valueStartIndex));
-            ValidatePropertyValue(value);
-            multiLineContinuation = HasMultiLineContinuation(value);
-            value = CleanupMultiLineValue(std::move(value));
+            std::string value = comment_index != std::string::npos
+                                    ? trim(current_line_.substr(value_start_index, comment_index - value_start_index))
+                                    : trim(current_line_.substr(value_start_index));
+            validatePropertyValue(value);
+            multi_line_continuation_ = hasMultiLineContinuation(value);
+            value = cleanupMultiLineValue(std::move(value));
 
-            std::string comment = (commentIndex != std::string::npos && options.parseComments)
-                                      ? trim(currentLine.substr(commentIndex + 1))
+            std::string comment = (comment_index != std::string::npos && options_.parse_comments)
+                                      ? trim(current_line_.substr(comment_index + 1))
                                       : std::string{};
 
-            AddNewProperty(std::move(key), std::move(value), std::move(comment));
+            addNewProperty(std::move(key), std::move(value), std::move(comment));
         }
 
-        void ParsingContext::ValidatePropertyKey(std::string_view key)
+        void ParsingContext::validatePropertyKey(std::string_view key)
         {
             if (key.empty())
             {
-                throw std::format_error(std::format("Error on line {}: property key cannot be empty.", lineNumber));
+                throw std::format_error(std::format("Error on line {}: property key cannot be empty.", line_number_));
             }
 
-            if (!options.allowPropertyKeysWithSpaces && key.find(' ') != std::string_view::npos)
+            if (!options_.allow_property_keys_with_spaces && key.find(' ') != std::string_view::npos)
             {
                 throw std::format_error(
-                    std::format("Error on line {}: property key cannot contain spaces.", lineNumber));
+                    std::format("Error on line {}: property key cannot contain spaces.", line_number_));
             }
 
-            if (!options.allowDuplicateProperties && !foundProperties.insert(tolower(key)).second)
+            if (!options_.allow_duplicate_properties && !found_properties_.insert(tolower(key)).second)
             {
                 throw std::format_error(
-                    std::format("Error on line {}: duplicate property with key '{}'.", lineNumber, key));
+                    std::format("Error on line {}: duplicate property with key '{}'.", line_number_, key));
             }
         }
 
-        void ParsingContext::ValidatePropertyValue(std::string_view value)
+        void ParsingContext::validatePropertyValue(std::string_view value)
         {
-            if (!options.allowMultiLineValues && scheme.multiLineValueDelimiter.has_value() && !value.empty() &&
-                value.back() == *scheme.multiLineValueDelimiter)
+            if (!options_.allow_multi_line_values && scheme_.multi_line_value_delimiter.has_value() && !value.empty() &&
+                value.back() == *scheme_.multi_line_value_delimiter)
             {
                 throw std::format_error(
-                    std::format("Error on line {}: multi-line values are not allowed.", lineNumber));
+                    std::format("Error on line {}: multi-line values are not allowed.", line_number_));
             }
         }
 
-        void ParsingContext::AddNewProperty(std::string key, std::string value, std::string comment)
+        void ParsingContext::addNewProperty(std::string key, std::string value, std::string comment)
         {
-            IniProperty& property = currentSection->AddProperty(IniProperty{std::move(key)});
-            property.SetLineNumber(lineNumber);
-            currentProperty = &property;
+            IniProperty& property = current_section_->addProperty(IniProperty{std::move(key)});
+            property.setLineNumber(line_number_);
+            current_property_ = &property;
 
-            values.push_back(std::move(value));
-            inlineComments.push_back(std::move(comment));
-            blockComments.clear();
+            values_.push_back(std::move(value));
+            inline_comments_.push_back(std::move(comment));
+            block_comments_.clear();
         }
 
-        void ParsingContext::ParseMultiLineValueLine()
+        void ParsingContext::parseMultiLineValueLine()
         {
-            const std::size_t commentIndex = currentLine.find(scheme.commentDelimiter);
+            const std::size_t comment_index = current_line_.find(scheme_.comment_delimiter);
 
             std::string value =
-                commentIndex != std::string::npos ? trim(currentLine.substr(0, commentIndex)) : trim(currentLine);
-            multiLineContinuation = HasMultiLineContinuation(value);
-            value = CleanupMultiLineValue(std::move(value));
+                comment_index != std::string::npos ? trim(current_line_.substr(0, comment_index)) : trim(current_line_);
+            multi_line_continuation_ = hasMultiLineContinuation(value);
+            value = cleanupMultiLineValue(std::move(value));
 
-            std::string comment = (commentIndex != std::string::npos && options.parseComments)
-                                      ? trim(currentLine.substr(commentIndex + 1))
+            std::string comment = (comment_index != std::string::npos && options_.parse_comments)
+                                      ? trim(current_line_.substr(comment_index + 1))
                                       : std::string{};
 
-            AddValueAndComment(std::move(value), std::move(comment));
+            addValueAndComment(std::move(value), std::move(comment));
         }
 
-        void ParsingContext::AddValueAndComment(std::string value, std::string comment)
+        void ParsingContext::addValueAndComment(std::string value, std::string comment)
         {
-            values.push_back(std::move(value));
-            inlineComments.push_back(std::move(comment));
-            blockComments.clear();
+            values_.push_back(std::move(value));
+            inline_comments_.push_back(std::move(comment));
+            block_comments_.clear();
         }
 
-        void ParsingContext::FinalizeCurrentProperty()
+        void ParsingContext::finalizeCurrentProperty()
         {
-            multiLineContinuation = false;
+            multi_line_continuation_ = false;
 
-            if (currentProperty == nullptr || values.empty())
+            if (current_property_ == nullptr || values_.empty())
             {
                 return;
             }
 
-            std::ostringstream valueStream;
-            for (std::size_t i = 0; i < values.size(); ++i)
+            std::ostringstream value_stream;
+            for (std::size_t i = 0; i < values_.size(); ++i)
             {
                 if (i > 0)
                 {
-                    valueStream << '\n';
+                    value_stream << '\n';
                 }
-                valueStream << values[i];
+                value_stream << values_[i];
             }
-            currentProperty->SetValue(trim(std::move(valueStream).str()));
+            current_property_->setValue(trim(std::move(value_stream).str()));
 
-            std::ostringstream commentStream;
-            for (std::size_t i = 0; i < inlineComments.size(); ++i)
+            std::ostringstream comment_stream;
+            for (std::size_t i = 0; i < inline_comments_.size(); ++i)
             {
                 if (i > 0)
                 {
-                    commentStream << '\n';
+                    comment_stream << '\n';
                 }
-                commentStream << inlineComments[i];
+                comment_stream << inline_comments_[i];
             }
-            currentProperty->SetComment(trim(std::move(commentStream).str()));
+            current_property_->setComment(trim(std::move(comment_stream).str()));
 
-            values.clear();
-            inlineComments.clear();
-            currentProperty = nullptr;
+            values_.clear();
+            inline_comments_.clear();
+            current_property_ = nullptr;
         }
 
-        bool ParsingContext::HasMultiLineContinuation(std::string_view value) const
+        bool ParsingContext::hasMultiLineContinuation(std::string_view value) const
         {
-            return options.allowMultiLineValues &&
-                   (!scheme.multiLineValueDelimiter.has_value() ||
-                    (!value.empty() && value.back() == *scheme.multiLineValueDelimiter));
+            return options_.allow_multi_line_values &&
+                   (!scheme_.multi_line_value_delimiter.has_value() ||
+                    (!value.empty() && value.back() == *scheme_.multi_line_value_delimiter));
         }
 
-        std::string ParsingContext::CleanupMultiLineValue(std::string value) const
+        std::string ParsingContext::cleanupMultiLineValue(std::string value) const
         {
-            if (scheme.multiLineValueDelimiter.has_value())
-                value = trim_end(std::move(value), *scheme.multiLineValueDelimiter);
-            value = trim_end(std::move(value), ' ');
+            if (scheme_.multi_line_value_delimiter.has_value())
+                value = trimEnd(std::move(value), *scheme_.multi_line_value_delimiter);
+            value = trimEnd(std::move(value), ' ');
             return value;
         }
 
     } // namespace
 
-    IniData Parse(std::string_view ini, IniScheme scheme, IniParserOptions options)
+    IniData parse(std::string_view ini, IniScheme scheme, IniParserOptions options)
     {
         std::istringstream stream{std::string(ini)};
-        return Parse(stream, std::move(scheme), std::move(options));
+        return parse(stream, std::move(scheme), std::move(options));
     }
 
-    IniData Parse(std::istream& stream, IniScheme scheme, IniParserOptions options)
+    IniData parse(std::istream& stream, IniScheme scheme, IniParserOptions options)
     {
-        return ParsingContext(scheme, options).Parse(stream);
+        return ParsingContext(scheme, options).parse(stream);
     }
 
 } // namespace ini

@@ -14,7 +14,7 @@ namespace ini::conversion
 
     namespace
     {
-        const char* GetTimePointFormatString(TimePointFormat format)
+        const char* getTimePointFormatString(TimePointFormat format)
         {
             switch (format)
             {
@@ -36,7 +36,7 @@ namespace ini::conversion
         }
 
         template <typename T, typename Converter>
-        std::string JoinValues(const std::vector<T>& values, char separator, Converter&& converter)
+        std::string joinValues(const std::vector<T>& values, char separator, Converter&& converter)
         {
             std::ostringstream oss;
             for (std::size_t i = 0; i < values.size(); ++i)
@@ -52,7 +52,7 @@ namespace ini::conversion
         }
 
         template <typename T, typename Converter>
-        std::vector<T> SplitValues(std::string_view value, char delimiter, Converter&& converter)
+        std::vector<T> splitValues(std::string_view value, char delimiter, Converter&& converter)
         {
             const std::string delimiters = {delimiter, '\r', '\n'};
             std::vector<T> result;
@@ -79,7 +79,7 @@ namespace ini::conversion
         }
 
         template <typename T>
-        T ParseNumber(const std::string& value)
+        T parseNumber(const std::string& value)
         {
             T result{};
             std::istringstream iss(value);
@@ -94,7 +94,7 @@ namespace ini::conversion
         }
 
         template <typename T>
-        T ParseFloatingPoint(std::string_view value)
+        T parseFloatingPoint(std::string_view value)
         {
             std::string normalized = trim(std::string(value));
             const std::size_t pos = normalized.find_first_of("dD");
@@ -103,11 +103,11 @@ namespace ini::conversion
                 normalized[pos] = 'e';
             }
 
-            return ParseNumber<T>(normalized);
+            return parseNumber<T>(normalized);
         }
 
         template <typename T>
-        std::string FormatFloatingPoint(T value, FloatFormat format)
+        std::string formatFloatingPoint(T value, FloatFormat format)
         {
             switch (format)
             {
@@ -118,8 +118,7 @@ namespace ini::conversion
                 case FloatFormat::General:
                 default: {
                     std::string result = std::format("{}", value);
-                    if (result.find('.') == std::string::npos &&
-                        result.find('e') == std::string::npos &&
+                    if (result.find('.') == std::string::npos && result.find('e') == std::string::npos &&
                         result.find('E') == std::string::npos)
                     {
                         result += ".0";
@@ -131,7 +130,7 @@ namespace ini::conversion
         }
     } // namespace
 
-    std::string ToString(bool value, BoolFormat format)
+    std::string toString(bool value, BoolFormat format)
     {
         switch (format)
         {
@@ -145,65 +144,62 @@ namespace ini::conversion
         }
     }
 
-    std::string ToString(int value)
-    {
-        return std::format("{}", value);
-    }
+    std::string toString(int value) { return std::format("{}", value); }
 
-    std::string ToString(float value, FloatFormat format) { return FormatFloatingPoint(value, format); }
+    std::string toString(float value, FloatFormat format) { return formatFloatingPoint(value, format); }
 
-    std::string ToString(double value, FloatFormat format) { return FormatFloatingPoint(value, format); }
+    std::string toString(double value, FloatFormat format) { return formatFloatingPoint(value, format); }
 
-    std::string ToString(time_point value, TimePointFormat format)
+    std::string toString(TimePoint value, TimePointFormat format)
     {
         auto truncated = std::chrono::floor<std::chrono::seconds>(value);
-        return std::vformat("{:" + std::string(GetTimePointFormatString(format)) + "}",
+        return std::vformat("{:" + std::string(getTimePointFormatString(format)) + "}",
                             std::make_format_args(truncated));
     }
 
-    std::string ToString(const path& value) { return value.string(); }
+    std::string toString(const Path& value) { return value.string(); }
 
-    std::string ToString(const std::string& value) { return value; }
+    std::string toString(const std::string& value) { return value; }
 
-    std::string ToString(const char* value) { return value; }
+    std::string toString(const char* value) { return value; }
 
-    std::string ToMultiValueString(const std::vector<bool>& values, BoolFormat format, char separator)
+    std::string toMultiValueString(const std::vector<bool>& values, BoolFormat format, char separator)
     {
-        return JoinValues(values, separator, [format](bool value) { return ToString(value, format); });
+        return joinValues(values, separator, [format](bool value) { return toString(value, format); });
     }
 
-    std::string ToMultiValueString(const std::vector<int>& values, char separator)
+    std::string toMultiValueString(const std::vector<int>& values, char separator)
     {
-        return JoinValues(values, separator, [](int value) { return ToString(value); });
+        return joinValues(values, separator, [](int value) { return toString(value); });
     }
 
-    std::string ToMultiValueString(const std::vector<double>& values, FloatFormat format, char separator)
+    std::string toMultiValueString(const std::vector<double>& values, FloatFormat format, char separator)
     {
-        return JoinValues(values, separator, [format](double value) { return ToString(value, format); });
+        return joinValues(values, separator, [format](double value) { return toString(value, format); });
     }
 
-    std::string ToMultiValueString(const std::vector<float>& values, FloatFormat format, char separator)
+    std::string toMultiValueString(const std::vector<float>& values, FloatFormat format, char separator)
     {
-        return JoinValues(values, separator, [format](float value) { return ToString(value, format); });
+        return joinValues(values, separator, [format](float value) { return toString(value, format); });
     }
 
-    std::string ToMultiValueString(const std::vector<time_point>& values, TimePointFormat format, char separator)
+    std::string toMultiValueString(const std::vector<TimePoint>& values, TimePointFormat format, char separator)
     {
-        return JoinValues(values, separator, [format](time_point value) { return ToString(value, format); });
+        return joinValues(values, separator, [format](TimePoint value) { return toString(value, format); });
     }
 
-    std::string ToMultiValueString(const std::vector<path>& values, char separator)
+    std::string toMultiValueString(const std::vector<Path>& values, char separator)
     {
-        return JoinValues(values, separator, [](const path& value) { return ToString(value); });
+        return joinValues(values, separator, [](const Path& value) { return toString(value); });
     }
 
-    std::string ToMultiValueString(const std::vector<std::string>& values, char separator)
+    std::string toMultiValueString(const std::vector<std::string>& values, char separator)
     {
-        return JoinValues(values, separator, [](const std::string& value) { return ToString(value); });
+        return joinValues(values, separator, [](const std::string& value) { return toString(value); });
     }
 
     template <>
-    bool FromString<bool>(std::string_view value)
+    bool fromString<bool>(std::string_view value)
     {
         static const std::unordered_map<std::string, bool> mappings = {
             {"true", true}, {"false", false}, {"yes", true}, {"no", false}, {"1", true}, {"0", false},
@@ -221,51 +217,47 @@ namespace ini::conversion
     }
 
     template <>
-    int FromString<int>(std::string_view value)
+    int fromString<int>(std::string_view value)
     {
-        return ParseNumber<int>(trim(std::string(value)));
+        return parseNumber<int>(trim(std::string(value)));
     }
 
     template <>
-    double FromString<double>(std::string_view value)
+    double fromString<double>(std::string_view value)
     {
-        return ParseFloatingPoint<double>(value);
+        return parseFloatingPoint<double>(value);
     }
 
     template <>
-    float FromString<float>(std::string_view value)
+    float fromString<float>(std::string_view value)
     {
-        return ParseFloatingPoint<float>(value);
+        return parseFloatingPoint<float>(value);
     }
 
-    time_point FromString(std::string_view value, TimePointFormat format)
+    TimePoint fromString(std::string_view value, TimePointFormat format)
     {
-        const bool hasTime = format == TimePointFormat::IsoDateTime ||
-                             format == TimePointFormat::SlashDateTime ||
-                             format == TimePointFormat::CompactDateTime;
+        const bool has_time = format == TimePointFormat::IsoDateTime || format == TimePointFormat::SlashDateTime ||
+                              format == TimePointFormat::CompactDateTime;
 
         std::tm fields{};
-        fields.tm_sec = hasTime ? -1 : 0;
+        fields.tm_sec = has_time ? -1 : 0;
         std::istringstream iss(trim(std::string(value)));
         iss.imbue(std::locale::classic());
-        if (iss >> std::get_time(&fields, GetTimePointFormatString(format)))
+        if (iss >> std::get_time(&fields, getTimePointFormatString(format)))
         {
-            const std::chrono::year_month_day date{
-                std::chrono::year{fields.tm_year + 1900},
-                std::chrono::month{static_cast<unsigned>(fields.tm_mon + 1)},
-                std::chrono::day{static_cast<unsigned>(fields.tm_mday)}};
+            const std::chrono::year_month_day date{std::chrono::year{fields.tm_year + 1900},
+                                                   std::chrono::month{static_cast<unsigned>(fields.tm_mon + 1)},
+                                                   std::chrono::day{static_cast<unsigned>(fields.tm_mday)}};
             char remaining;
             if (date.ok() && fields.tm_sec >= 0 && !(iss >> remaining))
             {
-                const auto seconds = std::chrono::sys_days{date} +
-                                     std::chrono::hours{fields.tm_hour} +
-                                     std::chrono::minutes{fields.tm_min} +
-                                     std::chrono::seconds{fields.tm_sec};
-                const auto minimum = std::chrono::ceil<std::chrono::seconds>(time_point::min());
-                const auto maximum = std::chrono::floor<std::chrono::seconds>(time_point::max());
+                const auto seconds = std::chrono::sys_days{date} + std::chrono::hours{fields.tm_hour} +
+                                     std::chrono::minutes{fields.tm_min} + std::chrono::seconds{fields.tm_sec};
+                const auto minimum = std::chrono::ceil<std::chrono::seconds>(TimePoint::min());
+                const auto maximum = std::chrono::floor<std::chrono::seconds>(TimePoint::max());
                 if (seconds >= minimum && seconds <= maximum)
                 {
-                    return std::chrono::time_point_cast<time_point::duration>(seconds);
+                    return std::chrono::time_point_cast<TimePoint::duration>(seconds);
                 }
             }
         }
@@ -274,64 +266,58 @@ namespace ini::conversion
     }
 
     template <>
-    path FromString<path>(std::string_view value)
+    Path fromString<Path>(std::string_view value)
     {
-        return path(trim(std::string(value)));
+        return Path(trim(std::string(value)));
     }
 
     template <>
-    std::string FromString<std::string>(std::string_view value)
+    std::string fromString<std::string>(std::string_view value)
     {
         return trim(std::string(value));
     }
 
     template <>
-    std::vector<bool> FromMultiValueString<bool>(std::string_view value, char delimiter)
+    std::vector<bool> fromMultiValueString<bool>(std::string_view value, char delimiter)
     {
-        return SplitValues<bool>(value, delimiter, [](const std::string& item) { return FromString<bool>(item); });
+        return splitValues<bool>(value, delimiter, [](const std::string& item) { return fromString<bool>(item); });
     }
 
     template <>
-    std::vector<int> FromMultiValueString<int>(std::string_view value, char delimiter)
+    std::vector<int> fromMultiValueString<int>(std::string_view value, char delimiter)
     {
-        return SplitValues<int>(value, delimiter, [](const std::string& item) { return FromString<int>(item); });
+        return splitValues<int>(value, delimiter, [](const std::string& item) { return fromString<int>(item); });
     }
 
     template <>
-    std::vector<double> FromMultiValueString<double>(std::string_view value, char delimiter)
+    std::vector<double> fromMultiValueString<double>(std::string_view value, char delimiter)
     {
-        return SplitValues<double>(value, delimiter, [](const std::string& item) {
-            return FromString<double>(item);
-        });
+        return splitValues<double>(value, delimiter, [](const std::string& item) { return fromString<double>(item); });
     }
 
     template <>
-    std::vector<float> FromMultiValueString<float>(std::string_view value, char delimiter)
+    std::vector<float> fromMultiValueString<float>(std::string_view value, char delimiter)
     {
-        return SplitValues<float>(value, delimiter, [](const std::string& item) {
-            return FromString<float>(item);
-        });
+        return splitValues<float>(value, delimiter, [](const std::string& item) { return fromString<float>(item); });
     }
 
-    std::vector<time_point> FromMultiValueString(std::string_view value, TimePointFormat format, char delimiter)
+    std::vector<TimePoint> fromMultiValueString(std::string_view value, TimePointFormat format, char delimiter)
     {
-        return SplitValues<time_point>(value, delimiter, [format](const std::string& item) {
-            return FromString(item, format);
-        });
+        return splitValues<TimePoint>(value, delimiter,
+                                      [format](const std::string& item) { return fromString(item, format); });
     }
 
     template <>
-    std::vector<path> FromMultiValueString<path>(std::string_view value, char delimiter)
+    std::vector<Path> fromMultiValueString<Path>(std::string_view value, char delimiter)
     {
-        return SplitValues<path>(value, delimiter, [](const std::string& item) { return FromString<path>(item); });
+        return splitValues<Path>(value, delimiter, [](const std::string& item) { return fromString<Path>(item); });
     }
 
     template <>
-    std::vector<std::string> FromMultiValueString<std::string>(std::string_view value, char delimiter)
+    std::vector<std::string> fromMultiValueString<std::string>(std::string_view value, char delimiter)
     {
-        return SplitValues<std::string>(value, delimiter, [](const std::string& item) {
-            return FromString<std::string>(item);
-        });
+        return splitValues<std::string>(value, delimiter,
+                                        [](const std::string& item) { return fromString<std::string>(item); });
     }
 
 } // namespace ini::conversion

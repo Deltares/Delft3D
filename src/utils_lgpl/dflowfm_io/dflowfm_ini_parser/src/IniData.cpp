@@ -9,29 +9,29 @@
 namespace ini
 {
 
-    IniSection& IniData::AddSection(std::string name)
+    IniSection& IniData::addSection(std::string name)
     {
         if (name.empty())
         {
             throw std::invalid_argument("Section name cannot be empty.");
         }
 
-        return sections.emplace_back(std::move(name));
+        return sections_.emplace_back(std::move(name));
     }
 
-    IniSection& IniData::AddSection(IniSection section) { return sections.emplace_back(std::move(section)); }
+    IniSection& IniData::addSection(IniSection section) { return sections_.emplace_back(std::move(section)); }
 
-    void IniData::AddSections(std::vector<IniSection> sectionsToAdd)
+    void IniData::addSections(std::vector<IniSection> sections_to_add)
     {
-        sections.insert(sections.end(), std::make_move_iterator(sectionsToAdd.begin()),
-                        std::make_move_iterator(sectionsToAdd.end()));
+        sections_.insert(sections_.end(), std::make_move_iterator(sections_to_add.begin()),
+                         std::make_move_iterator(sections_to_add.end()));
     }
 
-    bool IniData::HasSection(std::string_view name) const { return FindSection(name) != nullptr; }
+    bool IniData::hasSection(std::string_view name) const { return findSection(name) != nullptr; }
 
-    const IniSection& IniData::GetSection(std::string_view name) const
+    const IniSection& IniData::getSection(std::string_view name) const
     {
-        const IniSection* section = FindSection(name);
+        const IniSection* section = findSection(name);
         if (section == nullptr)
         {
             throw std::out_of_range(std::format("No section with name '{}' was found.", name));
@@ -40,54 +40,54 @@ namespace ini
         return *section;
     }
 
-    IniSection& IniData::GetSection(std::string_view name)
+    IniSection& IniData::getSection(std::string_view name)
     {
-        return const_cast<IniSection&>(std::as_const(*this).GetSection(name));
+        return const_cast<IniSection&>(std::as_const(*this).getSection(name));
     }
 
-    const IniSection* IniData::FindSection(std::string_view name) const
+    const IniSection* IniData::findSection(std::string_view name) const
     {
         if (name.empty())
         {
             throw std::invalid_argument("Section name cannot be empty.");
         }
 
-        const auto it = std::find_if(sections.cbegin(), sections.cend(),
-                                     [&name](const IniSection& section) { return section.IsNameEqualTo(name); });
+        const auto it = std::find_if(sections_.cbegin(), sections_.cend(),
+                                     [&name](const IniSection& section) { return section.isNameEqualTo(name); });
 
-        return it == sections.cend() ? nullptr : &*it;
+        return it == sections_.cend() ? nullptr : &*it;
     }
 
-    IniSection* IniData::FindSection(std::string_view name)
+    IniSection* IniData::findSection(std::string_view name)
     {
-        return const_cast<IniSection*>(std::as_const(*this).FindSection(name));
+        return const_cast<IniSection*>(std::as_const(*this).findSection(name));
     }
 
-    bool IniData::HasProperty(std::string_view sectionName, std::string_view key) const
+    bool IniData::hasProperty(std::string_view section_name, std::string_view key) const
     {
-        return FindProperty(sectionName, key) != nullptr;
+        return findProperty(section_name, key) != nullptr;
     }
 
-    const IniProperty& IniData::GetProperty(std::string_view sectionName, std::string_view key) const
+    const IniProperty& IniData::getProperty(std::string_view section_name, std::string_view key) const
     {
-        const IniProperty* property = FindProperty(sectionName, key);
+        const IniProperty* property = findProperty(section_name, key);
         if (property == nullptr)
         {
             throw std::out_of_range(
-                std::format("No property with key '{}' was found in section with name '{}'.", key, sectionName));
+                std::format("No property with key '{}' was found in section with name '{}'.", key, section_name));
         }
 
         return *property;
     }
 
-    IniProperty& IniData::GetProperty(std::string_view sectionName, std::string_view key)
+    IniProperty& IniData::getProperty(std::string_view section_name, std::string_view key)
     {
-        return const_cast<IniProperty&>(std::as_const(*this).GetProperty(sectionName, key));
+        return const_cast<IniProperty&>(std::as_const(*this).getProperty(section_name, key));
     }
 
-    const IniProperty* IniData::FindProperty(std::string_view sectionName, std::string_view key) const
+    const IniProperty* IniData::findProperty(std::string_view section_name, std::string_view key) const
     {
-        if (sectionName.empty())
+        if (section_name.empty())
         {
             throw std::invalid_argument("Section name cannot be empty.");
         }
@@ -97,64 +97,64 @@ namespace ini
             throw std::invalid_argument("Property key cannot be empty.");
         }
 
-        const IniSection* section = FindSection(sectionName);
-        return section == nullptr ? nullptr : section->FindProperty(key);
+        const IniSection* section = findSection(section_name);
+        return section == nullptr ? nullptr : section->findProperty(key);
     }
 
-    IniProperty* IniData::FindProperty(std::string_view sectionName, std::string_view key)
+    IniProperty* IniData::findProperty(std::string_view section_name, std::string_view key)
     {
-        return const_cast<IniProperty*>(std::as_const(*this).FindProperty(sectionName, key));
+        return const_cast<IniProperty*>(std::as_const(*this).findProperty(section_name, key));
     }
 
-    void IniData::RemoveSection(const IniSection& section)
+    void IniData::removeSection(const IniSection& section)
     {
-        const auto it = std::find(sections.begin(), sections.end(), section);
+        const auto it = std::find(sections_.begin(), sections_.end(), section);
 
-        if (it != sections.end())
+        if (it != sections_.end())
         {
-            sections.erase(it);
+            sections_.erase(it);
         }
     }
 
-    void IniData::RemoveAllSections(std::string name)
+    void IniData::removeAllSections(std::string name)
     {
         if (name.empty())
         {
             throw std::invalid_argument("Section name cannot be empty.");
         }
 
-        RemoveAllSections([&name](const IniSection& section) { return section.IsNameEqualTo(name); });
+        removeAllSections([&name](const IniSection& section) { return section.isNameEqualTo(name); });
     }
 
-    void IniData::RemoveAllSections(const std::function<bool(const IniSection&)>& predicate)
+    void IniData::removeAllSections(const std::function<bool(const IniSection&)>& predicate)
     {
-        sections.erase(std::remove_if(sections.begin(), sections.end(), predicate), sections.end());
+        sections_.erase(std::remove_if(sections_.begin(), sections_.end(), predicate), sections_.end());
     }
 
-    void IniData::ClearSections() { sections.clear(); }
+    void IniData::clearSections() { sections_.clear(); }
 
-    void IniData::RenameSections(std::string oldName, std::string newName)
+    void IniData::renameSections(std::string old_name, std::string new_name)
     {
-        if (oldName.empty())
+        if (old_name.empty())
         {
             throw std::invalid_argument("Old section name cannot be empty.");
         }
 
-        if (newName.empty())
+        if (new_name.empty())
         {
             throw std::invalid_argument("New section name cannot be empty.");
         }
 
-        for (IniSection& section : sections)
+        for (IniSection& section : sections_)
         {
-            if (section.IsNameEqualTo(oldName))
+            if (section.isNameEqualTo(old_name))
             {
-                section = IniSection(newName, std::move(section));
+                section = IniSection(new_name, std::move(section));
             }
         }
     }
 
-    bool IniData::operator==(const IniData& other) const { return sections == other.sections; }
+    bool IniData::operator==(const IniData& other) const { return sections_ == other.sections_; }
 
     bool IniData::operator!=(const IniData& other) const { return !(*this == other); }
 

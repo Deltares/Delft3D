@@ -11,152 +11,158 @@ namespace dflowfm_io::validation
 {
     namespace
     {
-        void ValidateRequired(const ini::IniData& iniData, const MduSchema& schema, IssueReport& report)
+        void validateRequired(const ini::IniData& ini_data, const MduSchema& schema, IssueReport& report)
         {
-            for (const auto& sectionSchema : schema.Sections())
+            for (const auto& section_schema : schema.sections())
             {
-                if (sectionSchema.status.type == StatusType::Obsolete)
-                    continue;
+                if (section_schema.status.type == StatusType::Obsolete) continue;
 
-                if (!iniData.HasSection(sectionSchema.name))
+                if (!ini_data.hasSection(section_schema.name))
                 {
-                    if (sectionSchema.required) report.Add<Severity::Error>("Required section [{}] is missing.", sectionSchema.name);
+                    if (section_schema.required)
+                        report.add<Severity::Error>("Required section [{}] is missing.", section_schema.name);
 
-                    for (const auto& propertySchema : sectionSchema.properties)
-                        if (propertySchema.required)
-                            report.Add<Severity::Error>("Required property [{}].{} is missing.", sectionSchema.name, propertySchema.key);
+                    for (const auto& property_schema : section_schema.properties)
+                        if (property_schema.required)
+                            report.add<Severity::Error>("Required property [{}].{} is missing.", section_schema.name,
+                                                        property_schema.key);
 
                     continue;
                 }
 
-                const ini::IniSection& section = iniData.GetSection(sectionSchema.name);
-                for (const auto& propertySchema : sectionSchema.properties)
+                const ini::IniSection& section = ini_data.getSection(section_schema.name);
+                for (const auto& property_schema : section_schema.properties)
                 {
-                    if (!section.HasProperty(propertySchema.key))
+                    if (!section.hasProperty(property_schema.key))
                     {
-                        if (propertySchema.required)
-                            report.Add<Severity::Error>("Required property [{}].{} is missing.", sectionSchema.name, propertySchema.key);
-                        else if (!propertySchema.default_value.empty())
-                            report.Add<Severity::Debug>("Property [{}].{} is not provided. Default is used: \"{}\".", sectionSchema.name,
-                                                        propertySchema.key, propertySchema.default_value);
+                        if (property_schema.required)
+                            report.add<Severity::Error>("Required property [{}].{} is missing.", section_schema.name,
+                                                        property_schema.key);
+                        else if (!property_schema.default_value.empty())
+                            report.add<Severity::Debug>("Property [{}].{} is not provided. Default is used: \"{}\".",
+                                                        section_schema.name, property_schema.key,
+                                                        property_schema.default_value);
                         continue;
                     }
 
-                    const ini::IniProperty& property = section.GetProperty(propertySchema.key);
-                    if (!property.HasValue())
+                    const ini::IniProperty& property = section.getProperty(property_schema.key);
+                    if (!property.hasValue())
                     {
-                        if (propertySchema.required)
-                            report.Add<Severity::Error>(property.GetLineNumber(), "Required property [{}].{} is specified without a value.",
-                                                        sectionSchema.name, propertySchema.key);
-                        else if (!propertySchema.default_value.empty())
-                            report.Add<Severity::Info>(property.GetLineNumber(), "Property [{}].{} is specified without a value. Default is used: \"{}\".",
-                                                       sectionSchema.name, propertySchema.key, propertySchema.default_value);
+                        if (property_schema.required)
+                            report.add<Severity::Error>(property.getLineNumber(),
+                                                        "Required property [{}].{} is specified without a value.",
+                                                        section_schema.name, property_schema.key);
+                        else if (!property_schema.default_value.empty())
+                            report.add<Severity::Info>(
+                                property.getLineNumber(),
+                                "Property [{}].{} is specified without a value. Default is used: \"{}\".",
+                                section_schema.name, property_schema.key, property_schema.default_value);
                     }
                 }
             }
         }
 
-        void ValidateUnsupported(const ini::IniData& iniData, const MduSchema& schema, IssueReport& report)
+        void validateUnsupported(const ini::IniData& ini_data, const MduSchema& schema, IssueReport& report)
         {
-            for (const auto& section : iniData.GetSections())
+            for (const auto& section : ini_data.getSections())
             {
-                const auto* sectionSchema = schema.FindSection(section.GetName());
-                if (!sectionSchema)
+                const auto* section_schema = schema.findSection(section.getName());
+                if (!section_schema)
                 {
-                    report.Add<Severity::Warning>(section.GetLineNumber(), "Section [{}] is not a supported section.",
-                                                  section.GetName());
+                    report.add<Severity::Warning>(section.getLineNumber(), "Section [{}] is not a supported section.",
+                                                  section.getName());
                     continue;
                 }
 
-                if (sectionSchema->status.type == StatusType::Obsolete)
-                    continue;
+                if (section_schema->status.type == StatusType::Obsolete) continue;
 
-                for (const auto& property : section.GetProperties())
+                for (const auto& property : section.getProperties())
                 {
-                    const auto* propertySchema = schema.FindProperty(section.GetName(), property.GetKey());
-                    if (!propertySchema)
-                        report.Add<Severity::Warning>(property.GetLineNumber(), "Property [{}].{} is not a supported property.",
-                                                      section.GetName(), property.GetKey());
+                    const auto* property_schema = schema.findProperty(section.getName(), property.getKey());
+                    if (!property_schema)
+                        report.add<Severity::Warning>(property.getLineNumber(),
+                                                      "Property [{}].{} is not a supported property.",
+                                                      section.getName(), property.getKey());
                 }
             }
         }
 
-        void ValidateStatus(const ini::IniData& iniData, const MduSchema& schema, IssueReport& report)
+        void validateStatus(const ini::IniData& ini_data, const MduSchema& schema, IssueReport& report)
         {
-            for (const auto& section : iniData.GetSections())
+            for (const auto& section : ini_data.getSections())
             {
-                const auto* sectionSchema = schema.FindSection(section.GetName());
-                if (!sectionSchema)
-                    continue;
+                const auto* section_schema = schema.findSection(section.getName());
+                if (!section_schema) continue;
 
-                if (sectionSchema->status.type == StatusType::Obsolete)
+                if (section_schema->status.type == StatusType::Obsolete)
                 {
-                    report.Add<Severity::Error>(section.GetLineNumber(), "Section [{}] is obsolete since {}. {}",
-                                                section.GetName(), sectionSchema->status.since, sectionSchema->status.comment);
+                    report.add<Severity::Error>(section.getLineNumber(), "Section [{}] is obsolete since {}. {}",
+                                                section.getName(), section_schema->status.since,
+                                                section_schema->status.comment);
                 }
 
-                if (sectionSchema->status.type == StatusType::Deprecated)
+                if (section_schema->status.type == StatusType::Deprecated)
                 {
-                    report.Add<Severity::Warning>(section.GetLineNumber(), "Section [{}] is deprecated. {}",
-                                                  section.GetName(), sectionSchema->status.comment);
+                    report.add<Severity::Warning>(section.getLineNumber(), "Section [{}] is deprecated. {}",
+                                                  section.getName(), section_schema->status.comment);
                 }
 
-                for (const auto& property : section.GetProperties())
+                for (const auto& property : section.getProperties())
                 {
-                    const auto* propertySchema = schema.FindProperty(section.GetName(), property.GetKey());
-                    if (!propertySchema)
-                        continue;
+                    const auto* property_schema = schema.findProperty(section.getName(), property.getKey());
+                    if (!property_schema) continue;
 
-                    if (propertySchema->status.type == StatusType::Obsolete)
+                    if (property_schema->status.type == StatusType::Obsolete)
                     {
-                        report.Add<Severity::Error>(property.GetLineNumber(), "Property [{}].{} is obsolete since {}. {}",
-                                                    section.GetName(), property.GetKey(), propertySchema->status.since,
-                                                    propertySchema->status.comment);
+                        report.add<Severity::Error>(
+                            property.getLineNumber(), "Property [{}].{} is obsolete since {}. {}", section.getName(),
+                            property.getKey(), property_schema->status.since, property_schema->status.comment);
                         continue;
                     }
 
-                    if (propertySchema->status.type == StatusType::Deprecated &&
-                        sectionSchema->status.type != StatusType::Obsolete)
+                    if (property_schema->status.type == StatusType::Deprecated &&
+                        section_schema->status.type != StatusType::Obsolete)
                     {
-                        report.Add<Severity::Warning>(property.GetLineNumber(), "Property [{}].{} is deprecated. {}",
-                                                      section.GetName(), property.GetKey(), propertySchema->status.comment);
+                        report.add<Severity::Warning>(property.getLineNumber(), "Property [{}].{} is deprecated. {}",
+                                                      section.getName(), property.getKey(),
+                                                      property_schema->status.comment);
                     }
 
-                    if (propertySchema->value_type != ValueType::StringEnum && propertySchema->value_type != ValueType::IntEnum)
+                    if (property_schema->value_type != ValueType::StringEnum &&
+                        property_schema->value_type != ValueType::IntEnum)
                         continue;
 
-                    if (!property.HasValue())
-                        continue;
+                    if (!property.hasValue()) continue;
 
-                    const auto* enumValueSchema = schema.FindEnumValue(*propertySchema, property.GetValue());
-                    if (!enumValueSchema)
-                        continue;
+                    const auto* enum_value_schema = schema.findEnumValue(*property_schema, property.getValue());
+                    if (!enum_value_schema) continue;
 
-                    if (enumValueSchema->status.type == StatusType::Obsolete)
+                    if (enum_value_schema->status.type == StatusType::Obsolete)
                     {
-                        report.Add<Severity::Error>(property.GetLineNumber(), "Property [{}].{}={} is obsolete since {}. {}",
-                                                    section.GetName(), property.GetKey(), property.GetValue(),
-                                                    enumValueSchema->status.since, enumValueSchema->status.comment);
+                        report.add<Severity::Error>(property.getLineNumber(),
+                                                    "Property [{}].{}={} is obsolete since {}. {}", section.getName(),
+                                                    property.getKey(), property.getValue(),
+                                                    enum_value_schema->status.since, enum_value_schema->status.comment);
                     }
-                    else if (enumValueSchema->status.type == StatusType::Deprecated &&
-                             propertySchema->status.type != StatusType::Deprecated &&
-                             sectionSchema->status.type != StatusType::Obsolete)
+                    else if (enum_value_schema->status.type == StatusType::Deprecated &&
+                             property_schema->status.type != StatusType::Deprecated &&
+                             section_schema->status.type != StatusType::Obsolete)
                     {
-                        report.Add<Severity::Warning>(property.GetLineNumber(), "Property [{}].{}={} is deprecated. {}",
-                                                      section.GetName(), property.GetKey(), property.GetValue(),
-                                                      enumValueSchema->status.comment);
+                        report.add<Severity::Warning>(property.getLineNumber(), "Property [{}].{}={} is deprecated. {}",
+                                                      section.getName(), property.getKey(), property.getValue(),
+                                                      enum_value_schema->status.comment);
                     }
                 }
             }
         }
     } // namespace
 
-    IssueReport Validate(const ini::IniData& iniData, const MduSchema& schema)
+    IssueReport validate(const ini::IniData& ini_data, const MduSchema& schema)
     {
         IssueReport report;
-        ValidateRequired(iniData, schema, report);
-        ValidateUnsupported(iniData, schema, report);
-        ValidateStatus(iniData, schema, report);
+        validateRequired(ini_data, schema, report);
+        validateUnsupported(ini_data, schema, report);
+        validateStatus(ini_data, schema, report);
         return report;
     }
 

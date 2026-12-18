@@ -12,14 +12,11 @@ namespace ini::tests
     // Load (path)
     // ============================================================
 
-    TEST(IniFileTest, Load_EmptyPath_ThrowsInvalidArgument)
-    {
-        EXPECT_THROW(Load(""), std::invalid_argument);
-    }
+    TEST(IniFileTest, Load_EmptyPath_ThrowsInvalidArgument) { EXPECT_THROW(load(""), std::invalid_argument); }
 
     TEST(IniFileTest, Load_NonExistentFile_ThrowsFailure)
     {
-        EXPECT_THROW(Load("/nonexistent/path/test.ini"), std::ios_base::failure);
+        EXPECT_THROW(load("/nonexistent/path/test.ini"), std::ios_base::failure);
     }
 
     // ============================================================
@@ -30,57 +27,57 @@ namespace ini::tests
     {
         std::istringstream stream;
         stream.setstate(std::ios::failbit);
-        EXPECT_THROW(Load(stream), std::ios_base::failure);
+        EXPECT_THROW(load(stream), std::ios_base::failure);
     }
 
     TEST(IniFileTest, Load_EmptyStream_ReturnsEmptyData)
     {
         std::istringstream stream("");
-        const IniData data = Load(stream);
+        const IniData data = load(stream);
 
-        EXPECT_TRUE(data.GetSections().empty());
+        EXPECT_TRUE(data.getSections().empty());
     }
 
     TEST(IniFileTest, Load_ValidStream_PopulatesSection)
     {
         std::istringstream stream("[general]\n");
-        const IniData data = Load(stream);
+        const IniData data = load(stream);
 
-        EXPECT_TRUE(data.HasSection("general"));
+        EXPECT_TRUE(data.hasSection("general"));
     }
 
     TEST(IniFileTest, Load_ValidStream_PopulatesProperty)
     {
         std::istringstream stream("[general]\nkey=value\n");
-        const IniData data = Load(stream);
+        const IniData data = load(stream);
 
-        const IniSection& section = data.GetSection("general");
+        const IniSection& section = data.getSection("general");
 
-        EXPECT_TRUE(section.HasProperty("key"));
-        EXPECT_EQ(section.GetProperty("key").GetValue(), "value");
+        EXPECT_TRUE(section.hasProperty("key"));
+        EXPECT_EQ(section.getProperty("key").getValue(), "value");
     }
 
     TEST(IniFileTest, Load_MultipleSections_PopulatesAllSections)
     {
         std::istringstream stream("[general]\n[physics]\n[numerics]\n");
-        const IniData data = Load(stream);
+        const IniData data = load(stream);
 
-        EXPECT_TRUE(data.HasSection("general"));
-        EXPECT_TRUE(data.HasSection("physics"));
-        EXPECT_TRUE(data.HasSection("numerics"));
+        EXPECT_TRUE(data.hasSection("general"));
+        EXPECT_TRUE(data.hasSection("physics"));
+        EXPECT_TRUE(data.hasSection("numerics"));
     }
 
     TEST(IniFileTest, Load_CalledTwice_ReturnsIndependentData)
     {
         std::istringstream first("[general]\n");
         std::istringstream second("[physics]\n");
-        const IniData firstData = Load(first);
-        const IniData secondData = Load(second);
+        const IniData first_data = load(first);
+        const IniData second_data = load(second);
 
-        EXPECT_TRUE(firstData.HasSection("general"));
-        EXPECT_FALSE(firstData.HasSection("physics"));
-        EXPECT_FALSE(secondData.HasSection("general"));
-        EXPECT_TRUE(secondData.HasSection("physics"));
+        EXPECT_TRUE(first_data.hasSection("general"));
+        EXPECT_FALSE(first_data.hasSection("physics"));
+        EXPECT_FALSE(second_data.hasSection("general"));
+        EXPECT_TRUE(second_data.hasSection("physics"));
     }
 
     TEST(IniFileTest, Load_DuplicateSectionsNotAllowed_ThrowsFailure)
@@ -88,9 +85,9 @@ namespace ini::tests
         std::istringstream stream("[general]\n[general]\n");
 
         IniFileOptions options;
-        options.parserOptions.allowDuplicateSections = false;
+        options.parser_options.allow_duplicate_sections = false;
 
-        EXPECT_THROW(Load(stream, options), std::runtime_error);
+        EXPECT_THROW(load(stream, options), std::runtime_error);
     }
 
     // ============================================================
@@ -99,12 +96,12 @@ namespace ini::tests
 
     TEST(IniFileTest, Save_EmptyPath_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(Save("", IniData{}), std::invalid_argument);
+        EXPECT_THROW(save("", IniData{}), std::invalid_argument);
     }
 
     TEST(IniFileTest, Save_NonExistentDirectory_ThrowsFailure)
     {
-        EXPECT_THROW(Save("/nonexistent/path/test.ini", IniData{}), std::ios_base::failure);
+        EXPECT_THROW(save("/nonexistent/path/test.ini", IniData{}), std::ios_base::failure);
     }
 
     // ============================================================
@@ -115,16 +112,16 @@ namespace ini::tests
     {
         std::ostringstream stream;
         stream.setstate(std::ios::failbit);
-        EXPECT_THROW(Save(stream, IniData{}), std::ios_base::failure);
+        EXPECT_THROW(save(stream, IniData{}), std::ios_base::failure);
     }
 
     TEST(IniFileTest, Save_WithSection_WritesSection)
     {
         std::ostringstream stream;
         IniData data;
-        data.AddSection("general");
+        data.addSection("general");
 
-        Save(stream, data);
+        save(stream, data);
 
         EXPECT_NE(stream.str().find("[general]"), std::string::npos);
     }
@@ -133,10 +130,10 @@ namespace ini::tests
     {
         std::ostringstream stream;
         IniData data;
-        auto& section = data.AddSection("general");
-        section.AddProperty("key", "value");
+        auto& section = data.addSection("general");
+        section.addProperty("key", "value");
 
-        Save(stream, data);
+        save(stream, data);
 
         const std::string content = stream.str();
 
@@ -152,37 +149,37 @@ namespace ini::tests
     TEST(IniFileTest, SaveThenLoad_EmptyData_RoundTrips)
     {
         std::stringstream stream;
-        Save(stream, IniData{});
-        const IniData data = Load(stream);
+        save(stream, IniData{});
+        const IniData data = load(stream);
 
-        EXPECT_TRUE(data.GetSections().empty());
+        EXPECT_TRUE(data.getSections().empty());
     }
 
     TEST(IniFileTest, SaveThenLoad_SingleSection_RoundTrips)
     {
         std::stringstream stream;
         IniData original;
-        original.AddSection("general");
-        Save(stream, original);
+        original.addSection("general");
+        save(stream, original);
 
-        const IniData data = Load(stream);
+        const IniData data = load(stream);
 
-        EXPECT_TRUE(data.HasSection("general"));
+        EXPECT_TRUE(data.hasSection("general"));
     }
 
     TEST(IniFileTest, SaveThenLoad_SectionWithProperty_RoundTrips)
     {
         std::stringstream stream;
         IniData original;
-        auto& section = original.AddSection("general");
-        section.AddProperty("key", "value");
-        Save(stream, original);
+        auto& section = original.addSection("general");
+        section.addProperty("key", "value");
+        save(stream, original);
 
-        const IniData data = Load(stream);
+        const IniData data = load(stream);
 
-        EXPECT_TRUE(data.HasSection("general"));
-        EXPECT_TRUE(data.GetSection("general").HasProperty("key"));
-        EXPECT_EQ(data.GetSection("general").GetProperty("key").GetValue(), "value");
+        EXPECT_TRUE(data.hasSection("general"));
+        EXPECT_TRUE(data.getSection("general").hasProperty("key"));
+        EXPECT_EQ(data.getSection("general").getProperty("key").getValue(), "value");
     }
 
 } // namespace ini::tests

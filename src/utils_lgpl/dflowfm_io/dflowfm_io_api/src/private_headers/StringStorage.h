@@ -13,26 +13,26 @@ namespace dflowfm_io_api::helpers
     public:
         [[nodiscard]] const char* clearAndStore(std::string str)
         {
-            stored_strings.clear();
-            stored_strings.push_back(std::move(str));
-            return stored_strings.front().c_str();
+            stored_strings_.clear();
+            stored_strings_.push_back(std::move(str));
+            return stored_strings_.front().c_str();
         }
 
         [[nodiscard]] const char** clearAndStore(std::vector<std::string>&& strings, uint64_t& size_out)
         {
-            stored_strings = std::move(strings);
-            string_ptrs.clear();
-            string_ptrs.reserve(stored_strings.size());
-            for (const auto& str : stored_strings)
+            stored_strings_ = std::move(strings);
+            string_ptrs_.clear();
+            string_ptrs_.reserve(stored_strings_.size());
+            for (const auto& str : stored_strings_)
             {
-                string_ptrs.push_back(str.c_str());
+                string_ptrs_.push_back(str.c_str());
             }
-            size_out = string_ptrs.size();
-            return string_ptrs.data();
+            size_out = string_ptrs_.size();
+            return string_ptrs_.data();
         }
 
     private:
-        std::vector<std::string> stored_strings;
-        std::vector<const char*> string_ptrs;
+        std::vector<std::string> stored_strings_;
+        std::vector<const char*> string_ptrs_;
     };
 } // namespace dflowfm_io_api::helpers

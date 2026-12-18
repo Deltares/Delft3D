@@ -21,27 +21,27 @@ namespace ini::test
     {
         IniProperty property("TestKey");
 
-        EXPECT_EQ(property.GetValue(), "");
-        EXPECT_EQ(property.GetComment(), "");
-        EXPECT_EQ(property.GetLineNumber(), 0);
+        EXPECT_EQ(property.getValue(), "");
+        EXPECT_EQ(property.getComment(), "");
+        EXPECT_EQ(property.getLineNumber(), 0);
     }
 
     TEST(IniPropertyTest, Constructor_ValidValues_InitializesProperties)
     {
         IniProperty property("TestProperty", "TestValue", "TestComment");
 
-        EXPECT_EQ(property.GetKey(), "TestProperty");
-        EXPECT_EQ(property.GetValue(), "TestValue");
-        EXPECT_EQ(property.GetComment(), "TestComment");
+        EXPECT_EQ(property.getKey(), "TestProperty");
+        EXPECT_EQ(property.getValue(), "TestValue");
+        EXPECT_EQ(property.getComment(), "TestComment");
     }
 
     TEST(IniPropertyTest, Constructor_EmptyValueAndComment_InitializesProperties)
     {
         IniProperty property("TestProperty", "", "");
 
-        EXPECT_EQ(property.GetKey(), "TestProperty");
-        EXPECT_EQ(property.GetValue(), "");
-        EXPECT_EQ(property.GetComment(), "");
+        EXPECT_EQ(property.getKey(), "TestProperty");
+        EXPECT_EQ(property.getValue(), "");
+        EXPECT_EQ(property.getComment(), "");
     }
 
     TEST(IniPropertyTest, Constructor_EmptyKeyAndValidProperty_ThrowsInvalidArgument)
@@ -54,14 +54,14 @@ namespace ini::test
     TEST(IniPropertyTest, Constructor_ValidProperty_InitializesProperties)
     {
         IniProperty other("TestKey", "TestValue", "TestComment");
-        other.SetLineNumber(10);
+        other.setLineNumber(10);
 
         IniProperty property("OtherKey", std::move(other));
 
-        EXPECT_EQ(property.GetKey(), "OtherKey");
-        EXPECT_EQ(property.GetValue(), "TestValue");
-        EXPECT_EQ(property.GetComment(), "TestComment");
-        EXPECT_EQ(property.GetLineNumber(), 10);
+        EXPECT_EQ(property.getKey(), "OtherKey");
+        EXPECT_EQ(property.getValue(), "TestValue");
+        EXPECT_EQ(property.getComment(), "TestComment");
+        EXPECT_EQ(property.getLineNumber(), 10);
     }
 
     // -------------------------------------------------------------------------
@@ -70,47 +70,47 @@ namespace ini::test
 
     TEST(IniPropertyTest, Create_EmptyKey_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(IniProperty::Create("", std::string("TestValue")), std::invalid_argument);
+        EXPECT_THROW(IniProperty::create("", std::string("TestValue")), std::invalid_argument);
     }
 
     TEST(IniPropertyTest, Create_EmptyStringValue_CreatesPropertyWithEmptyValue)
     {
-        IniProperty property = IniProperty::Create("TestKey", std::string(""));
+        IniProperty property = IniProperty::create("TestKey", std::string(""));
 
-        EXPECT_EQ(property.GetKey(), "TestKey");
-        EXPECT_EQ(property.GetValue(), "");
+        EXPECT_EQ(property.getKey(), "TestKey");
+        EXPECT_EQ(property.getValue(), "");
     }
 
     TEST(IniPropertyTest, Create_ValidIntValue_CreatesProperty)
     {
-        IniProperty property = IniProperty::Create("TestKey", 42);
+        IniProperty property = IniProperty::create("TestKey", 42);
 
-        EXPECT_EQ(property.GetKey(), "TestKey");
-        EXPECT_EQ(property.GetValue(), "42");
+        EXPECT_EQ(property.getKey(), "TestKey");
+        EXPECT_EQ(property.getValue(), "42");
     }
 
     TEST(IniPropertyTest, Create_ValidFloatValue_CreatesProperty)
     {
-        IniProperty property = IniProperty::Create("TestKey", 1.01f);
+        IniProperty property = IniProperty::create("TestKey", 1.01f);
 
-        EXPECT_EQ(property.GetKey(), "TestKey");
-        EXPECT_EQ(property.GetValue(), "1.01");
+        EXPECT_EQ(property.getKey(), "TestKey");
+        EXPECT_EQ(property.getValue(), "1.01");
     }
 
     TEST(IniPropertyTest, Create_ValidDoubleValue_CreatesProperty)
     {
-        IniProperty property = IniProperty::Create("TestKey", 2.71);
+        IniProperty property = IniProperty::create("TestKey", 2.71);
 
-        EXPECT_EQ(property.GetKey(), "TestKey");
-        EXPECT_EQ(property.GetValue(), "2.71");
+        EXPECT_EQ(property.getKey(), "TestKey");
+        EXPECT_EQ(property.getValue(), "2.71");
     }
 
     TEST(IniPropertyTest, Create_ValidStringValue_CreatesProperty)
     {
-        IniProperty property = IniProperty::Create("TestKey", std::string("TestValue"));
+        IniProperty property = IniProperty::create("TestKey", std::string("TestValue"));
 
-        EXPECT_EQ(property.GetKey(), "TestKey");
-        EXPECT_EQ(property.GetValue(), "TestValue");
+        EXPECT_EQ(property.getKey(), "TestKey");
+        EXPECT_EQ(property.getValue(), "TestValue");
     }
 
     // -------------------------------------------------------------------------
@@ -119,31 +119,31 @@ namespace ini::test
 
     TEST(IniPropertyTest, Create_EmptyKeyAndEmptyValues_ThrowsInvalidArgument)
     {
-        EXPECT_THROW(IniProperty::Create("", std::vector<std::string>{}), std::invalid_argument);
+        EXPECT_THROW(IniProperty::create("", std::vector<std::string>{}), std::invalid_argument);
     }
 
     TEST(IniPropertyTest, Create_EmptyValues_ThrowsInvalidArgument)
     {
-        IniProperty property = IniProperty::Create("TestKey", std::vector<std::string>{});
+        IniProperty property = IniProperty::create("TestKey", std::vector<std::string>{});
 
-        EXPECT_EQ(property.GetKey(), "TestKey");
-        EXPECT_EQ(property.GetValue(), "");
+        EXPECT_EQ(property.getKey(), "TestKey");
+        EXPECT_EQ(property.getValue(), "");
     }
 
     TEST(IniPropertyTest, Create_ValidValuesAndSpaceSeparator_CreatesProperty)
     {
-        IniProperty property = IniProperty::Create("TestKey", std::vector<int>{8, 2, 3}, ' ');
+        IniProperty property = IniProperty::create("TestKey", std::vector<int>{8, 2, 3}, ' ');
 
-        EXPECT_EQ(property.GetKey(), "TestKey");
-        EXPECT_EQ(property.GetValue(), "8 2 3");
+        EXPECT_EQ(property.getKey(), "TestKey");
+        EXPECT_EQ(property.getValue(), "8 2 3");
     }
 
     TEST(IniPropertyTest, Create_ValidValuesAndSemicolonSeparator_CreatesProperty)
     {
-        IniProperty property = IniProperty::Create("TestKey", std::vector<int>{8, 2, 3}, ';');
+        IniProperty property = IniProperty::create("TestKey", std::vector<int>{8, 2, 3}, ';');
 
-        EXPECT_EQ(property.GetKey(), "TestKey");
-        EXPECT_EQ(property.GetValue(), "8;2;3");
+        EXPECT_EQ(property.getKey(), "TestKey");
+        EXPECT_EQ(property.getValue(), "8;2;3");
     }
 
     // -------------------------------------------------------------------------
@@ -154,14 +154,14 @@ namespace ini::test
     {
         IniProperty property("TestKey", "TestValue");
 
-        EXPECT_TRUE(property.HasValue());
+        EXPECT_TRUE(property.hasValue());
     }
 
     TEST(IniPropertyTest, HasValue_EmptyValue_ReturnsFalse)
     {
         IniProperty property("TestKey", "");
 
-        EXPECT_FALSE(property.HasValue());
+        EXPECT_FALSE(property.hasValue());
     }
 
     // -------------------------------------------------------------------------
@@ -172,14 +172,14 @@ namespace ini::test
     {
         IniProperty property("TestKey", "TestValue", "");
 
-        EXPECT_FALSE(property.HasComment());
+        EXPECT_FALSE(property.hasComment());
     }
 
     TEST(IniPropertyTest, HasComment_ValidComment_ReturnsTrue)
     {
         IniProperty property("TestKey", "TestValue", "TestComment");
 
-        EXPECT_TRUE(property.HasComment());
+        EXPECT_TRUE(property.hasComment());
     }
 
     // -------------------------------------------------------------------------
@@ -190,7 +190,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "");
 
-        auto result = property.TryGetValue<double>();
+        auto result = property.tryGetValue<double>();
 
         EXPECT_FALSE(result.has_value());
     }
@@ -199,7 +199,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "42");
 
-        auto result = property.TryGetValue<int>();
+        auto result = property.tryGetValue<int>();
 
         EXPECT_TRUE(result.has_value());
         EXPECT_EQ(*result, 42);
@@ -209,7 +209,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "1.0100000e+00");
 
-        auto result = property.TryGetValue<float>();
+        auto result = property.tryGetValue<float>();
 
         EXPECT_TRUE(result.has_value());
         EXPECT_FLOAT_EQ(*result, 1.01f);
@@ -219,7 +219,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "2.7100000e+00");
 
-        auto result = property.TryGetValue<double>();
+        auto result = property.tryGetValue<double>();
 
         EXPECT_TRUE(result.has_value());
         EXPECT_DOUBLE_EQ(*result, 2.71);
@@ -229,7 +229,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "TestValue");
 
-        auto result = property.TryGetValue<std::string>();
+        auto result = property.tryGetValue<std::string>();
 
         EXPECT_TRUE(result.has_value());
         EXPECT_EQ(*result, "TestValue");
@@ -239,7 +239,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "TestValue");
 
-        auto result = property.TryGetValue<int>();
+        auto result = property.tryGetValue<int>();
 
         EXPECT_FALSE(result.has_value());
     }
@@ -248,7 +248,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "TestValue");
 
-        auto result = property.TryGetValue<float>();
+        auto result = property.tryGetValue<float>();
 
         EXPECT_FALSE(result.has_value());
     }
@@ -257,7 +257,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "TestValue");
 
-        auto result = property.TryGetValue<double>();
+        auto result = property.tryGetValue<double>();
 
         EXPECT_FALSE(result.has_value());
     }
@@ -270,7 +270,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "");
 
-        auto result = property.TryGetValues<double>();
+        auto result = property.tryGetValues<double>();
 
         EXPECT_FALSE(result.has_value());
     }
@@ -279,7 +279,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "10");
 
-        auto result = property.TryGetValues<int>();
+        auto result = property.tryGetValues<int>();
 
         EXPECT_TRUE(result.has_value());
         EXPECT_EQ(*result, (std::vector<int>{10}));
@@ -289,7 +289,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "10 20 30");
 
-        auto result = property.TryGetValues<int>(' ');
+        auto result = property.tryGetValues<int>(' ');
 
         EXPECT_TRUE(result.has_value());
         EXPECT_EQ(*result, (std::vector<int>{10, 20, 30}));
@@ -299,7 +299,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "10;20;30");
 
-        auto result = property.TryGetValues<int>(';');
+        auto result = property.tryGetValues<int>(';');
 
         EXPECT_TRUE(result.has_value());
         EXPECT_EQ(*result, (std::vector<int>{10, 20, 30}));
@@ -309,7 +309,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "3 6 \n 9 \r\n 12");
 
-        auto result = property.TryGetValues<int>();
+        auto result = property.tryGetValues<int>();
 
         EXPECT_TRUE(result.has_value());
         EXPECT_EQ(*result, (std::vector<int>{3, 6, 9, 12}));
@@ -319,7 +319,7 @@ namespace ini::test
     {
         IniProperty property("TestKey", "TestValue");
 
-        auto result = property.TryGetValues<int>();
+        auto result = property.tryGetValues<int>();
 
         EXPECT_FALSE(result.has_value());
     }
@@ -332,45 +332,45 @@ namespace ini::test
     {
         IniProperty property("TestKey");
 
-        property.SetValue(std::string(""));
+        property.setValue(std::string(""));
 
-        EXPECT_EQ(property.GetValue(), "");
+        EXPECT_EQ(property.getValue(), "");
     }
 
     TEST(IniPropertyTest, SetValue_ValidIntValue_UpdatesValue)
     {
         IniProperty property("TestKey");
 
-        property.SetValue(11);
+        property.setValue(11);
 
-        EXPECT_EQ(property.GetValue(), "11");
+        EXPECT_EQ(property.getValue(), "11");
     }
 
     TEST(IniPropertyTest, SetValue_ValidFloatValue_UpdatesValue)
     {
         IniProperty property("TestKey");
 
-        property.SetValue(12.33f);
+        property.setValue(12.33f);
 
-        EXPECT_EQ(property.GetValue(), "12.33");
+        EXPECT_EQ(property.getValue(), "12.33");
     }
 
     TEST(IniPropertyTest, SetValue_ValidDoubleValue_UpdatesValue)
     {
         IniProperty property("TestKey");
 
-        property.SetValue(0.123);
+        property.setValue(0.123);
 
-        EXPECT_EQ(property.GetValue(), "0.123");
+        EXPECT_EQ(property.getValue(), "0.123");
     }
 
     TEST(IniPropertyTest, SetValue_ValidStringValue_UpdatesValue)
     {
         IniProperty property("TestKey");
 
-        property.SetValue(std::string("TestValue"));
+        property.setValue(std::string("TestValue"));
 
-        EXPECT_EQ(property.GetValue(), "TestValue");
+        EXPECT_EQ(property.getValue(), "TestValue");
     }
 
     // -------------------------------------------------------------------------
@@ -381,45 +381,45 @@ namespace ini::test
     {
         IniProperty property("TestKey");
 
-        property.SetValues(std::vector<int>{});
+        property.setValues(std::vector<int>{});
 
-        EXPECT_EQ(property.GetValue(), "");
+        EXPECT_EQ(property.getValue(), "");
     }
 
     TEST(IniPropertyTest, SetValues_ValidValuesAndSpaceSeparator_UpdatesValue)
     {
         IniProperty property("TestKey");
 
-        property.SetValues(std::vector<int>{5, 1, 8}, ' ');
+        property.setValues(std::vector<int>{5, 1, 8}, ' ');
 
-        EXPECT_EQ(property.GetValue(), "5 1 8");
+        EXPECT_EQ(property.getValue(), "5 1 8");
     }
 
     TEST(IniPropertyTest, SetValues_ValidValuesAndSemicolonSeparator_UpdatesValue)
     {
         IniProperty property("TestKey");
 
-        property.SetValues(std::vector<int>{5, 1, 8}, ';');
+        property.setValues(std::vector<int>{5, 1, 8}, ';');
 
-        EXPECT_EQ(property.GetValue(), "5;1;8");
+        EXPECT_EQ(property.getValue(), "5;1;8");
     }
 
     TEST(IniPropertyTest, SetValues_BoolValuesAndSemicolonSeparator_UsesDefaultFormat)
     {
         IniProperty property("TestKey");
 
-        property.SetValues(std::vector<bool>{true, false}, ';');
+        property.setValues(std::vector<bool>{true, false}, ';');
 
-        EXPECT_EQ(property.GetValue(), "True;False");
+        EXPECT_EQ(property.getValue(), "True;False");
     }
 
     TEST(IniPropertyTest, SetValues_DoubleValuesAndSemicolonSeparator_UsesDefaultFormat)
     {
         IniProperty property("TestKey");
 
-        property.SetValues(std::vector<double>{1.5, 2.5}, ';');
+        property.setValues(std::vector<double>{1.5, 2.5}, ';');
 
-        EXPECT_EQ(property.GetValue(), "1.5;2.5");
+        EXPECT_EQ(property.getValue(), "1.5;2.5");
     }
 
     // -------------------------------------------------------------------------
@@ -430,35 +430,35 @@ namespace ini::test
     {
         IniProperty property("TestKey");
 
-        EXPECT_THROW(property.IsKeyEqualTo(""), std::invalid_argument);
+        EXPECT_THROW(property.isKeyEqualTo(""), std::invalid_argument);
     }
 
     TEST(IniPropertyTest, IsKeyEqualTo_SameLowercaseKey_ReturnsTrue)
     {
         IniProperty property("TestKey");
 
-        EXPECT_TRUE(property.IsKeyEqualTo("testkey"));
+        EXPECT_TRUE(property.isKeyEqualTo("testkey"));
     }
 
     TEST(IniPropertyTest, IsKeyEqualTo_SameMixedCaseKey_ReturnsTrue)
     {
         IniProperty property("TestKey");
 
-        EXPECT_TRUE(property.IsKeyEqualTo("TestKey"));
+        EXPECT_TRUE(property.isKeyEqualTo("TestKey"));
     }
 
     TEST(IniPropertyTest, IsKeyEqualTo_SameUppercaseKey_ReturnsTrue)
     {
         IniProperty property("TestKey");
 
-        EXPECT_TRUE(property.IsKeyEqualTo("TESTKEY"));
+        EXPECT_TRUE(property.isKeyEqualTo("TESTKEY"));
     }
 
     TEST(IniPropertyTest, IsKeyEqualTo_DifferentKey_ReturnsFalse)
     {
         IniProperty property("TestKey");
 
-        EXPECT_FALSE(property.IsKeyEqualTo("OtherKey"));
+        EXPECT_FALSE(property.isKeyEqualTo("OtherKey"));
     }
 
     // -------------------------------------------------------------------------

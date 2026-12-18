@@ -11,49 +11,49 @@
 namespace ini
 {
 
-    IniSection::IniSection(std::string name) : name(std::move(name))
+    IniSection::IniSection(std::string name) : name_(std::move(name))
     {
-        if (this->name.empty())
+        if (name_.empty())
         {
             throw std::invalid_argument("Section name cannot be empty.");
         }
     }
 
     IniSection::IniSection(std::string name, IniSection&& other)
-        : name(std::move(name)),
-          lineNumber(other.lineNumber),
-          comments(std::move(other.comments)),
-          properties(std::move(other.properties))
+        : name_(std::move(name)),
+          line_number_(other.line_number_),
+          comments_(std::move(other.comments_)),
+          properties_(std::move(other.properties_))
     {
-        if (this->name.empty())
+        if (name_.empty())
         {
             throw std::invalid_argument("Section name cannot be empty.");
         }
     }
 
-    IniProperty& IniSection::AddProperty(std::string key, std::string value)
+    IniProperty& IniSection::addProperty(std::string key, std::string value)
     {
-        return properties.emplace_back(std::move(key), std::move(value));
+        return properties_.emplace_back(std::move(key), std::move(value));
     }
 
-    IniProperty& IniSection::AddProperty(IniProperty property) { return properties.emplace_back(std::move(property)); }
+    IniProperty& IniSection::addProperty(IniProperty property) { return properties_.emplace_back(std::move(property)); }
 
-    void IniSection::AddProperties(std::vector<IniProperty> propertiesToAdd)
+    void IniSection::addProperties(std::vector<IniProperty> properties_to_add)
     {
-        properties.insert(properties.end(), std::make_move_iterator(propertiesToAdd.begin()),
-                          std::make_move_iterator(propertiesToAdd.end()));
+        properties_.insert(properties_.end(), std::make_move_iterator(properties_to_add.begin()),
+                           std::make_move_iterator(properties_to_add.end()));
     }
 
-    bool IniSection::HasProperty(std::string_view key) const { return FindProperty(key) != nullptr; }
+    bool IniSection::hasProperty(std::string_view key) const { return findProperty(key) != nullptr; }
 
-    IniProperty& IniSection::GetProperty(std::string_view key)
+    IniProperty& IniSection::getProperty(std::string_view key)
     {
-        return const_cast<IniProperty&>(std::as_const(*this).GetProperty(key));
+        return const_cast<IniProperty&>(std::as_const(*this).getProperty(key));
     }
 
-    const IniProperty& IniSection::GetProperty(std::string_view key) const
+    const IniProperty& IniSection::getProperty(std::string_view key) const
     {
-        const IniProperty* property = FindProperty(key);
+        const IniProperty* property = findProperty(key);
         if (property == nullptr)
         {
             throw std::out_of_range(std::format("No property with key '{}' was found.", key));
@@ -62,36 +62,36 @@ namespace ini
         return *property;
     }
 
-    const IniProperty* IniSection::FindProperty(std::string_view key) const
+    const IniProperty* IniSection::findProperty(std::string_view key) const
     {
         if (key.empty())
         {
             throw std::invalid_argument("Property key cannot be empty.");
         }
 
-        const auto it = std::find_if(properties.cbegin(), properties.cend(),
-                                     [&key](const IniProperty& p) { return p.IsKeyEqualTo(key); });
+        const auto it = std::find_if(properties_.cbegin(), properties_.cend(),
+                                     [&key](const IniProperty& p) { return p.isKeyEqualTo(key); });
 
-        return it == properties.cend() ? nullptr : &*it;
+        return it == properties_.cend() ? nullptr : &*it;
     }
 
-    IniProperty* IniSection::FindProperty(std::string_view key)
+    IniProperty* IniSection::findProperty(std::string_view key)
     {
-        return const_cast<IniProperty*>(std::as_const(*this).FindProperty(key));
+        return const_cast<IniProperty*>(std::as_const(*this).findProperty(key));
     }
 
-    std::string IniSection::GetPropertyValue(std::string_view key, const std::string& defaultValue) const
+    std::string IniSection::getPropertyValue(std::string_view key, const std::string& default_value) const
     {
-        const IniProperty* property = FindProperty(key);
+        const IniProperty* property = findProperty(key);
         if (property == nullptr)
         {
-            return defaultValue;
+            return default_value;
         }
 
-        return property->HasValue() ? property->GetValue() : defaultValue;
+        return property->hasValue() ? property->getValue() : default_value;
     }
 
-    std::vector<std::string> IniSection::GetAllPropertyValues(std::string_view key) const
+    std::vector<std::string> IniSection::getAllPropertyValues(std::string_view key) const
     {
         if (key.empty())
         {
@@ -99,116 +99,117 @@ namespace ini
         }
 
         std::vector<std::string> result;
-        for (const IniProperty& property : properties)
+        for (const IniProperty& property : properties_)
         {
-            if (property.IsKeyEqualTo(key) && property.HasValue())
+            if (property.isKeyEqualTo(key) && property.hasValue())
             {
-                result.push_back(property.GetValue());
+                result.push_back(property.getValue());
             }
         }
 
         return result;
     }
 
-    IniProperty& IniSection::SetPropertyValue(std::string_view key, std::string value)
+    IniProperty& IniSection::setPropertyValue(std::string_view key, std::string value)
     {
-        IniProperty* property = FindProperty(key);
+        IniProperty* property = findProperty(key);
         if (property == nullptr)
         {
-            return AddProperty(std::string(key), std::move(value));
+            return addProperty(std::string(key), std::move(value));
         }
 
-        property->SetValue(std::move(value));
+        property->setValue(std::move(value));
         return *property;
     }
 
-    void IniSection::RemoveProperty(const IniProperty& property)
+    void IniSection::removeProperty(const IniProperty& property)
     {
-        const auto it = std::find(properties.begin(), properties.end(), property);
+        const auto it = std::find(properties_.begin(), properties_.end(), property);
 
-        if (it != properties.end())
+        if (it != properties_.end())
         {
-            properties.erase(it);
+            properties_.erase(it);
         }
     }
 
-    void IniSection::RemoveAllProperties(std::string key)
+    void IniSection::removeAllProperties(std::string key)
     {
         if (key.empty())
         {
             throw std::invalid_argument("Property key cannot be empty.");
         }
 
-        RemoveAllProperties([&key](const IniProperty& p) { return p.IsKeyEqualTo(key); });
+        removeAllProperties([&key](const IniProperty& p) { return p.isKeyEqualTo(key); });
     }
 
-    void IniSection::RemoveAllProperties(const std::function<bool(const IniProperty&)>& predicate)
+    void IniSection::removeAllProperties(const std::function<bool(const IniProperty&)>& predicate)
     {
-        properties.erase(std::remove_if(properties.begin(), properties.end(), predicate), properties.end());
+        properties_.erase(std::remove_if(properties_.begin(), properties_.end(), predicate), properties_.end());
     }
 
-    void IniSection::ClearProperties() { properties.clear(); }
+    void IniSection::clearProperties() { properties_.clear(); }
 
-    void IniSection::RenameProperties(std::string oldKey, std::string newKey)
+    void IniSection::renameProperties(std::string old_key, std::string new_key)
     {
-        if (oldKey.empty())
+        if (old_key.empty())
         {
             throw std::invalid_argument("Old property key cannot be empty.");
         }
 
-        if (newKey.empty())
+        if (new_key.empty())
         {
             throw std::invalid_argument("New property key cannot be empty.");
         }
 
-        for (IniProperty& property : properties)
+        for (IniProperty& property : properties_)
         {
-            if (property.IsKeyEqualTo(oldKey))
+            if (property.isKeyEqualTo(old_key))
             {
-                property = IniProperty(newKey, std::move(property));
+                property = IniProperty(new_key, std::move(property));
             }
         }
     }
 
-    void IniSection::AddComment(std::string comment) { comments.emplace_back(std::move(comment)); }
+    void IniSection::addComment(std::string comment) { comments_.emplace_back(std::move(comment)); }
 
-    void IniSection::AddComments(std::vector<std::string> commentsToAdd)
+    void IniSection::addComments(std::vector<std::string> comments_to_add)
     {
-        comments.insert(comments.end(), std::make_move_iterator(commentsToAdd.begin()),
-                        std::make_move_iterator(commentsToAdd.end()));
+        comments_.insert(comments_.end(), std::make_move_iterator(comments_to_add.begin()),
+                         std::make_move_iterator(comments_to_add.end()));
     }
 
-    void IniSection::RemoveComment(std::string_view comment)
+    void IniSection::removeComment(std::string_view comment)
     {
         if (comment.empty())
         {
             throw std::invalid_argument("Comment cannot be empty.");
         }
 
-        const auto it = std::find_if(comments.begin(), comments.end(),
-                                     [comment](const std::string& value) { return std::string_view(value) == comment; });
-        if (it != comments.end())
+        const auto it = std::find_if(comments_.begin(), comments_.end(), [comment](const std::string& value) {
+            return std::string_view(value) == comment;
+        });
+        if (it != comments_.end())
         {
-            comments.erase(it);
+            comments_.erase(it);
         }
     }
 
-    void IniSection::ClearComments() { comments.clear(); }
+    void IniSection::clearComments() { comments_.clear(); }
 
-    bool IniSection::IsNameEqualTo(std::string_view other) const
+    bool IniSection::isNameEqualTo(std::string_view other) const
     {
         if (other.empty())
         {
             throw std::invalid_argument("Section name cannot be empty.");
         }
 
-        return iequals(name, other);
+        return iequals(name_, other);
     }
 
     bool IniSection::operator==(const IniSection& other) const
     {
-        return IsNameEqualTo(other.name) && lineNumber == other.lineNumber && properties == other.properties &&
-               comments == other.comments;
+        return isNameEqualTo(other.name_) && line_number_ == other.line_number_ && properties_ == other.properties_ &&
+               comments_ == other.comments_;
     }
 
     bool IniSection::operator!=(const IniSection& other) const { return !(*this == other); }

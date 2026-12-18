@@ -26,12 +26,12 @@ namespace dflowfm_io
     namespace validation
     {
         /// @brief Validates the given MDU data against the given @ref MduSchema.
-        /// @param iniData The parsed MDU file contents to validate.
+        /// @param ini_data The parsed MDU file contents to validate.
         /// @param schema The schema to validate against.
         /// @return An @ref IssueReport containing all errors, warnings, and informational
         ///         messages produced during validation. The report is empty if the data
         ///         fully conforms to the schema.
-        IssueReport Validate(const ini::IniData& iniData, const MduSchema& schema);
+        IssueReport validate(const ini::IniData& ini_data, const MduSchema& schema);
     } // namespace validation
 
 } // namespace dflowfm_io

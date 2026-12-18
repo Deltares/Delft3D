@@ -32,22 +32,16 @@ namespace
         return DFLOWFM_IO_RESULT_SUCCESS;
     }
 
-}
+} // namespace
 
 namespace dflowfm_io_api::helpers::test
 {
     class ErrorHandlingTest : public ::testing::Test
     {
     protected:
-        void SetUp() override
-        {
-            last_error.clear();
-        }
+        void SetUp() override { last_error.clear(); }
 
-        void TearDown() override
-        {
-            last_error.clear();
-        }
+        void TearDown() override { last_error.clear(); }
     };
 
     TEST_F(ErrorHandlingTest, EnsureArgumentNotNull_Null_ReportsArgumentAndFunction)
@@ -121,27 +115,31 @@ namespace dflowfm_io_api::helpers::test
     TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_EvaluatesArgumentsOnce)
     {
         const char* values[] = {"first", "second"};
-        int argumentCalls = 0;
-        int sizeCalls = 0;
-        const auto getValues = [&]() { ++argumentCalls; return values; };
-        const auto getSize = [&]() { ++sizeCalls; return uint64_t{2}; };
-        const auto check = [&]() -> dflowfm_io_result_t
-        {
-            ENSURE_ARRAY_ARGUMENT_NOT_NULL(getValues(), getSize());
+        int argument_calls = 0;
+        int size_calls = 0;
+        const auto get_values = [&]() {
+            ++argument_calls;
+            return values;
+        };
+        const auto get_size = [&]() {
+            ++size_calls;
+            return uint64_t{2};
+        };
+        const auto check = [&]() -> dflowfm_io_result_t {
+            ENSURE_ARRAY_ARGUMENT_NOT_NULL(get_values(), get_size());
             return DFLOWFM_IO_RESULT_SUCCESS;
         };
 
         EXPECT_EQ(check(), DFLOWFM_IO_RESULT_SUCCESS);
-        EXPECT_EQ(argumentCalls, 1);
-        EXPECT_EQ(sizeCalls, 1);
+        EXPECT_EQ(argument_calls, 1);
+        EXPECT_EQ(size_calls, 1);
         EXPECT_TRUE(last_error.empty());
     }
 
     TEST_F(ErrorHandlingTest, EnsureArrayArgumentNotNull_NumericZeros_Succeed)
     {
         const double values[] = {0.0, 1.0, 0.0};
-        const auto check = [&]() -> dflowfm_io_result_t
-        {
+        const auto check = [&]() -> dflowfm_io_result_t {
             ENSURE_ARRAY_ARGUMENT_NOT_NULL(values, 3);
             return DFLOWFM_IO_RESULT_SUCCESS;
         };
@@ -171,10 +169,7 @@ namespace dflowfm_io_api::helpers::test
     TEST_F(ErrorHandlingTest, ExceptionToResult_MoveOnlyCallback_Succeeds)
     {
         bool called = false;
-        auto callback = [value = std::make_unique<int>(42), &called]()
-        {
-            called = *value == 42;
-        };
+        auto callback = [value = std::make_unique<int>(42), &called]() { called = *value == 42; };
 
         EXPECT_EQ(exceptionToResult(callback), DFLOWFM_IO_RESULT_SUCCESS);
         EXPECT_TRUE(called);
@@ -196,19 +191,18 @@ namespace dflowfm_io_api::helpers::test
     TEST_F(ErrorHandlingTest, LastError_IsIsolatedBetweenThreads)
     {
         last_error = "main thread error";
-        std::string initialWorkerError;
-        std::string workerError;
-        std::thread worker([&]()
-        {
-            initialWorkerError = last_error;
+        std::string initial_worker_error;
+        std::string worker_error;
+        std::thread worker([&]() {
+            initial_worker_error = last_error;
             const auto result = exceptionToResult([]() { throw std::runtime_error("worker error"); });
             EXPECT_EQ(result, DFLOWFM_IO_RESULT_ERROR);
-            workerError = last_error;
+            worker_error = last_error;
         });
         worker.join();
 
-        EXPECT_TRUE(initialWorkerError.empty());
-        EXPECT_EQ(workerError, "worker error");
+        EXPECT_TRUE(initial_worker_error.empty());
+        EXPECT_EQ(worker_error, "worker error");
         EXPECT_EQ(last_error, "main thread error");
     }
 
