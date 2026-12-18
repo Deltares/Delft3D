@@ -53,7 +53,6 @@ contains
 
    subroutine flow_initimestep(jazws0, set_hu, use_u1, iresult)
       use precision, only: dp
-      use m_u1q1, only: update_frozen_1d2d_velocity
       use m_bathyupdate, only: bathyupdate
       use m_advecdriver, only: advecdriver
       use timers
