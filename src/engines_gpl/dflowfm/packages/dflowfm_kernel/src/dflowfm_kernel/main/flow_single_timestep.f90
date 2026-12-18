@@ -65,7 +65,9 @@ contains
 
       if (allocated(solver_sequence)) then
          call check_sequence_solver_new_period(iresult)
-         if (iresult /= DFM_NOERR) return
+         if (iresult /= DFM_NOERR) then
+            return
+         end if
       end if
 
 !V: At this moment we are at time <t>. When using the regular solver (i.e., <flow_solver>=1),
@@ -86,17 +88,17 @@ contains
 
       call flow_init_single_timestep(iresult)
       if (iresult /= DFM_NOERR) then
-         goto 888
+         return
       end if
 
       call flow_run_single_timestep(key, iresult)
       if (iresult /= DFM_NOERR .and. iresult /= DFM_TIMESETBACK) then
-         goto 888
+         return
       end if
 
       call flow_finalize_single_timestep(iresult)
       if (iresult /= DFM_NOERR) then
-         goto 888
+         return
       end if
 
       ! JRE avoid annoying dt_user interference
@@ -107,10 +109,6 @@ contains
          call sedtrails_write_stats(time1)
       end if
       iresult = DFM_NOERR
-      return ! Return with success
-
-888   continue
-      ! Error
    end subroutine flow_single_timestep
 
 end module m_flow_single_timestep

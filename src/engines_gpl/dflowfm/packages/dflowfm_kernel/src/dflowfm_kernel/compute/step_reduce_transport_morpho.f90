@@ -166,7 +166,7 @@ contains
 
       if ((jased > 0 .and. stm_included) .or. (jasubsupl > 0)) then
          call setbobs() ! adjust administration - This option only works for ibedlevtyp = 1, otherwise original bed level [bl] is overwritten to original value
-          if (jasubsupl > 0 .and. flow_solver /= FLOW_SOLVER_FROZEN_1D2D) then
+          if (jasubsupl > 0) then
             call subsupl_update_s1()
          end if
          call volsur() ! update volumes 2d

@@ -32,7 +32,8 @@ submodule(m_solver_sequence) solver_sequence_implementation
    implicit none(type, external)
 contains
 
-   module procedure read_solver_sequence
+   !> Read the sequence file selected by FLOW_SOLVER_SEQUENCE.
+   module subroutine read_solver_sequence(filename, istat)
       use dfm_error, only: DFM_GENERICERROR, DFM_NOERR
       use m_flowparameters, only: solver_sequence, FLOW_SOLVER_FM, FLOW_SOLVER_FROZEN_1D2D
       use m_flow, only: kmx
@@ -41,6 +42,9 @@ contains
       use tree_structures, only: tree_data, tree_count_nodes_byname, tree_num_nodes, tree_get_name
       use properties, only: tree_create, tree_destroy, prop_file, prop_get
       use messagehandling, only: mess, LEVEL_ERROR
+
+      character(len=*), intent(in) :: filename !< Name of the sequence file.
+      integer, intent(out) :: istat !< Error status, DFM_NOERR if successful.
 
       type(tree_data), pointer :: sequence_tree, block
       character(len=255) :: file_type, solver_name, block_name
@@ -150,24 +154,28 @@ contains
          istat = DFM_NOERR
       end if
       call tree_destroy(sequence_tree)
-   end procedure read_solver_sequence
+   end subroutine read_solver_sequence
 
-   module procedure check_sequence_solver_new_period
+   !> Switch solver and load a restart when a new period begins.
+   module subroutine check_sequence_solver_new_period(iresult)
       use m_flowparameters, only: solver_sequence, solver_period_index, flow_solver
       use m_flowtimes, only: time0
       use dfm_error, only: DFM_NOERR
 
+      integer, intent(out) :: iresult !< Error status, DFM_NOERR if successful.
+
       logical :: restart_read
       logical :: changed_to_next_period
+      integer :: i_period !< period index to check new period before switching to it
 
       iresult = DFM_NOERR
       restart_read = .false.
       changed_to_next_period = .false.
 
       if (solver_period_index < size(solver_sequence)) then
-         do while (solver_period_index < size(solver_sequence))
-            if (comparereal(time0, solver_sequence(solver_period_index + 1)%tstart) >= 0) then
-               solver_period_index = solver_period_index + 1
+         do i_period = solver_period_index, size(solver_sequence)
+            if (comparereal(time0, solver_sequence(i_period + 1)%tstart) >= 0) then
+               solver_period_index = i_period + 1
                changed_to_next_period = .true.
             else
                exit
@@ -182,11 +190,15 @@ contains
             end if
          end if
       end if
-   end procedure check_sequence_solver_new_period
+   end subroutine check_sequence_solver_new_period
 
-   module procedure switch_sequence_solver
+   !> Select the flow solver for a sequence period.
+   module function switch_sequence_solver(solver_period) result(flow_solver)
       use m_flowparameters, only: solver_sequence, FLOW_SOLVER_FM
       use messagehandling, only: mess, LEVEL_INFO, LEVEL_ERROR
+
+      integer, intent(inout) :: solver_period !< Selected period, limited to the last period.
+      integer :: flow_solver !< Selected flow solver.
 
       character(:), allocatable :: solver_name
       character(len=128) :: message
@@ -205,9 +217,10 @@ contains
       end if
       write(message, '(a,i0,a,a,a)') 'Solver sequence: starting period ', solver_period, ' with ', solver_name, '.'
       call mess(LEVEL_INFO, trim(message))
-   end procedure switch_sequence_solver
+   end function switch_sequence_solver
 
-   module procedure load_sequence_restart
+   !> Load the current period's restart, if one is specified.
+   module subroutine load_sequence_restart(iresult, restart_read)
       use m_flow_flowinit, only: load_restart_file
       use m_volsur, only: volsur
       use m_a1vol1tot, only: a1vol1tot
@@ -218,6 +231,9 @@ contains
       use m_unstruc_model_data, only: md_restartfile
       use messagehandling, only: mess, LEVEL_INFO, LEVEL_ERROR
       use dfm_error, only: DFM_NOERR, DFM_GENERICERROR
+
+      integer, intent(out) :: iresult !< Error status, DFM_NOERR if successful.
+      logical, intent(inout) :: restart_read !< Indicates if a restart has been read.
 
       character(len=len(md_restartfile)) :: original_file
       character(len=len(restart_date_time)) :: original_date_time
@@ -272,12 +288,16 @@ contains
          
          restart_read = .true.
       end if
-   end procedure load_sequence_restart
+   end subroutine load_sequence_restart
 
-   module procedure conditional_load_sequence_restart
+   !> Load the current period's restart if the sequence solver starts at this time.
+   module subroutine conditional_load_sequence_restart(iresult, restart_read)
       use m_flowparameters, only: md_flow_solver, solver_sequence, solver_period_index
       use m_flowtimes, only: time0
       use dfm_error, only: DFM_NOERR
+
+      integer, intent(out) :: iresult !< Indicates if an error occurred.
+      logical, intent(inout) :: restart_read !< Indicates if a restart has been read.
 
       iresult = DFM_NOERR
       if (md_flow_solver == 'sequence' .and. solver_period_index > 0) then
@@ -285,6 +305,6 @@ contains
             call load_sequence_restart(iresult, restart_read)
          end if
       end if
-   end procedure conditional_load_sequence_restart
+   end subroutine conditional_load_sequence_restart
 
 end submodule solver_sequence_implementation
