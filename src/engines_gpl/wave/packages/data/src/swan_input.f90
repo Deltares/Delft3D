@@ -1493,7 +1493,13 @@ contains
       call prop_get(mdw_ptr, 'Output', 'COMWriteInterval', sr%deltcom)
       parname = ' '
       call prop_get(mdw_ptr, 'Output', 'COMFile', parname)
-      if (parname /= ' ') then
+      if (wavedata%wave_flow_mode%online == ONLINE_PRECICE) then
+         if (sr%swwav .or. sr%comfile /= ' ' .or. parname /= ' ') then
+            write (*, '(a)') '*** WARNING: preCICE ignores COM-file settings in the MDW file'
+         end if
+         sr%swwav = .false.
+         sr%comfile = ' '
+      elseif (parname /= ' ') then
          if (sr%comfile /= ' ') then
              write (*, '(a)') "ERROR: COMFile in block '[General]' and in '[Output]' cannot be used together"
              call handle_errors_mdw(sr)
@@ -1812,6 +1818,10 @@ contains
             end if
          end if
          call prop_get(tmp_ptr, '*', 'VegSVNPlants', dom%veg_from_flow)
+         if (wavedata%wave_flow_mode%online == ONLINE_PRECICE .and. dom%veg_from_flow) then
+            write (*, '(a,i0)') '*** WARNING: preCICE FLOW vegetation input is not implemented for domain ', domainnr
+            dom%veg_from_flow = .false.
+         end if
          if (dom%veg_from_flow .and. dom%vegetation <= 0) then
             ! Backwards compatibility:
             ! If VegSVNPlants is true and Vegetation is not specified by the user, set Vegetation=1
@@ -1899,6 +1909,10 @@ contains
          call prop_get(tmp_ptr, '*', 'FlowWaterLevel', dom%qextnd(q_wl))
          call prop_get(tmp_ptr, '*', 'FlowVelocity', dom%qextnd(q_cur))
          call prop_get(tmp_ptr, '*', 'FlowWind', dom%qextnd(q_wind))
+         if (wavedata%wave_flow_mode%online == ONLINE_PRECICE .and. any(dom%qextnd > 0)) then
+            write (*, '(a,i0)') '*** WARNING: preCICE FLOW field input is not implemented for domain ', domainnr
+            dom%qextnd = 0
+         end if
          !
          if (dom%qextnd(q_bath) > 0) sr%swmor = .true.
          if (dom%qextnd(q_veg) > 0) sr%swveg = .true.

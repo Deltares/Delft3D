@@ -30,7 +30,7 @@ rm -rf precice-run
 (cd cosumo && exec "${bindir}/preC-SUMO" -c csumo_settings.xml -p ../precice_config.xml) &
 precsumo_pid=$!
 
-(cd fm && exec "${bindir}/dflowfm" FlowFM.mdu --precice)
+(cd fm && exec "${bindir}/dflowfm" FlowFM.mdu --precice:coupling=c-sumo)
 dflowfm_status=$?
 
 if [[ ${dflowfm_status} -ne 0 ]]; then
