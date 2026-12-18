@@ -409,6 +409,8 @@ module m_unstruc_netcdf_data
       integer :: id_ks(MAX_ID_VAR) = -1 !
       integer :: id_taub(MAX_ID_VAR) = -1 !
       integer :: id_taurat(MAX_ID_VAR) = -1 !
+      integer :: id_tcrero_bed(MAX_ID_VAR) = -1 !< Critical bed shear stress for erosion from bed composition.
+      integer :: id_eropar_bed(MAX_ID_VAR) = -1 !< Erosion parameter from bed composition.
       integer :: id_dm(MAX_ID_VAR) = -1 !
       integer :: id_dg(MAX_ID_VAR) = -1 !
       integer :: id_dgsd(MAX_ID_VAR) = -1 !

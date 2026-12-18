@@ -32,8 +32,9 @@ module test_morphology
    use morphology_data_module, only: NPARDEF
    use bedcomposition_module, only: ACTIVE_LAYER_TO_SUBSTRATE_FLUX_IMMOBILE_FIRST, &
                                    ACTIVE_LAYER_TO_SUBSTRATE_FLUX_UNIFORM, BED_LAYERED, BED_MIXED, &
-                                   CONSOL_DECON, CONSOL_NONE, MOBILITY_DISCRETE, &
-                                   allocmorlyr, bedcomp_data, clrmorlyr, initmorlyr, updmorlyr
+                                   CONSOL_DECON, CONSOL_NONE, EROS_VAN_MAREN, MOBILITY_DISCRETE, &
+                                   allocmorlyr, bedcomp_data, clrmorlyr, getbedprop, initmorlyr, updmorlyr
+   use sediment_basics_module, only: SEDTYP_SAND, SEDTYP_SILT
    use message_module, only: clearstack, getmessage, initstack, isempty, message_len, message_stack
 
    implicit none
@@ -392,6 +393,60 @@ contains
       istat = clrmorlyr(bed)
       call f90_expect_eq(istat, 0, "mobile-remainder bed cleanup failed")
    end subroutine test_updmorlyr_active_layer_to_substrate_flux
+
+   !$gtest
+   subroutine test_getbedprop_van_maren() bind(C)
+      type(bedcomp_data) :: bed
+      type(message_stack) :: messages
+      integer :: istat
+      integer :: i
+      real(fp), dimension(1) :: poros
+      real(fp), dimension(1) :: tcrero
+      real(fp), dimension(1) :: eropar
+      character(80) :: label
+      ! Reference values (dry density [kg/m3], sand mass fraction [-], critical shear stress [N/m2])
+      ! from the Python/MATLAB implementation of ErosionMaren.m with default parameters
+      real(fp), dimension(16), parameter :: rho_ref = [200.0_fp, 100.0_fp, 1600.0_fp, 1600.0_fp, 1700.0_fp, &
+                                                       800.0_fp, 800.0_fp, 800.0_fp, 800.0_fp, 800.0_fp, &
+                                                       400.0_fp, 1000.0_fp, 1200.0_fp, 1500.0_fp, 550.0_fp, 1300.0_fp]
+      real(fp), dimension(16), parameter :: psand_ref = [0.0_fp, 0.0_fp, 0.0_fp, 1.0_fp, 0.0_fp, &
+                                                         0.0_fp, 0.3_fp, 0.5_fp, 0.85_fp, 1.0_fp, &
+                                                         0.1_fp, 0.2_fp, 0.6_fp, 0.05_fp, 0.7_fp, 0.95_fp]
+      real(fp), dimension(16), parameter :: tcrero_ref = [0.1_fp, 0.1_fp, 16.6_fp, 0.15_fp, 18.976098277054071_fp, &
+                                                          3.2617622719566031_fp, 1.9287116026475992_fp, &
+                                                          1.1478942430255292_fp, 0.25396076831709047_fp, 0.15_fp, &
+                                                          0.42232548950377774_fp, 4.0543723802168481_fp, &
+                                                          1.9942090416960505_fp, 13.346180877168095_fp, &
+                                                          0.27762221478021853_fp, 0.19166045500439194_fp]
+
+      call initstack(messages)
+      call initialize_bedcomposition_test(bed, BED_LAYERED, .false., CONSOL_NONE, istat)
+      if (.not. f90_assert_eq(istat, 0, "van Maren bed setup failed")) then
+         call cleanup_bedcomposition_test(bed, messages)
+         return
+      end if
+
+      bed%settings%ierosion = EROS_VAN_MAREN
+      bed%settings%sedtyp = [SEDTYP_SILT, SEDTYP_SAND]
+      bed%state%svfrac(:, 1) = 1.0_fp
+      bed%state%thlyr(:, 1) = 1.0_fp
+
+      do i = 1, size(rho_ref)
+         bed%state%msed(:, 1, 1) = [rho_ref(i) * (1.0_fp - psand_ref(i)), rho_ref(i) * psand_ref(i)]
+         call getbedprop(bed, 1, 1, poros, tcrero, eropar)
+         write (label, '(a,f7.1,a,f5.2)') "unexpected van Maren tcrero at rho = ", rho_ref(i), ", psand = ", psand_ref(i)
+         call f90_expect_near(tcrero(1), tcrero_ref(i), 1.0e-12_fp * max(1.0_fp, tcrero_ref(i)), trim(label))
+         call f90_expect_near(eropar(1), 1.0_fp, 0.0_fp, "unexpected van Maren eropar")
+      end do
+
+      bed%state%msed(:, 1, 1) = 0.0_fp
+      call getbedprop(bed, 1, 1, poros, tcrero, eropar)
+      call f90_expect_near(tcrero(1), bed%settings%erosion%taucr0_mud, 0.0_fp, &
+                           "empty layer should give the van Maren base critical shear stress of mud")
+
+      istat = clrmorlyr(bed)
+      call f90_expect_eq(istat, 0, "van Maren bed cleanup failed")
+   end subroutine test_getbedprop_van_maren
 
    subroutine initialize_bedcomposition_test(bed, bed_mode, coarse_layer, consolidation_mode, istat, substrate_flux)
       type(bedcomp_data), intent(inout) :: bed
