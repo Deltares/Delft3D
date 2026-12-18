@@ -172,22 +172,20 @@ contains
       restart_read = .false.
       changed_to_next_period = .false.
 
-      if (solver_period_index < size(solver_sequence)) then
-         do i_period = solver_period_index, size(solver_sequence)
-            if (comparereal(time0, solver_sequence(i_period + 1)%tstart) >= 0) then
-               solver_period_index = i_period + 1
-               changed_to_next_period = .true.
-            else
-               exit
-            end if
-         end do
-         if (changed_to_next_period) then
-            flow_solver = switch_sequence_solver(solver_period_index)
-            if (comparereal(time0, solver_sequence(solver_period_index)%tstart) == 0) then
-               ! we only want to read the restart file at the beginning of the period, not when entering it at any other point
-               ! due to an actual simulation restart
-               call load_sequence_restart(iresult, restart_read)
-            end if
+      do i_period = solver_period_index, size(solver_sequence) - 1
+         if (comparereal(time0, solver_sequence(i_period + 1)%tstart) >= 0) then
+            solver_period_index = i_period + 1
+            changed_to_next_period = .true.
+         else
+            exit
+         end if
+      end do
+      if (changed_to_next_period) then
+         flow_solver = switch_sequence_solver(solver_period_index)
+         if (comparereal(time0, solver_sequence(solver_period_index)%tstart) == 0) then
+            ! we only want to read the restart file at the beginning of the period, not when entering it at any other point
+            ! due to an actual simulation restart
+            call load_sequence_restart(iresult, restart_read)
          end if
       end if
    end subroutine check_sequence_solver_new_period
