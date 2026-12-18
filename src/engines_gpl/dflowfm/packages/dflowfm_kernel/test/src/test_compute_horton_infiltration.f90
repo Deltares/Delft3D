@@ -181,6 +181,7 @@ contains
 
       ! Initialize variables
       call initialize_horton_test_suite(config, ierr, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      include_rain = 0
 
       ! Set initial infiltration capacity to min_inf_cap
       inf_cap = config%min_inf_cap(1) / MPS_TO_MMPHR

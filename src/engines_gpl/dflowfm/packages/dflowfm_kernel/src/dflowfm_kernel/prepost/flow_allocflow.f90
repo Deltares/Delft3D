@@ -64,7 +64,7 @@ contains
                         sa1, salini, tem1, temini, background_air_temperature, background_humidity, background_cloudiness, &
                         soil_heat_buffer_thickness, his_write_settings, qtotmap, qevamap, qfrevamap, qconmap, qfrconmap, qsunmap, qlongmap, ustbc, &
                         idensform, jarichardsononoutput, q1waq, qwwaq, itstep, sqwave, infiltrationmodel, dfm_hyd_noinfilt, infilt, &
-                        dfm_hyd_infilt_const, infiltcap, infiltcapuni, jagrw, pgrw, bgrw, sgrw1, sgrw0, h_aquiferuni, bgrwuni, janudge, zcs, &
+                        dfm_hyd_infilt_const, DFM_HYD_INFILT_HORTON, infiltcap, infiltcapuni, jagrw, pgrw, bgrw, sgrw1, sgrw0, h_aquiferuni, bgrwuni, janudge, zcs, &
                         use_density, map_ndkx_to_ndx, air_sea_interaction_model, AIR_SEA_INTERACTION_MODEL_MOST, dynveg, frcu0, &
                         lateral_correction, vol0_f, volume_change
       use m_flowtimes, only: dtcell, time_wetground, autotimestep, AUTO_TIMESTEP_2D_OUT, AUTO_TIMESTEP_3D_HOR_OUT, &
@@ -94,6 +94,7 @@ contains
       use m_wind, only: jarain, jaevap, jaqext, ja_computed_airdensity, cloudiness, rain, evap, air_temperature, heatsrc, &
                         heatsrc0, air_pressure, dew_point_temperature, relative_humidity, solar_radiation, net_solar_radiation, tbed, qext, &
                         qextreal, vextcum, cdwcof
+      use m_hydrology_data, only: interceptionmodel, DFM_HYD_NOINTERCEPT
       use m_nudge, only: nudge_temperature, nudge_salinity, nudge_time, nudge_rate
       use m_polygonlayering, only: polygonlayering
       use m_turbulence, only: potential_density, in_situ_density, difwws, difwws_total, vicwwu_total, vicwws_total, rich, richs, drhodz
@@ -1240,7 +1241,7 @@ contains
 
       end if
 
-      if (jarain > 0) then
+      if (jarain > 0 .or. interceptionmodel /= DFM_HYD_NOINTERCEPT .or. infiltrationmodel == DFM_HYD_INFILT_HORTON) then
          call realloc(rain, ndx, stat=ierr, fill=0.0_dp, keepExisting=.false.)
          call aerr('rain(ndx)', ierr, ndx)
       end if
