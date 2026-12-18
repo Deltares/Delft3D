@@ -42,6 +42,7 @@ module fm_precice_adapter
       type(quantity_t) :: flow_velocity_3d = quantity_t(standard_name="flow_velocity_3d", is_active=.true.)
       ! Writing (2D mesh)
       type(quantity_t) :: flow_velocity_2d = quantity_t(standard_name="flow_velocity_2d", is_active=.false.)
+      type(quantity_t) :: depth_averaged_flow_velocity_2d = quantity_t(standard_name="depth_averaged_flow_velocity_2d", is_active=.false.)
       type(quantity_t) :: wind_velocity_2d = quantity_t(standard_name="wind_velocity_2d", is_active=.false.)
       type(quantity_t) :: vegetation_density = quantity_t(standard_name="vegetation_density", is_active=.false.)
       type(quantity_t) :: vegetation_diameter = quantity_t(standard_name="vegetation_diameter", is_active=.false.)
@@ -374,12 +375,13 @@ contains
    !! - `bl` (sea_floor_depth_below_geoid) written to 2D mesh when active (note the sign inversion).
    !! - `rho` (sea_water_potential_density) written to 3D mesh when active.
    !! - `flow_velocity_2d` (top-layer ucx/ucy per 2D cell) written to 2D mesh when active.
+   !! - `depth_averaged_flow_velocity_2d` (ucxq/ucyq per 2D cell) written to 2D mesh when active.
    !! All 3D fields are packed using the mesh's active cell/layer indices.
    subroutine precice_adapter_write_data(self)
       use precice, only: precicef_write_data
       use precision, only: dp
       use MessageHandling, only: mess, LEVEL_ERROR
-      use m_flow, only: s1, ucx, ucy, ucz, kmx
+      use m_flow, only: s1, ucx, ucy, ucz, ucxq, ucyq, kmx
       use m_flowgeom, only: bl, ndx2d, ndx
       use m_links_to_centers, only: links_to_centers
       use m_turbulence, only: potential_density
@@ -394,6 +396,7 @@ contains
       integer :: constituent_index
       real(kind=c_double), dimension(:), allocatable :: flow_velocity_3d_buffer
       real(kind=c_double), dimension(:), allocatable :: velocity_2d_buffer
+      real(kind=c_double), dimension(:), allocatable :: depth_avg_velocity_2d_buffer
       real(kind=c_double), dimension(:), allocatable :: wind_2d_buffer
       real(kind=c_double), dimension(:), allocatable :: scalar_3d_buffer
       real(kind=dp), dimension(:), allocatable :: wind_x_cell, wind_y_cell
@@ -433,6 +436,16 @@ contains
                                   size(self%vertex_ids_2d), self%vertex_ids_2d, &
                                   velocity_2d_buffer, len(self%cell_center_mesh_2d_name), &
                                   len_trim(self%quantities%flow_velocity_2d%standard_name))
+      end if
+      if (self%quantities%depth_averaged_flow_velocity_2d%is_active) then
+         ! Depth-averaged (ucxq, ucyq) per 2D cell, interleaved as (x1,y1,x2,y2,...).
+         allocate (depth_avg_velocity_2d_buffer(self%mesh_2d_size * 2))
+         depth_avg_velocity_2d_buffer(1 :: 2) = ucxq(1:self%mesh_2d_size)
+         depth_avg_velocity_2d_buffer(2 :: 2) = ucyq(1:self%mesh_2d_size)
+         call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%depth_averaged_flow_velocity_2d%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  depth_avg_velocity_2d_buffer, len(self%cell_center_mesh_2d_name), &
+                                  len_trim(self%quantities%depth_averaged_flow_velocity_2d%standard_name))
       end if
       if (self%quantities%wind_velocity_2d%is_active .and. jawind > 0) then
          ! wx/wy live on edges (lnx); average them to cell centres with the link weights.
