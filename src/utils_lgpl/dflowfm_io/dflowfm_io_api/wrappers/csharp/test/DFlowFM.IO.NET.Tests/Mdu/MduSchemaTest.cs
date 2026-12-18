@@ -46,10 +46,10 @@ public sealed class MduSchemaTest
     [Test]
     public void PropertiesByKey_IsKeyedByFullyQualifiedKey()
     {
-        Assert.That(
-            MduSchema.PropertiesByKey,
-            Has.All.Matches<KeyValuePair<string, MduPropertySchema>>(entry =>
-                entry.Key == entry.Value.FullyQualifiedKey));
+        IEnumerable<string> expectedKeys =
+            MduSchema.PropertiesByKey.Select(entry => entry.Value.FullyQualifiedKey);
+
+        Assert.That(MduSchema.PropertiesByKey.Select(entry => entry.Key), Is.EqualTo(expectedKeys));
     }
 
     [Test]
@@ -64,19 +64,22 @@ public sealed class MduSchemaTest
     [Test]
     public void FullyQualifiedKey_CombinesSectionAndKey()
     {
+        IEnumerable<string> expectedKeys =
+            MduSchema.AllProperties.Select(property => $"{property.Section}.{property.Key}");
+
         Assert.That(
-            MduSchema.AllProperties,
-            Has.All.Matches<MduPropertySchema>(property =>
-                property.FullyQualifiedKey.Equals($"{property.Section}.{property.Key}",
-                    StringComparison.InvariantCultureIgnoreCase)));
+            MduSchema.AllProperties.Select(property => property.FullyQualifiedKey),
+            Is.EqualTo(expectedKeys).IgnoreCase);
     }
 
     [Test]
     public void EverySection_HasProperties()
     {
-        Assert.That(MduSchema.Sections,
-            Has.All.Matches<MduSectionSchema>(section =>
-                !string.IsNullOrEmpty(section.Name) && section.Properties.Any()));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(MduSchema.Sections.Select(section => section.Name), Has.All.Not.Empty);
+            Assert.That(MduSchema.Sections.Select(section => section.Properties), Has.All.Not.Empty);
+        }
     }
 
     [Test]
@@ -91,39 +94,43 @@ public sealed class MduSchemaTest
     [Test]
     public void EveryProperty_HasRequiredMetadata()
     {
-        Assert.That(MduSchema.AllProperties,
-            Has.All.Matches<MduPropertySchema>(property =>
-                !string.IsNullOrEmpty(property.Key)
-                && !string.IsNullOrEmpty(property.FullyQualifiedKey)
-                && !string.IsNullOrEmpty(property.Section)));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(MduSchema.AllProperties.Select(property => property.Key), Has.All.Not.Empty);
+            Assert.That(MduSchema.AllProperties.Select(property => property.FullyQualifiedKey), Has.All.Not.Empty);
+            Assert.That(MduSchema.AllProperties.Select(property => property.Section), Has.All.Not.Empty);
+        }
     }
 
     [Test]
     public void EveryEnumProperty_HasEnumValues()
     {
         Assert.That(
-            MduSchema.AllProperties.Where(p => p.ValueType is MduValueType.StringEnum or MduValueType.IntEnum),
-            Has.All.Matches<MduPropertySchema>(p => p.EnumValues.Any()));
+            MduSchema.AllProperties
+                .Where(p => p.ValueType is MduValueType.StringEnum or MduValueType.IntEnum)
+                .Select(p => p.EnumValues),
+            Has.All.Not.Empty);
     }
 
     [Test]
     public void EveryNonEnumProperty_HasNoEnumValues()
     {
         Assert.That(
-            MduSchema.AllProperties.Where(p => p.ValueType is not MduValueType.StringEnum and not MduValueType.IntEnum),
-            Has.All.Matches<MduPropertySchema>(p => !p.EnumValues.Any()));
+            MduSchema.AllProperties
+                .Where(p => p.ValueType is not MduValueType.StringEnum and not MduValueType.IntEnum)
+                .Select(p => p.EnumValues),
+            Has.All.Empty);
     }
 
     [Test]
     public void EveryPropertySection_MatchesItsOwningSection()
     {
-        IEnumerable<(string Section, MduPropertySchema Property)> sectionProperties =
-            MduSchema.Sections.SelectMany(section => section.Properties
-                .Select(property => (Section: section.Name, Property: property)));
+        IEnumerable<string> expectedSections =
+            MduSchema.Sections.SelectMany(section => section.Properties.Select(_ => section.Name));
+        IEnumerable<string> actualSections =
+            MduSchema.Sections.SelectMany(section => section.Properties.Select(property => property.Section));
 
-        Assert.That(sectionProperties,
-            Has.All.Matches<(string Section, MduPropertySchema Property)>(pair =>
-                pair.Property.Section == pair.Section));
+        Assert.That(actualSections, Is.EqualTo(expectedSections));
     }
 
     [Test]
