@@ -30,15 +30,12 @@ digraph preCSUMOWorkflow {
 
     task2 [label="Register sampling meshes", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled"];
 
-    task3 [label="Wait for and read\ninitial NF2FF files", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled", URL="\\ref pre_c_sumo_read_nf2ff", tooltip="Read initial NF2FF data before participant initialization"];
-
-    task4 [label="Convert initial results\nand register source/sink mesh", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled", URL="\\ref pre_c_sumo_convert_nf_to_source_sink_connections", tooltip="Determine initial source/sink mesh from NF2FF data"];
+    task4 [label="Start with 0 source/sink connections\nRegister 1 placeholder vertex\nNo initial NF2FF read", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled", tooltip="Register the mesh without initial source/sink data"];
 
     task5 [label="Check initial data requirement\nand initialize participant", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled"];
 
     task1 -> task2;
-    task2 -> task3;
-    task3 -> task4;
+    task2 -> task4;
     task4 -> task5;
   }
 
@@ -50,9 +47,11 @@ digraph preCSUMOWorkflow {
     style="rounded,filled";
     fillcolor="#FFF6E8";
 
+    timestep [label="dt = getMaxTimeStepSize()\ncurrent_time_seconds += dt", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled"];
+
     task6 [label="receiveFFData()", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled", URL="\\ref pre_c_sumo_receive_ff_data", tooltip="Open receiveFFData docs"];
 
-    task7 [label="write FF2NF files", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled", URL="\\ref pre_c_sumo_write_ff2nf", tooltip="Open FF2NFWriter::write docs"];
+    task7 [label="write FF2NF files\n(end-of-window timestamp)", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled", URL="\\ref pre_c_sumo_write_ff2nf", tooltip="Open FF2NFWriter::write docs"];
 
     task8 [label="C-SUMO near-field", shape=box, fillcolor="#1285f0", fontcolor="white", style="rounded,filled", URL="\\ref pre_c_sumo_write_ff2nf", tooltip="FF2NF to NF2FF exchange"];
 
@@ -60,19 +59,29 @@ digraph preCSUMOWorkflow {
 
     task10 [label="convertCSumoToPrecice()", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled", URL="\\ref pre_c_sumo_convert_nf_to_source_sink_connections", tooltip="Open conversion docs"];
 
+    window_complete [label="isTimeWindowComplete()?", shape=diamond, fillcolor="#F26422", fontcolor="white", style=filled];
+
+    reset [label="Reset and register\nsource/sink mesh", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled"];
+
+    skip [label="Skip mesh reset and data write", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled"];
+
     task11 [label="writeSourceSinkConnections()", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled", URL="\\ref pre_c_sumo_source_sink_connections_write_to_precice", tooltip="Open writeSourceSinkConnections docs"];
 
     task12 [label="advance()", shape=box, fillcolor="#F26422", fontcolor="white", style="rounded,filled"];
 
-    task6 -> task7;
+    timestep -> task6 -> task7;
     task7 -> task8;
     task8 -> task9;
     task9 -> task10;
-    task10 -> task11;
+    task10 -> window_complete;
+    window_complete -> reset [label="yes"];
+    reset -> task11;
+    window_complete -> skip [label="no"];
+    skip -> task12;
     task11 -> task12;
-    task12 -> task6 [constraint=false];
+    task12 -> timestep [constraint=false];
   }
-  task5 -> task6;
+  task5 -> timestep;
 
   /* -------------------------
      Output
@@ -86,7 +95,6 @@ digraph preCSUMOWorkflow {
   ProC_Adapter -> task2;
   ProC_Adapter -> task6;
   task11 -> FMAdapter;
-  ExtCSUMO -> task3;
   ExtCSUMO -> task9;
 
   /* -------------------------

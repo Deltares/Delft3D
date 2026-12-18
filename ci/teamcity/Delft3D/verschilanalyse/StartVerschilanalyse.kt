@@ -21,6 +21,7 @@ object StartVerschilanalyse : BuildType({
     params {
         text("harbor_webhook.image.tag", "development", display = ParameterDisplay.PROMPT)
         param("va_harbor_protocol", "docker")
+        param("docker_image", "containers.deltares.nl/delft3d-dev/delft3d-python:alma8-python3.14")
         text(
             "harbor_webhook.image.url", 
             sequenceOf(
@@ -93,21 +94,26 @@ object StartVerschilanalyse : BuildType({
     }
 
     steps {
-        python {
+        script {
             name = "Use the latest weekly verschilanalyse output as reference"
             conditions { 
                 equals("use_latest_weekly_reference_output", "true")
             }
-            pythonVersion = customPython {
-                executable = "python3.11"
-            }
-            environment = venv {
-                requirementsFile = ""
-                pipArgs = "--editable ./ci/python[verschilanalyse]"
-            }
-            command = module {
-                module = "ci_tools.verschilanalyse.find_latest_weekly_output"
-            }
+            scriptContent = """
+                #!/usr/bin/env bash
+                set -eo pipefail
+
+                uv sync --locked --project ci/python --extra verschilanalyse
+                uv run --no-sync --project ci/python python -m ci_tools.verschilanalyse.find_latest_weekly_output
+            """.trimIndent()
+            dockerImage = "%docker_image%"
+            dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
+            dockerPull = true
+            dockerRunParameters = """
+                --mount type=volume,source=uv-cache-python-ci-tools,destination=/root/.cache/uv
+                --env UV_LINK_MODE=copy
+                --rm
+            """.trimIndent()
         }
         sshUpload { 
             name = "Upload bundle"
@@ -177,6 +183,11 @@ object StartVerschilanalyse : BuildType({
 
     features {
         swabra {}
+        dockerRegistryConnections {
+            loginToRegistry = on {
+                dockerRegistryId = "DOCKER_REGISTRY_DELFT3D"
+            }
+        }
     }
 
     requirements {

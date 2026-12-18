@@ -34,8 +34,6 @@
 //------------------------------------------------------------------------------
 
 #pragma once
-// The following definition is needed since VisualStudio2015 before including <pthread.h>:
-#define HAVE_STRUCT_TIMESPEC
 
 #if HAVE_CONFIG_H
     #include "config.h"
@@ -44,7 +42,6 @@
 #include "bmi.h" //For enum Level
 #include "clock.h"
 #include <cstdio>
-#include <pthread.h>
 #ifdef WIN32
     #include "Windows.h"
     #define STDCALL __stdcall
@@ -71,12 +68,6 @@ public:
 
     void SetFeedbackLevel(Level feedbackLevel);
 
-    void RegisterThread(const char* id);
-
-    void RenameThread(const char* id);
-
-    void UnregisterThread(void);
-
     const char* AddLeadingZero(int, int);
 
     bool Write(Level level, int rank, const char* format, ...);
@@ -93,7 +84,6 @@ private:
     Level level;
     Level feedbackLevel;
 
-    pthread_key_t thkey; // contains key for thread-specific log data
     WriteCallback writeCallback;
     BMILogger externalLogger;
 
