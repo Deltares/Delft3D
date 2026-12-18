@@ -15,9 +15,8 @@ namespace dflowfm_io
     ///         equal when both are lowercased; @c false otherwise.
     inline bool iequals(std::string_view a, std::string_view b)
     {
-        return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](unsigned char x, unsigned char y) {
-                   return std::tolower(x) == std::tolower(y);
-               });
+        constexpr auto lower = [](unsigned char c) { return std::tolower(c); };
+        return std::ranges::equal(a, b, {}, lower, lower);
     }
 
     /// @brief Returns a lowercased copy of the given string.
@@ -26,7 +25,8 @@ namespace dflowfm_io
     inline std::string tolower(std::string_view str)
     {
         std::string result(str);
-        std::ranges::transform(result, result.begin(), [](unsigned char c) { return std::tolower(c); });
+        std::ranges::transform(result, result.begin(),
+                               [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         return result;
     }
 
