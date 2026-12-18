@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <format>
 #include <sstream>
+#include <stdexcept>
 #include <string_view>
 #include <unordered_set>
 #include <utility>
@@ -182,7 +183,7 @@ namespace ini
 
         void ParsingContext::handleInvalidLineFormat() const
         {
-            throw std::format_error(std::format("Error on line {}: invalid INI-formatted text.", line_number_));
+            throw std::runtime_error(std::format("Error on line {}: invalid INI-formatted text.", line_number_));
         }
 
         void ParsingContext::parseCommentLine()
@@ -223,12 +224,12 @@ namespace ini
         {
             if (name.empty())
             {
-                throw std::format_error(std::format("Error on line {}: section name cannot be empty.", line_number_));
+                throw std::runtime_error(std::format("Error on line {}: section name cannot be empty.", line_number_));
             }
 
             if (!options_.allow_duplicate_sections && !found_sections_.insert(tolower(name)).second)
             {
-                throw std::format_error(
+                throw std::runtime_error(
                     std::format("Error on line {}: duplicate section with name '{}'.", line_number_, name));
             }
 
@@ -254,7 +255,7 @@ namespace ini
         {
             if (current_section_ == nullptr)
             {
-                throw std::format_error(
+                throw std::runtime_error(
                     std::format("Error on line {}: properties must be defined within a section.", line_number_));
             }
 
@@ -283,18 +284,18 @@ namespace ini
         {
             if (key.empty())
             {
-                throw std::format_error(std::format("Error on line {}: property key cannot be empty.", line_number_));
+                throw std::runtime_error(std::format("Error on line {}: property key cannot be empty.", line_number_));
             }
 
             if (!options_.allow_property_keys_with_spaces && key.find(' ') != std::string_view::npos)
             {
-                throw std::format_error(
+                throw std::runtime_error(
                     std::format("Error on line {}: property key cannot contain spaces.", line_number_));
             }
 
             if (!options_.allow_duplicate_properties && !found_properties_.insert(tolower(key)).second)
             {
-                throw std::format_error(
+                throw std::runtime_error(
                     std::format("Error on line {}: duplicate property with key '{}'.", line_number_, key));
             }
         }
@@ -304,7 +305,7 @@ namespace ini
             if (!options_.allow_multi_line_values && scheme_.multi_line_value_delimiter.has_value() && !value.empty() &&
                 value.back() == *scheme_.multi_line_value_delimiter)
             {
-                throw std::format_error(
+                throw std::runtime_error(
                     std::format("Error on line {}: multi-line values are not allowed.", line_number_));
             }
         }

@@ -16,7 +16,7 @@ namespace ini
     /// @return The parsed INI data.
     /// @throws std::invalid_argument When @p path is empty.
     /// @throws std::ios_base::failure When the file cannot be read.
-    /// @throws std::format_error When the file contents violate the INI parsing rules.
+    /// @throws std::runtime_error When the file contents violate the INI parsing rules.
     IniData load(const std::filesystem::path& path, const IniFileOptions& options = {});
 
     /// @brief Loads and parses INI data from a stream.
@@ -24,7 +24,7 @@ namespace ini
     /// @param options The options controlling parsing.
     /// @return The parsed INI data.
     /// @throws std::ios_base::failure When the stream cannot be read.
-    /// @throws std::format_error When the stream contents violate the INI parsing rules.
+    /// @throws std::runtime_error When the stream contents violate the INI parsing rules.
     IniData load(std::istream& in, const IniFileOptions& options = {});
 
     /// @brief Formats and saves INI data to a file.

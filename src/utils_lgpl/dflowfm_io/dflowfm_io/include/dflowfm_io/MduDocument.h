@@ -42,7 +42,7 @@ namespace dflowfm_io
         /// @brief Loads and validates MDU data from a string.
         /// @param text The MDU-formatted text to load.
         /// @return The issues found during loading.
-        /// @throws std::format_error if the text violates the INI parsing rules.
+        /// @throws std::runtime_error if the text has invalid syntax.
         IssueReport loadFromString(std::string_view text);
 
         /// @brief Loads and validates MDU data from a file.
@@ -50,7 +50,7 @@ namespace dflowfm_io
         /// @return The issues found during loading.
         /// @throws std::invalid_argument if @p path is empty.
         /// @throws std::ios_base::failure if the file cannot be read.
-        /// @throws std::format_error if the file contents violate the INI parsing rules.
+        /// @throws std::runtime_error if the file has invalid syntax.
         IssueReport loadFromFile(const std::filesystem::path& path);
 
         /// @brief Saves the current MDU data to a string.

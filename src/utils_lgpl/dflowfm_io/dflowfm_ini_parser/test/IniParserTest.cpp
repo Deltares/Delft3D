@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <format>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -89,13 +90,13 @@ namespace ini::test
                 {
                     parse(GetParam());
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 1: invalid INI-formatted text.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserInvalidSectionFormatTest,
@@ -114,13 +115,13 @@ namespace ini::test
                 {
                     parse(GetParam());
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 1: section name cannot be empty.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserEmptySectionNameTest, ::testing::Values("[]", "[ ]", "[\t\t]"));
@@ -146,13 +147,13 @@ namespace ini::test
                 {
                     parse(ini, {}, options);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), expected_error.c_str());
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     TEST_P(IniParserDuplicateSectionNamesTest,
@@ -225,13 +226,13 @@ namespace ini::test
                 {
                     parse(ini);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 1: invalid INI-formatted text.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserInvalidCommentDelimiterTest,
@@ -377,13 +378,13 @@ namespace ini::test
                 {
                     parse("property = value");
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 1: properties must be defined within a section.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     class IniParserPropertyWithoutKeyTest : public ::testing::TestWithParam<std::string>
@@ -400,13 +401,13 @@ namespace ini::test
                 {
                     parse(ini);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 2: property key cannot be empty.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserPropertyWithoutKeyTest,
@@ -426,13 +427,13 @@ namespace ini::test
                 {
                     parse(ini);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 2: property key cannot contain spaces.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserPropertyKeyWithSpacesTest,
@@ -487,13 +488,13 @@ namespace ini::test
                 {
                     parse(ini, {}, options);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), expected_error.c_str());
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     TEST_P(IniParserDuplicatePropertyKeysTest,
@@ -597,7 +598,7 @@ namespace ini::test
 
     TEST(IniParserTest, Parse_AssignmentOnlyInInlineComment_ThrowsFormatError)
     {
-        EXPECT_THROW(parse("[section]\nproperty#note=value"), std::format_error);
+        EXPECT_THROW(parse("[section]\nproperty#note=value"), std::runtime_error);
     }
 
     TEST(IniParserTest, Parse_PropertyWithCommentLines_CommentLinesAreIgnored)
@@ -627,13 +628,13 @@ namespace ini::test
                 {
                     parse(ini);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 3: invalid INI-formatted text.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     INSTANTIATE_TEST_SUITE_P(IniParserTest, IniParserPropertyInvalidCommentDelimiterTest,
@@ -743,13 +744,13 @@ namespace ini::test
                 {
                     parse(ini, {}, options);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 3: invalid INI-formatted text.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     TEST(IniParserTest, Parse_MultiLineValueWithoutProperty_ThrowsFormatError)
@@ -765,13 +766,13 @@ namespace ini::test
                 {
                     parse(ini, {}, options);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 2: invalid INI-formatted text.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueAndAllowMultiLineValuesIsFalse_ThrowsFormatError)
@@ -787,13 +788,13 @@ namespace ini::test
                 {
                     parse(ini, {}, options);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 2: multi-line values are not allowed.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueAndContinuationAfterSection_ThrowsFormatError)
@@ -809,13 +810,13 @@ namespace ini::test
                 {
                     parse(ini, {}, options);
                 }
-                catch (const std::format_error& ex)
+                catch (const std::runtime_error& ex)
                 {
                     EXPECT_STREQ(ex.what(), "Error on line 4: invalid INI-formatted text.");
                     throw;
                 }
             },
-            std::format_error);
+            std::runtime_error);
     }
 
     TEST(IniParserTest, Parse_PropertyWithMultiLineValueAndCommentLines_CommentLinesAreIgnored)
