@@ -19,16 +19,16 @@ namespace ini
         class ParsingContext
         {
         public:
-            ParsingContext(const IniScheme& scheme, const IniParserOptions& options)
-                : scheme_(scheme), options_(options)
+            ParsingContext(IniScheme scheme, IniParserOptions options)
+                : scheme_(std::move(scheme)), options_(std::move(options))
             {
             }
 
             IniData parse(std::istream& stream);
 
         private:
-            const IniScheme& scheme_;
-            const IniParserOptions& options_;
+            IniScheme scheme_;
+            IniParserOptions options_;
 
             IniData ini_data_;
             IniSection* current_section_{nullptr};
@@ -404,7 +404,7 @@ namespace ini
 
     IniData parse(std::istream& stream, IniScheme scheme, IniParserOptions options)
     {
-        return ParsingContext(scheme, options).parse(stream);
+        return ParsingContext(std::move(scheme), std::move(options)).parse(stream);
     }
 
 } // namespace ini
