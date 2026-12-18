@@ -642,10 +642,16 @@ contains
       if (success) call prop_get(node_ptr, '', 'leveeBaseLevel', baseLevel, success)
       if (success) call prop_get(node_ptr, '', 'leveeFlowArea', flowArea, success)
       if (success) call prop_get(node_ptr, '', 'leveeTotalArea', totalArea, success)
-      if (success .and. flowArea > totalArea) then
-         call SetMessage(LEVEL_WARN, 'Total area behind levee should be larger then flow area behind levee. Cross-Section Definition id: '//trim(pCS%id)//'.')
-      end if
       if (success) then
+         if (flowArea > totalArea) then
+            call SetMessage(LEVEL_WARN, 'Total area behind levee should be larger then flow area behind levee. Cross-Section Definition id: '//trim(pCS%id)//'.')
+         end if
+         if (height(1) > crestLevel) then
+            call SetMessage(LEVEL_WARN, 'Crest level of levee should be larger than lowest level of cross-section. Cross-Section Definition id: '//trim(pCS%id)//'.')
+         end if
+         if (height(1) > baseLevel) then
+            call SetMessage(LEVEL_WARN, 'Base level of levee should be larger than lowest level of cross-section. Cross-Section Definition id: '//trim(pCS%id)//'.')
+         end if
          if (flowArea > 1.0d-5 .or. totalArea > 1.0d-5) then
             allocate (pCS%summerdike)
             anySummerDike = .true.

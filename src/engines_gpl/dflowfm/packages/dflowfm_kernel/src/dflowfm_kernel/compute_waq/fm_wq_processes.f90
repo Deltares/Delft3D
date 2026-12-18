@@ -1909,7 +1909,7 @@ contains
 
       real(kind=dp), intent(in) :: dt
       real(kind=dp), intent(in) :: tim
-      real(kind=dp), intent(in) :: vol_wq_processes(num_cells) !< [m3] total volume to be used by waq processes (vol0 or vol1)
+      real(kind=dp), dimension (:), intent(in) :: vol_wq_processes !< [m3] total volume to be used by waq processes (vol0 or vol1)
       real(kind=real_wp), intent(in) :: velowaq(num_velocity_arrays_extra, num_exchanges_z_dir) !< array with additional velocities
 
       integer :: isys, iconst, iwqbot
