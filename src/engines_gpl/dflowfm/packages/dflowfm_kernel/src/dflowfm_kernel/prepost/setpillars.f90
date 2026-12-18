@@ -101,7 +101,6 @@ contains
                end do
             end associate
          end do
-         end do
          do j = 1, ndx
             if (npil(j) == 0) then
                cycle
@@ -109,7 +108,7 @@ contains
             diaveg(j) = diaveg(j) + cdeq(j) / npil(j)
             stemheight(j) = PILLAR_UNDEFINED
          end do
-         case (PILLAR_DELFT3D_FLOWNODE) ! Delft3D implementation, but modified version on flow cells
+      case (PILLAR_DELFT3D_FLOWNODE) ! Delft3D implementation, but modified version on flow cells
          call realloc(ba_pillar, ndx)
          call realloc(cdeq, ndx)
          do j = 1, ndx
@@ -142,7 +141,7 @@ contains
             end if
             Cpil(j) = cdeq(j) * 0.25_dp / ba_pillar(j) * sqrt(ba(j) * PI_HP)
          end do
-         case (PILLAR_DELFT3D_FLOWLINK) ! Based on D3D approach on flow links
+      case (PILLAR_DELFT3D_FLOWLINK) ! Based on D3D approach on flow links
          call realloc(wu_pillar, lnx)
          call realloc(cdeq, lnx)
          call realloc(linktype, lnx)
@@ -196,7 +195,7 @@ contains
             end if
             Cpil(L) = cdeq(L) * 0.5_dp * velocity_squared_correction_per_width
          end do
-         case (PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
+      case (PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
          call realloc(wu_pillar, lnx)
          call realloc(wu_blocked, lnx, 2)
          call realloc(cdeq, lnx)
@@ -249,8 +248,8 @@ contains
             end if
             Cpil(L) = cdeq(L) * 0.5_dp * velocity_squared_correction_per_width
          end do
-         end select
+      end select
 
-         end subroutine setpillars
+   end subroutine setpillars
 
-      end module m_setpillars
+end module m_setpillars
