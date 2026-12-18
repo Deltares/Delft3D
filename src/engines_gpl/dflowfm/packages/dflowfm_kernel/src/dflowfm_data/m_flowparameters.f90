@@ -322,7 +322,7 @@ module m_flowparameters
 
    integer :: ifixedweirscheme !< 0 = no, 1 = compact stencil, 2 = whole tile lifted, full subgrid weir + factor
    integer :: ifixedweirscheme1D2D !< 0 = use regular fixedweirscheme also on 1D2D links, 1 = iterative 1d2d lateral coupling on 1D2D links
-   integer :: ifxedweirfrictscheme !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
+   integer :: ifixedweirfrictscheme !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
    integer :: jasetadjacentbobs = 0 !< also lift adjacent bobs and bl of kadecel
    real(kind=dp) :: fixedweircontraction !< flow width = flow width*fixedweircontraction
    real(kind=dp) :: fixedweirtopwidth !< , e.g. 4.00 (m)
@@ -897,7 +897,7 @@ contains
       fixedweirtopfrictcoef = dmiss !< if .ne. dmiss, use this friction coefficient on top width
       fixedweirtalud = 4.0_dp !< e.g. 1 to 4 talud
       isimplefixedweirs = 1
-      ifxedweirfrictscheme = 0 !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
+      ifixedweirfrictscheme = 0 !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
 
       iNormalMethod = 0
       jaimplicit = 0

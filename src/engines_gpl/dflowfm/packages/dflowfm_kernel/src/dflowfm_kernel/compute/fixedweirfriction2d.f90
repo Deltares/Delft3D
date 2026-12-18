@@ -40,8 +40,9 @@ contains
    subroutine fixedweirfriction2D(L, k1, k2, frL) ! frL of fixed weir
       use precision, only: dp
       use m_flowgeom, only: bob, bl, dx, csu, snu
-      use m_flow, only: frcu, hu, epshu, fixedweirtopfrictcoef, dmiss, u1, v, ifrcutp, ag, fixedweirtopwidth, fixedweirtalud, ifxedweirfrictscheme, hs
+      use m_flow, only: frcu, hu, epshu, fixedweirtopfrictcoef, dmiss, u1, v, ifrcutp, ag, fixedweirtopwidth, fixedweirtalud, hs
       use m_get_chezy, only: get_chezy
+      use m_flowparameters, only: ifixedweirfrictscheme
 
       implicit none
 
@@ -71,8 +72,8 @@ contains
       weirlength = fixedweirtopwidth
       flatlength = max(weirlength, dx(L) - (weirlength + 2.0_dp * weirheight * fixedweirtalud))
       a = weirlength / (weirlength + flatlength)
-
-      if (ifxedweirfrictscheme == 1) then ! simple bedlevel&velocity
+          
+      if (ifixedweirfrictscheme == 1) then ! simple bedlevel&velocity
          ! assumption + direct linearisation
          if (hs(k1) > 0.0_dp) then
             ff = min(1.0_dp, hu(L) / hs(k1))
@@ -90,7 +91,7 @@ contains
 
          frL = a * frL + (1.0_dp - a) * ((frLk1 + frLk2) * 0.5_dp)
 
-      else if (ifxedweirfrictscheme == 2) then ! Without weir like WAQUA
+      else if (ifixedweirfrictscheme == 2) then ! Without weir like WAQUA
 
          if (hs(k1) > 0.0_dp) then
             ff = min(1.0_dp, hu(L) / hs(k1))
@@ -108,7 +109,7 @@ contains
 
          frL = (frLk1 + frLk2) * 0.5_dp
 
-      else if (ifxedweirfrictscheme == 3) then ! full undisturbed velocity reconstruction
+      else if (ifixedweirfrictscheme == 3) then ! full undisturbed velocity reconstruction
 
          if (abs(u1(L)) > 0.1_dp) then
 
@@ -132,7 +133,7 @@ contains
 
          frL = a * frL + (1.0_dp - a) * ((frLk1 + frLk2) * 0.5_dp)
 
-      else if (ifxedweirfrictscheme == 4) then ! full undisturbed velocity reconstruction
+      else if (ifixedweirfrictscheme == 4) then ! full undisturbed velocity reconstruction
 
          flatlength = max(weirlength, dx(L) - (weirlength + weirheight * fixedweirtalud))
          a = weirlength / (weirlength + flatlength)

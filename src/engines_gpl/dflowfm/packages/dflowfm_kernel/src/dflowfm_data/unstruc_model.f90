@@ -448,7 +448,7 @@ contains
       !                         LAYTP_SIGMA, numtopsig, spirbeta,                              &
       !                         dztopuniabovez, dztop, uniformhu, jahazlayer, Floorlevtoplay,         &
       !                         javakeps,                                                             &
-      !                         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifxedweirfrictscheme,  &
+      !                         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifixedweirfrictscheme,  &
       !                         Tsigma, jarhoxu,                                                      &
       !                         stretch_type, STRETCH_UNIFORM, STRETCH_USER, STRETCH_EXPONENT, &
       !                         STRETCH_UNI_OVER_EXP, laycof
@@ -660,9 +660,6 @@ contains
                write (msgbuf, '(a)') 'Supported values are: flowlink, flownodetoflowlink and vegetationbaptist'
                call mess(LEVEL_ERROR, trim(msgbuf))
             end select
-         end if
-         if (pillar_type /= PILLAR_DELFT3D_FLOWLINK .and. pillar_type /= PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK) then
-            call mess(LEVEL_ERROR, 'pillarFile and pillarType are inconsistent. PillarFile can only used in combination with pillarType `flowlink` or `flownodetoflowlink`.')
          end if
       end if
 
@@ -1113,7 +1110,7 @@ contains
       call prop_get(md_ptr, 'numerics', 'FixedWeir1d2d_dx', lat_fix_weir_dx)
       call prop_get(md_ptr, 'numerics', 'FixedWeirContraction', Fixedweircontraction, success)
 
-      call prop_get(md_ptr, 'numerics', 'Fixedweirfrictscheme', ifxedweirfrictscheme)
+      call prop_get(md_ptr, 'numerics', 'Fixedweirfrictscheme', ifixedweirfrictscheme)
       call prop_get(md_ptr, 'numerics', 'Fixedweirtopwidth', fixedweirtopwidth)
       call prop_get(md_ptr, 'numerics', 'Fixedweirtopfrictcoef', fixedweirtopfrictcoef)
       call prop_get(md_ptr, 'numerics', 'Fixedweirtalud', fixedweirtalud)
@@ -2745,7 +2742,7 @@ contains
    subroutine writeMDUFilepointer(mout, writeall, istat)
       use m_flow ! ,                !  only : kmx, layertype, mxlayz, z_layer_growth_factor, numtopsig, &
       !         Iturbulencemodel, spirbeta, dztopuniabovez, dztop, jahazlayer, Floorlevtoplay ,  &
-      !         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifxedweirfrictscheme,         &
+      !         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifixedweirfrictscheme,         &
       !         Tsigma, jarhoxu, stretch_type, STRETCH_USER, STRETCH_EXPONENT, laycof
       use m_flowgeom ! ,              only : wu1Duni, Bamin, rrtol, jarenumber, VillemonteCD1, VillemonteCD2
       use m_flowtimes
@@ -3216,7 +3213,7 @@ contains
          call prop_set(prop_ptr, 'numerics', 'FixedWeirScheme1d2d', iFixedWeirScheme1d2d, 'Fixed weir scheme for 1d2d links (0: same as fixedweirscheme, 1: lateral iterative fixed weir scheme)')
          call prop_set(prop_ptr, 'numerics', 'FixedWeir1d2d_dx', lat_fix_weir_dx, 'Extra delta x for lateral 1d2d fixed weirs')
          call prop_set(prop_ptr, 'numerics', 'FixedWeirContraction', Fixedweircontraction, 'Fixed weir flow width contraction factor')
-         call prop_set(prop_ptr, 'numerics', 'Fixedweirfrictscheme', ifxedweirfrictscheme, 'Fixed weir friction scheme (0: friction based on hu, 1: friction based on subgrid weir friction scheme)')
+         call prop_set(prop_ptr, 'numerics', 'Fixedweirfrictscheme', ifixedweirfrictscheme, 'Fixed weir friction scheme (0: friction based on hu, 1: friction based on subgrid weir friction scheme)')
          call prop_set(prop_ptr, 'numerics', 'Fixedweirtopwidth', fixedweirtopwidth, 'Uniform width of the groyne part of fixed weirs')
          call prop_set(prop_ptr, 'numerics', 'Fixedweirtopfrictcoef', fixedweirtopfrictcoef, 'Uniform friction coefficient of the groyne part of fixed weirs')
          call prop_set(prop_ptr, 'numerics', 'Fixedweirtalud', fixedweirtalud, 'Uniform talud slope of fixed weirs')
