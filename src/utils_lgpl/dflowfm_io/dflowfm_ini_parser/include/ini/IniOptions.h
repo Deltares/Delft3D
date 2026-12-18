@@ -58,13 +58,13 @@ namespace ini
         /// @brief Returns options configured for formatting without any whitespace padding.
         static IniFormatterOptions emptySpace()
         {
-            IniFormatterOptions options;
-            options.property_indentation_level = 0;
-            options.property_key_width = 0;
-            options.property_value_width = 0;
-            options.property_assignment_padding = 0;
-            options.property_comment_padding = 0;
-            return options;
+            return {
+                .property_indentation_level = 0,
+                .property_key_width = 0,
+                .property_value_width = 0,
+                .property_assignment_padding = 0,
+                .property_comment_padding = 0,
+            };
         }
 
         /// @brief The indentation level (number of spaces) before each property key.
