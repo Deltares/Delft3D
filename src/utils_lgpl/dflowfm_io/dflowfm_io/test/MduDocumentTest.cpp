@@ -229,7 +229,7 @@ namespace dflowfm_io::test
     {
         const std::string key = formatKey("geometry", "structureFile");
 
-        const auto& value = doc.getValue<std::vector<std::filesystem::path>>(key);
+        const auto value = doc.getValue<std::vector<std::filesystem::path>>(key);
 
         ASSERT_EQ(value.size(), 1u);
         EXPECT_EQ(value[0], std::filesystem::path("structures.ini"));
@@ -239,7 +239,7 @@ namespace dflowfm_io::test
     {
         const std::string key = formatKey("geometry", "activeProcesses");
 
-        const auto& value = doc.getValue<std::vector<std::string>>(key);
+        const auto value = doc.getValue<std::vector<std::string>>(key);
 
         ASSERT_EQ(value.size(), 3u);
         EXPECT_EQ(value[0], "Nitrification");
@@ -251,7 +251,7 @@ namespace dflowfm_io::test
     {
         const std::string key = formatKey("geometry", "stretchCoef");
 
-        const auto& value = doc.getValue<std::vector<double>>(key);
+        const auto value = doc.getValue<std::vector<double>>(key);
 
         ASSERT_EQ(value.size(), 3u);
         EXPECT_DOUBLE_EQ(value[0], 0.1);
@@ -263,7 +263,7 @@ namespace dflowfm_io::test
     {
         const std::string key = formatKey("time", "refDate");
 
-        const auto& value = doc.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
+        const auto value = doc.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
 
         const auto expected = std::chrono::system_clock::time_point{
             std::chrono::sys_days{std::chrono::year{2000} / std::chrono::month{1} / std::chrono::day{1}}};
@@ -275,7 +275,7 @@ namespace dflowfm_io::test
     {
         const std::string key = formatKey("time", "startDateTime");
 
-        const auto& value = doc.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
+        const auto value = doc.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
 
         EXPECT_FALSE(value.has_value());
     }
@@ -397,7 +397,7 @@ namespace dflowfm_io::test
 
         doc.setValue(key, std::move(new_value));
 
-        const auto& value = doc.getValue<std::vector<std::filesystem::path>>(key);
+        const auto value = doc.getValue<std::vector<std::filesystem::path>>(key);
         ASSERT_EQ(value.size(), 2u);
         EXPECT_EQ(value[0], std::filesystem::path("a.ini"));
         EXPECT_EQ(value[1], std::filesystem::path("b.ini"));
@@ -410,7 +410,7 @@ namespace dflowfm_io::test
 
         doc.setValue(key, std::move(new_value));
 
-        const auto& value = doc.getValue<std::vector<std::string>>(key);
+        const auto value = doc.getValue<std::vector<std::string>>(key);
         ASSERT_EQ(value.size(), 2u);
         EXPECT_EQ(value[0], "Foo");
         EXPECT_EQ(value[1], "Bar");
@@ -423,7 +423,7 @@ namespace dflowfm_io::test
 
         doc.setValue(key, std::move(new_value));
 
-        const auto& value = doc.getValue<std::vector<double>>(key);
+        const auto value = doc.getValue<std::vector<double>>(key);
         ASSERT_EQ(value.size(), 3u);
         EXPECT_DOUBLE_EQ(value[0], 0.2);
         EXPECT_DOUBLE_EQ(value[1], 0.3);
@@ -437,7 +437,7 @@ namespace dflowfm_io::test
 
         doc.setValue(key, new_value);
 
-        const auto& actual = doc.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
+        const auto actual = doc.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
         ASSERT_TRUE(actual.has_value());
         EXPECT_EQ(actual.value(), new_value);
     }
@@ -448,7 +448,7 @@ namespace dflowfm_io::test
 
         doc.setValue(key, std::optional<std::chrono::system_clock::time_point>{std::nullopt});
 
-        const auto& actual = doc.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
+        const auto actual = doc.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
         EXPECT_FALSE(actual.has_value());
     }
 

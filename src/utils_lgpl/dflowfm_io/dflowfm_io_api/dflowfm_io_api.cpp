@@ -42,6 +42,7 @@ struct mdu_handle_t
     dflowfm_io::IssueReport last_issue_report;
 
     dflowfm_io_api::helpers::StringStorage string_storage;
+    std::vector<double> double_storage;
     std::vector<mdu_issue_t> stored_issues;
 };
 
@@ -174,7 +175,7 @@ dflowfm_io_result_t mdu_get_datetime(mdu_handle_t* handle, const char* key, int6
     ENSURE_ARGUMENT_NOT_NULL(has_value_out);
 
     return exceptionToResult([&]() {
-        const auto& tp = handle->mdu_document.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
+        const auto tp = handle->mdu_document.getValue<std::optional<std::chrono::system_clock::time_point>>(key);
         *epoch_out =
             tp.has_value() ? std::chrono::duration_cast<std::chrono::seconds>(tp->time_since_epoch()).count() : 0;
         *has_value_out = tp.has_value() ? DFLOWFM_IO_TRUE : DFLOWFM_IO_FALSE;
@@ -227,7 +228,7 @@ dflowfm_io_result_t mdu_get_path_list(mdu_handle_t* handle, const char* key, con
     ENSURE_ARGUMENT_NOT_NULL(size_out);
 
     return exceptionToResult([&]() {
-        const auto& paths = handle->mdu_document.getValue<std::vector<std::filesystem::path>>(key);
+        const auto paths = handle->mdu_document.getValue<std::vector<std::filesystem::path>>(key);
 
         std::vector<std::string> path_strings;
         path_strings.reserve(paths.size());
@@ -246,9 +247,9 @@ dflowfm_io_result_t mdu_get_double_list(mdu_handle_t* handle, const char* key, c
     ENSURE_ARGUMENT_NOT_NULL(size_out);
 
     return exceptionToResult([&]() {
-        const auto& doubles = handle->mdu_document.getValue<std::vector<double>>(key);
-        *double_list_out = doubles.data();
-        *size_out = doubles.size();
+        handle->double_storage = handle->mdu_document.getValue<std::vector<double>>(key);
+        *double_list_out = handle->double_storage.data();
+        *size_out = handle->double_storage.size();
     });
 }
 

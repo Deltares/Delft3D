@@ -66,11 +66,11 @@ namespace dflowfm_io
         /// @brief Returns the value of a property as the requested type.
         /// @tparam T The expected value type (must be one of the @ref Value variant alternatives).
         /// @param key Fully qualified property key in the form "section.property" (case-insensitive).
-        /// @return Const reference to the stored value.
+        /// @return The value of the property.
         /// @throws std::invalid_argument if @p key is not defined in the MDU schema.
         /// @throws std::bad_variant_access if the stored value is not of type @p T.
         template <typename T>
-        const T& getValue(std::string_view key) const
+        T getValue(std::string_view key) const
         {
             return std::get<T>(getStoredValue(key));
         }
