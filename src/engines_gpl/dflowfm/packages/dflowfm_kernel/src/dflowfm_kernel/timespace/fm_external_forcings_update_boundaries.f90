@@ -310,7 +310,7 @@ contains
    end subroutine set_external_forcings_boundaries
 
    !> Calls the ec_addtimespacerelation with all proper unstruc-specific target arrays and element set masks.
-   function addtimespacerelation_boundaries(qid, filename, filetype, method, operand, forcing_file, targetindex) result(success)
+   function addtimespacerelation_boundaries(qid, filename, filetype, method, operand, forcing_file, targetindex, data_value, target_mask) result(success)
       use fm_external_forcings_data, no1 => qid, no2 => filetype, no3 => operand, no4 => success
       use fm_external_forcings_utils, only: check_keyword_zerozbndinflowadvection, get_tracername, get_sedfracname
       use m_meteo, no5 => qid, no6 => filetype, no7 => operand, no8 => success
@@ -328,12 +328,15 @@ contains
       integer, intent(in) :: operand !< Operand w.r.t. previous data
       character(len=*), optional, intent(in) :: forcing_file !< Optional forcings file, if it differs from the filename (i.e., if filename=*.pli, and forcing_file=*.bc)
       integer, optional, intent(in) :: targetIndex !< target position or rank of (complete!) vector in target array
+      real(kind=dp), optional, intent(in) :: data_value !< Constant source value.
+      integer, dimension(:), optional, intent(in) :: target_mask !< Mask for a discharge boundary's target points.
 
       ! Local variables
-      logical :: success
+      logical :: success, position_success
       character(len=256) :: tracnam, sfnam, qidnam
       integer :: itrac, isf
       real(kind=dp), dimension(:), pointer :: pzmin, pzmax
+      integer :: facdis
 
       success = .true. ! initialization
 
@@ -356,10 +359,29 @@ contains
          success = ec_addtimespacerelation(qid, xbndz, ybndz, kdz, kx, filename, filetype, method, operand, xy2bndz, forcingfile=forcing_file, targetindex=targetindex)
 
       else if (nbndu > 0 .and. (qid == 'dischargebnd' .or. qid == 'criticaloutflowbnd' .or. qid == 'weiroutflowbnd' .or. qid == 'absgenbnd')) then
+         facdis = 1
          if (qid == 'absgenbnd') then
             jawave = 4
          end if
-         success = ec_addtimespacerelation(qid, xbndu, ybndu, kdu, kx, filename, filetype, method, operand, xy2bndu, forcingfile=forcing_file, targetindex=targetindex)
+         if (qid == 'dischargebnd') then
+            if (present(forcing_file)) then
+               if (index(trim(forcing_file)//'|', '_his.nc|') > 0) then
+                  call det_net2pli_position(filename, facdis, position_success)
+                  if (.not. position_success) then
+                     success = .false.
+                     return
+                  end if
+               end if
+            end if
+         end if
+
+         if (present(target_mask)) then
+            success = ec_addtimespacerelation(qid, xbndu, ybndu, target_mask, kx, filename, filetype, method, operand, &
+                                              xy2bndu, forcingfile=forcing_file, targetindex=targetindex, data_value=data_value, additionalScaleFactor=real(facdis, dp))
+         else
+            success = ec_addtimespacerelation(qid, xbndu, ybndu, kdu, kx, filename, filetype, method, operand, &
+                                              xy2bndu, forcingfile=forcing_file, targetindex=targetindex, data_value=data_value, additionalScaleFactor=real(facdis, dp))
+         end if
 
       else if (nbndu > 0 .and. qid == 'velocitybnd') then
          pzmin => zminmaxu(1:nbndu)
@@ -439,5 +461,99 @@ contains
       else ! There is some boundary that is not detected or recognized
       end if
    end function addtimespacerelation_boundaries
+
+
+   !> Determines the position of the flow network relative to a boundary polyline.
+   !!
+   !! Reads the polyline, finds the nearest 2D flow node to its centre, and compares
+   !! the side of that node with the polyline direction. The network position is:
+   !! +1 when the network is on the right or above the polyline, or -1 when it is
+   !! on the left or below the polyline.
+   subroutine det_net2pli_position(pliFile, position, success)
+     use m_filez,            only: oldfil, doclose
+     use m_polygon
+     use m_reapol,           only: reapol
+     use m_missing
+     use m_GlobalParameters, only: INDTP_2D
+     use m_find_flownode,    only: find_nearest_flownodes
+     use m_flowgeom,         only: xz, yz
+     use messagehandling,    only: idlen, mess, LEVEL_ERROR
+     use m_partitioninfo,    only: jampi, reduce_intN_sum
+     implicit none
+  
+      character(len=*), intent(in) :: pliFile !< Path to the boundary polyline file.
+      integer         , intent(out):: position !< Position of the network relative to the polyline: +1 for right/top, -1 for left/below, or 0 on failure.
+      logical         , intent(out):: success  !< True when the network position was determined successfully.
+      
+      integer                        :: mpli, i_first, i_last, jakdtree
+      real(kind=dp)                  :: xpli_centre, ypli_centre, xbnd_centre, ybnd_centre, vx,vy, wx, wy,cross
+
+      character(len=idlen), dimension(1) :: tmpname
+      integer         , dimension(1) :: kbnd_centre
+      integer         , dimension(2) :: local_result, global_result
+      real(kind=dp)   , dimension(1) :: x_tmp, y_tmp   
+      
+      position = 0
+      success = .false.
+
+      ! Read the boundary pli
+      call oldfil(mpli, pliFile)
+      call reapol(mpli, 0)
+      call doclose(mpli)
+
+      if (npl < 2) then
+         call mess(LEVEL_ERROR, 'Boundary polyline '''//trim(pliFile)//''' must have at least two points.')
+         return
+      end if
+      
+      ! determine centre point of boundary pli 
+      i_first = floor(npl/2.0_dp)
+      i_last  = i_first
+      if (mod(npl,2) == 0)  i_last = i_first + 1
+      xpli_centre = (xpl(i_first) + xpl(i_last))/2.0_dp
+      ypli_centre = (ypl(i_first) + ypl(i_last))/2.0_dp
+      
+      tmpname(1)      = 'dummy'
+      x_tmp(1)        = xpli_centre
+      y_tmp(1)        = ypli_centre
+      kbnd_centre(1)  = 0
+      jakdtree        = 0
+      call find_nearest_flownodes(1, x_tmp, y_tmp, tmpname, kbnd_centre, jakdtree, 1, INDTP_2D)
+      local_result = 0
+      if (kbnd_centre(1) > 0) then
+         xbnd_centre = xz(kbnd_centre(1))
+         ybnd_centre = yz(kbnd_centre(1))
+
+         vx = xpl(i_first + 1) - xpl(i_first)
+         vy = ypl(i_first + 1) - ypl(i_first)
+         wx = xbnd_centre - xpl(i_first)
+         wy = ybnd_centre - ypl(i_first)
+         cross = (vx*wy) - (vy*wx)
+
+         local_result(2) = 1
+         if (cross < 0.0_dp) then
+            local_result(1) = 1
+         else if (cross > 0.0_dp) then
+            local_result(1) = -1
+         end if
+      end if
+
+      ! The node lookup assigns the point to one partition; share its result.
+      global_result = local_result
+      if (jampi == 1) then
+         call reduce_intN_sum(2, local_result, global_result)
+      end if
+      if (global_result(2) == 0) then
+         call mess(LEVEL_ERROR, 'Cannot determine the network position for boundary polyline '''//trim(pliFile)//''': no 2D flow cell found.')
+         return
+      else if (global_result(1) == 0) then
+         call mess(LEVEL_ERROR, 'Cannot determine the network position for boundary polyline '''//trim(pliFile)//''': the flow cell is collinear with the polyline.')
+         return
+      else
+         position = global_result(1)
+      end if
+      success = .true.
+
+   end subroutine det_net2pli_position   
 
 end module fm_external_forcings_update_boundaries
