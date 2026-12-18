@@ -4,11 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/dflowfm_io_wheels.yml"
-      - "src/utils_lgpl/dflowfm_io/**"
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - ".github/workflows/dflowfm_io_wheels.yml"
+      - "file_specs/**"
       - "src/utils_lgpl/dflowfm_io/**"
 
 permissions:
@@ -17,7 +13,6 @@ permissions:
 jobs:
   build:
     name: ${{ matrix.runner }} (${{ matrix.architecture }})
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ${{ matrix.runner }}
     container: ${{ matrix.container }}
     env:
