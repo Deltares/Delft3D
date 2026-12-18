@@ -242,6 +242,43 @@ contains
    end subroutine test_pack_3d_inactive_layers
 
    !$gtest
+   subroutine test_pack_top_layer_3d() bind(C)
+      use m_flow, only: kmx, kbot, ktop
+      use fm_precice_adapter_utils, only: pack_top_layer_mesh_data
+
+      real(kind=dp), dimension(8) :: flow_values
+      real(kind=dp), dimension(2) :: mesh_values
+      real(kind=dp), dimension(2), parameter :: expected = [106.0_dp, 108.0_dp]
+      integer :: i
+
+      kmx = 3
+      call realloc(kbot, 2)
+      call realloc(ktop, 2)
+      kbot = [4, 7]
+      ktop = [6, 8]
+      flow_values = [(100.0_dp + real(i, dp), i=1, 8)]
+
+      call pack_top_layer_mesh_data(2, flow_values, mesh_values)
+      call f90_expect_near(mesh_values, expected, 1e-12_dp, "Top layer per 2D cell")
+   end subroutine test_pack_top_layer_3d
+
+   !$gtest
+   subroutine test_pack_top_layer_2d() bind(C)
+      use m_flow, only: kmx
+      use fm_precice_adapter_utils, only: pack_top_layer_mesh_data
+
+      real(kind=dp), dimension(3) :: flow_values
+      real(kind=dp), dimension(3) :: mesh_values
+      real(kind=dp), dimension(3), parameter :: expected = [1.0_dp, 2.0_dp, 3.0_dp]
+
+      kmx = 0
+      flow_values = expected
+
+      call pack_top_layer_mesh_data(3, flow_values, mesh_values)
+      call f90_expect_near(mesh_values, expected, 1e-12_dp, "For kmx == 0 the top layer is the 2D cell itself")
+   end subroutine test_pack_top_layer_2d
+
+   !$gtest
    subroutine test_adapter_add_to_fm_administration() bind(C)
       call check_adapter_add_to_fm_administration(initialize_administration=.true.)
    end subroutine test_adapter_add_to_fm_administration
