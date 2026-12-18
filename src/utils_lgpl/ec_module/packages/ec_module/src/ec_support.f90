@@ -61,6 +61,8 @@ module m_ec_support
    public :: ecSupportFindNetCDFByFilename
    public :: ecSupportFindBCFileByFilename
    public :: ecSupportNetcdfGetQuantityCandidateNames
+   public :: ecSupportNCInquireVariable
+   public :: ecSupportNCFindDimIds
    public :: ecSupportNetcdfCheckError
    public :: ecSupportNCFindCFCoordinates
    public :: ecSupportTimestringToRefdate
@@ -312,12 +314,13 @@ contains
    ! =======================================================================
 
    !> Look up the variable and standard names for a given quantity name from predefined lists
+   !! Replaces previous candidates; unknown quantities leave all outputs unallocated.
    subroutine ecSupportNetcdfGetQuantityCandidateNames(quantityName, ncstdnames, ncvarnames, ncstdnames_fallback)
       use string_module, only: str_tolower, istarts_with
       character(len=*), intent(in) :: quantityName !< name of the quantity to look up
-      character(len=*), dimension(:), intent(inout), allocatable :: ncstdnames !< list with standard names to be filled
-      character(len=*), dimension(:), intent(inout), allocatable :: ncvarnames !< list with variable names to be filled
-      character(len=*), dimension(:), intent(inout), allocatable :: ncstdnames_fallback !< list with fallback standard names to be filled
+      character(len=*), dimension(:), intent(out), allocatable :: ncstdnames !< list with standard names to be filled
+      character(len=*), dimension(:), intent(out), allocatable :: ncvarnames !< list with variable names to be filled
+      character(len=*), dimension(:), intent(out), allocatable :: ncstdnames_fallback !< list with fallback standard names to be filled
 
       select case (str_tolower(trim(quantityName)))
       case ('rainfall')
@@ -430,8 +433,10 @@ contains
          ncvarnames(1) = 'tcc' ! cloud cover (fraction)
          ncstdnames(1) = 'cloud_area_fraction'
       case ('humidity')
+         allocate (ncvarnames(1))
          allocate (ncstdnames(1))
          allocate (ncstdnames_fallback(1))
+         ncvarnames(1) = 'rhum' ! relative_humidity
          ncstdnames(1) = 'relative_humidity'
          ncstdnames_fallback(1) = 'humidity'
       case ('dewpoint')
@@ -440,20 +445,27 @@ contains
          ncvarnames(1) = 'd2m' ! dew-point temperature
          ncstdnames(1) = 'dew_point_temperature'
       case ('wind_speed')
+         allocate (ncvarnames(1))
          allocate (ncstdnames(1))
+         ncvarnames(1) = 'wind_speed'
          ncstdnames(1) = 'wind_speed'
       case ('wind_from_direction')
+         allocate (ncvarnames(1))
          allocate (ncstdnames(1))
+         ncvarnames(1) = 'wind_from_direction'
          ncstdnames(1) = 'wind_from_direction'
       case ('humidity_airtemperature_cloudiness')
          allocate (ncvarnames(1:3))
          allocate (ncstdnames(1:3))
+         allocate (ncstdnames_fallback(3))
          ncvarnames(1) = 'rhum' ! relative_humidity
          ncstdnames(1) = 'relative_humidity'
          ncvarnames(2) = 't2m' ! 2-meter air temperature
          ncstdnames(2) = 'air_temperature'
          ncvarnames(3) = 'tcc' ! cloud cover (fraction)
          ncstdnames(3) = 'cloud_area_fraction'
+         ncstdnames_fallback = ncstdnames
+         ncstdnames_fallback(1) = 'humidity'
       case ('dewpoint_airtemperature_cloudiness')
          allocate (ncvarnames(1:3))
          allocate (ncstdnames(1:3))
@@ -466,6 +478,7 @@ contains
       case ('dewpoint_airtemperature_cloudiness_solarradiation')
          allocate (ncvarnames(1:4))
          allocate (ncstdnames(1:4))
+         allocate (ncstdnames_fallback(4))
          ncvarnames(1) = 'd2m' ! dew-point temperature
          ncstdnames(1) = 'dew_point_temperature'
          ncvarnames(2) = 't2m' ! 2-meter air temperature
@@ -474,6 +487,23 @@ contains
          ncstdnames(3) = 'cloud_area_fraction'
          ncvarnames(4) = 'ssrd'
          ncstdnames(4) = 'surface_downwelling_shortwave_flux_in_air'
+         ncstdnames_fallback = ncstdnames
+         ncstdnames_fallback(4) = 'solar_irradiance'
+      case ('humidity_airtemperature_cloudiness_solarradiation')
+         allocate (ncvarnames(1:4))
+         allocate (ncstdnames(1:4))
+         allocate (ncstdnames_fallback(4))
+         ncvarnames(1) = 'rhum' ! relative_humidity
+         ncstdnames(1) = 'relative_humidity'
+         ncvarnames(2) = 't2m' ! 2-meter air temperature
+         ncstdnames(2) = 'air_temperature'
+         ncvarnames(3) = 'tcc' ! cloud cover (fraction)
+         ncstdnames(3) = 'cloud_area_fraction'
+         ncvarnames(4) = 'ssrd'
+         ncstdnames(4) = 'surface_downwelling_shortwave_flux_in_air'
+         ncstdnames_fallback = ncstdnames
+         ncstdnames_fallback(1) = 'humidity'
+         ncstdnames_fallback(4) = 'solar_irradiance'
       case ('solarradiation')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
@@ -561,8 +591,10 @@ contains
          ncstdnames(1) = 'sea_water_y_velocity'
          ncstdnames_fallback(1) = 'northward_sea_water_velocity'
       case ('sea_ice_area_fraction', 'sea_ice_thickness')
+         allocate (ncvarnames(1))
          allocate (ncstdnames(1))
-         ncstdnames(1) = quantityName
+         ncvarnames(1) = str_tolower(trim(quantityName))
+         ncstdnames(1) = str_tolower(trim(quantityName))
       case ('friction_coefficient_time_dependent', 'frictioncoefficient')
          allocate (ncvarnames(1))
          allocate (ncstdnames(1))
@@ -998,7 +1030,7 @@ contains
          write (message, '(a,i0,a)') 'NetCDF error message : [', ierror, '] '//trim(nf90_strerror(ierror))
          call set_ec_message(message)
          if (present(filename)) then
-            write (message, '(a)') 'NetCDF file : "'//trim(filename)
+            write (message, '(a)') 'NetCDF file : "'//trim(filename)//'"'
             call set_ec_message(message)
          end if
          if (present(description)) then
@@ -1397,12 +1429,39 @@ contains
 
    ! =======================================================================
 
-   !> Find the CF-compliant longitude and latitude dimensions and associated variables
+   !> Return a resolved NetCDF variable's name and dimension IDs in Fortran order.
+   function ecSupportNCInquireVariable(ncid, varid, name, dimids) result(status)
+      use netcdf
+      integer, intent(in) :: ncid !< Open NetCDF file ID.
+      integer, intent(in) :: varid !< Already-resolved variable ID.
+      character(len=*), intent(out) :: name !< Exact variable name on success.
+      integer, dimension(:), allocatable, intent(out) :: dimids !< Ordered dimension IDs on success.
+      integer :: status, rank
+      integer, dimension(NF90_MAX_VAR_DIMS) :: ids
+
+      status = nf90_inquire_variable(ncid, varid, name=name, ndims=rank, dimids=ids)
+      if (status == NF90_NOERR) then
+         dimids = ids(:rank)
+      end if
+   end function ecSupportNCInquireVariable
+
+   !> Find positions of requested dimension IDs in the original dimension ID array.
+   pure function ecSupportNCFindDimIds(dimids, requested_dimids) result(positions)
+      integer, dimension(:), intent(in) :: dimids !< Variable dimension IDs in Fortran order.
+      integer, dimension(:), intent(in) :: requested_dimids !< Requested dimension IDs in caller order.
+      integer, dimension(size(requested_dimids)) :: positions !< Array of positions of the requested dimids in the original dimid array, zero if not found.
+      integer :: i
+
+      do i = 1, size(requested_dimids)
+         positions(i) = findloc(dimids, requested_dimids(i), dim=1)
+      end do
+   end function ecSupportNCFindDimIds
+
+   !> Find spatial coordinate variables and their dimensions in a NetCDF file.
    function ecSupportNCFindCFCoordinates(ncid, lon_varid, lon_dimid, lat_varid, lat_dimid, &
                                          grid_lon_varid, grid_lat_varid, &
                                          x_varid, x_dimid, y_varid, y_dimid, &
                                          z_varid, z_dimid, &
-                                         tim_varid, tim_dimid, &
                                          series_varid, series_dimid) result(success)
       use netcdf
       logical :: success
@@ -1414,14 +1473,12 @@ contains
       integer, intent(out) :: x_varid !< One dimensional coordinate variable recognized as X
       integer, intent(out) :: y_varid !< One dimensional coordinate variable recognized as Y
       integer, intent(out) :: z_varid !< One dimensional coordinate variable recognized as Z
-      integer, intent(out) :: tim_varid !< One dimensional coordinate variable recognized as time
       integer, intent(out) :: series_varid !< Series variable dimensions
       integer, intent(out) :: lon_dimid !< Longitude dimension
       integer, intent(out) :: lat_dimid !< Latitude dimension
       integer, intent(out) :: x_dimid !< X dimension
       integer, intent(out) :: y_dimid !< Y dimension
       integer, intent(out) :: z_dimid !< Z dimension
-      integer, intent(out) :: tim_dimid !< Time dimension
       integer, intent(out) :: series_dimid !< Series dimension
       integer :: ndim, nvar, ivar, nglobatts, unlimdimid, ierr
       integer, allocatable :: dimids(:)
@@ -1433,7 +1490,6 @@ contains
       x_varid = -1
       y_varid = -1
       z_varid = -1
-      tim_varid = -1
       series_varid = -1
 
       lon_dimid = -1
@@ -1441,7 +1497,6 @@ contains
       x_dimid = -1
       y_dimid = -1
       z_dimid = -1
-      tim_dimid = -1
       series_dimid = -1
 
       allocate (dimids(NF90_MAX_VAR_DIMS))
@@ -1524,15 +1579,6 @@ contains
                   ierr = nf90_inquire_variable(ncid, ivar, name=varname)
                   call set_ec_message("attribute 'axis' not found for variable "//trim(varname)//", nor 'projection_x/y_coordinate' was found.")
                end if
-            case default
-               ! see if is the time dimension
-               if ((index(units, 'seconds since') > 0) &
-                   .or. (index(units, 'minutes since') > 0) &
-                   .or. (index(units, 'hours since') > 0) &
-                   .or. (index(units, 'days since') > 0)) then
-                  tim_varid = ivar
-                  tim_dimid = dimids(1)
-               end if
             end select
          end if
          if (ndim == 2) then ! Find lat and lon even if they are no coordinate axis
@@ -1587,4 +1633,3 @@ contains
 end module m_ec_support
 
 ! =============================================================================
-

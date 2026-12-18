@@ -267,7 +267,7 @@ subroutine SOFLOW(&
 !
 !     internal
 !
-   integer kgrid, kbran, knode, kbc, idx_bc
+   integer kgrid, kbran, knode, kbc, idx_bc, istru
 !
 !     Originally read from memory pool
 !
@@ -744,7 +744,10 @@ subroutine SOFLOW(&
    ncsrel=1
    
    strhis=0
-   strhis(9,1)=1
+   ! compound structure administration (see FLINI): each structure is its own compound
+   do istru=1,nstru
+      strhis(9,istru)=istru
+   enddo
 
    
    do kgrid=1,ngrid

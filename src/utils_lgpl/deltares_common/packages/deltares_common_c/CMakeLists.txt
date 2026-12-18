@@ -1,7 +1,6 @@
 # Include directories that are required as header references
 set(deltares_common_c_include_path ${CMAKE_CURRENT_SOURCE_DIR}/include)
-include_directories(${deltares_common_c_include_path}
-                    ${pthreads_path})
+include_directories(${deltares_common_c_include_path})
 
 # Set include path to have it accessible for other components
 set(public_include_path ${deltares_common_c_include_path})
@@ -50,14 +49,6 @@ target_compile_definitions(${library_name} PRIVATE _LIB;_CRT_SECURE_NO_DEPRECATE
 
 if (UNIX)
     target_link_libraries(${library_name} PRIVATE libuuid::libuuid)
-endif()
-
-if (WIN32)
-    add_library(pthreadsVC2 SHARED IMPORTED GLOBAL)
-    set_target_properties(pthreadsVC2 PROPERTIES
-        IMPORTED_IMPLIB   "${checkout_src_root}/third_party_open/pthreads/bin/x64/pthreadVC2.lib"
-        IMPORTED_LOCATION "${checkout_src_root}/third_party_open/pthreads/bin/x64/pthreadVC2.dll"
-        INTERFACE_INCLUDE_DIRECTORIES "${pthreads_path}"
-    )
-    target_link_libraries(${library_name} PUBLIC pthreadsVC2)
+    # std::mutex requires libpthread on glibc < 2.34 (e.g. AlmaLinux 8)
+    target_link_libraries(${library_name} PRIVATE Threads::Threads)
 endif()

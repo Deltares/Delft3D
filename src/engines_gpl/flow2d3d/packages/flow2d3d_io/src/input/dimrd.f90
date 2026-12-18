@@ -63,6 +63,7 @@ subroutine dimrd(lunmd     ,lundia    ,error     ,runid     ,nrver     , &
     use globaldata
     use string_module
     !
+    !
     implicit none
     !
     type(globdat),target :: gdp
@@ -106,6 +107,7 @@ subroutine dimrd(lunmd     ,lundia    ,error     ,runid     ,nrver     , &
     integer , pointer :: ifis
     integer , pointer :: itis
     integer , pointer :: nh_level
+    !
 !
 ! Global variables
 !
@@ -222,6 +224,7 @@ subroutine dimrd(lunmd     ,lundia    ,error     ,runid     ,nrver     , &
     ifis      => gdp%gdrdpara%ifis
     itis      => gdp%gdrdpara%itis
     nh_level  => gdp%gdnonhyd%nh_level
+    !
     !
     ! initialize local parameters
     !
@@ -622,11 +625,6 @@ subroutine dimrd(lunmd     ,lundia    ,error     ,runid     ,nrver     , &
        call dimiwe(lunmd     ,lundia    ,error     ,nrrec     ,iweflg    , &
                  & kmxdt     ,kmax      ,npiwe     ,gdp       )
     endif
-    if (error) goto 9999
-    !
-    ! Read dimensions for trachytopes
-    !
-    call dimtrt(lunmd     ,lundia    ,error     ,nrrec     ,gdp       )
     if (error) goto 9999
     !
     !  Read dimensions for barriers

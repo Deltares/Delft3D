@@ -1,7 +1,6 @@
 # Include directories that are required as header references
 set(deltares_common_c_include_path ${CMAKE_CURRENT_SOURCE_DIR}/include)
-include_directories(${deltares_common_c_include_path}
-                    ${pthreads_path})
+include_directories(${deltares_common_c_include_path})
 
 # Set include path to have it accessible for other components
 set(public_include_path ${deltares_common_c_include_path})

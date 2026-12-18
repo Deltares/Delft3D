@@ -35,9 +35,6 @@
 
 #pragma once
 
-// The following definition is needed since VisualStudio2015 before including <pthread.h>:
-#define HAVE_STRUCT_TIMESPEC
-
 #if HAVE_CONFIG_H
     #include "config.h"
 #endif
@@ -46,7 +43,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -87,13 +83,6 @@ Log::Log(FILE* output, Clock* clock, Level level, Level feedbackLevel)
 
     this->writeCallback = NULL;
     this->externalLogger = NULL;
-
-    if (pthread_key_create(&this->thkey, NULL) != 0)
-        throw Exception(Exception::ERR_PTHREADS, "Pthreads error in Log: Cannot create thread-specific key: %s",
-                        strerror(errno));
-    if (pthread_setspecific(this->thkey, NULL) != 0)
-        throw Exception(Exception::ERR_PTHREADS,
-                        "Pthreads error in Log constructor: Cannot set thread-specific key: %s", strerror(errno));
 }
 
 Log::~Log(void)
@@ -128,28 +117,6 @@ void Log::SetFeedbackLevel(Level feedbackLevel)
     delete[] levelString;
 }
 
-void Log::RegisterThread(const char* id)
-{
-    char* idCopy = strdup(id);
-    if (pthread_setspecific(this->thkey, (void*)idCopy) != 0)
-        throw Exception(Exception::ERR_PTHREADS,
-                        "Pthreads error in Log::RegisterThread: Cannot set thread-specific key: %s", strerror(errno));
-}
-
-void Log::RenameThread(const char* id)
-{
-    this->UnregisterThread();
-    this->RegisterThread(id);
-}
-
-void Log::UnregisterThread(void)
-{
-    char* id = (char*)pthread_getspecific(this->thkey);
-    if (id == NULL) throw Exception(Exception::ERR_PTHREADS, "Log thread key not set in UnregisterThread");
-
-    free(id);
-}
-
 bool Log::Write(Level level, int rank, const char* format, ...)
 {
     const int bufsize = 256 * 1024;
@@ -175,9 +142,6 @@ bool Log::Write(Level level, int rank, const char* format, ...)
     char* clock = new char[100];
     clock[0] = '\0';
     this->clock->Now(clock);
-
-    const char* threadID = (const char*)pthread_getspecific(this->thkey);
-    if (threadID == NULL) threadID = "<anonymous>";
 
     if (redirectFile != NULL)
     {

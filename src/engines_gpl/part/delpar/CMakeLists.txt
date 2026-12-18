@@ -28,14 +28,6 @@ if(UNIX)
 endif(UNIX)
 
 if(WIN32)
-    # Set linker properties
-    target_link_directories(${executable_name}
-            PRIVATE
-            "${checkout_src_root}/third_party_open/pthreads/bin/x64")
-
-    target_link_libraries(${executable_name} PRIVATE
-            "pthreadVC2.lib")
-
     # Set linker options
     target_link_options(${executable_name} PRIVATE ${nologo_flag})
 endif(WIN32)
