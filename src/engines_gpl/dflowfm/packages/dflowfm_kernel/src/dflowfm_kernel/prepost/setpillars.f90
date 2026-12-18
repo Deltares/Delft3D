@@ -53,6 +53,7 @@ contains
       use unstruc_model, only: md_pillar_use_far_field_velocity
       use m_mathconstants, only: PI_HP
       use m_alloc, only: realloc
+      use m_missing, only: dmiss
 
       integer :: i, j, k, L, Lf, La, m, n
       integer, dimension(:), allocatable :: npil
@@ -84,7 +85,7 @@ contains
          npil = 0
          do m = 1, size(pillars_collection%pillars)
             do i = 1, size(pillars_collection%pillars(m)%xcor)
-               if (pillars_collection%pillars(m)%diameter(i) == -999.0_dp .or. pillars_collection%pillars(m)%cd(i) == -999.0_dp) then
+               if (pillars_collection%pillars(m)%diameter(i) == dmiss .or. pillars_collection%pillars(m)%cd(i) == dmiss) then
                   cycle
                end if
                call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), j)
@@ -103,7 +104,7 @@ contains
             diaveg(j) = diaveg(j) + cdeq(j) / npil(j)
             stemheight(j) = PILLAR_UNDEFINED
          end do
-      case (PILLAR_DELFT3D_FLOWNODE) ! Delft3D implimentation, but modified version on flow cells
+      case (PILLAR_DELFT3D_FLOWNODE) ! Delft3D implementation, but modified version on flow cells
          call realloc (ba_pillar, ndx)
          call realloc (cdeq, ndx)
          do j = 1, ndx
@@ -112,7 +113,7 @@ contains
          cdeq = 0.0_dp
          do m = 1, size(pillars_collection%pillars)
             do i = 1, size(pillars_collection%pillars(m)%xcor)
-               if (pillars_collection%pillars(m)%diameter(i) == -999.0_dp .or. pillars_collection%pillars(m)%cd(i) == -999.0_dp) then
+               if (pillars_collection%pillars(m)%diameter(i) == dmiss .or. pillars_collection%pillars(m)%cd(i) == dmiss) then
                   cycle
                end if
                call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), j)
@@ -152,7 +153,7 @@ contains
                end do
             end do
             do i = 1, size(pillars_collection%pillars(m)%xcor)
-               if (pillars_collection%pillars(m)%diameter(i) == -999.0_dp .or. pillars_collection%pillars(m)%cd(i) == -999.0_dp) then
+               if (pillars_collection%pillars(m)%diameter(i) == dmiss .or. pillars_collection%pillars(m)%cd(i) == dmiss) then
                   cycle
                end if
                call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), k)
@@ -196,7 +197,7 @@ contains
          wu_blocked = 0.0_dp
          do m = 1, size(pillars_collection%pillars)
             do i = 1, size(pillars_collection%pillars(m)%xcor)
-               if (pillars_collection%pillars(m)%diameter(i) == -999.0_dp .or. pillars_collection%pillars(m)%cd(i) == -999.0_dp) then
+               if (pillars_collection%pillars(m)%diameter(i) == dmiss .or. pillars_collection%pillars(m)%cd(i) == dmiss) then
                   cycle
                end if
                call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), j)

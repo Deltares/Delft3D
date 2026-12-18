@@ -652,10 +652,12 @@ contains
                pillar_type = PILLAR_DELFT3D_FLOWLINK
             case ('flownodetoflowlink')
                pillar_type = PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+            case ('vegetationbaptist')
+               pillar_type = PILLAR_VEGETATION_BAPTIST
             case default
                write (msgbuf, '(a,a)') 'Did not recognise pillarType value: ', trim(md_pillar_type)
                call mess(LEVEL_ERROR, trim(msgbuf))
-               write (msgbuf, '(a)') 'Supported values are: flowlink and flownodetoflowlink'
+               write (msgbuf, '(a)') 'Supported values are: flowlink, flownodetoflowlink and vegetationbaptist'
                call mess(LEVEL_ERROR, trim(msgbuf))
             end select
          end if
@@ -1453,9 +1455,10 @@ contains
 
       ierror = DFM_NOERR
 
-      call prop_get(md_ptr, 'veg', 'Vegetationmodelnr', javeg) ! Vegetation model nr, (0=no, 1=Baptist DFM)
-      if (pillar_type == PILLAR_VEGETATION_BAPTIST) then
+      call prop_get(md_ptr, 'veg', 'Vegetationmodelnr', javeg, success) ! Vegetation model nr, (0=no, 1=Baptist DFM)
+      if (.not. success .and. pillar_type == PILLAR_VEGETATION_BAPTIST) then
          javeg = 1
+         call mess(LEVEL_INFO, 'PillarType=vegetationbaptist and Vegetationmodelnr not set, activating vegetation module Vegetationmodelnr=1.')
       end if
       if (kmx == 0 .and. javeg > 0) then
          jabaptist = javeg
