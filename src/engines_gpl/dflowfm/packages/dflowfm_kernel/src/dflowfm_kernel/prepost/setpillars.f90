@@ -46,7 +46,7 @@ contains
       use fm_external_forcings_data, only: Cpil
       use m_vegetation, only: rnveg, diaveg, stemheight
       use gridoperations
-      use m_pillars, only: pillars_collection, pillar_type, PILLAR_UNDEFINED, & 
+      use m_pillars, only: pillars_collection, t_pillars, pillar_type, PILLAR_UNDEFINED, &
                            PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
       use m_crspath
       use m_crspath_on_flowgeom
@@ -57,45 +57,50 @@ contains
 
       integer :: i, j, k, L, Lf, La, m, n
       integer, dimension(:), allocatable :: npil
-      real(kind=dp), dimension(:), allocatable :: cdeq !< combined pillar drag coefficient per cell or link 
-      real(kind=dp), dimension(:,:), allocatable :: cdeq_blocked !< combined pillar drag coefficient per link considering cell blocked
-      real(kind=dp), dimension(:), allocatable :: ba_pillar !< effective area of cell 
+      real(kind=dp), dimension(:), allocatable :: cdeq !< combined pillar drag coefficient per cell or link
+      real(kind=dp), dimension(:, :), allocatable :: cdeq_blocked !< combined pillar drag coefficient per link considering cell blocked
+      real(kind=dp), dimension(:), allocatable :: ba_pillar !< effective area of cell
       real(kind=dp), dimension(:), allocatable :: wu_pillar !< effective width of link
-      real(kind=dp), dimension(:,:), allocatable :: wu_blocked !< effective width of link considering cell blocked
+      real(kind=dp), dimension(:, :), allocatable :: wu_blocked !< effective width of link considering cell blocked
       real(kind=dp) :: velocity_squared_correction_per_width !< correction factor for velocity squared per unit width to be used in pillar drag calculation
       integer, dimension(:), allocatable :: linktype
       integer :: nPath
       type(tcrspath), dimension(:), allocatable :: Path
       integer, dimension(:), allocatable :: idum
+      type(t_pillars), pointer :: pillar, pillars
 
       select case (pillar_type)
       case (PILLAR_DELFT3D_FLOWNODE)
-         call realloc (Cpil, ndx)
+         call realloc(Cpil, ndx)
       case (PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
-         call realloc (Cpil, lnx)
+         call realloc(Cpil, lnx)
       end select
-      call realloc (idum, 1)
+      call realloc(idum, 1)
       idum = 0
 
       select case (pillar_type)
       case (PILLAR_VEGETATION_BAPTIST)
-         call realloc (cdeq, ndx)
-         call realloc (npil, ndx)
+         ! This case sets diaveg and stemheight for use with the vegetation model
+         call realloc(cdeq, ndx)
+         call realloc(npil, ndx)
          cdeq = 0.0_dp
          npil = 0
          do m = 1, size(pillars_collection%pillars)
-            do i = 1, size(pillars_collection%pillars(m)%xcor)
-               if (pillars_collection%pillars(m)%diameter(i) == dmiss .or. pillars_collection%pillars(m)%cd(i) == dmiss) then
-                  cycle
-               end if
-               call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), j)
-               if (j == 0) then
-                  cycle
-               end if
-               rnveg(j) = rnveg(j) + pillars_collection%pillars(m)%diameter(i)**2 * PI_HP * 0.25_dp / ba(j)
-               cdeq(j) = cdeq(j) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i)
-               npil(j) = npil(j) + 1
-            end do
+            associate (pillars => pillars_collection%pillars(m))
+               do i = 1, size(pillars_collection%pillars(m)%xcor)
+                  if (pillars%diameter(i) == dmiss .or. pillars%cd(i) == dmiss) then
+                     cycle
+                  end if
+                  call incells(pillars%xcor(i), pillars%ycor(i), j)
+                  if (j == 0) then
+                     cycle
+                  end if
+                  rnveg(j) = rnveg(j) + pillars%diameter(i)**2 * PI_HP * 0.25_dp / ba(j)
+                  cdeq(j) = cdeq(j) + pillars%cd(i) * pillars%diameter(i)
+                  npil(j) = npil(j) + 1
+               end do
+            end associate
+         end do
          end do
          do j = 1, ndx
             if (npil(j) == 0) then
@@ -104,25 +109,27 @@ contains
             diaveg(j) = diaveg(j) + cdeq(j) / npil(j)
             stemheight(j) = PILLAR_UNDEFINED
          end do
-      case (PILLAR_DELFT3D_FLOWNODE) ! Delft3D implementation, but modified version on flow cells
-         call realloc (ba_pillar, ndx)
-         call realloc (cdeq, ndx)
+         case (PILLAR_DELFT3D_FLOWNODE) ! Delft3D implementation, but modified version on flow cells
+         call realloc(ba_pillar, ndx)
+         call realloc(cdeq, ndx)
          do j = 1, ndx
             ba_pillar(j) = ba(j)
          end do
          cdeq = 0.0_dp
          do m = 1, size(pillars_collection%pillars)
-            do i = 1, size(pillars_collection%pillars(m)%xcor)
-               if (pillars_collection%pillars(m)%diameter(i) == dmiss .or. pillars_collection%pillars(m)%cd(i) == dmiss) then
-                  cycle
-               end if
-               call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), j)
-               if (j == 0) then
-                  cycle
-               end if
-               cdeq(j) = cdeq(j) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i)
-               ba_pillar(j) = ba_pillar(j) - pillars_collection%pillars(m)%diameter(i)**2 * PI_HP * 0.25_dp
-            end do
+            associate (pillars => pillars_collection%pillars(m))
+               do i = 1, size(pillars%xcor)
+                  if (pillars%diameter(i) == dmiss .or. pillars%cd(i) == dmiss) then
+                     cycle
+                  end if
+                  call incells(pillars%xcor(i), pillars%ycor(i), j)
+                  if (j == 0) then
+                     cycle
+                  end if
+                  cdeq(j) = cdeq(j) + pillars%cd(i) * pillars%diameter(i)
+                  ba_pillar(j) = ba_pillar(j) - pillars%diameter(i)**2 * PI_HP * 0.25_dp
+               end do
+            end associate
          end do
          Cpil = 0.0_dp
          do j = 1, ndx
@@ -135,41 +142,43 @@ contains
             end if
             Cpil(j) = cdeq(j) * 0.25_dp / ba_pillar(j) * sqrt(ba(j) * PI_HP)
          end do
-      case (PILLAR_DELFT3D_FLOWLINK) ! Based on D3D approach on flow links
-         call realloc (wu_pillar, lnx)
-         call realloc (cdeq, lnx)
-         call realloc (linktype, lnx)
+         case (PILLAR_DELFT3D_FLOWLINK) ! Based on D3D approach on flow links
+         call realloc(wu_pillar, lnx)
+         call realloc(cdeq, lnx)
+         call realloc(linktype, lnx)
          linktype = 0
          wu_pillar = wu
          cdeq = 0.0_dp
          do m = 1, size(pillars_collection%pillars)
-            call pol_to_flowlinks(pillars_collection%pillars(m)%xcor, pillars_collection%pillars(m)%ycor, pillars_collection%pillars(m)%xcor * 0.0_dp, size(pillars_collection%pillars(m)%xcor), nPath, Path)
-            do n = 1, nPath
-               call crspath_on_flowgeom(Path(n), 1, 0, 1, idum, 0, 1)
-               do L = 1, Path(n)%lnx
-                  Lf = Path(n)%ln(L)
-                  La = abs(Lf)
-                  linktype(La) = 1
+            associate (pillars => pillars_collection%pillars(m))
+               call pol_to_flowlinks(pillars%xcor, pillars%ycor, pillars%xcor * 0.0_dp, size(pillars%xcor), nPath, Path)
+               do n = 1, nPath
+                  call crspath_on_flowgeom(Path(n), 1, 0, 1, idum, 0, 1)
+                  do L = 1, Path(n)%lnx
+                     Lf = Path(n)%ln(L)
+                     La = abs(Lf)
+                     linktype(La) = 1
+                  end do
                end do
-            end do
-            do i = 1, size(pillars_collection%pillars(m)%xcor)
-               if (pillars_collection%pillars(m)%diameter(i) == dmiss .or. pillars_collection%pillars(m)%cd(i) == dmiss) then
-                  cycle
-               end if
-               call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), k)
-               if (k == 0) then
-                  cycle
-               end if
-               do L = 1, nd(k)%lnx
-                  Lf = nd(k)%ln(L)
-                  La = abs(Lf)
-                  if (linktype(La) /= 1) then
+               do i = 1, size(pillars%xcor)
+                  if (pillars%diameter(i) == dmiss .or. pillars%cd(i) == dmiss) then
                      cycle
                   end if
-                  cdeq(La) = cdeq(La) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i)
-                  wu_pillar(La) = wu_pillar(La) - pillars_collection%pillars(m)%diameter(i)
+                  call incells(pillars%xcor(i), pillars%ycor(i), k)
+                  if (k == 0) then
+                     cycle
+                  end if
+                  do L = 1, nd(k)%lnx
+                     Lf = nd(k)%ln(L)
+                     La = abs(Lf)
+                     if (linktype(La) /= 1) then
+                        cycle
+                     end if
+                     cdeq(La) = cdeq(La) + pillars%cd(i) * pillars%diameter(i)
+                     wu_pillar(La) = wu_pillar(La) - pillars%diameter(i)
+                  end do
                end do
-            end do
+            end associate
          end do
          Cpil = 0.0_dp
          do L = 1, lnx
@@ -187,38 +196,38 @@ contains
             end if
             Cpil(L) = cdeq(L) * 0.5_dp * velocity_squared_correction_per_width
          end do
-      case(PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
-         call realloc (wu_pillar, lnx)
-         call realloc (wu_blocked, lnx, 2)
-         call realloc (cdeq, lnx)
-         call realloc (cdeq_blocked, lnx, 2)
+         case (PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
+         call realloc(wu_pillar, lnx)
+         call realloc(wu_blocked, lnx, 2)
+         call realloc(cdeq, lnx)
+         call realloc(cdeq_blocked, lnx, 2)
          cdeq_blocked = 0.0_dp
          wu_pillar = wu
          wu_blocked = 0.0_dp
          do m = 1, size(pillars_collection%pillars)
-            do i = 1, size(pillars_collection%pillars(m)%xcor)
-               if (pillars_collection%pillars(m)%diameter(i) == dmiss .or. pillars_collection%pillars(m)%cd(i) == dmiss) then
+            associate (pillar => pillars_collection%pillars(m))
+               if (pillar%diameter(1) == dmiss .or. pillar%cd(1) == dmiss) then
                   cycle
                end if
-               call incells(pillars_collection%pillars(m)%xcor(i), pillars_collection%pillars(m)%ycor(i), j)
+               call incells(pillar%xcor(1), pillar%ycor(1), j)
                if (j == 0) then
                   cycle
                end if
                do L = 1, nd(j)%lnx
                   Lf = nd(j)%ln(L)
                   if (Lf > 0) then
-                     wu_blocked(Lf, 1) = wu_blocked(Lf, 1) + pillars_collection%pillars(m)%diameter(i) 
-                     cdeq_blocked(Lf, 1) = cdeq_blocked(Lf, 1) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i) * (1.0_dp - acl(Lf))
+                     wu_blocked(Lf, 1) = wu_blocked(Lf, 1) + pillar%diameter(1)
+                     cdeq_blocked(Lf, 1) = cdeq_blocked(Lf, 1) + pillar%cd(1) * pillar%diameter(1) * (1.0_dp - acl(Lf))
                   else if (Lf < 0) then
                      La = abs(Lf)
-                     wu_blocked(La, 2) = wu_blocked(La, 2) + pillars_collection%pillars(m)%diameter(i) 
-                     cdeq_blocked(La, 2) = cdeq_blocked(La, 2) + pillars_collection%pillars(m)%cd(i) * pillars_collection%pillars(m)%diameter(i) * acl(La)
+                     wu_blocked(La, 2) = wu_blocked(La, 2) + pillar%diameter(1)
+                     cdeq_blocked(La, 2) = cdeq_blocked(La, 2) + pillar%cd(1) * pillar%diameter(1) * acl(La)
                   end if
                end do
-            end do
+            end associate
          end do
          !
-         ! combine cell based contributions at links 
+         ! combine cell based contributions at links
          do L = 1, lnx
             cdeq(L) = cdeq_blocked(L, 1) + cdeq_blocked(L, 2)
             wu_pillar(L) = wu_pillar(L) - max(wu_blocked(L, 1), wu_blocked(L, 2))
@@ -240,8 +249,8 @@ contains
             end if
             Cpil(L) = cdeq(L) * 0.5_dp * velocity_squared_correction_per_width
          end do
-      end select
+         end select
 
-   end subroutine setpillars
+         end subroutine setpillars
 
-end module m_setpillars
+      end module m_setpillars
