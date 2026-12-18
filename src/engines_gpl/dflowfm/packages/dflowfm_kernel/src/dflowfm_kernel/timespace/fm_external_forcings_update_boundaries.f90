@@ -464,10 +464,13 @@ contains
    end function addtimespacerelation_boundaries
 
 
+   !> Determines the position of the flow network relative to a boundary polyline.
+   !!
+   !! Reads the polyline, finds the nearest 2D flow node to its centre, and compares
+   !! the side of that node with the polyline direction. The network position is:
+   !! +1 when the network is on the right or above the polyline, or -1 when it is
+   !! on the left or below the polyline.
    subroutine det_net2pli_position(pliFile, position, success)
-     ! Fuction: determines position of network relative to a boundary pli
-     !          position =  1: network on the right/on top of a pli
-     !          position = -1: network on the left /below  of a pli
      use m_filez,            only: oldfil, doclose
      use m_polygon
      use m_reapol,           only: reapol
@@ -479,12 +482,12 @@ contains
      use m_partitioninfo,    only: jampi, reduce_intN_sum
      implicit none
   
-      character(len=*), intent(in) :: pliFile
-      integer         , intent(out):: position
-      logical         , intent(out):: success
+      character(len=*), intent(in) :: pliFile !< Path to the boundary polyline file.
+      integer         , intent(out):: position !< Position of the network relative to the polyline: +1 for right/top, -1 for left/below, or 0 on failure.
+      logical         , intent(out):: success  !< True when the network position was determined successfully.
       
-      integer                        :: mpli, i_first, i_last, jakdtree ! i_bndpnt
-      real(kind=dp)                  :: xpli_centre, ypli_centre, xbnd_centre, ybnd_centre, vx,vy, wx, wy,cross ! dist, distmin,    
+      integer                        :: mpli, i_first, i_last, jakdtree
+      real(kind=dp)                  :: xpli_centre, ypli_centre, xbnd_centre, ybnd_centre, vx,vy, wx, wy,cross
 
       character(len=idlen), dimension(1) :: tmpname
       integer         , dimension(1) :: kbnd_centre

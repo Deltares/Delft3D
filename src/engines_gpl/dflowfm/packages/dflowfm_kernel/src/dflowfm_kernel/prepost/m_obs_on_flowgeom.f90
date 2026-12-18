@@ -303,8 +303,10 @@ contains
          neighbour_nodes_obs  (:, i) = indxx(:, i)
          neighbour_weights_obs(:, i) = wfxx (:, i)
          
-         ! avoid interpolatirom from other partion!
-         if (kobs(i) <= 0) neighbour_nodes_obs(:,i) = 0
+         ! avoid interpolation from other partion!
+         if (kobs(i) <= 0) then
+            neighbour_nodes_obs(:,i) = 0
+         end if
          
          ! No interpolation possible
          if (intobs(i) == 1 .and. neighbour_nodes_obs(1,i) == 0 .and. kobs(i) > 0) then
