@@ -98,7 +98,7 @@ In this section, the main entry comprises the specification of the grid (i.e. th
 | `thinDamFile` | Polyline file (\*_thd.pli), containing polyline(s) for tracing thin dams. | `<empty>` |  |  |  |
 | `fixedWeirFile` | Polyline file (\*_fxw.pliz), containing polyline(s) with x, y, z where z = fixed weir top levels (formerly fixed weir). | `<empty>` |  |  |  |
 | `pillarFile` | Polyline file (\*_pillar.pliz), containing four columns with x, y, diameter and Cd coefficient for bridge pillars. | `<empty>` |  |  |  |
-| `pillarType` 🔬 | Pillar type for bridge pillars. | `flowlink` | <ul><li>**`flowlink`**: flowlink method</li><li>**`flownodetoflowlink`**: flownode to flowlink method</li></ul> | [-] |  |
+| `pillarType` 🔬 | Pillar type for bridge pillars. | `flowlink` | <ul><li>**`flowlink`**: flowlink method</li><li>**`vegetationbaptist`**: Baptist method using vegetation module (automatically activates the vegetation module: VegetationModelNr=1)</li><li>**`flownodetoflowlink`**: flownode to flowlink method</li></ul> | [-] |  |
 | `useCaching` | Use caching for geometrical/network-related items. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `vertPlizFile` 🔬 | Polyline file (\*_vlay.pliz), containing x, y, Z where first Z = nr of layers, second Z = laytyp. For `layerType` = 3 (mixed layering in polygon regions). | `<empty>` |  |  |  |
 | `frictFile` | Files with roughness data for 1D (space separated). | `<empty>` |  |  |  |
@@ -875,7 +875,7 @@ This section contains setting for a dynamic vegetation model.
 
 | Keyword | Description | Default | Supported values | Unit | Format |
 | ------- | ----------- | ------- | ---------------- | ---- | ------ |
-| `vegetationModelNr` 🔬 | Vegetation model nr. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: Baptist DFM</li></ul> |  |  |
+| `vegetationModelNr` 🔬 | Vegetation model nr. (This can also be automatically set to 1 by setting PillarType=vegetationbaptist). | `0` | <ul><li>**`0`**: no</li><li>**`1`**: Baptist DFM</li><li>**`2`**: Another vegetation model</li><li>**`3`**: Vegetation Baptist</li></ul> |  |  |
 | `clVeg` 🔬 | Stem distance factor. | `0.8` |  | [-] |  |
 | `cdVeg` 🔬 | Stem Cd coefficient. | `0.7` |  | [-] |  |
 | `cbVeg` 🔬 | Stem stiffness coefficient. | `0.0` |  | [-] |  |
