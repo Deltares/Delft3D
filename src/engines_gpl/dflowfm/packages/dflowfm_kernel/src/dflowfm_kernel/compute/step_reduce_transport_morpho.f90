@@ -99,6 +99,9 @@ contains
       if (flow_solver == FLOW_SOLVER_FM) then
          call u1q1() ! the vertical flux qw depends on new sigma => after set_kbot_ktop
          call compute_q_total_1d2d()
+         if (itstep == 4) then ! explicit time-step
+            call update_s_explicit()
+         end if
       else if (flow_solver == FLOW_SOLVER_FROZEN_1D2D) then
          call u1q1(frozen_1d2d=.true.)
          call compute_q_total_1d2d()
@@ -108,9 +111,6 @@ contains
       !   call comp_checkmonitor()
       !end if
 
-      if (itstep == 4 .and. flow_solver /= FLOW_SOLVER_FROZEN_1D2D) then ! explicit time-step
-         call update_s_explicit()
-      end if
       hs = s1 - bl
       hs = max(hs, 0.0_dp)
 
