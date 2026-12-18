@@ -1335,7 +1335,7 @@ contains
       ! Local variables
       integer :: ierr
       integer :: k, L, LF, KB, KBI, N, K2, iad, numnos, isf, mx, itrac
-      integer, parameter :: N4 = 8
+      integer, parameter :: N4 = 6
       character(len=256) :: rec
       integer :: tmp_nbndu, tmp_nbndt, tmp_nbndn
 
@@ -2527,24 +2527,5 @@ contains
       call check_model_has_structures_across_partitions
 
    end subroutine finalize
-
-   !> Check whether zerozbndinflowadvection is incompatible with prescribed boundary advection velocities.
-   !! Returns .false. and reports an error when the combination is not allowed.
-   function check_keyword_zerozbndinflowadvection() result(success)
-      use m_flowparameters, only: jaZerozbndinflowadvection
-      use messagehandling, only: LEVEL_ERROR, msgbuf, mess
-
-      logical :: success
-
-      success = .true.
-
-      if (jaZerozbndinflowadvection > 0) then
-         write (msgbuf, '(a,i0,a)') &
-            'The combination of prescribing advection velocities via [Boundary]-quantity "uxuyadvectionvelocitybnd" and "Zerozbndinflowadvection" = ', &
-            jaZerozbndinflowadvection, ' is inconsistent and not allowed.'
-         call mess(LEVEL_ERROR, msgbuf)
-         success = .false.
-      end if
-   end function check_keyword_zerozbndinflowadvection
 
 end module fm_external_forcings
