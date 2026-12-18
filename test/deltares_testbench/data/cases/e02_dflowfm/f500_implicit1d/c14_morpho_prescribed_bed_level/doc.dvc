@@ -1,0 +1,6 @@
+outs:
+- md5: c740505f21e750190267d32fb162c34a.dir
+  size: 3601
+  nfiles: 3
+  hash: md5
+  path: doc
