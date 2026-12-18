@@ -240,6 +240,7 @@ contains
             end do
 
          case ('precice')
+            call resolve_precice_coupling('c-sumo', precice_coupling_settings, coupling_valid) ! default coupling
             do ikey = 1, Nkeys
                select case (trim(Skeys(ikey)))
                case ('coupling')
