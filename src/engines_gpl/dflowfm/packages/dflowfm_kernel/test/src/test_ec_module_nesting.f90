@@ -273,15 +273,26 @@ subroutine create_waterlevel_netcdf()
    
    !$gtest
    subroutine test_dischargebnd_netcdf_nesting_topdown() bind(C)
-      call check_discharge_nesting(.true.)
+      call check_discharge_nesting(.true., .false.)
    end subroutine test_dischargebnd_netcdf_nesting_topdown
 
    !$gtest
    subroutine test_dischargebnd_netcdf_nesting_downtop() bind(C)
-      call check_discharge_nesting(.false.)
+      call check_discharge_nesting(.false., .false.)
    end subroutine test_dischargebnd_netcdf_nesting_downtop
 
-   subroutine check_discharge_nesting(topdown)
+   !$gtest
+   subroutine test_dischargebnd_netcdf_nesting_topdown_reversed_dimensions() bind(C)
+      call check_discharge_nesting(.true., .true.)
+   end subroutine test_dischargebnd_netcdf_nesting_topdown_reversed_dimensions
+
+   
+   !$gtest
+   subroutine test_dischargebnd_netcdf_nesting_downtop_reversed_dimensions() bind(C)
+      call check_discharge_nesting(.false., .true.)
+   end subroutine test_dischargebnd_netcdf_nesting_downtop_reversed_dimensions
+
+   subroutine check_discharge_nesting(topdown, reversed_dimensions)
       use dfm_error, only: DFM_NOERR
       use fm_external_forcings, only: flow_initexternalforcings
       use fm_external_forcings_data, only: nbndu, nqbnd, zbndq
@@ -300,8 +311,11 @@ subroutine create_waterlevel_netcdf()
       use timers, only: timini
 
       logical, intent(in) :: topdown
+      logical, intent(in) :: reversed_dimensions
       type(t_grid_helper) :: grid_helper
-      character(len=32) :: boundary_name, pli_file, ext_file, nc_file
+      character(len=32) :: boundary_name
+      character(len=64) :: file_prefix, pli_file, ext_file, nc_file
+      character(len=CDL_LINE_LENGTH) :: discharge_declaration, discharge_data
       logical :: success
       integer :: iresult
 
@@ -310,9 +324,18 @@ subroutine create_waterlevel_netcdf()
       else
          boundary_name = 'downtop'
       end if
-      pli_file = 'nesting_'//trim(boundary_name)//'.pli'
-      ext_file = 'nesting_'//trim(boundary_name)//'.ext'
-      nc_file = 'nesting_'//trim(boundary_name)//'_his.nc'
+      file_prefix = 'nesting_'//trim(boundary_name)
+      if (reversed_dimensions) then
+         file_prefix = trim(file_prefix)//'_reversed'
+         discharge_declaration = '    double cross_section_discharge(cross_section, time) ;'
+         discharge_data = '    cross_section_discharge = 0, 269.3007, 240.1513, 400.7298, 0, -269.3007, -240.1513, -400.7298 ;'
+      else
+         discharge_declaration = '    double cross_section_discharge(time, cross_section) ;'
+         discharge_data = '    cross_section_discharge = 0, 0, 269.3007, -269.3007, 240.1513, -240.1513, 400.7298, -400.7298 ;'
+      end if
+      pli_file = trim(file_prefix)//'.pli'
+      ext_file = trim(file_prefix)//'.ext'
+      nc_file = trim(file_prefix)//'_his.nc'
 
       irefdate = REFERENCE_DATE
       refdat = '20010101'
@@ -335,7 +358,7 @@ subroutine create_waterlevel_netcdf()
          '        time:units = "seconds since 2001-01-01 00:00:00 +00:00" ;', &
          '    char cross_section_name(cross_section, name_len) ;', &
          '        cross_section_name:cf_role = "timeseries_id" ;', &
-         '    double cross_section_discharge(time, cross_section) ;', &
+         trim(discharge_declaration), &
          '        cross_section_discharge:coordinates = "cross_section_name" ;', &
          '        cross_section_discharge:long_name = "Discharge through observation cross section" ;', &
          '        cross_section_discharge:units = "m3 s-1" ;', &
@@ -343,8 +366,7 @@ subroutine create_waterlevel_netcdf()
          'data:', &
          '    time = 0, 1200, 2400, 3600 ;', &
          '    cross_section_name = "downtop", "topdown" ;', &
-         '    cross_section_discharge = 0, 0, 269.3007, -269.3007,', &
-         '                              240.1513, -240.1513, 400.7298, -400.7298 ;', &
+         trim(discharge_data), &
          '}' ], success)
       if (.not. f90_assert_true(success, 'could not generate discharge NetCDF fixture')) then
          return
