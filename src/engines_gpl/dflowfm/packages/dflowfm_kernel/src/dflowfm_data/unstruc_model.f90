@@ -999,7 +999,6 @@ contains
          iadvec1D = 33
       end if
       call prop_get(md_ptr, 'numerics', 'AdvecCorrection1D2D', iadveccorr1D2D)
-      call prop_get(md_ptr, 'numerics', 'TimeStepType', itstep)
 
       call prop_get(md_ptr, 'numerics', 'maxNonlinearIterations', maxNonlinearIterations)
       call prop_get(md_ptr, 'numerics', 'setHorizontalBobsFor1d2d', setHorizontalBobsFor1d2d)
@@ -1272,6 +1271,7 @@ contains
       select case (md_flow_solver)
       case ('generic1d2d3d')
          flow_solver = FLOW_SOLVER_FM
+         call prop_get(md_ptr, 'numerics', 'TimeStepType', itstep)
       case ('implicit1d')
          flow_solver = FLOW_SOLVER_SRE
       case ('frozen1d2d')
@@ -3143,7 +3143,6 @@ contains
       call prop_set(prop_ptr, 'numerics', 'AdvecType', iadvec, 'Advection type (0: none, 1: Wenneker, 2: Wenneker q(uio-u), 3: Perot q(uio-u), 4: Perot q(ui-u), 5: Perot q(ui-u) without itself), 33: as 3 using links (faster)')
       call prop_set(prop_ptr, 'numerics', 'AdvecCorrection1D2D', iadveccorr1D2D, 'Advection correction of 1D2D link volume (0: regular advection, 1: link volume au*dx, 2: advection on 1D2D switched off.')
 
-      call prop_set(prop_ptr, 'numerics', 'TimeStepType', itstep, 'Time step handling (0: only transport, 1: transport + velocity update, 2: full implicit step-reduce, 3: step-Jacobi, 4: explicit)')
       if (writeall .or. maxNonlinearIterations /= 100) then
          call prop_set(prop_ptr, 'numerics', 'maxNonlinearIterations', maxNonlinearIterations, 'Maximal iterations in non-linear iteration loop before a time step reduction is applied')
       end if
@@ -3483,9 +3482,12 @@ contains
       end if
 
       call prop_set(prop_ptr, 'numerics', 'FlowSolver', trim(md_flow_solver), 'Flow solver.')
-      if (md_flow_solver == 'sequence') then
+      select case (md_flow_solver)
+      case ('generic1d2d3d')
+         call prop_set(prop_ptr, 'numerics', 'TimeStepType', itstep, 'Time step handling (0: only transport, 1: transport + velocity update, 2: full implicit step-reduce, 3: step-Jacobi, 4: explicit)')
+      case ('sequence')
          call prop_set(prop_ptr, 'numerics', 'solverSequence', trim(sequence_file), 'File containing solver sequence.')
-      end if
+      end select
 
       ! Physics
       call prop_set(prop_ptr, 'physics', 'unifFrictCoef', uniform_friction_coefficient_2D, 'Uniform friction coefficient [the unit depends on unifFrictType].')
