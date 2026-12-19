@@ -45,8 +45,7 @@ if(WIN32)
 endif(WIN32)
 
 if(UNIX)
-        target_link_libraries(${library_name} PRIVATE ${oss_dependencies}
-                uuid)
+        target_link_libraries(${library_name} PRIVATE ${oss_dependencies})
         target_link_options(${library_name} PRIVATE ${openmp_flag})
 endif(UNIX)
 

@@ -31,6 +31,7 @@
 #include "xsd/cxx/tree/elements.hxx"
 #include <utilities/utils.h>
 #include <stdexcept>
+#include <memory>
 
 using fews::PI::parseTimeSeries;
 using fews::PI::TimeSeriesCollectionComplexType;
@@ -255,7 +256,7 @@ void timeSeriesModel::readTimeSeriesTensor(boost::filesystem::path schemaDir, bo
         "http://www.wldelft.nl/fews", utils::xsd_filename(utils::getAbsoluteFilename(schemaDir, "rtcDataConfig.xsd")));
 
     // parsing file with objective information
-    auto_ptr<RTCDataConfigComplexType> dataConfig;
+    unique_ptr<RTCDataConfigComplexType> dataConfig;
     try
     {
         dataConfig = parseRtcDataConfig(filename, 0, rtcDataConfigProperties);

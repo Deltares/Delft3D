@@ -26,6 +26,7 @@
 
 #include <string>
 #include <map>
+#include <memory>
 #include <exception>
 
 #include "boost/filesystem.hpp"
@@ -69,7 +70,7 @@ namespace rtctools
             rtcRuntimeConfigSettings* runtimeSettings;
 
             // pointer to data binding model
-            auto_ptr<RtcToolsConfigComplexType> rtcToolsConfig;
+            unique_ptr<RtcToolsConfigComplexType> rtcToolsConfig;
 
             // schematization components
             int nComponent;

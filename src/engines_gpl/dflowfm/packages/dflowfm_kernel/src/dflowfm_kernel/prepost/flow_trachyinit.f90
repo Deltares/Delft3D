@@ -204,7 +204,7 @@ contains
 
       ! Check if trachytopes are defined
       call chktrt(mdia, error, trachy_griddim, &
-                & trachy_fl, flnmD50, flnmD50, lfbedfrmrou, stm_included, ddbval)
+                & trachy_fl, flnmD50, flnmD90, lfbedfrmrou, stm_included, ddbval)
       if (error) then
          call SetMessage(LEVEL_FATAL, 'unstruc::flow_trachyinit - Error reading trachytope definitions')
       end if

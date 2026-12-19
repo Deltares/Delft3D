@@ -85,7 +85,8 @@ if (WIN32)
 endif(WIN32)
 
 # Create the folder structure in vfproj
-source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source} ${dimr_lib_sources} ${header_version_file}  ${rc_version_file})
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source} ${header_version_file} ${rc_version_file})
+source_group(TREE ${dimr_lib_path} PREFIX dimr_lib FILES ${dimr_lib_sources})
 set_target_properties (${executable_name} PROPERTIES FOLDER engines_gpl/dimr)
 if (WIN32)
 	if (CMAKE_GENERATOR MATCHES "Visual Studio" AND NOT EXISTS "${CMAKE_CURRENT_BINARY_DIR}/${executable_name}.vcxproj.$ENV{USERNAME}.user")

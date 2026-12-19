@@ -145,11 +145,9 @@ contains
         filebase = fname(1)(1:Ldot)
 
         !
-        ! For oil: the deflection angle
+        ! For oil: the deflection angle (read by rdpart)
         !
-        if (oil .and. hyd%num_layers > 1) then
-            defang = const(noconsp)
-        else
+        if (.not. (oil .and. hyd%num_layers > 1)) then
             defang = 0.0
         end if
 
@@ -158,9 +156,10 @@ contains
 
         call ini_part(partinifile, partrelfile, tstart_user, dts, 0)
 
-        call realloc(xrpart, npmax)
-        call realloc(yrpart, npmax)
-        call realloc(zrpart, npmax)
+        ! Retain all scheduled entries, including locations outside the grid.
+        call realloc(xrpart, max(npmax, Nrpart))
+        call realloc(yrpart, max(npmax, Nrpart))
+        call realloc(zrpart, max(npmax, Nrpart))
 
         call realloc_particles(npmax, .true., ierror)
         irpart = 1

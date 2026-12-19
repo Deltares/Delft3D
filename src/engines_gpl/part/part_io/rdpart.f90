@@ -665,10 +665,12 @@ contains
             i = i + 1
             if (gettoken(const(i), ierr2) /= 0) goto 4020    ! minimum thickness oil layer
             write (lun2, '(8x,a,e10.3)') 'Minimum thickness oil layer                      : ', const(i)       ! 11
+            defang = 0.0
             if (nolayp > 1) then
                 i = i + 1
                 if (gettoken(const(i), ierr2) /= 0) goto 4020 ! deflection angle
                 write (lun2, '(8x,a,f10.3)') 'Deflection angle (Coriolis - 3D only)            : ', const(i)       ! 12
+                defang = const(i)
             endif
             stickdf = 0
             if (filvers(2:19) >= '3.73.00') then
