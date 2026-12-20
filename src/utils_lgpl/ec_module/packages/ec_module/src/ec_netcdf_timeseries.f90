@@ -289,6 +289,27 @@ contains
             station_id_found = .true.
          end if
 
+     ! Check for important var: was it the crossections? (for nesting of discharge bnds)
+         if (strcmpi(ncptr%variable_names(iVars),'cross_section_name') ) then        
+            ! Compose an index timeseries id's 
+            ierr = nf90_inquire_variable(ncptr%ncid, iVars, dimids=dimids_tsid)
+            if (ierr /= NF90_NOERR) return
+            tslen = ncptr%dimlen(dimids_tsid(1)) ! timeseries ID length
+            nTims = ncptr%dimlen(dimids_tsid(2)) ! number of timeseries IDs
+         
+            allocate (ncptr%tsid_q(nTims), stat=ierr)
+            if (ierr /= 0) return
+            tslen = min(tslen, len(ncptr%tsid_q(1)))
+            ncptr%tsid_q = ''
+            do iTims = 1, nTims
+               ierr = nf90_get_var(ncptr%ncid, iVars, ncptr%tsid_q(iTims), (/1, iTims/), (/tslen, 1/))
+               if (ierr /= NF90_NOERR) return
+               call replace_char(ncptr%tsid_q(iTims), 0, 32) ! Replace NULL char by whitespace: iachar(' ') == 32
+            end do
+            ncptr%tsid_qdimid = dimids_tsid(2)
+            station_id_found = .true.
+         end if
+
          ! Check for important var: was it time?
          if (strcmpi(ncptr%variable_names(iVars),'time')) then 
                ierr = nf90_get_att(ncptr%ncid, iVars, 'units', ncptr%timeunit) ! Store the unit string of the time variable
@@ -404,9 +425,12 @@ contains
       integer :: rank, expected_rank
       integer :: ivar, iv
       integer :: ierr, vmax
+      integer :: no_stat_crs, location_dimid
+      character(len=30), dimension(:), allocatable :: elmnames
+      character(len=:) , dimension(:), allocatable :: name_stat_crs
+      integer, dimension(:), allocatable :: dimids_check
       character(len=NF90_MAX_NAME) :: variable_name
       character(len=:), allocatable :: variable_context
-      character(len=30), dimension(:), allocatable :: elmnames
       integer, dimension(:), allocatable :: dimids
       character(len=NF90_MAX_NAME), dimension(:), allocatable :: ncstdnames !< list with standard names to be filled
       character(len=NF90_MAX_NAME), dimension(:), allocatable :: ncvarnames !< list with variable names to be filled
@@ -415,7 +439,7 @@ contains
       success = .false.
       vmax = 1
 
-      ! First check with the quantity name directly.
+      ! Distinguish between stations and crossections 
       ivar = find_candidates_in_targets(ncptr%variable_names, [quantity])
 
       if (ivar < 0) then
@@ -444,7 +468,22 @@ contains
          return
       end if
 
-      l_id = find_candidates_in_targets(ncptr%tsid, [location])
+      if (.not. strcmpi(quantity, 'DISCHARGEBND') .and. &
+          .not. strcmpi(ncptr%variable_names(ivar), 'CROSS_SECTION_DISCHARGE')) then
+         ! Stations, waterlevels, salinity etc
+         no_stat_crs  = size(ncptr%tsid)
+         allocate(character(len=len(ncptr%tsid(1))):: name_stat_crs(1:no_stat_crs))
+         name_stat_crs = ncptr%tsid
+         location_dimid = ncptr%tsiddimid
+      else
+         no_stat_crs  = size(ncptr%tsid_q)
+         allocate(character(len=len(ncptr%tsid_q(1))):: name_stat_crs(1:no_stat_crs))
+         name_stat_crs = ncptr%tsid_q
+         location_dimid = ncptr%tsid_qdimid
+      end if
+
+      l_id = find_candidates_in_targets(name_stat_crs, [location])
+      deallocate(name_stat_crs)
       if (l_id < 1) then
          return
       end if
@@ -468,7 +507,7 @@ contains
             return
          end if
          q_id(iv) = ivar
-         dimension_indices(iv) = tEcNCDimensionIndices(station_index=findloc(dimids, ncptr%tsiddimid, dim=1), &
+         dimension_indices(iv) = tEcNCDimensionIndices(station_index=findloc(dimids, location_dimid, dim=1), &
                                                       time_index=findloc(dimids, ncptr%timedimid, dim=1), &
                                                       layer_index=findloc(dimids, ncptr%layerdimid, dim=1))
          rank = size(dimids)

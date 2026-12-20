@@ -39,7 +39,7 @@ contains
                                                    dtnodal, quiet, varname, varname2, data_value, targetMaskSelect, &
                                                    tgt_data1, tgt_data2, tgt_data3, tgt_data4, &
                                                    tgt_item1, tgt_item2, tgt_item3, tgt_item4, &
-                                                   multuni1, multuni2, multuni3, multuni4)
+                                                   multuni1, multuni2, multuni3, multuni4, additionalScaleFactor)
       use m_fm_wq_processes_sub, only: get_waqinputname
       use m_ec_module, only: ecFindFileReader, ec_filetype_to_conv_type ! TODO: Refactor this private data access (UNST-703).
       use m_ec_filereader_read, only: ecParseARCinfoMask
@@ -94,6 +94,7 @@ contains
       integer, optional, intent(inout), target :: multuni2 !< multiple uni item ID 2
       integer, optional, intent(inout), target :: multuni3 !< item ID 3
       integer, optional, intent(inout), target :: multuni4 !< item ID 4
+      real(kind=dp), optional, intent(in) :: additionalScaleFactor !< Additional scale factor for the relation
       !
       integer :: ec_filetype !< EC-module's enumeration.
       integer :: ec_convtype !< EC-module's convType_ enumeration.
@@ -244,6 +245,53 @@ contains
                !message = dump_ec_message_stack(LEVEL_WARN,callback_msg)
                if (.not. success) then
                   goto 1234
+               end if
+               if (present(additionalScaleFactor)) then
+                  if (additionalScaleFactor /= 1.0_dp) then
+                     if (fileReaderPtr%ofType /= provFile_poly_tim .or. fileReaderPtr%nItems < 1) then
+                        call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Cannot scale this file reader.')
+                        goto 1234
+                     end if
+                     block
+                        integer :: connectionNdx, childFileReaderId
+                        type(tEcFileReader), pointer :: childFileReaderPtr
+                        type(tEcItem), pointer :: childItem
+
+                        do connectionNdx = 1, fileReaderPtr%items(1)%ptr%nConnections
+                           if (fileReaderPtr%items(1)%ptr%connectionsPtr(connectionNdx)%ptr%nSourceItems < 1) cycle
+                           childItem => fileReaderPtr%items(1)%ptr%connectionsPtr(connectionNdx)%ptr%sourceItemsPtr(1)%ptr
+                           childFileReaderId = childItem%providerId
+                           childFileReaderPtr => ecFindFileReader(ecInstancePtr, childFileReaderId)
+                           if (.not. associated(childFileReaderPtr)) then
+                              call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Unable to find child FileReader.')
+                              goto 1234
+                           end if
+                           if (.not. associated(childFileReaderPtr%bc)) then
+                              call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Child FileReader has no BC block.')
+                              goto 1234
+                           end if
+                           if (childFileReaderPtr%bc%func /= BC_FUNC_TSERIES .and. &
+                               childFileReaderPtr%bc%func /= BC_FUNC_TIM3D .and. &
+                               childFileReaderPtr%bc%func /= BC_FUNC_CONSTANT) then
+                              call mess(LEVEL_ERROR, 'm_meteo::ec_addtimespacerelation: Unsupported scaled BC function.')
+                              goto 1234
+                           end if
+                           childFileReaderPtr%bc%quantity%factor = childFileReaderPtr%bc%quantity%factor * additionalScaleFactor
+                           childFileReaderPtr%bc%quantity%offset = childFileReaderPtr%bc%quantity%offset * additionalScaleFactor
+                           ! The first two records were read before the additional factor was known.
+                           where (childItem%sourceT0FieldPtr%arr1dPtr /= childFileReaderPtr%bc%quantity%missing .and. &
+                                  childItem%sourceT0FieldPtr%arr1dPtr /= dmiss)
+                              childItem%sourceT0FieldPtr%arr1dPtr = childItem%sourceT0FieldPtr%arr1dPtr * additionalScaleFactor
+                           end where
+                           if (.not. associated(childItem%sourceT0FieldPtr, childItem%sourceT1FieldPtr)) then
+                              where (childItem%sourceT1FieldPtr%arr1dPtr /= childFileReaderPtr%bc%quantity%missing .and. &
+                                     childItem%sourceT1FieldPtr%arr1dPtr /= dmiss)
+                                 childItem%sourceT1FieldPtr%arr1dPtr = childItem%sourceT1FieldPtr%arr1dPtr * additionalScaleFactor
+                              end where
+                           end if
+                        end do
+                     end block
+                  end if
                end if
                if (ecAtLeastOnePointIsCorrection) then ! TODO: Refactor this shortcut (UNST-180).
                   ecAtLeastOnePointIsCorrection = .false. ! TODO: Refactor this shortcut (UNST-180).

@@ -471,8 +471,9 @@ contains
       use fm_external_forcings_data, only: filetype, qhpliname
       use fm_external_forcings_utils, only: quantity_pli_combination_is_registered, register_quantity_pli_combination
       use fm_external_forcings_update_boundaries, only: addtimespacerelation_boundaries
-      use timespace_parameters, only: NODE_ID, OPERAND_OVERRIDE, OPERAND_ADD, OPERAND_UNKNOWN, convert_operand_string_to_integer
-      use timespace_data, only: WEIGHTFACTORS, POLY_TIM, SPACEANDTIME, getmeteoerror
+      use timespace_parameters, only: NODE_ID, DATAVALUE, OPERAND_OVERRIDE, OPERAND_ADD, OPERAND_MULTIPLY, OPERAND_UNKNOWN, convert_operand_string_to_integer
+      use timespace_data, only: WEIGHTFACTORS, POLY_TIM, SPACEANDTIME, JUSTUPDATE, getmeteoerror
+      use precision, only: dp
       use tree_structures, only: tree_get_name, tree_get_data_string
       use messageHandling, only: mess, LEVEL_ERROR, err_flush, warn_flush, msgbuf
       use string_module, only: strcmpi
@@ -496,11 +497,12 @@ contains
       type(tree_data), pointer :: key_value_ptr
       character(len=300) :: error_message
       integer :: operand
-      logical :: is_successful
+      logical :: is_successful, add_discharge_factor
       integer :: method, num_items_in_block, j
 
       ! Initialization
       res = .true.
+      add_discharge_factor = .false.
 
       ! First check for required input:
       call prop_get(block_ptr, '', 'quantity', quantity, is_successful)
@@ -2326,5 +2328,5 @@ contains
       end if
 
    end function adduniformtimerelation_objects
-
+   
 end module fm_external_forcings_init

@@ -557,12 +557,13 @@ contains
             call prop_get(node_ptr, '', 'bndBlDepth', blDepth)
 
             if (group_ok) then
+               num_bc_ini_blocks = num_bc_ini_blocks + 1
                if (rrtolb > 0.0_dp) then
                   call processexternalboundarypoints(quantity, location_file, filetype, return_time, nx, kce, numz, numu, nums, numtm, numsd, numt, numuxy, numn, num1d2d, numqh, numw, numtr, numsf, rrtolrel=(1 + 2 * rrtolb) / (1 + 2 * rrtol), tfc=transformcoef, width1D=width1D, blDepth=blDepth)
                else
                   call processexternalboundarypoints(quantity, location_file, filetype, return_time, nx, kce, numz, numu, nums, numtm, numsd, numt, numuxy, numn, num1d2d, numqh, numw, numtr, numsf, rrtolrel=1.0_dp, tfc=transformcoef, width1D=width1D, blDepth=blDepth)
                end if
-               num_bc_ini_blocks = num_bc_ini_blocks + 1
+           
             end if
 
             file_ok = file_ok .and. group_ok
@@ -1123,6 +1124,10 @@ contains
    !! @return Integer result status (0 if successful)
    function flow_initexternalforcings() result(iresult) ! This is the general hook-up to wind and boundary conditions
       use dfm_error, only: DFM_NOERR
+      use m_ec_instance, only: ecInstancePrintState
+      use m_meteo, only: ecInstancePtr
+      use messagehandling, only: LEVEL_DEBUG
+      use unstruc_messages, only: callback_msg, loglevel_StdOut
 
       ! Arguments
       integer :: iresult
@@ -1136,6 +1141,10 @@ contains
       end if
       if (iresult == DFM_NOERR) then
          call finalize(iresult)
+      end if
+
+      if (loglevel_StdOut == LEVEL_DEBUG) then
+         call ecInstancePrintState(ecInstancePtr, callback_msg, LEVEL_DEBUG)
       end if
 
    end function flow_initexternalforcings
@@ -1526,8 +1535,7 @@ contains
             kbndu(3, k) = Lf
             kbndu(4, k) = itpeu(k)
             kbndu(5, k) = itpenu(k)
-            kbndu(6, k) = ftpet(k) ! riemann relaxation time
-
+            kbndu(6, k) = ftpet(k)        ! riemann relaxation time
             lnxbnd(Lf - lnxi) = itpenu(k)
 
             do n = 1, nd(kbi)%lnx

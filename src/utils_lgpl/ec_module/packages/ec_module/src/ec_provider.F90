@@ -2008,6 +2008,12 @@ contains
             has_label = .true.
          end if
 
+         ! if it is a discharge from the history file, remove the pli point number
+         if (bctfiletype == BC_FTYPE_NETCDF .and. strcmpi(quantityname, 'dischargebnd')) then
+              plipointlbl = plipointlbl (1:len(plipointlbl) - 5)
+         end if                         
+         
+         
          if (.not. ecProviderInitializeBCBlock(InstancePtr, bcBlockId, fileReaderPtr%tframe%k_refdate, fileReaderPtr%tframe%k_timezone, fileReaderPtr%tframe%k_timestep_unit, &
                                                id, bctfilename, bctfiletype, quantityname, plipointlbl, istat, dtnodal=fileReaderPtr%tframe%dtnodal)) then
             if (has_label) then ! for explicitly labelled pli-points, require data
