@@ -81,6 +81,7 @@ module m_flow_flowinit
    logical, parameter :: INITIALIZATION_PHASE = .true.
 
    public :: flow_flowinit
+   public :: load_restart_file
 
 contains
 
@@ -127,6 +128,7 @@ contains
                                   air_sea_interaction_model, AIR_SEA_INTERACTION_MODEL_MOST, &
                                   temperature_model, TEMPERATURE_MODEL_NONE, TEMPERATURE_MODEL_COMPOSITE, &
                                   pillar_method, PILLAR_NONE
+      use m_solver_sequence, only: conditional_load_sequence_restart
 
       implicit none
 
@@ -899,7 +901,7 @@ contains
 
 !> Load restart file (*_map.nc) assigned in the *.mdu file OR read a *.rst file
    subroutine load_restart_file(file_exist, error)
-      use m_flowparameters, only: jased, Perot_type, NOT_DEFINED
+      use m_flowparameters, only: jased, Perot_type, NOT_DEFINED, flow_solver, FLOW_SOLVER_FROZEN_1D2D
       use m_flow, only: hs, s1, ucxyq_read_rst
       use m_flowgeom, only: bl
       use m_sediment, only: stm_included
@@ -910,6 +912,8 @@ contains
       use m_set_bobs
       use m_flow_obsinit
       use m_filez, only: oldfil
+      use netcdf, only: nf90_open, nf90_nowrite, nf90_inq_varid, nf90_close, nf90_noerr
+      use MessageHandling, only: mess, LEVEL_ERROR
 
       implicit none
 
@@ -919,18 +923,43 @@ contains
       character(len=255) :: rstfile
       integer :: mrst
       integer :: jw
+      integer :: ncid, varid, status
 
       file_exist = .false.
+      error = DFM_NOERR
+
+      if (flow_solver == FLOW_SOLVER_FROZEN_1D2D) then
+         if (len_trim(md_restartfile) == 0) then
+            call mess(LEVEL_ERROR, 'Frozen 1D/2D flow requires a restart file.')
+            error = DFM_GENERICERROR
+            return
+         end if
+         status = nf90_open(md_restartfile, nf90_nowrite, ncid)
+         if (status /= nf90_noerr) then
+            call mess(LEVEL_ERROR, 'Unable to open restart file: '//trim(md_restartfile))
+            error = DFM_GENERICERROR
+            return
+         end if
+         status = nf90_inq_varid(ncid, 'q1', varid)
+         jw = nf90_close(ncid)
+         if (status /= nf90_noerr .or. jw /= nf90_noerr) then
+            call mess(LEVEL_ERROR, 'Frozen 1D/2D flow requires a NetCDF restart file containing q1.')
+            error = DFM_GENERICERROR
+            return
+         end if
+      end if
 
       if (len_trim(md_restartfile) > 0) then
          ! Restart from *.rst:
          if (index(md_restartfile, '.rst') > 0 .or. index(md_restartfile, '.RST') > 0) then
+            rstfile = md_restartfile
             inquire (FILE=rstfile, EXIST=file_exist)
             if (file_exist) then
                call oldfil(mrst, rstfile)
                call rearst(mrst, jw)
                file_exist = (jw == ON)
             end if
+            if (.not. file_exist) error = DFM_GENERICERROR
          else ! Restart from *_yyyymmdd_hhmmss_rst.nc or from *_map.nc
             call read_restart_from_map(md_restartfile, error)
             if (jased > OFF .and. stm_included) then

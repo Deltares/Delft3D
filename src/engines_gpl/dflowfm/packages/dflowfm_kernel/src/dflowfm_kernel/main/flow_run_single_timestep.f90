@@ -45,12 +45,15 @@ contains
    subroutine flow_run_single_timestep(key, iresult) ! do only 1 flow timestep
       use m_flow_initialize_fm1dimp_timestep, only: flow_initialize_fm1dimp_timestep
       use m_flow_finalize_fm1dimp_timestep, only: flow_finalize_fm1dimp_timestep
-      use m_velocities_explicit, only: velocities_explicit
+      use m_velocities_explicit, only: velocities_explicit, update_discharge_variables
       use m_transport_sub, only: transport
       use m_step_reduce_transport_morpho, only: step_reduce_transport_morpho
       use m_step_reduce_hydro, only: step_reduce_hydro
       use m_setlinktocenterweights, only: setlinktocenterweights
       use m_getcellsurface1d, only: getcellsurface1d
+       use m_sethu, only: calculate_hu_au_and_advection_for_dams_weirs
+       use m_setau, only: setau
+       use m_u1q1, only: update_frozen_1d2d_velocity
 
       use m_flow
       use timers
@@ -65,28 +68,44 @@ contains
 
       iresult = DFM_GENERICERROR
 
-      if (itstep >= 2) then
-         call timstrt('step_reduce', handle_extra(51)) ! step_reduce
-         select case (flow_solver)
-         case (FLOW_SOLVER_FM)
-            call step_reduce_hydro(key) ! set a computational timestep implicit, reduce, elim conj grad substi
-         case (FLOW_SOLVER_SRE)
-            !time step advanced in <flow_single_timestep>.
-            call flow_initialize_fm1dimp_timestep(iresult, time1) !in kernel, can access everything
-            call SOFLOW_wrap(time1) !in module, only accesses SRE variables
-            call flow_finalize_fm1dimp_timestep() !in kernel, can access everything
-         end select
-         call step_reduce_transport_morpho()
-
-         call timstop(handle_extra(51)) ! step_reduce
-
-         if (dsetb > 0) then
-            iresult = DFM_TIMESETBACK ! Warning about setbacks, but don't return directly, continue function normally
+      call timstrt('step_reduce', handle_extra(51)) ! step_reduce
+      select case (flow_solver)
+      case (FLOW_SOLVER_FM)
+         if (itstep == 0) then
+            ! progress without updating water levels or velocities
+            call update_discharge_variables()
+            time1 = time0 + dts
+         elseif (itstep == 1) then
+            ! progress without pressure coupling
+            call velocities_explicit()
+            call update_discharge_variables()
+            time1 = time0 + dts
+         else
+            ! set a computational timestep implicit, reduce, elim conj grad substi
+            call step_reduce_hydro(key)
          end if
-      else
-         call velocities_explicit() ! progress without pressure coupling
-         call transport() ! progress without pressure coupling
-         time1 = time0 + dts ! progress without pressure coupling
+      case (FLOW_SOLVER_SRE)
+         !time step advanced in <flow_single_timestep>.
+         call flow_initialize_fm1dimp_timestep(iresult, time1) !in kernel, can access everything
+         call SOFLOW_wrap(time1) !in module, only accesses SRE variables
+         call flow_finalize_fm1dimp_timestep() !in kernel, can access everything
+      case (FLOW_SOLVER_FROZEN_1D2D)
+         time1 = time0 + dts
+         dti = 1.0_dp / dts
+         call calculate_hu_au_and_advection_for_dams_weirs(0, .true.)
+         call setau()
+         call update_frozen_1d2d_velocity(iresult)
+         if (iresult /= DFM_NOERR) then
+            call timstop(handle_extra(51))
+            return
+         end if
+      end select
+      call step_reduce_transport_morpho()
+
+      call timstop(handle_extra(51)) ! step_reduce
+
+      if (dsetb > 0) then
+         iresult = DFM_TIMESETBACK ! Warning about setbacks, but don't return directly, continue function normally
       end if
 
       ! Finalize timestep code used to be here, now flow_finalize_single_timestep()

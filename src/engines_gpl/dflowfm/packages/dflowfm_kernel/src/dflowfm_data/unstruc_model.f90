@@ -60,6 +60,7 @@ contains
 !!
 !! Add initialization/default values for all module variables here.
    subroutine resetModel()
+      use m_flowparameters, only: solver_sequence, solver_period_index, md_flow_solver, flow_solver, FLOW_SOLVER_FM
       use m_trachy, only: trtdef_ptr
       use unstruc_netcdf, only: UNC_CONV_UGRID
       use unstruc_channel_flow
@@ -107,6 +108,10 @@ contains
       md_shipdeffile = ' '
       md_inifieldfile = ' '
       md_restartfile = ' '
+      if (allocated(solver_sequence)) deallocate(solver_sequence)
+      solver_period_index = 0
+      md_flow_solver = 'generic1d2d3d'
+      flow_solver = FLOW_SOLVER_FM
       md_extfile = ' '
       md_extfile_new = ' '
       md_extfile_dir = ' '
@@ -465,6 +470,7 @@ contains
 !! Important in loadModel() process.
 !! @see writeMDUFile
    subroutine readMDUFile(filename, istat)
+      use m_solver_sequence, only: read_solver_sequence, switch_sequence_solver
       use time_module, only: ymd2modified_jul, datetimestring_to_seconds
       use m_flow, notinuse_s => success
       !,                  only : kmx, layertype, mxlayz, z_layer_growth_factor, iturbulencemodel, &
@@ -548,6 +554,7 @@ contains
       integer :: ibuf, ifil
       integer :: i, n, iostat, readerr, ierror
       integer :: jadum
+      integer :: rst_ignore_bl_value
       real(hp) :: ti_rst_array(3), ti_map_array(3), ti_his_array(3), ti_wav_array(3), ti_waq_array(3), ti_classmap_array(3), ti_st_array(3), ti_com_array(3)
       character(len=200), dimension(:), allocatable :: fnames
       real(kind=dp) :: tim
@@ -992,7 +999,6 @@ contains
          iadvec1D = 33
       end if
       call prop_get(md_ptr, 'numerics', 'AdvecCorrection1D2D', iadveccorr1D2D)
-      call prop_get(md_ptr, 'numerics', 'TimeStepType', itstep)
 
       call prop_get(md_ptr, 'numerics', 'maxNonlinearIterations', maxNonlinearIterations)
       call prop_get(md_ptr, 'numerics', 'setHorizontalBobsFor1d2d', setHorizontalBobsFor1d2d)
@@ -1265,13 +1271,38 @@ contains
 
       call prop_get(md_ptr, 'numerics', 'FlowSolver', md_flow_solver, success)
       call str_lower(md_flow_solver)
+      sequence_file = ' '
       select case (md_flow_solver)
       case ('generic1d2d3d')
          flow_solver = FLOW_SOLVER_FM
+         call prop_get(md_ptr, 'numerics', 'TimeStepType', itstep)
       case ('implicit1d')
          flow_solver = FLOW_SOLVER_SRE
+      case ('frozen1d2d')
+         flow_solver = FLOW_SOLVER_FROZEN_1D2D
+         if (kmx /= 0) then
+            call mess(LEVEL_ERROR, 'FlowSolver = frozen1d2d is only supported for 1D/2D models.')
+            istat = DFM_GENERICERROR
+            return
+         end if
+      case ('sequence')
+         flow_solver = FLOW_SOLVER_SEQUENCE
+         if (kmx /= 0) then
+            call mess(LEVEL_ERROR, 'FlowSolver = sequence is only supported for 1D/2D models.')
+            istat = DFM_GENERICERROR
+            return
+         end if
+         call prop_get(md_ptr, 'numerics', 'solverSequence', sequence_file, success)
+         if (.not. success .or. len_trim(sequence_file) == 0) then
+            call mess(LEVEL_ERROR, 'SolverSequence keyword must be specified if flowSolver=sequence.')
+            istat = DFM_GENERICERROR
+            return
+         end if
+         call read_solver_sequence(sequence_file, istat)
+         if (istat /= DFM_NOERR) return
       case default
-         call mess(LEVEL_ERROR, 'Invalid flow solver '''//trim(md_flow_solver)//''' . Select between `generic1d2d3d` and `implicit1d`.')
+         call mess(LEVEL_ERROR, 'Invalid flow solver '''//trim(md_flow_solver)// &
+                   ''' . Select `generic1d2d3d`, `implicit1d`, `frozen1d2d` or `sequence`.')
       end select
 
       call prop_get(md_ptr, 'numerics', 'PillarFarFieldVelocity', md_pillar_use_far_field_velocity, success)
@@ -1936,9 +1967,14 @@ contains
       ! TIDAL TURBINES: Insert calls to rdturbine and echoturbine here (use the structure_turbines variable defined in m_structures)
       !
 ! Restart information
-      call prop_get(md_ptr, 'restart', 'RestartFile', md_restartfile, success)
-      call prop_get(md_ptr, 'restart', 'RestartDateTime', restart_date_time, success)
-      call prop_get(md_ptr, 'restart', 'RstIgnoreBl', jarstignorebl, success)
+      call prop_get(md_ptr, 'restart', 'restartFile', md_restartfile, success)
+      call prop_get(md_ptr, 'restart', 'restartDateTime', restart_date_time, success)
+      rst_ignore_bl_value = merge(0, 1, use_restart_bedlevel)
+      call prop_get(md_ptr, 'restart', 'rstIgnoreBl', rst_ignore_bl_value, success)
+      use_restart_bedlevel = rst_ignore_bl_value == 0
+      call prop_get(md_ptr, 'restart', 'useRestartBedlevel', use_restart_bedlevel, success)
+      call prop_get(md_ptr, 'restart', 'useRestartBedComp', use_restart_bedcomp, success)
+      call prop_get(md_ptr, 'restart', 'useRestartTimestep', use_restart_timestep, success)
 
 ! External forcings
       call prop_get(md_ptr, 'external forcing', 'ExtForceFile', md_extfile, success)
@@ -3111,7 +3147,6 @@ contains
       call prop_set(prop_ptr, 'numerics', 'AdvecType', iadvec, 'Advection type (0: none, 1: Wenneker, 2: Wenneker q(uio-u), 3: Perot q(uio-u), 4: Perot q(ui-u), 5: Perot q(ui-u) without itself), 33: as 3 using links (faster)')
       call prop_set(prop_ptr, 'numerics', 'AdvecCorrection1D2D', iadveccorr1D2D, 'Advection correction of 1D2D link volume (0: regular advection, 1: link volume au*dx, 2: advection on 1D2D switched off.')
 
-      call prop_set(prop_ptr, 'numerics', 'TimeStepType', itstep, 'Time step handling (0: only transport, 1: transport + velocity update, 2: full implicit step-reduce, 3: step-Jacobi, 4: explicit)')
       if (writeall .or. maxNonlinearIterations /= 100) then
          call prop_set(prop_ptr, 'numerics', 'maxNonlinearIterations', maxNonlinearIterations, 'Maximal iterations in non-linear iteration loop before a time step reduction is applied')
       end if
@@ -3453,6 +3488,12 @@ contains
       end if
 
       call prop_set(prop_ptr, 'numerics', 'FlowSolver', trim(md_flow_solver), 'Flow solver.')
+      select case (md_flow_solver)
+      case ('generic1d2d3d')
+         call prop_set(prop_ptr, 'numerics', 'TimeStepType', itstep, 'Time step handling (0: only transport, 1: transport + velocity update, 2: full implicit step-reduce, 3: step-Jacobi, 4: explicit)')
+      case ('sequence')
+         call prop_set(prop_ptr, 'numerics', 'solverSequence', trim(sequence_file), 'File containing solver sequence.')
+      end select
 
       ! Physics
       call prop_set(prop_ptr, 'physics', 'unifFrictCoef', uniform_friction_coefficient_2D, 'Uniform friction coefficient [the unit depends on unifFrictType].')
@@ -3893,9 +3934,11 @@ contains
       end if
 
 ! Restart settings
-      call prop_set(prop_ptr, 'restart', 'RestartFile', trim(md_restartfile), 'Restart netcdf-file, either *_rst.nc or *_map.nc')
-      call prop_set(prop_ptr, 'restart', 'RestartDateTime', trim(restart_date_time), 'Restart date and time (yyyymmddhhmmss) when restarting from *_map.nc')
-      call prop_set(prop_ptr, 'restart', 'RstIgnoreBl', jarstignorebl, 'Flag indicating whether bed level from restart should be ignored (0=no (default), 1=yes)')
+      call prop_set(prop_ptr, 'restart', 'restartFile', trim(md_restartfile), 'Restart netcdf-file, either *_rst.nc or *_map.nc')
+      call prop_set(prop_ptr, 'restart', 'restartDateTime', trim(restart_date_time), 'Restart date and time (yyyymmddhhmmss) when restarting from *_map.nc')
+      call prop_set(prop_ptr, 'restart', 'useRestartBedlevel', use_restart_bedlevel, 'Use bed level from restart file (default: true)')
+      call prop_set(prop_ptr, 'restart', 'useRestartBedComp', use_restart_bedcomp, 'Use bed composition from restart file (default: true)')
+      call prop_set(prop_ptr, 'restart', 'useRestartTimestep', use_restart_timestep, 'Use timestep from restart file (default: true)')
 
 ! External forcings
       call prop_set(prop_ptr, 'external forcing', 'ExtForceFile', trim(md_extfile), 'Old format for external forcings file *.ext, link with tim/cmp-format boundary conditions specification')
