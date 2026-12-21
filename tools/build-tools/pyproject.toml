@@ -6,11 +6,11 @@ readme = "README.md"
 authors = [
     { name = "Deltares", email = "delft3d.support@deltares.nl" }
 ]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "conan ~= 2.29.0",
-    "docopt-ng",
-    "mako",
+    "docopt-ng ~= 0.9.0",
+    "mako ~= 1.4.3",
 ]
 
 [project.optional-dependencies]
