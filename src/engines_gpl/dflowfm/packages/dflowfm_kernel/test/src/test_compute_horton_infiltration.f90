@@ -26,7 +26,6 @@ contains
       type(t_HortonInfiltrationConfig) :: config !< [-] Horton infiltration configuration
       integer :: ierr !< [-] error code
       integer :: n !< [-] number of cells
-      integer :: include_rain !< [-] flag to include rainfall (0/1)
       real(kind=dp) :: time_step !< [s] time step
       real(kind=dp), dimension(:), allocatable :: inf_cap !< [m/s] infiltration capacity
       real(kind=dp), dimension(:), allocatable :: waterdepth !< [m] waterdepth
@@ -34,13 +33,13 @@ contains
       integer, dimension(:), allocatable :: inf_cap_state !< [-] infiltration capacity state
 
       ! Initialize variables
-      call initialize_horton_test_suite(config, ierr, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      call initialize_horton_test_suite(config, ierr, n, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
 
       ! Set min_inf_cap greater than max_inf_cap to trigger NOCHANGE state
       config%min_inf_cap = 2.0_dp
 
       ! Compute horton infiltration
-      ierr = compute_horton_infiltration(config, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      ierr = compute_horton_infiltration(config, n, time_step, inf_cap, waterdepth, inf_cap_state, rainfall)
 
       ! Compare results
       call f90_expect_eq(inf_cap_state(1), HORTON_CAPSTAT_NOCHANGE, "Infiltration capacity state should be HORTON_CAPSTAT_NOCHANGE (0)")
@@ -54,7 +53,6 @@ contains
       type(t_HortonInfiltrationConfig) :: config !< [-] Horton infiltration configuration
       integer :: ierr !< [-] error code
       integer :: n !< [-] number of cells
-      integer :: include_rain !< [-] flag to include rainfall (0/1)
       real(kind=dp) :: time_step !< [s] time step
       real(kind=dp) :: expected_result !< [mm/hr] expected infiltration capacity result
       real(kind=dp), dimension(:), allocatable :: inf_cap !< [m/s] infiltration capacity
@@ -64,14 +62,14 @@ contains
       integer, dimension(:), allocatable :: inf_cap_state !< [-] infiltration capacity state
 
       ! Initialize variables
-      call initialize_horton_test_suite(config, ierr, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      call initialize_horton_test_suite(config, ierr, n, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
 
       ! Set rainfall greater than min_inf_cap to trigger DECREASE state
       ! Keep in mind: rainfall is in [mm/day] while minimum infiltration capacity is in [mm/hr]
       rainfall = 20.0_dp
 
       ! Compute horton infiltration
-      ierr = compute_horton_infiltration(config, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      ierr = compute_horton_infiltration(config, n, time_step, inf_cap, waterdepth, inf_cap_state, rainfall)
 
       ! Compute analytical result
       expected_result = config%min_inf_cap(1) + (config%max_inf_cap(1) - config%min_inf_cap(1)) * exp(-1.0_dp * config%decrease_rate(1) * time_step * SECOND_TO_HOUR)
@@ -92,7 +90,6 @@ contains
       type(t_HortonInfiltrationConfig) :: config !< [-] Horton infiltration configuration
       integer :: ierr !< [-] error code
       integer :: n !< [-] number of cells
-      integer :: include_rain !< [-] flag to include rainfall (0/1)
       real(kind=dp) :: time_step !< [s] time step
       real(kind=dp) :: expected_result !< [mm/hr] expected infiltration capacity result
       real(kind=dp), dimension(:), allocatable :: inf_cap !< [m/s] infiltration capacity
@@ -102,13 +99,15 @@ contains
       integer, dimension(:), allocatable :: inf_cap_state !< [-] infiltration capacity state
 
       ! Initialize variables
-      call initialize_horton_test_suite(config, ierr, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      call initialize_horton_test_suite(config, ierr, n, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
 
       ! Set waterdepth greater than 0 to trigger DECREASE state
       waterdepth = 1.0_dp
+      ! Explicitly deallocate rain to test disabling it altogether in the Horton calculation
+      deallocate (rainfall)
 
       ! Compute horton infiltration
-      ierr = compute_horton_infiltration(config, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      ierr = compute_horton_infiltration(config, n, time_step, inf_cap, waterdepth, inf_cap_state)
 
       ! Compute analytical result
       expected_result = config%min_inf_cap(1) + (config%max_inf_cap(1) - config%min_inf_cap(1)) * exp(-1.0_dp * config%decrease_rate(1) * time_step * SECOND_TO_HOUR)
@@ -129,7 +128,6 @@ contains
       type(t_HortonInfiltrationConfig) :: config !< [-] Horton infiltration configuration
       integer :: ierr !< [-] error code
       integer :: n !< [-] number of cells
-      integer :: include_rain !< [-] flag to include rainfall (0/1)
       real(kind=dp) :: time_step !< [s] time step
       real(kind=dp) :: expected_result !< [mm/hr] expected infiltration capacity result
       real(kind=dp), dimension(:), allocatable :: inf_cap !< [m/s] infiltration capacity
@@ -139,7 +137,7 @@ contains
       integer, dimension(:), allocatable :: inf_cap_state !< [-] infiltration capacity state
 
       ! Initialize variables
-      call initialize_horton_test_suite(config, ierr, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      call initialize_horton_test_suite(config, ierr, n, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
 
       ! Set initial infiltration capacity to min_inf_cap
       inf_cap = config%min_inf_cap(1) / MPS_TO_MMPHR
@@ -149,7 +147,7 @@ contains
       rainfall = 10.0_dp
 
       ! Compute horton infiltration
-      ierr = compute_horton_infiltration(config, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      ierr = compute_horton_infiltration(config, n, time_step, inf_cap, waterdepth, inf_cap_state, rainfall)
 
       ! Compute analytical result
       expected_result = config%max_inf_cap(1) - (config%max_inf_cap(1) - config%min_inf_cap(1)) * exp(-1.0_dp * config%recovery_rate(1) * time_step * SECOND_TO_HOUR)
@@ -170,7 +168,6 @@ contains
       type(t_HortonInfiltrationConfig) :: config !< [-] Horton infiltration configuration
       integer :: ierr !< [-] error code
       integer :: n !< [-] number of cells
-      integer :: include_rain !< [-] flag to include rainfall (0/1)
       real(kind=dp) :: time_step !< [s] time step
       real(kind=dp) :: expected_result !< [mm/hr] expected infiltration capacity result
       real(kind=dp), dimension(:), allocatable :: inf_cap !< [m/s] infiltration capacity
@@ -180,14 +177,16 @@ contains
       integer, dimension(:), allocatable :: inf_cap_state !< [-] infiltration capacity state
 
       ! Initialize variables
-      call initialize_horton_test_suite(config, ierr, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
-      include_rain = 0
+      call initialize_horton_test_suite(config, ierr, n, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
 
       ! Set initial infiltration capacity to min_inf_cap
       inf_cap = config%min_inf_cap(1) / MPS_TO_MMPHR
 
+      ! Rainfall is allocated but omitted from the calculation
+      rainfall = 20.0_dp
+
       ! Compute horton infiltration
-      ierr = compute_horton_infiltration(config, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state)
+      ierr = compute_horton_infiltration(config, n, time_step, inf_cap, waterdepth, inf_cap_state)
 
       ! Compute analytical result
       expected_result = config%max_inf_cap(1) - (config%max_inf_cap(1) - config%min_inf_cap(1)) * exp(-1.0_dp * config%recovery_rate(1) * time_step * SECOND_TO_HOUR)
@@ -202,12 +201,11 @@ contains
    end subroutine test_horton_infiltration_recovering_dry
 
    !> Initializes the Horton infiltration test suite with default values
-   subroutine initialize_horton_test_suite(config, ierr, n, include_rain, time_step, inf_cap, waterdepth, rainfall, inf_cap_state) bind(C)
+   subroutine initialize_horton_test_suite(config, ierr, n, time_step, inf_cap, waterdepth, rainfall, inf_cap_state) bind(C)
       ! Declare variables
       type(t_HortonInfiltrationConfig), intent(out) :: config
       integer, intent(out) :: ierr
       integer, intent(out) :: n !< [-] number of cells
-      integer, intent(out) :: include_rain !< [-] flag to include rainfall (0/1)
       real(kind=dp), intent(out) :: time_step !< [s] time step
       real(kind=dp), dimension(:), allocatable, intent(out) :: inf_cap !< [m/s] infiltration capacity
       real(kind=dp), dimension(:), allocatable, intent(out) :: waterdepth !< [m] waterdepth
@@ -229,7 +227,6 @@ contains
 
       ! Initialize error and state variables
       ierr = -1
-      include_rain = 1
       time_step = 3600.0_dp
       allocate (inf_cap(n))
       allocate (waterdepth(n))
