@@ -495,6 +495,12 @@ def main() -> None:
     if shutil.which("conan") is None:
         sys.exit("ERROR: Conan is not installed or is not added to PATH.")
 
+    # The Conan commands expect to be run from the directory with conanfile.py (the repository root).
+    # Resolve user-supplied paths against the current directory first, then change to the repository root.
+    if getattr(args, "output_folder", None) is not None:
+        args.output_folder = args.output_folder.resolve()
+    os.chdir(ROOT)
+
     args.func(args)
 
 
