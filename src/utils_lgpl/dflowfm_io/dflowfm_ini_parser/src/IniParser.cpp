@@ -362,7 +362,7 @@ namespace ini
                 }
                 value_stream << values_[i];
             }
-            current_property_->setValue(trim(std::move(value_stream).str()));
+            current_property_->setValue(trim(value_stream.str()));
 
             std::ostringstream comment_stream;
             for (std::size_t i = 0; i < inline_comments_.size(); ++i)
@@ -373,7 +373,7 @@ namespace ini
                 }
                 comment_stream << inline_comments_[i];
             }
-            current_property_->setComment(trim(std::move(comment_stream).str()));
+            current_property_->setComment(trim(comment_stream.str()));
 
             values_.clear();
             inline_comments_.clear();

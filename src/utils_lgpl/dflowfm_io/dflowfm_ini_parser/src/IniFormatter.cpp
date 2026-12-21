@@ -160,7 +160,7 @@ namespace ini
     {
         std::ostringstream oss;
         format(ini_data, oss, std::move(scheme), std::move(options));
-        return std::move(oss).str();
+        return oss.str();
     }
 
     void format(const IniData& ini_data, std::ostream& stream, IniScheme scheme, IniFormatterOptions options)

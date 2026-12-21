@@ -83,7 +83,7 @@ namespace ini
                 oss << toString(values[i]);
             }
 
-            return std::move(oss).str();
+            return oss.str();
         }
 
         /// @brief Formats booleans as a delimited string.

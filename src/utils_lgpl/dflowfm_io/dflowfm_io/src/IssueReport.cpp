@@ -52,7 +52,7 @@ namespace dflowfm_io
             }
         }
 
-        return std::move(oss).str();
+        return oss.str();
     }
 
 } // namespace dflowfm_io
