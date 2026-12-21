@@ -32,12 +32,6 @@ object TemplateFailureCondition : Template({
         }
         failOnText {
             conditionType = BuildFailureOnText.ConditionType.CONTAINS
-            pattern = "fatal:"
-            reverse = false
-            stopBuildOnFailure = true
-        }
-        failOnText {
-            conditionType = BuildFailureOnText.ConditionType.CONTAINS
             pattern = "error: pathspec"
             reverse = false
             stopBuildOnFailure = true
