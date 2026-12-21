@@ -41,7 +41,7 @@ contains
   select case(var_name)
 
 %for variable in variables:
-    case("${variable['altname'] or variable['name']}")
+    case("${variable['name']}")
 %if variable['rank'] == 0:
        shape(1) = 0
 %else:

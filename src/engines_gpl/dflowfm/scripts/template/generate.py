@@ -40,8 +40,6 @@ def main(fortranfiledirs, templatedir="templates"):
     (?P<dimension>([(][:,\w]+[)])?)                                      # dimension
     .*                                                                   # anything
     [!][<]?\s*                                                           # comment
-    ([(](?P<altname>[\w/\d-]+)[)])?                                      # alternative name
-    \s*                                                                  # space
     [[](?P<unit>[ \.\*\w/\d-]+)[]]                                       # unit
     \s*                                                                  # space
     (?P<description>.*?)                                                 # description
@@ -107,7 +105,6 @@ def main(fortranfiledirs, templatedir="templates"):
                         for name in alias_names:
                             alias = variable.copy()
                             alias["name"] = name
-                            alias["altname"] = None
                             alias["internal"] = variable.get("internal", variable["name"])
                             variables.append(alias)
                             aliases.add(name)
@@ -117,8 +114,6 @@ def main(fortranfiledirs, templatedir="templates"):
     for name in aliases:
         if sum(variable["name"] == name for variable in variables) > 1:
             raise ValueError(f"Duplicate BMI export name: {name}")
-        if sum((variable["altname"] or variable["name"]) == name for variable in variables) > 1:
-            raise ValueError(f"Duplicate BMI shape name: {name}")
 
     logging.info("Total: extracted %d variables.", len(variables))
 

@@ -30,7 +30,7 @@ class AliasGenerationTest(unittest.TestCase):
 
     def test_aliases_inherit_metadata_and_target(self):
         output = self.generate(
-            'real :: field(:) !< (native-name) [m] Field '
+            'real :: field(:) !< [m] Field '
             '{"location": "edge", "type": "double", "internal": "storage%field", '
             '"aliases": ["legacy", "older"], "writable": true}\n'
             '!$BMIEXPORT real :: existing(:) !< [m] Field '
@@ -46,10 +46,8 @@ class AliasGenerationTest(unittest.TestCase):
             self.assertIn('type_name = "double"', self.case(output["bmi_get_var_type.inc"], name))
         for name in ("field", "legacy", "older"):
             self.assertIn('location_name = "edge"', self.case(output["bmi_get_var_location.inc"], name))
-        for name in ("native-name", "legacy", "older"):
             self.assertIn("size(storage%field, 1)", self.case(output["bmi_get_var_shape.inc"], name))
         self.assertIn("shape(1) = n", self.case(output["bmi_get_var_shape.inc"], "existing"))
-        self.assertEqual(output["bmi_get_var_shape.inc"].count('case("native-name")'), 1)
 
     def test_rejects_invalid_aliases(self):
         for aliases in ('"legacy"', '[""]', '[1]', '["bad\\"name"]', '["bad\\nname"]'):
@@ -64,7 +62,6 @@ class AliasGenerationTest(unittest.TestCase):
             'real :: field !< [m] Field {"aliases": ["legacy", "legacy"]}\n',
             'real :: field !< [m] Field {"aliases": ["legacy"]}\n'
             'real :: legacy !< [m] Legacy {}\n',
-            'real :: field !< (legacy) [m] Field {"aliases": ["legacy"]}\n',
         ):
             with self.subTest(source=source):
                 with self.assertRaisesRegex(ValueError, "Duplicate BMI"):
