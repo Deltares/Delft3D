@@ -49,6 +49,7 @@ module m_general_structure
    public t_GeneralStructure
 
    public compute_general_structure
+   public effective_crest_level
    public dealloc
    public update_widths
 
@@ -116,7 +117,7 @@ module m_general_structure
       logical :: uselimitFlowPos !< flag for limiting the maximum discharge through an orifice for positive flow
       real(kind=dp) :: limitFlowNeg !< maximal discharge in positive direction (in case useLimitFLowPos is true)
       real(kind=dp) :: limitFlowpos !< maximal discharge in negative direction (in case useLimitFLowNeg is true
-      logical :: useDensity = .false. !< Indicates whether to use density in calculations.
+      logical :: useDensity = .false. !< Use side densities, averaged above the effective crest in 3D.
    end type
 
    interface dealloc
@@ -124,6 +125,19 @@ module m_general_structure
    end interface dealloc
 
 contains
+
+   !> Return the crest used for the hydraulic head on this flow link.
+   pure function effective_crest_level(zs, bob0, SkipDimensionChecks) result(crest)
+      real(kind=dp), intent(in) :: zs !< [m] Specified crest level.
+      real(kind=dp), dimension(2), intent(in) :: bob0 !< [m] Bed levels on both sides.
+      logical, intent(in) :: SkipDimensionChecks !< Ignore the bed levels when true.
+      real(kind=dp) :: crest !< [m] Effective crest level.
+
+      crest = zs
+      if (.not. SkipDimensionChecks) then
+         crest = max(bob0(1), bob0(2), zs)
+      end if
+   end function effective_crest_level
 
    !> compute FU, RU and AU for a single flow link in a general structure.
    subroutine compute_general_structure(genstr, direction, L0, maxWidth, bob0, fuL, ruL, auL, as1, as2, structwidth, s1m1, s1m2, &
@@ -202,10 +216,8 @@ contains
       genstr%zs_actual = genstr%zs
       genstr%gateLowerEdgeLevel_actual = genstr%gateLowerEdgeLevel
 
-      if (.not. SkipDimensionChecks) then
-         crest = max(bob0(1), bob0(2), genstr%zs)
-      else
-         crest = genstr%zs
+      crest = effective_crest_level(genstr%zs, bob0, SkipDimensionChecks)
+      if (SkipDimensionChecks) then
          maxwidth = genstr%ws
       end if
 

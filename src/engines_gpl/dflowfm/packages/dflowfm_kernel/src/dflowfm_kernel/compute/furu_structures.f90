@@ -36,12 +36,42 @@ module m_furu_structures
 
 contains
 
+   !> Compute the equivalent uniform density for the hydrostatic pressure at the crest.
+   pure function compute_effective_structure_density(node, crest_level) result(density)
+      use precision, only: dp
+      use m_flow, only: kbot, ktop, rho, rhomean, s1, zws
+
+      integer, intent(in) :: node !< Horizontal flow node on one side of the structure.
+      real(kind=dp), intent(in) :: crest_level !< [m] Effective crest level.
+      real(kind=dp) :: density !< [kg/m3] Mean density above the crest, or ambient density if dry.
+      integer :: k
+      real(kind=dp) :: thickness
+      real(kind=dp) :: depth
+      real(kind=dp) :: mass_per_area
+
+      depth = 0.0_dp
+      mass_per_area = 0.0_dp
+      do k = kbot(node), ktop(node)
+         thickness = min(zws(k), s1(node)) - max(zws(k - 1), crest_level)
+         if (thickness > 0.0_dp) then
+            depth = depth + thickness
+            mass_per_area = mass_per_area + rho(k) * thickness
+         end if
+      end do
+
+      if (depth > 0.0_dp) then
+         density = mass_per_area / depth
+      else
+         density = rhomean
+      end if
+   end function compute_effective_structure_density
+
    subroutine furu_structures()
       use precision, only: dp
       use m_flow, only: changestructuredimensions, hu, epshu, s1, frcu, u1, v, ifrcutp, au, fu, ru, q1, kmx, u0, use_density, rho, rhomean
       use m_flowgeom, only: lnx1d, wu, ln, kcu, bob0, bl, dx, teta
       use m_flowtimes, only: dts
-      use m_general_structure, only: update_widths, compute_general_structure
+      use m_general_structure, only: update_widths, compute_general_structure, effective_crest_level
       use m_1d_structures, only: set_fu_ru_structure, check_for_changes_on_structures, t_structure
       use m_compound, only: computecompound, t_compound
       use m_Universal_Weir, only: computeuniversalweir
@@ -78,6 +108,7 @@ contains
       real(kind=dp) :: width
       real(kind=dp) :: density_left_side
       real(kind=dp) :: density_right_side
+      real(kind=dp) :: crest_level
 
       logical :: firstiter
       logical :: SkipDimensionChecks
@@ -113,12 +144,16 @@ contains
 
                   select case (network%sts%struct(istru)%type)
                   case (ST_GENERAL_ST)
-                     if (pstru%generalst%useDensity .and. use_density() .and. kmx == 0) then
+                     if (.not. pstru%generalst%useDensity .or. .not. use_density()) then
+                        density_left_side = rhomean
+                        density_right_side = rhomean
+                     else if (kmx == 0) then
                         density_left_side = rho(k1)
                         density_right_side = rho(k2)
                      else
-                        density_left_side = rhomean
-                        density_right_side = rhomean
+                        crest_level = effective_crest_level(pstru%generalst%zs, bob0(:, L), SkipDimensionChecks)
+                        density_left_side = compute_effective_structure_density(k1, crest_level)
+                        density_right_side = compute_effective_structure_density(k2, crest_level)
                      end if
 
                      firstiter = .true.
