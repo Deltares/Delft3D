@@ -53,8 +53,8 @@ def main():
         )
 
     # Execute clang-format in <repo_root>/src dir
-    repo_root = Path(__file__).resolve().parents[4]
-    src_dir = repo_root / "src"
+    script_dir = Path(__file__).resolve().parent
+    src_dir = (script_dir / ".." / ".." / "src").resolve()
     root_dir = src_dir
     files = list(find_source_files(root_dir))
 
