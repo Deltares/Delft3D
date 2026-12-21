@@ -102,14 +102,14 @@ contains
       logical :: error
       logical :: trt_in_arl = .false. ! is trachytope in arl definitions (used for error logging of discharge and waterlevel dependent trachytopes)
       !
-      character(256), pointer :: flnmD50
-      character(256), pointer :: flnmD90
+      character(256), pointer :: flnmD50_description
+      character(256), pointer :: flnmD90_description
       logical, pointer :: lfbedfrmrou
       !
       ! Pointers to module vars
       !
-      flnmD50 => bfmpar%flnmD50
-      flnmD90 => bfmpar%flnmD90
+      flnmD50_description => bfmpar%flnmD50_description
+      flnmD90_description => bfmpar%flnmD90_description
       lfbedfrmrou => bfmpar%lfbedfrmrou
       !
       if (allocated(sig)) then
@@ -204,7 +204,7 @@ contains
 
       ! Check if trachytopes are defined
       call chktrt(mdia, error, trachy_griddim, &
-                & trachy_fl, flnmD50, flnmD90, lfbedfrmrou, stm_included, ddbval)
+                & trachy_fl, flnmD50_description, flnmD90_description, lfbedfrmrou, stm_included, ddbval)
       if (error) then
          call SetMessage(LEVEL_FATAL, 'unstruc::flow_trachyinit - Error reading trachytope definitions')
       end if

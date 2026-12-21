@@ -59,6 +59,7 @@ add_fortran_gtest(test_dflowfm_kernel_gtest
         src/test_observations.f90
         src/test_observ_Cross_Sections.f90
         src/test_read_property.f90
+        src/test_bedform_grainsizes.f90
         src/test_read_statistical_output.f90
         src/test_roughness.f90
         src/test_statistical_output.f90
@@ -94,13 +95,6 @@ if(WIN32)
     add_custom_command(TARGET test_dflowfm_kernel_gtest PRE_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${NETCDF_NCGEN_PATH}"
-            "$<TARGET_FILE_DIR:test_dflowfm_kernel_gtest>"
-    )
-
-    # Copy pthreads runtime dependency
-    add_custom_command(TARGET test_dflowfm_kernel_gtest PRE_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${checkout_src_root}/third_party_open/pthreads/bin/x64/msvcr100.dll"
             "$<TARGET_FILE_DIR:test_dflowfm_kernel_gtest>"
     )
 endif()

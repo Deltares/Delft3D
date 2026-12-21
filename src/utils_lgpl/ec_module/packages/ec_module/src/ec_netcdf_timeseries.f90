@@ -415,6 +415,7 @@ contains
       success = .false.
       vmax = 1
 
+      ! First check with the quantity name directly.
       ivar = find_candidates_in_targets(ncptr%variable_names, [quantity])
 
       if (ivar < 0) then

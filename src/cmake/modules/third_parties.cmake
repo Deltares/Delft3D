@@ -39,9 +39,5 @@ set(microsoftredist_module ${third_party_open_path}/microsoftredist)
 # getopt
 set(getopt_module ${third_party_open_path}/getopt/${cmake_directory})
 
-if(WIN32)
-    set(pthreads_module ${third_party_open_path}/pthreads)
-endif(WIN32)
-
 # precicef (preCICE fortran bindings)
 set(precicef_module "${third_party_open_path}/precicef")
