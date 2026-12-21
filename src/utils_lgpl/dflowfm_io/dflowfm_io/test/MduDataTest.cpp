@@ -5,7 +5,6 @@
 #include <vector>
 
 #include "MduData.h"
-#include "MduSchema.h"
 
 #include "MduTestData.h"
 
@@ -501,25 +500,6 @@ namespace dflowfm_io::test
         EXPECT_EQ(visited.at("keya"), 1);
         EXPECT_EQ(visited.at("keyb"), 2);
         EXPECT_EQ(visited.at("keyc"), 3);
-    }
-
-    // -------------------------------------------------------------------------
-    // Sanity checks
-    // -------------------------------------------------------------------------
-
-    TEST(MduDataTest, CreatedFromSchemaDefaults_ContainsAllNonObsoleteProperties)
-    {
-        const MduSchema& schema = getGeneratedMduSchema();
-        MduData data = makeMduData(schema.defaultValues());
-
-        for (const auto& section_schema : schema.sections())
-            if (section_schema.status.type != StatusType::Obsolete)
-                for (const auto& property_schema : section_schema.properties)
-                    if (!schema.isObsolete(property_schema, property_schema.default_value))
-                    {
-                        const std::string key = formatKey(section_schema.name, property_schema.key);
-                        EXPECT_TRUE(data.hasValue(key)) << "Missing key: " << key;
-                    }
     }
 
 } // namespace dflowfm_io::test

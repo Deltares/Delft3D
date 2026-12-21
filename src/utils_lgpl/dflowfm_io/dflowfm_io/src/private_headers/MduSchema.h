@@ -65,13 +65,12 @@ namespace dflowfm_io
     {
         std::string key;                  ///< Case-insensitive property key as it appears in the MDU file.
         ValueType value_type;             ///< Expected type of the property value.
-        std::string default_value;        ///< Default value as a raw string, as it appears in the MDU file.
+        Value default_value;              ///< Typed default value; its alternative must match @ref value_type.
         std::optional<FormatType> format; ///< Optional format for Float, FloatList and DateTime properties.
         std::string description;          ///< Human-readable description of the property.
         bool required = false;            ///< Whether the property must be present in the MDU file.
         Status status;                    ///< Describes the lifecycle status of the property.
-        std::vector<EnumValueSchema>
-            enum_values; ///< Ordered list of enum value schemas for StringEnum and IntEnum types.
+        std::vector<EnumValueSchema> enum_values; ///< Ordered list of enum value schemas.
     };
 
     /// @brief Schema definition for a single section within an MDU file.
@@ -91,9 +90,7 @@ namespace dflowfm_io
         /// @brief Constructs an @ref MduSchema.
         /// @param description The overall schema description.
         /// @param sections The sections that make up the schema.
-        /// @throws std::logic_error if a section name or a property key within a section is not unique
-        ///         (case-insensitive), or if a property's default value cannot be converted to its
-        ///         declared @ref ValueType.
+        /// @throws std::logic_error on duplicate section names or property keys within a section (case-insensitive).
         MduSchema(std::string description, std::vector<SectionSchema> sections);
 
         /// @brief Non-copyable and non-movable.
@@ -131,12 +128,11 @@ namespace dflowfm_io
         ///         or the property is not an StringEnum/IntEnum.
         const EnumValueSchema* findEnumValue(const PropertySchema& property_schema, std::string_view raw_value) const;
 
-        /// @brief Determines whether @p raw_value is obsolete for @p property_schema, either because the
-        /// property itself is obsolete, or because @p raw_value matches an obsolete enum value.
+        /// @brief Determines whether @p raw_value is marked as obsolete in @p property_schema.
         /// @param property_schema The schema of the property.
         /// @param raw_value The raw string value as it appears in the MDU file.
-        /// @return True if the property or the matching enum value is obsolete.
-        bool isObsolete(const PropertySchema& property_schema, std::string_view raw_value) const;
+        /// @return True if @p raw_value is obsolete.
+        bool isObsoleteValue(const PropertySchema& property_schema, std::string_view raw_value) const;
 
         /// @brief Returns the default key-value data for this schema.
         /// @return A mapping of fully qualified property keys to their default @ref Value.

@@ -89,7 +89,7 @@ namespace ini
         bool write_empty_sections = true;
 
         /// @brief Indicates whether properties without a value are written.
-        bool write_property_without_value = false;
+        bool write_property_without_value = true;
     };
 
     /// @brief Represents the options for reading and writing INI files.

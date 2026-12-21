@@ -2,6 +2,7 @@
 
 #include "MduSchema.h"
 
+#include "MduConversion.h"
 #include "MduTestData.h"
 
 namespace dflowfm_io::test
@@ -25,22 +26,6 @@ namespace dflowfm_io::test
                                           makePropertySchema(ValueType::String, std::nullopt, "FILETYPE")});
 
         EXPECT_THROW(MduSchema("test", {section}), std::logic_error);
-    }
-
-    TEST(MduSchemaTest, Constructor_InvalidIntDefaultValue_ThrowsLogicError)
-    {
-        PropertySchema property = makePropertySchema(ValueType::Int);
-        property.default_value = "abc";
-
-        EXPECT_THROW(MduSchema("test", {makeSectionSchema("numerics", {property})}), std::logic_error);
-    }
-
-    TEST(MduSchemaTest, Constructor_DefaultValueNotInEnumValues_ThrowsLogicError)
-    {
-        PropertySchema property = makeEnumSchema(ValueType::StringEnum, {"modelDef"});
-        property.default_value = "unknown";
-
-        EXPECT_THROW(MduSchema("test", {makeSectionSchema("general", {property})}), std::logic_error);
     }
 
     // -------------------------------------------------------------------------
@@ -226,10 +211,10 @@ namespace dflowfm_io::test
     }
 
     // -------------------------------------------------------------------------
-    // IsObsolete
+    // IsObsoleteValue
     // -------------------------------------------------------------------------
 
-    TEST(MduSchemaTest, IsObsolete_ObsoleteProperty_ReturnsTrue)
+    TEST(MduSchemaTest, IsObsoleteValue_ObsoleteNonEnumProperty_ReturnsFalse)
     {
         const MduSchema& schema = testSchema();
 
@@ -237,146 +222,81 @@ namespace dflowfm_io::test
         ASSERT_NE(prop, nullptr);
         ASSERT_EQ(prop->status.type, StatusType::Obsolete);
 
-        EXPECT_TRUE(schema.isObsolete(*prop, "0.01"));
+        EXPECT_FALSE(schema.isObsoleteValue(*prop, "0.01"));
     }
 
-    TEST(MduSchemaTest, IsObsolete_NonObsoleteProperty_ReturnsFalse)
+    TEST(MduSchemaTest, IsObsoleteValue_NonObsoleteStringEnumValue_ReturnsFalse)
     {
         const MduSchema& schema = testSchema();
 
         const PropertySchema* prop = schema.findProperty("general.fileType");
         ASSERT_NE(prop, nullptr);
-        ASSERT_NE(prop->status.type, StatusType::Obsolete);
 
-        EXPECT_FALSE(schema.isObsolete(*prop, "modelDef"));
+        EXPECT_FALSE(schema.isObsoleteValue(*prop, "modelDef"));
     }
 
-    TEST(MduSchemaTest, IsObsolete_ObsoleteEnumValue_ReturnsTrue)
+    TEST(MduSchemaTest, IsObsoleteValue_ObsoleteIntEnumValue_ReturnsTrue)
     {
         const MduSchema& schema = testSchema();
 
         const PropertySchema* prop = schema.findProperty("geometry.layerType");
         ASSERT_NE(prop, nullptr);
 
-        EXPECT_TRUE(schema.isObsolete(*prop, "4"));
+        EXPECT_TRUE(schema.isObsoleteValue(*prop, "4"));
     }
 
-    TEST(MduSchemaTest, IsObsolete_NonObsoleteEnumValue_ReturnsFalse)
+    TEST(MduSchemaTest, IsObsoleteValue_NonObsoleteIntEnumValue_ReturnsFalse)
     {
         const MduSchema& schema = testSchema();
 
         const PropertySchema* prop = schema.findProperty("geometry.layerType");
         ASSERT_NE(prop, nullptr);
 
-        EXPECT_FALSE(schema.isObsolete(*prop, "1"));
+        EXPECT_FALSE(schema.isObsoleteValue(*prop, "1"));
     }
 
-    TEST(MduSchemaTest, IsObsolete_DeprecatedEnumValue_ReturnsFalse)
+    TEST(MduSchemaTest, IsObsoleteValue_DeprecatedIntEnumValue_ReturnsFalse)
     {
         const MduSchema& schema = testSchema();
 
         const PropertySchema* prop = schema.findProperty("geometry.layerType");
         ASSERT_NE(prop, nullptr);
 
-        EXPECT_FALSE(schema.isObsolete(*prop, "3"));
+        EXPECT_FALSE(schema.isObsoleteValue(*prop, "3"));
     }
 
     // -------------------------------------------------------------------------
     // DefaultValues
     // -------------------------------------------------------------------------
 
-    TEST(MduSchemaTest, DefaultValues_PopulatesEntries)
+    TEST(MduSchemaTest, DefaultValues_NonObsoleteProperty_HasDefaultValue)
     {
-        const MduSchema& schema = testSchema();
-        const auto& entries = schema.defaultValues();
-
-        EXPECT_FALSE(entries.empty());
-    }
-
-    TEST(MduSchemaTest, DefaultValues_ContainsAllNonObsoleteProperties)
-    {
-        const MduSchema& schema = testSchema();
-        const auto& entries = schema.defaultValues();
-
-        for (const auto& section_schema : schema.sections())
-            if (section_schema.status.type != StatusType::Obsolete)
-                for (const auto& property_schema : section_schema.properties)
-                    if (!schema.isObsolete(property_schema, property_schema.default_value))
-                    {
-                        const std::string key = formatKey(section_schema.name, property_schema.key);
-                        EXPECT_TRUE(entries.contains(key)) << "Missing key: " << key;
-                    }
-    }
-
-    TEST(MduSchemaTest, DefaultValues_DoesNotContainPropertiesFromObsoleteSections)
-    {
-        const MduSchema& schema = testSchema();
-        const auto& entries = schema.defaultValues();
-
-        for (const auto& section_schema : schema.sections())
-            if (section_schema.status.type == StatusType::Obsolete)
-                for (const auto& property_schema : section_schema.properties)
-                {
-                    const std::string key = formatKey(section_schema.name, property_schema.key);
-                    EXPECT_FALSE(entries.contains(key));
-                }
-    }
-
-    TEST(MduSchemaTest, DefaultValues_DoesNotContainObsoleteProperties)
-    {
-        const MduSchema& schema = testSchema();
-        const auto& entries = schema.defaultValues();
-
-        for (const auto& section_schema : schema.sections())
-            for (const auto& property_schema : section_schema.properties)
-                if (schema.isObsolete(property_schema, property_schema.default_value))
-                {
-                    const std::string key = formatKey(section_schema.name, property_schema.key);
-                    EXPECT_FALSE(entries.contains(key));
-                }
-    }
-
-    TEST(MduSchemaTest, DefaultValues_IntPropertyHasCorrectDefaultValue)
-    {
-        const MduSchema& schema = testSchema();
-        const auto& entries = schema.defaultValues();
+        const auto& entries = testSchema().defaultValues();
 
         const std::string key = formatKey("numerics", "maxNonLinearIterations");
+        ASSERT_TRUE(entries.contains(key));
         EXPECT_EQ(std::get<int>(entries.at(key)), 100);
     }
 
-    TEST(MduSchemaTest, DefaultValues_FloatPropertyHasCorrectDefaultValue)
+    TEST(MduSchemaTest, DefaultValues_PropertyInObsoleteSection_Omitted)
     {
-        const MduSchema& schema = testSchema();
-        const auto& entries = schema.defaultValues();
+        const auto& entries = testSchema().defaultValues();
 
-        const std::string key = formatKey("geometry", "bedLevUni");
-        EXPECT_DOUBLE_EQ(std::get<double>(entries.at(key)), -5.0);
+        EXPECT_FALSE(entries.contains(formatKey("model", "program")));
     }
 
-    TEST(MduSchemaTest, DefaultValues_StringPropertyHasCorrectDefaultValue)
+    TEST(MduSchemaTest, DefaultValues_ObsoleteProperty_Omitted)
     {
-        const MduSchema& schema = testSchema();
-        const auto& entries = schema.defaultValues();
+        const auto& entries = testSchema().defaultValues();
 
-        const std::string key = formatKey("general", "fileVersion");
-        EXPECT_EQ(std::get<std::string>(entries.at(key)), "1.09");
+        EXPECT_FALSE(entries.contains(formatKey("numerics", "qhRelax")));
     }
 
-    TEST(MduSchemaTest, DefaultValues_PropertyWithoutSchemaDefault_GetsDummyDefault)
+    TEST(MduSchemaTest, DefaultValues_DeprecatedProperty_Included)
     {
-        const MduSchema& schema = testSchema();
-        const auto& entries = schema.defaultValues();
+        const auto& entries = testSchema().defaultValues();
 
-        for (const auto& section_schema : schema.sections())
-            if (section_schema.status.type != StatusType::Obsolete)
-                for (const auto& property_schema : section_schema.properties)
-                    if (property_schema.default_value.empty() && property_schema.status.type != StatusType::Obsolete)
-                    {
-                        const std::string key = formatKey(section_schema.name, property_schema.key);
-                        EXPECT_TRUE(entries.contains(key))
-                            << "Expected dummy default for property without schema default: " << key;
-                    }
+        EXPECT_TRUE(entries.contains(formatKey("sediment", "morFile")));
     }
 
     // -------------------------------------------------------------------------
@@ -469,6 +389,20 @@ namespace dflowfm_io::test
                         EXPECT_FALSE(enum_value.status.since.empty())
                             << "Obsolete enum value missing since: " << section.name << "." << prop.key
                             << " (value=" << enum_value.value << ")";
+    }
+
+    TEST(MduSchemaTest, Schema_NonObsoletePropertiesDoNotHaveObsoleteDefaultValue)
+    {
+        const MduSchema& schema = getGeneratedMduSchema();
+        for (const auto& section : schema.sections())
+            for (const auto& prop : section.properties)
+                if (prop.status.type != StatusType::Obsolete)
+                {
+                    const std::string default_value = conversion::valueToString(prop, prop.default_value);
+                    EXPECT_FALSE(schema.isObsoleteValue(prop, default_value))
+                        << "Property has obsolete default value: " << section.name << "." << prop.key
+                        << " (value=" << default_value << ")";
+                }
     }
 
     TEST(MduSchemaTest, Schema_FormatOnlySetForApplicableValueTypes)

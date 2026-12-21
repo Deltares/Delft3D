@@ -27,8 +27,7 @@ namespace dflowfm_io
             .formatter_options = 
                 {
                     .property_key_width = 42,
-                    .property_value_width = 20,
-                    .write_empty_sections = false
+                    .property_value_width = 20
                 },
         };
 

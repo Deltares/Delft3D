@@ -1,5 +1,6 @@
 #include "MduValidation.h"
 
+#include "MduConversion.h"
 #include "MduSchema.h"
 #include <dflowfm_io/IssueReport.h>
 
@@ -11,6 +12,11 @@ namespace dflowfm_io::validation
 {
     namespace
     {
+        std::string formatDefaultValue(const PropertySchema& property_schema)
+        {
+            return conversion::valueToString(property_schema, property_schema.default_value);
+        }
+
         void validateRequired(const ini::IniData& ini_data, const MduSchema& schema, IssueReport& report)
         {
             for (const auto& section_schema : schema.sections())
@@ -38,10 +44,9 @@ namespace dflowfm_io::validation
                         if (property_schema.required)
                             report.add<Severity::Error>("Required property [{}].{} is missing.", section_schema.name,
                                                         property_schema.key);
-                        else if (!property_schema.default_value.empty())
+                        else if (const auto default_value = formatDefaultValue(property_schema); !default_value.empty())
                             report.add<Severity::Debug>("Property [{}].{} is not provided. Default is used: \"{}\".",
-                                                        section_schema.name, property_schema.key,
-                                                        property_schema.default_value);
+                                                        section_schema.name, property_schema.key, default_value);
                         continue;
                     }
 
@@ -52,11 +57,11 @@ namespace dflowfm_io::validation
                             report.add<Severity::Error>(property.getLineNumber(),
                                                         "Required property [{}].{} is specified without a value.",
                                                         section_schema.name, property_schema.key);
-                        else if (!property_schema.default_value.empty())
+                        else if (const auto default_value = formatDefaultValue(property_schema); !default_value.empty())
                             report.add<Severity::Info>(
                                 property.getLineNumber(),
                                 "Property [{}].{} is specified without a value. Default is used: \"{}\".",
-                                section_schema.name, property_schema.key, property_schema.default_value);
+                                section_schema.name, property_schema.key, default_value);
                     }
                 }
             }

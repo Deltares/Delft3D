@@ -141,11 +141,13 @@ namespace dflowfm_io::conversion
 
             for (const auto& property_schema : section_schema.properties)
             {
+                if (property_schema.status.type == StatusType::Obsolete) continue;
+
                 const auto* ini_property = ini_data.findProperty(section_schema.name, property_schema.key);
 
                 if (!ini_property || !ini_property->hasValue()) continue;
 
-                if (schema.isObsolete(property_schema, ini_property->getValue())) continue;
+                if (schema.isObsoleteValue(property_schema, ini_property->getValue())) continue;
 
                 const std::string key = formatKey(section_schema.name, property_schema.key);
 
@@ -173,17 +175,17 @@ namespace dflowfm_io::conversion
 
         for (const auto& section_schema : schema.sections())
         {
+            if (section_schema.status.type == StatusType::Obsolete) continue;
+
             auto& ini_section = ini_data.addSection(section_schema.name);
 
             for (const auto& property_schema : section_schema.properties)
             {
-                const std::string key = formatKey(section_schema.name, property_schema.key);
-                if (!mdu_data.hasValue(key))
-                {
-                    continue;
-                }
+                if (property_schema.status.type == StatusType::Obsolete) continue;
 
+                const std::string key = formatKey(section_schema.name, property_schema.key);
                 auto value = valueToString(property_schema, mdu_data.getValue(key));
+                if (schema.isObsoleteValue(property_schema, value)) continue;
 
                 ini::IniProperty property(property_schema.key, std::move(value), property_schema.description);
                 ini_section.addProperty(std::move(property));

@@ -72,11 +72,46 @@ def cpp_string_literal(value):
     return f'"{escaped}"'
 
 
-def default_value_str(value):
-    """Produce the human-readable default value string stored in the schema."""
-    if isinstance(value, list):
-        return " ".join(str(v) for v in value)
-    return str(value)
+def render_default_value(prop):
+    """Render the C++ initializer for ``.default_value`` or None if unsupported."""
+    value = prop["default_value"]
+    value_type = prop["value_type"]
+
+    if value_type == "string":
+        return f"std::string{{{cpp_string_literal(value)}}}"
+    if value_type == "int":
+        return str(value)
+    if value_type == "float":
+        return str(float(value))
+    if value_type == "intbool":
+        return "true" if value != 0 else "false"
+    if value_type == "path":
+        return f"std::filesystem::path{{{cpp_string_literal(value)}}}"
+    if value_type == "enum":
+        return f"StringEnumValue{{{cpp_string_literal(value)}}}"
+    if value_type == "intenum":
+        return f"IntEnumValue{{{value}}}"
+    if value_type == "list[string]":
+        items = ", ".join(cpp_string_literal(v) for v in value)
+        return f"std::vector<std::string>{{{items}}}"
+    if value_type == "list[path]":
+        items = ", ".join(cpp_string_literal(v) for v in value)
+        return f"std::vector<std::filesystem::path>{{{items}}}"
+    if value_type == "list[float]":
+        items = ", ".join(str(float(v)) for v in value)
+        return f"std::vector<double>{{{items}}}"
+    if value_type == "datetime":
+        optional_type = "std::optional<std::chrono::system_clock::time_point>"
+        if not value:
+            return f"{optional_type}{{}}"
+        year, month, day = int(value[0:4]), int(value[4:6]), int(value[6:8])
+        time_point = f"std::chrono::sys_days{{std::chrono::year{{{year}}} / {month} / {day}}}"
+        if len(value) > 8:
+            hour, minute, second = int(value[8:10]), int(value[10:12]), int(value[12:14])
+            time_point += (f" + std::chrono::hours{{{hour}}} + std::chrono::minutes{{{minute}}}"
+                           f" + std::chrono::seconds{{{second}}}")
+        return f"{optional_type}{{{time_point}}}"
+    return None
 
 
 def get_enum_entries(prop):
@@ -142,9 +177,9 @@ def render_property(prop, indent, default_float_format):
 
     field_blocks = [field(".key", cpp_string_literal(prop["key"]))]
     field_blocks.append(field(".value_type", f"ValueType::{value_type}"))
-    if "default_value" in prop:
-        dvs = default_value_str(prop["default_value"])
-        field_blocks.append(field(".default_value", cpp_string_literal(dvs)))
+    default_value = render_default_value(prop)
+    if default_value is not None:
+        field_blocks.append(field(".default_value", default_value))
 
     format_key = prop.get("format")
     if format_key is None and prop["value_type"] in ("float", "list[float]"):

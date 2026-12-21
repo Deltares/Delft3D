@@ -546,25 +546,6 @@ namespace dflowfm_io::test
         });
     }
 
-    TEST_F(MduConversionTest, ToIniData_PropertyAbsentInMduData_OmittedFromIniData)
-    {
-        std::unordered_map<std::string, Value> filtered_key_value_pairs;
-        const MduData complete_mdu_data = testMduData();
-        complete_mdu_data.visitKeyValuePairs([&](std::string_view key, const Value& value) {
-            if (key == formatKey("geometry", "bedLevUni"))
-                return; // Skip this property to simulate it being absent in MduData
-            filtered_key_value_pairs[std::string(key)] = value;
-        });
-
-        const MduData mdu_data(std::move(filtered_key_value_pairs));
-
-        const ini::IniData ini_data = conversion::toIniData(mdu_data, schema);
-
-        ASSERT_TRUE(ini_data.hasSection("geometry"));
-        EXPECT_FALSE(ini_data.getSection("geometry").hasProperty("bedLevUni"))
-            << "Property should be omitted when no value exists in MduData: geometry.bedLevUni";
-    }
-
     TEST_F(MduConversionTest, ToIniData_FullyCompliantInput_PropertiesInSchemaOrder)
     {
         MduData mdu_data = testMduData();
@@ -594,6 +575,41 @@ namespace dflowfm_io::test
                 previous_property_index = property_index;
             }
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Convert MduData → IniData — obsolete sections, properties and values are omitted
+    // -------------------------------------------------------------------------
+
+    TEST_F(MduConversionTest, ToIniData_ObsoleteSection_OmittedFromIniData)
+    {
+        const MduData mdu_data = testMduData();
+
+        const ini::IniData ini_data = conversion::toIniData(mdu_data, schema);
+
+        EXPECT_FALSE(ini_data.hasSection("model"));
+    }
+
+    TEST_F(MduConversionTest, ToIniData_ObsoleteProperty_OmittedFromIniData)
+    {
+        const MduData mdu_data = testMduData();
+
+        const ini::IniData ini_data = conversion::toIniData(mdu_data, schema);
+
+        ASSERT_TRUE(ini_data.hasSection("numerics"));
+        EXPECT_FALSE(ini_data.getSection("numerics").hasProperty("qhRelax"));
+    }
+
+    TEST_F(MduConversionTest, ToIniData_ObsoleteEnumValue_OmittedFromIniData)
+    {
+        std::unordered_map<std::string, Value> entries = schema.defaultValues();
+        entries[formatKey("geometry", "layerType")] = IntEnumValue{4};
+        const MduData mdu_data(std::move(entries));
+
+        const ini::IniData ini_data = conversion::toIniData(mdu_data, schema);
+
+        ASSERT_TRUE(ini_data.hasSection("geometry"));
+        EXPECT_FALSE(ini_data.getSection("geometry").hasProperty("layerType"));
     }
 
     // -------------------------------------------------------------------------

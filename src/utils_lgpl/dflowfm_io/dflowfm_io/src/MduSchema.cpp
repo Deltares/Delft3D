@@ -2,8 +2,6 @@
 #include <dflowfm_io/MduSchemaGenerated.h>
 #include "StringUtils.h"
 
-#include "MduConversion.h"
-
 #include <format>
 #include <stdexcept>
 
@@ -43,11 +41,10 @@ namespace dflowfm_io
 
                 for (const auto& property_schema : section_schema.properties)
                 {
-                    if (schema.isObsolete(property_schema, property_schema.default_value)) continue;
+                    if (property_schema.status.type == StatusType::Obsolete) continue;
 
-                    Value value = conversion::valueFromString(property_schema, property_schema.default_value);
                     std::string key = formatKey(section_schema.name, property_schema.key);
-                    default_values[std::move(key)] = std::move(value);
+                    default_values[std::move(key)] = property_schema.default_value;
                 }
             }
 
@@ -94,10 +91,8 @@ namespace dflowfm_io
         return nullptr;
     }
 
-    bool MduSchema::isObsolete(const PropertySchema& property_schema, std::string_view raw_value) const
+    bool MduSchema::isObsoleteValue(const PropertySchema& property_schema, std::string_view raw_value) const
     {
-        if (property_schema.status.type == StatusType::Obsolete) return true;
-
         const auto* enum_value_schema = findEnumValue(property_schema, raw_value);
         return enum_value_schema && enum_value_schema->status.type == StatusType::Obsolete;
     }
