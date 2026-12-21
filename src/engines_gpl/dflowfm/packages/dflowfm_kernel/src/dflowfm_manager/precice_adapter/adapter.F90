@@ -336,8 +336,8 @@ contains
       if (allocated(self%sources_z_min)) deallocate (self%sources_z_min)
       if (allocated(self%sources_z_max)) deallocate (self%sources_z_max)
       if (allocated(self%sources_sinks_discharge)) deallocate (self%sources_sinks_discharge)
-      if (allocated(self%sources_velocity_magnitude)) deallocate(self%sources_velocity_magnitude)
-      if (allocated(self%sources_velocity_direction)) deallocate(self%sources_velocity_direction)
+      if (allocated(self%sources_velocity_magnitude)) deallocate (self%sources_velocity_magnitude)
+      if (allocated(self%sources_velocity_direction)) deallocate (self%sources_velocity_direction)
       if (allocated(self%sources_sinks_constituents)) deallocate (self%sources_sinks_constituents)
    end subroutine precice_adapter_deallocate_read_arrays
 
@@ -764,7 +764,7 @@ contains
          source_sinks%z_bottom(source_sinks%num_total, SOURCE_SIDE) = self%sources_z_min(i)
          source_sinks%z_top(source_sinks%num_total, SOURCE_SIDE) = self%sources_z_max(i)
 
-         source_sink_all_discharges(1, source_sinks%num_total) = ABS(self%sources_sinks_discharge(i))
+         source_sink_all_discharges(1, source_sinks%num_total) = abs(self%sources_sinks_discharge(i))
          if (comparereal(self%sources_velocity_magnitude(i), 0.0_dp) == 0) then
             source_sinks%discharge_cosine(source_sinks%num_total, SOURCE_SIDE) = 0.0_dp
             source_sinks%discharge_sine(source_sinks%num_total, SOURCE_SIDE) = 0.0_dp
@@ -772,7 +772,7 @@ contains
          else
             source_sinks%discharge_cosine(source_sinks%num_total, SOURCE_SIDE) = cos(degrad * (90.0_dp - self%sources_velocity_direction(i)))
             source_sinks%discharge_sine(source_sinks%num_total, SOURCE_SIDE) = sin(degrad * (90.0_dp - self%sources_velocity_direction(i)))
-            source_sinks%area(source_sinks%num_total) = ABS(self%sources_sinks_discharge(i)) / self%sources_velocity_magnitude(i)
+            source_sinks%area(source_sinks%num_total) = abs(self%sources_sinks_discharge(i)) / self%sources_velocity_magnitude(i)
          end if
          do constituent_index = 1, min(NUM_COUPLED_CONSTITUENTS, numconst)
             source_sink_all_discharges(constituent_index + 1, source_sinks%num_total) = self%sources_sinks_constituents(constituent_index, i)

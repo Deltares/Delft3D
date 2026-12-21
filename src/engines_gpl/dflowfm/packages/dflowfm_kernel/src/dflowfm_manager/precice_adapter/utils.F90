@@ -30,7 +30,7 @@ contains
       integer :: max_layer_count_from_bottom
       integer :: precice_index
 
-      cell_center_mesh_coordinates_3d(3::3) = -999.0_dp
+      cell_center_mesh_coordinates_3d(3 :: 3) = -999.0_dp
       do cell_index_2d = 1, count_2d_cells
          call getkbotktop(cell_index_2d, bottom_cell_index_3d, top_cell_index_3d)
          call getlayerindices(cell_index_2d, bottom_layer_index, max_layer_count_from_bottom)
