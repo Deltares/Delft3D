@@ -212,7 +212,6 @@ contains
       use m_alloc
       use m_cross_helper
       use m_flow1d_reader
-      use fm_external_forcings_data, only: pillar
       use m_sferic
       use unstruc_caching
       use m_longculverts, only: initialize_long_culverts
@@ -227,6 +226,7 @@ contains
       use unstruc_messages, only: threshold_abort
       use m_default1d2d, only: add_default_cross_sections_for_1d2d_links
       use m_readCrossSections, only: readCrossSectionDefinitions
+      use m_pillars, only: pillars_collection, pillar_type
 
       character(*), intent(inout) :: filename !< Name of file to be read (in current directory or with full path).
 
@@ -235,7 +235,6 @@ contains
 
       integer :: istat, minp, ifil, jadoorladen
 
-      integer :: i
       integer :: L, k1, k2
       integer :: ntot_lb
       integer :: handle_loadModel
@@ -407,32 +406,10 @@ contains
 
       ! Load pillar polygons from file.
       if (len_trim(md_pillarfile) > 0) then
-         call strsplit(md_pillarfile, 1, fnames, 1)
-         i = size(fnames)
-         if (allocated(pillar)) then
-            deallocate (pillar)
+         if (.not. associated(pillars_collection)) then
+            allocate (pillars_collection)
          end if
-         allocate (pillar(i))
-         do ifil = 1, size(fnames)
-            call oldfil(minp, fnames(ifil))
-            call reapol(minp, 0)
-            allocate (pillar(ifil)%xcor(npl))
-            pillar(ifil)%xcor = dmiss
-            allocate (pillar(ifil)%ycor(npl))
-            pillar(ifil)%ycor = dmiss
-            allocate (pillar(ifil)%dia(npl))
-            pillar(ifil)%dia = dmiss
-            allocate (pillar(ifil)%cd(npl))
-            pillar(ifil)%cd = dmiss
-            pillar(ifil)%np = npl
-            do i = 1, npl
-               pillar(ifil)%xcor(i) = xpl(i)
-               pillar(ifil)%ycor(i) = ypl(i)
-               pillar(ifil)%dia(i) = zpl(i)
-               pillar(ifil)%cd(i) = dzl(i)
-            end do
-         end do
-         deallocate (fnames)
+         call pillars_collection%initialize(md_pillarfile, pillar_type)
       end if
       ! Load cross sections polygons from file, and load observation cross sections from *.ini files
       if (len_trim(md_crsfile) > 0) then
@@ -477,7 +454,7 @@ contains
       !                         LAYTP_SIGMA, numtopsig, spirbeta,                              &
       !                         dztopuniabovez, dztop, uniformhu, jahazlayer, Floorlevtoplay,         &
       !                         javakeps,                                                             &
-      !                         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifxedweirfrictscheme,  &
+      !                         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifixedweirfrictscheme,  &
       !                         Tsigma, jarhoxu,                                                      &
       !                         stretch_type, STRETCH_UNIFORM, STRETCH_USER, STRETCH_EXPONENT, &
       !                         STRETCH_UNI_OVER_EXP, laycof
@@ -539,6 +516,8 @@ contains
       use m_flow_validatestate_data
       use m_array_or_scalar, only: realloc
       use precision_basics, only: equal
+      use m_pillars, only: pillar_type, PILLAR_NONE, PILLAR_DELFT3D_FLOWNODE, &
+                           PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
 
       character(*), intent(in) :: filename !< Name of file to be read (the MDU file must be in current working directory).
       integer, intent(out) :: istat !< Return status (0=success)
@@ -668,10 +647,29 @@ contains
       end if
 
       call prop_get(md_ptr, 'geometry', 'FixedWeirFile', md_fixedweirfile, success)
-      call prop_get(md_ptr, 'geometry', 'PillarFile', md_pillarfile, success)
+      call prop_get(md_ptr, 'geometry', 'pillarFile', md_pillarfile, success)
       if (len_trim(md_pillarfile) > 0) then
-         pillar_method = PILLAR_DELFT3D_FLOWLINK
+         md_pillar_type = 'flowlink'
+         pillar_type = PILLAR_DELFT3D_FLOWLINK
+         call prop_get(md_ptr, 'geometry', 'pillarType', md_pillar_type, success)
+         if (success) then
+            call str_lower(md_pillar_type)
+            select case (md_pillar_type)
+            case ('flowlink')
+               pillar_type = PILLAR_DELFT3D_FLOWLINK
+            case ('flownodetoflowlink')
+               pillar_type = PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+            case ('vegetationbaptist')
+               pillar_type = PILLAR_VEGETATION_BAPTIST
+            case default
+               write (msgbuf, '(a,a)') 'Did not recognise pillarType value: ', trim(md_pillar_type)
+               call mess(LEVEL_ERROR, trim(msgbuf))
+               write (msgbuf, '(a)') 'Supported values are: flowlink, flownodetoflowlink and vegetationbaptist'
+               call mess(LEVEL_ERROR, trim(msgbuf))
+            end select
+         end if
       end if
+
       call prop_get(md_ptr, 'geometry', 'GulliesFile', md_gulliesfile, success)
       call prop_get(md_ptr, 'geometry', 'RoofsFile', md_roofsfile, success)
 
@@ -1073,7 +1071,7 @@ contains
       if (jaPure1D > 5) then
          call mess(LEVEL_ERROR, 'jaPure1D value greater than 5 is not supported.')
       end if
-      
+
       call prop_get(md_ptr, 'numerics', 'Junction1D', jaJunction1D)
 
       call prop_get(md_ptr, 'numerics', 'Zlayercenterbedvel', jaZlayercenterbedvel)
@@ -1118,7 +1116,7 @@ contains
       call prop_get(md_ptr, 'numerics', 'FixedWeir1d2d_dx', lat_fix_weir_dx)
       call prop_get(md_ptr, 'numerics', 'FixedWeirContraction', Fixedweircontraction, success)
 
-      call prop_get(md_ptr, 'numerics', 'Fixedweirfrictscheme', ifxedweirfrictscheme)
+      call prop_get(md_ptr, 'numerics', 'Fixedweirfrictscheme', ifixedweirfrictscheme)
       call prop_get(md_ptr, 'numerics', 'Fixedweirtopwidth', fixedweirtopwidth)
       call prop_get(md_ptr, 'numerics', 'Fixedweirtopfrictcoef', fixedweirtopfrictcoef)
       call prop_get(md_ptr, 'numerics', 'Fixedweirtalud', fixedweirtalud)
@@ -1489,9 +1487,10 @@ contains
 
       ierror = DFM_NOERR
 
-      call prop_get(md_ptr, 'veg', 'Vegetationmodelnr', javeg) ! Vegetation model nr, (0=no, 1=Baptist DFM)
-      if (pillar_method == PILLAR_VEGETATION_BAPTIST) then
+      call prop_get(md_ptr, 'veg', 'Vegetationmodelnr', javeg, success) ! Vegetation model nr, (0=no, 1=Baptist DFM)
+      if (.not. success .and. pillar_type == PILLAR_VEGETATION_BAPTIST) then
          javeg = 1
+         call mess(LEVEL_INFO, 'PillarType=vegetationbaptist and Vegetationmodelnr not set, activating vegetation module Vegetationmodelnr=1.')
       end if
       if (kmx == 0 .and. javeg > 0) then
          jabaptist = javeg
@@ -2686,7 +2685,7 @@ contains
             )
          if (ierror /= DFM_NOERR) then
             istat = ierror
-         end if                              
+         end if
       end if
 
       ! calculate derived coefficients taking into account data from MDU file
@@ -2783,7 +2782,7 @@ contains
    subroutine writeMDUFilepointer(mout, writeall, istat)
       use m_flow ! ,                !  only : kmx, layertype, mxlayz, z_layer_growth_factor, numtopsig, &
       !         Iturbulencemodel, spirbeta, dztopuniabovez, dztop, jahazlayer, Floorlevtoplay ,  &
-      !         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifxedweirfrictscheme,         &
+      !         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifixedweirfrictscheme,         &
       !         Tsigma, jarhoxu, stretch_type, STRETCH_USER, STRETCH_EXPONENT, laycof
       use m_flowgeom ! ,              only : wu1Duni, Bamin, rrtol, jarenumber, VillemonteCD1, VillemonteCD2
       use m_flowtimes
@@ -2880,6 +2879,7 @@ contains
       call prop_set(prop_ptr, 'geometry', 'Cutcelllist', trim(md_Cutcelllist), 'File with names of cutcell polygons, e.g. cutcellpolygons.lst')
       call prop_set(prop_ptr, 'geometry', 'FixedWeirFile', trim(md_fixedweirfile), 'Polyline file *_fxw.pliz, containing fixed weirs with rows x, y, crest level, left ground level, right ground level')
       call prop_set(prop_ptr, 'geometry', 'PillarFile', trim(md_pillarfile), 'Polyline file *_pillar.pliz, containing four colums with x, y, diameter and Cd coefficient')
+      call prop_set(prop_ptr, 'geometry', 'PillarType', trim(md_pillar_type), 'Specification of pillar discretisation `flowlink` (default) or `flownodetoflowlink`')
       call prop_set(prop_ptr, 'geometry', 'Gulliesfile', trim(md_gulliesfile), 'Polyline file *_gul.pliz, containing lowest bed level along talweg x, y, z level')
       call prop_set(prop_ptr, 'geometry', 'Roofsfile', trim(md_roofsfile), 'Polyline file *_rof.pliz, containing roofgutter heights x, y, z level')
       if (len_trim(md_vertplizfile) > 0) then
@@ -3252,7 +3252,7 @@ contains
          call prop_set(prop_ptr, 'numerics', 'FixedWeirScheme1d2d', iFixedWeirScheme1d2d, 'Fixed weir scheme for 1d2d links (0: same as fixedweirscheme, 1: lateral iterative fixed weir scheme)')
          call prop_set(prop_ptr, 'numerics', 'FixedWeir1d2d_dx', lat_fix_weir_dx, 'Extra delta x for lateral 1d2d fixed weirs')
          call prop_set(prop_ptr, 'numerics', 'FixedWeirContraction', Fixedweircontraction, 'Fixed weir flow width contraction factor')
-         call prop_set(prop_ptr, 'numerics', 'Fixedweirfrictscheme', ifxedweirfrictscheme, 'Fixed weir friction scheme (0: friction based on hu, 1: friction based on subgrid weir friction scheme)')
+         call prop_set(prop_ptr, 'numerics', 'Fixedweirfrictscheme', ifixedweirfrictscheme, 'Fixed weir friction scheme (0: friction based on hu, 1: friction based on subgrid weir friction scheme)')
          call prop_set(prop_ptr, 'numerics', 'Fixedweirtopwidth', fixedweirtopwidth, 'Uniform width of the groyne part of fixed weirs')
          call prop_set(prop_ptr, 'numerics', 'Fixedweirtopfrictcoef', fixedweirtopfrictcoef, 'Uniform friction coefficient of the groyne part of fixed weirs')
          call prop_set(prop_ptr, 'numerics', 'Fixedweirtalud', fixedweirtalud, 'Uniform talud slope of fixed weirs')
