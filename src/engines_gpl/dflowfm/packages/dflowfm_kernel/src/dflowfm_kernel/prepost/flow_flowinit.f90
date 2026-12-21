@@ -207,7 +207,7 @@ contains
       end if
       call mess(LEVEL_INFO, 'Done initializing external forcings.')
 
-      if (interceptionmodel /= DFM_HYD_NOINTERCEPT .or. infiltrationmodel == 1) then
+      if (interceptionmodel /= DFM_HYD_NOINTERCEPT) then
          if (jarain <= 0) then
             call mess(LEVEL_ERROR, '[hydrology] Rainfall is required when interception is enabled.')
             error = DFM_WRONGINPUT
