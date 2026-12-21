@@ -93,7 +93,7 @@ For all new code that is added to the project, follow these naming conventions:
 | `num`   | `number`, `number of` |
 | `tol`   | `tolerance` |
 - More abbreviations may be sparsely added as needed, however new abbreviations cannot be confused with other names in the scope and their meaning should be clear and unambiguous.
-- The following prefixes and suffixes have a code-base wide acceptance:
+- The following prefixes and suffixes have a code-base wide accepted meaning:
 
 | Prefix/suffix | Meaning |
 | --- | --- |
