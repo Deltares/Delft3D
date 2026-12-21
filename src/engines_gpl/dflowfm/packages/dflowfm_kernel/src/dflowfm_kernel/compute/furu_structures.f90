@@ -27,18 +27,15 @@
 !
 !-------------------------------------------------------------------------------
 
-!
-!
-
 module m_furu_structures
+   use precision, only: dp
 
-   implicit none
+   implicit none(type, external)
 
 contains
 
    !> Compute the equivalent uniform density for the hydrostatic pressure at the crest.
    pure function compute_effective_structure_density(node, crest_level) result(density)
-      use precision, only: dp
       use m_flow, only: kbot, ktop, rho, rhomean, s1, zws
 
       integer, intent(in) :: node !< Horizontal flow node on one side of the structure.
@@ -67,7 +64,6 @@ contains
    end function compute_effective_structure_density
 
    subroutine furu_structures()
-      use precision, only: dp
       use m_flow, only: changestructuredimensions, hu, epshu, s1, frcu, u1, v, ifrcutp, au, fu, ru, q1, kmx, u0, use_density, rho, rhomean
       use m_flowgeom, only: lnx1d, wu, ln, kcu, bob0, bl, dx, teta
       use m_flowtimes, only: dts
@@ -83,8 +79,6 @@ contains
       use m_get_chezy, only: get_chezy
       use m_distribute_linearized_3d_structure_coefficients, only: distribute_linearized_3d_structure_coefficients
       use network_data, only: LINK_1D
-
-      implicit none
 
       integer :: direction
       integer :: istru
