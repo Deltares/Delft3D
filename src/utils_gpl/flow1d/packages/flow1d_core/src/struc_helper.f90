@@ -159,7 +159,7 @@ contains
          end if
       end if
       
-      momentum_denominator = flow_link_length_over_time_step + (1 + chezy_resistance_factor) * structure_velocity
+      momentum_denominator = flow_link_length_over_time_step + (1.0_dp + chezy_resistance_factor) * structure_velocity
       momentum_right_hand_side = flow_velocity_on_flow_link * flow_link_length_over_time_step + structure_right_hand_side_correction
       fu_component = water_level_forcing_coef / momentum_denominator
       ru_component = momentum_right_hand_side / momentum_denominator
