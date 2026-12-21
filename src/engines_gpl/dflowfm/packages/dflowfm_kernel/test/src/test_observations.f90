@@ -21,7 +21,7 @@
 !!  of Stichting Deltares remain the property of Stichting Deltares. All
 !!  rights reserved.
 module test_observations
-   use assertions_gtest, only: f90_assert_eq, f90_expect_eq, f90_expect_streq, f90_expect_true, &
+   use assertions_gtest, only: f90_assert_eq, f90_expect_eq, f90_expect_double_eq, f90_expect_streq, f90_expect_true, &
                                f90_expect_relative_near
    use precision, only: dp
 
@@ -169,5 +169,20 @@ contains
       call f90_expect_eq(lobs(3), 1, 'Lower XY: nearest link')
       call f90_expect_eq(lobs(4), 2, 'Upper XY: nearest link')
    end subroutine test_snap_obs_points
+!
+!
+!==============================================================================
+   !$gtest
+   subroutine test_invalidate_observation_cache() bind(C)
+      use m_missing, only: dmiss
+      use m_observations_data, only: valobs_last_update_time
+      use m_updatevaluesonobservationstations, only: invalidate_observation_cache
+
+      valobs_last_update_time = 123.0_dp
+
+      call invalidate_observation_cache()
+
+      call f90_expect_double_eq(valobs_last_update_time, dmiss, 'Observation cache timestamp was not invalidated')
+   end subroutine test_invalidate_observation_cache
 
 end module test_observations
