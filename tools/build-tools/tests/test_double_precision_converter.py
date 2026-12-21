@@ -1,7 +1,7 @@
 """Tests for the double precision converter."""
 
 import pytest
-from deltares_fortran_styler.double_precision_converter import DoublePrecisionConverter
+from deltares_build_tools.fortran_styler.double_precision_converter import DoublePrecisionConverter
 
 
 class TestDoublePrecisionConverter:

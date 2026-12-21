@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 
 [[package]]
@@ -116,7 +116,7 @@ toml = [
 ]
 
 [[package]]
-name = "deltares-fortran-styler"
+name = "deltares-build-tools"
 version = "0.1.0"
 source = { editable = "." }
 
