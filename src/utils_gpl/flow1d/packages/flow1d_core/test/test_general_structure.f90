@@ -152,6 +152,41 @@ contains
       call dealloc(gate)
    end subroutine test_genstru_closed_gate_density_contrast
 
+   !$gtest
+   !> A thin saline layer drives less flow than a fully saline column at equal water levels.
+   subroutine test_genstru_diluted_density_contrast() bind(C)
+      type(t_GeneralStructure), pointer :: gate
+      real(kind=dp) :: q_layered
+      real(kind=dp) :: q_uniform
+      ! The lowest eighth above the crest is 1024 kg/m3 and the rest is fresh.
+      real(kind=dp), parameter :: effective_density = 1003.0_dp
+
+      gate => create_drowned_gate()
+      q_layered = compute(gate, effective_density, FRESH_WATER_DENSITY, 1.0_dp, 1.0_dp)
+      q_uniform = compute(gate, 1024.0_dp, FRESH_WATER_DENSITY, 1.0_dp, 1.0_dp)
+
+      call f90_expect_gt(q_layered, 0.0_dp, "The thin saline layer should drive flow towards fresh water.")
+      call f90_expect_gt(q_uniform, q_layered, "Diluting the density contrast should reduce discharge.")
+      call dealloc(gate)
+   end subroutine test_genstru_diluted_density_contrast
+
+   !$gtest
+   !> Scaling both effective column densities preserves the pressure ratio and gate discharge.
+   subroutine test_genstru_equivalent_density_ratios() bind(C)
+      type(t_GeneralStructure), pointer :: gate
+      real(kind=dp) :: q_fresh
+      real(kind=dp) :: q_brackish
+      real(kind=dp), parameter :: scale = 1.01_dp
+
+      gate => create_drowned_gate()
+      q_fresh = compute(gate, 1003.0_dp, FRESH_WATER_DENSITY, 1.0_dp, 1.0_dp)
+      q_brackish = compute(gate, 1003.0_dp * scale, FRESH_WATER_DENSITY * scale, 1.0_dp, 1.0_dp)
+
+      call f90_expect_gt(q_fresh, 0.0_dp, "The effective density contrast should drive flow.")
+      call f90_expect_near(q_brackish, q_fresh, 1.0e-10_dp, "Equal density ratios should give equal discharge.")
+      call dealloc(gate)
+   end subroutine test_genstru_equivalent_density_ratios
+
    function create_drowned_gate() result(gate)
       type(t_GeneralStructure), pointer :: gate
 
