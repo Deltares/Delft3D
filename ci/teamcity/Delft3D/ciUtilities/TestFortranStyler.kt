@@ -12,14 +12,14 @@ import Delft3D.step.*
 object TestFortranStyler : BuildType({
     id("TestFortranStyler")
     name = "Fortran styler"
-    description = "pytest for tools/deltares_fortran_styler."
+    description = "pytest for tools/build-tools."
 
     // The name `coverage.zip` for the pytest coverage report should not be changed.
     // Using the name `coverage.zip` will ensure TeamCity adds the `Coverage` tab to the build.
     // See: https://www.jetbrains.com/help/teamcity/importing-arbitrary-coverage-results-to-teamcity.html
     artifactRules = """
-        +:tools/deltares_fortran_styler/pytest.xml => report
-        +:tools/deltares_fortran_styler/htmlcov/* => coverage.zip
+        +:tools/build-tools/pytest.xml => report
+        +:tools/build-tools/htmlcov/* => coverage.zip
     """.trimIndent()
 
     params {
@@ -45,8 +45,8 @@ object TestFortranStyler : BuildType({
             // Absolute paths match paths relative to the VCS root.
             // See: https://www.jetbrains.com/help/teamcity/configuring-vcs-triggers.html#General+Syntax
             triggerRules = """
-                +:/tools/deltares_fortran_styler/**/*.py
-                +:/tools/deltares_fortran_styler/pyproject.toml
+                +:/tools/build-tools/**/*.py
+                +:/tools/build-tools/pyproject.toml
             """.trimIndent()
             branchFilter = "+:pull/*"
         }
@@ -55,7 +55,7 @@ object TestFortranStyler : BuildType({
     steps {
         script {
             name = "Install dependencies"
-            workingDir = "tools/deltares_fortran_styler"
+            workingDir = "tools/build-tools"
             scriptContent = """
                 #!/usr/bin/env bash
                 uv sync --extra=dev
@@ -71,7 +71,7 @@ object TestFortranStyler : BuildType({
         }
         script {
             name = "Run checks"
-            workingDir = "tools/deltares_fortran_styler"
+            workingDir = "tools/build-tools"
             scriptContent = """
                 #!/usr/bin/env bash
                 set -exo pipefail
@@ -91,7 +91,7 @@ object TestFortranStyler : BuildType({
         xmlReport {
             reportType = XmlReport.XmlReportType.JUNIT
             rules = """
-                +:tools/deltares_fortran_styler/pytest.xml
+                +:tools/build-tools/pytest.xml
             """.trimIndent()
         }
     }

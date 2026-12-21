@@ -46,8 +46,8 @@ function(add_warnings_as_errors_post_build_windows target_name)
     endif()
     add_custom_command(TARGET ${target_name}
                        POST_BUILD
-                       COMMAND Python::Interpreter fortran_warnings_as_errors.py "${CMAKE_CURRENT_BINARY_DIR}/${target_name}.dir/$<CONFIG>/BuildLog.htm" --print-messages --project-name "${target_name}"
-                       WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/../../tools/warnings_as_errors
+                       COMMAND Python::Interpreter -m deltares_build_tools.warnings_as_errors.fortran_warnings_as_errors "${CMAKE_CURRENT_BINARY_DIR}/${target_name}.dir/$<CONFIG>/BuildLog.htm" --print-messages --project-name "${target_name}"
+                       WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/../../tools/build-tools/src
                        VERBATIM
                        )
 endfunction()

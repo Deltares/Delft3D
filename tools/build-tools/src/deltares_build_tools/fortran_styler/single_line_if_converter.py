@@ -11,10 +11,7 @@ This follows modern Fortran style guidelines for better readability and maintain
 import re
 from typing import Tuple, List
 
-try:
-    from deltares_fortran_styler.base_converter import FortranConverter, ConversionIssue
-except ImportError:
-    from base_converter import FortranConverter, ConversionIssue
+from .base_converter import FortranConverter, ConversionIssue
 
 
 class SingleLineIfConverter(FortranConverter):

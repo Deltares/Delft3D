@@ -1,7 +1,7 @@
 [project]
-name = "deltares-fortran-styler"
+name = "deltares-build-tools"
 version = "0.1.0"
-description = "Modular Fortran style checker and converter for Deltares style guide"
+description = "Build and development tools for Delft3D"
 readme = "README.md"
 authors = [
     { name = "Deltares", email = "delft3d.support@deltares.nl" }
@@ -16,7 +16,9 @@ dev = [
 ]
 
 [project.scripts]
-fortran-styler = "deltares_fortran_styler.fortran_styler:main"
+fortran-styler = "deltares_build_tools.fortran_styler.fortran_styler:main"
+fortran-warnings-as-errors = "deltares_build_tools.warnings_as_errors.fortran_warnings_as_errors:main"
+clang-format-all = "deltares_build_tools.clang_format_all:main"
 
 [build-system]
 requires = ["setuptools>=45"]

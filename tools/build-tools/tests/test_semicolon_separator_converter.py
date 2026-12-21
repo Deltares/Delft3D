@@ -1,7 +1,7 @@
 """Tests for the semicolon separator converter."""
 
 import pytest
-from deltares_fortran_styler.semicolon_separator_converter import SemicolonSeparatorConverter
+from deltares_build_tools.fortran_styler.semicolon_separator_converter import SemicolonSeparatorConverter
 
 
 class TestSemicolonSeparatorConverter:
