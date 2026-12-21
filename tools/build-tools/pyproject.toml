@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "conan ~= 2.29.0",
     "docopt-ng",
     "mako",
 ]
@@ -20,6 +21,8 @@ dev = [
 
 [project.scripts]
 fortran-styler = "deltares_build_tools.fortran_styler.fortran_styler:main"
+build-delft3d = "deltares_build_tools.build:main"
+run-conan = "deltares_build_tools.run_conan:main"
 generate-bmi = "deltares_build_tools.dflowfm_bmi.generate:cli"
 fortran-warnings-as-errors = "deltares_build_tools.warnings_as_errors.fortran_warnings_as_errors:main"
 
