@@ -104,7 +104,7 @@ namespace ini
         /// @param name The name of the sections to remove (case-insensitive).
         /// @details Returns silently if no section with the specified name was found.
         /// @throws std::invalid_argument When @p name is empty.
-        void removeAllSections(std::string name);
+        void removeAllSections(std::string_view name);
 
         /// @brief Removes all sections matching the specified predicate from the INI data.
         /// @param predicate A function that defines the conditions of the sections to remove.
@@ -119,7 +119,7 @@ namespace ini
         /// @param new_name The new name to assign.
         /// @details Returns silently if no section with @p old_name was found.
         /// @throws std::invalid_argument When @p old_name or @p new_name is empty.
-        void renameSections(std::string old_name, std::string new_name);
+        void renameSections(std::string_view old_name, std::string_view new_name);
 
         /// @brief Returns whether this INI data is equal to @p other.
         /// @details Two INI data objects are equal when their sections are equal and in the same order.

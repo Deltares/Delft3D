@@ -275,7 +275,7 @@ namespace ini
         /// @param key The key of the properties to remove (case-insensitive).
         /// @details Returns silently if no property with the specified key was found.
         /// @throws std::invalid_argument When @p key is empty.
-        void removeAllProperties(std::string key);
+        void removeAllProperties(std::string_view key);
 
         /// @brief Removes all properties matching the specified predicate from the section.
         /// @param predicate A function that defines the conditions of the properties to remove.
@@ -290,7 +290,7 @@ namespace ini
         /// @param new_key The new key to assign.
         /// @details Returns silently if no property with @p old_key was found.
         /// @throws std::invalid_argument When @p old_key or @p new_key is empty.
-        void renameProperties(std::string old_key, std::string new_key);
+        void renameProperties(std::string_view old_key, std::string_view new_key);
 
         /// @brief Adds a comment to the section.
         /// @param comment The comment to add.

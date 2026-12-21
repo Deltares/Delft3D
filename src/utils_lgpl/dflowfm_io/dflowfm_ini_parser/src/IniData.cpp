@@ -116,7 +116,7 @@ namespace ini
         }
     }
 
-    void IniData::removeAllSections(std::string name)
+    void IniData::removeAllSections(std::string_view name)
     {
         if (name.empty())
         {
@@ -133,7 +133,7 @@ namespace ini
 
     void IniData::clearSections() { sections_.clear(); }
 
-    void IniData::renameSections(std::string old_name, std::string new_name)
+    void IniData::renameSections(std::string_view old_name, std::string_view new_name)
     {
         if (old_name.empty())
         {
@@ -149,7 +149,7 @@ namespace ini
         {
             if (section.isNameEqualTo(old_name))
             {
-                section = IniSection(new_name, std::move(section));
+                section = IniSection(std::string(new_name), std::move(section));
             }
         }
     }

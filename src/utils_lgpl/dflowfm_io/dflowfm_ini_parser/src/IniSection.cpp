@@ -132,7 +132,7 @@ namespace ini
         }
     }
 
-    void IniSection::removeAllProperties(std::string key)
+    void IniSection::removeAllProperties(std::string_view key)
     {
         if (key.empty())
         {
@@ -149,7 +149,7 @@ namespace ini
 
     void IniSection::clearProperties() { properties_.clear(); }
 
-    void IniSection::renameProperties(std::string old_key, std::string new_key)
+    void IniSection::renameProperties(std::string_view old_key, std::string_view new_key)
     {
         if (old_key.empty())
         {
@@ -165,7 +165,7 @@ namespace ini
         {
             if (property.isKeyEqualTo(old_key))
             {
-                property = IniProperty(new_key, std::move(property));
+                property = IniProperty(std::string(new_key), std::move(property));
             }
         }
     }
