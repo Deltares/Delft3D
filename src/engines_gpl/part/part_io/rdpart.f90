@@ -579,6 +579,10 @@ contains
                 if (gettoken(wveloa(i), ierr2) /= 0) goto 4018
                 if (gettoken(wdira (i), ierr2) /= 0) goto 4018
                 iwndtm(i) = id * 86400 + ih * 3600 + im * 60 + is
+                if ( i > 1 .and. iwndtm(i) <= iwndtm(i-1) ) then
+                    write (lun2, 2370)
+                    ierr = ierr + 1
+                endif
             enddo
         endif
         if (fmmodel) then
@@ -1676,6 +1680,10 @@ contains
                 ictime(i, k) = id * 86400 + ih * 3600 + im * 60 + is
                 if (k == 1 .and. ictime(i, k) /= itstrtp) then
                     write (lun2, 2360)
+                    ierr = ierr + 1
+                endif
+                if ( k > 1 .and. ictime(i,k) <= ictime(i,k-1) ) then
+                    write (lun2, 2370)
                     ierr = ierr + 1
                 endif
             enddo
