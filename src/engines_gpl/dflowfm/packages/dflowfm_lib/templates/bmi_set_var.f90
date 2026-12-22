@@ -29,7 +29,7 @@
 
   select case(var_name)
 %for var in variables:
-%if var.get('writable', False):
+##%if var.get('writable', False):
   case("${var['name']}")
      %if var['rank']==0:
          %if var['type']=='char':
@@ -43,6 +43,6 @@
      call c_f_pointer(xptr, x_${var['rank']}d_${var['type']}_ptr, shape(${var.get('internal', var['name'])}))
      %endif
      ${var.get('internal', var['name'])}${dimstr(":"*var['rank'])} = x_${var['rank']}d_${var['type']}_ptr
-%endif
+##%endif
 %endfor
   end select
