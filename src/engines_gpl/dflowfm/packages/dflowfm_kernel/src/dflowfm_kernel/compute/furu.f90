@@ -57,7 +57,7 @@ contains
       use m_sferic
       use m_trachy, only: trachy_resistance
       use m_1d2d_fixedweirs, only: compfuru_1d2d_fixedweirs
-      use m_flowparameters, only: ifixedWeirScheme1d2d
+      use m_flowparameters, only: ifixedWeirScheme1d2d, ifixedweirfrictscheme
       use fm_manhole_losses, only: calculate_manhole_losses
       use m_get_Lbot_Ltop
       use m_ispumpon
@@ -187,16 +187,15 @@ contains
                      end if
                      !
                      du = du0 + frL * ustokes(L)
-                  else if (ifxedweirfrictscheme > 0) then
-                     if (iadv(L) == IADV_SUBGRID_WEIR .or. kcu(L) == LINK_1D2D_INTERNAL) then
+                  else
+                     if (ifixedweirfrictscheme > 0 .and. (iadv(L) == IADV_SUBGRID_WEIR .or. kcu(L) == LINK_1D2D_INTERNAL)) then
                         call fixedweirfriction2D(L, k1, k2, frL)
                      else
                         frL = cfuhi(L) * sqrt(u1L * u1L + v2) ! g / (H.C.C) = (g.K.K) / (A.A) travels in cfu
                      end if
-                  else if ((jaBaptist >= 2) .or. trachy_resistance) then
-                     frL = (cfuhi(L) + alfav(L)) * sqrt(u1L * u1L + v2) ! g / (H.C.C) = (g.K.K) / (A.A) travels in cfu
-                  else
-                     frL = cfuhi(L) * sqrt(u1L * u1L + v2) ! g / (H.C.C) = (g.K.K) / (A.A) travels in cfu
+                     if ((jaBaptist >= 2) .or. trachy_resistance) then
+                        frL = frL + alfav(L) * sqrt(u1L * u1L + v2)
+                     end if
                   end if
 
                   bui = 1.0_dp / (dti + advi(L) + frL)
@@ -290,7 +289,7 @@ contains
          !Original:  !zbndun = zbndu( (n-1)*kmxd + 1 )
          if (boundary_type == BOUNDARY_VELOCITY_FLUX) then
             zbndun = zbndq(n)
-         else if (boundary_type == BOUNDARY_ABSORBING_GENERATING) then 
+         else if (boundary_type == BOUNDARY_ABSORBING_GENERATING) then
             zbndun = u1(LL) ! set in xbeach_absgen_bc
          else ! other types that use alfsmo
             zbndun = zbndu((n - 1) * kmxd + 1)

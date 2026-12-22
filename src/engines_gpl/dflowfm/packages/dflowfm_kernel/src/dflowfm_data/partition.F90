@@ -3451,7 +3451,7 @@ contains
 !>     inside cell in other domain:  dist=DPENALTY
 !>     outside cell in own domain:   dist=DPENALTY + distance
 !>     outside cell in other domain: dist=DREJECT (>DPENALTY) never
-!>   reduce: take global cell with lowest dist
+!>   reduce: take global cell with lowest dist, ties resolved by is_preferred_obs_cell
    subroutine reduce_kobs(N, kobs, xobs, yobs, jaoutside)
       use m_flowgeom, only: xz, yz, nd
       use messagehandling, only: LEVEL_ERROR, LEVEL_WARN, mess
@@ -3459,7 +3459,7 @@ contains
       use m_missing, only: jins, dmiss
       use m_sferic, only: jsferic, jasfer3D
       use m_observations_data, only: namobs
-      use precision_basics, only: comparereal
+      use precision_basics, only: comparereal, equal
 
 #ifdef HAVE_MPI
       use mpi
@@ -3474,14 +3474,22 @@ contains
 
 #ifdef HAVE_MPI
       real(kind=dp), dimension(:), allocatable :: dist ! distances from flow nodes to observation stations
+      real(kind=dp), dimension(:), allocatable :: x_cell !< x-coordinates of the centres of the flow nodes proposed for each station
+      real(kind=dp), dimension(:), allocatable :: y_cell !< y-coordinates of the centres of the flow nodes proposed for each station
       real(kind=dp), dimension(:, :), allocatable :: dist_all
+      real(kind=dp), dimension(:, :), allocatable :: x_cell_all !< x_cell gathered over all subdomains, dimensions (N, 0:ndomains-1)
+      real(kind=dp), dimension(:, :), allocatable :: y_cell_all !< y_cell gathered over all subdomains, dimensions (N, 0:ndomains-1)
 
       real(kind=dp) :: xp, yp
 
       integer :: i, other_domain, in, k1, ierror
+      integer :: best_domain !< subdomain of the best candidate found so far for a station
 
       real(kind=dp), parameter :: DPENALTY = 1.0e10_dp ! should be smaller than DREJECT
       real(kind=dp), parameter :: DREJECT = 2.0e99_dp ! should be larger than DPENALTY
+
+      logical :: take !< Take the cell from the iterated domain.
+      logical :: tie_found !< at least one station has equal distances to flow nodes in two subdomains, so cell centres are needed
 
       if (N < 1) then
          return
@@ -3525,22 +3533,67 @@ contains
 !     globally reduce
       call mpi_allgather(dist, N, MPI_DOUBLE_PRECISION, dist_all, N, MPI_DOUBLE_PRECISION, DFM_COMM_DFMWORLD, ierror)
 
+!     cell centres are only needed to break ties, so first check for ties. This follows the selection below
+!     without the cell centres, and reuses dist as scratch. dist_all is identical on all subdomains, so all
+!     subdomains take the same decision and the collective gathers below are consistent.
+      tie_found = .false.
+      do i = 1, N
+         dist(i) = DREJECT
+         do other_domain = 0, ndomains - 1
+            if (equal(dist_all(i, other_domain), DREJECT)) then
+               cycle
+            else if (equal(dist(i), DREJECT) .or. comparereal(dist_all(i, other_domain), dist(i)) == -1) then
+               dist(i) = dist_all(i, other_domain)
+            else if (equal(dist_all(i, other_domain), dist(i))) then
+               tie_found = .true.
+            end if
+         end do
+      end do
+
+      if (tie_found) then
+         allocate (x_cell(N), y_cell(N))
+         allocate (x_cell_all(N, 0:ndomains - 1), y_cell_all(N, 0:ndomains - 1))
+         x_cell = 0.0_dp
+         y_cell = 0.0_dp
+         do i = 1, N
+            if (kobs(i) /= 0) then
+               x_cell(i) = xz(kobs(i))
+               y_cell(i) = yz(kobs(i))
+            end if
+         end do
+         call mpi_allgather(x_cell, N, MPI_DOUBLE_PRECISION, x_cell_all, N, MPI_DOUBLE_PRECISION, DFM_COMM_DFMWORLD, ierror)
+         call mpi_allgather(y_cell, N, MPI_DOUBLE_PRECISION, y_cell_all, N, MPI_DOUBLE_PRECISION, DFM_COMM_DFMWORLD, ierror)
+      end if
+
 !     select domain
       do i = 1, N
          k1 = 0
          dist(i) = DREJECT
 
-!        compare distance with distances in other subdomains
+!        compare distance with distances in other subdomains, equal distances are resolved by cell position
          do other_domain = 0, ndomains - 1
-            if (dist_all(i, other_domain) == DREJECT) then
+            if (equal(dist_all(i, other_domain), DREJECT)) then
                cycle
-            else if (dist_all(i, other_domain) < dist(i) .or. dist(i) == DREJECT) then
+            else if (equal(dist(i), DREJECT)) then
+               take = .true.
+            else if (comparereal(dist_all(i, other_domain), dist(i)) == -1) then
+               take = .true.
+            else if (equal(dist_all(i, other_domain), dist(i))) then
+!              cell centres are gathered whenever this branch is reached, see tie_found
+               take = is_preferred_obs_cell(xobs(i), yobs(i), x_cell_all(i, other_domain), y_cell_all(i, other_domain), &
+                                            x_cell_all(i, best_domain), y_cell_all(i, best_domain))
+            else
+               take = .false.
+            end if
+
+            if (take) then
                if (other_domain == my_rank) then
                   k1 = kobs(i) ! use value in this subdomain
                else
                   k1 = -1 ! in another subdomain
                end if
                dist(i) = dist_all(i, other_domain)
+               best_domain = other_domain
             end if
          end do
 
@@ -3564,15 +3617,38 @@ contains
             call mess(LEVEL_WARN, 'reduce_kobs: observation station '//trim(namobs(i))//' was not snapped to a valid flownode on any partition.')
          end if
       end do
-
-      if (allocated(dist)) then
-         deallocate (dist)
-      end if
-      if (allocated(dist_all)) then
-         deallocate (dist_all)
-      end if
 #endif
    end subroutine reduce_kobs
+
+!> Tie-break between two candidate flow cells for an observation station.
+!> The cell whose centre is nearer to the station is preferred. On an exact tie (e.g. a station
+!> on a cell face) the cell with the smaller centre coordinates is preferred. Only geometry is
+!> used, so the choice is the same for every partitioning.
+   logical function is_preferred_obs_cell(x_obs, y_obs, x_candidate, y_candidate, x_current, y_current)
+      use geometry_module, only: dbdistance
+      use m_missing, only: dmiss
+      use m_sferic, only: jsferic, jasfer3D
+      use precision_basics, only: comparereal, equal
+
+      implicit none
+
+      real(kind=dp), intent(in) :: x_obs, y_obs !< observation station coordinates
+      real(kind=dp), intent(in) :: x_candidate, y_candidate !< centre of the candidate flow cell
+      real(kind=dp), intent(in) :: x_current, y_current !< centre of the currently selected flow cell
+
+      real(kind=dp) :: d_new !< distance from the station to the candidate flow cell centre
+      real(kind=dp) :: d_old !< distance from the station to the current flow cell centre
+
+      d_new = dbdistance(x_obs, y_obs, x_candidate, y_candidate, jsferic, jasfer3D, dmiss)
+      d_old = dbdistance(x_obs, y_obs, x_current, y_current, jsferic, jasfer3D, dmiss)
+
+      if (.not. equal(d_new, d_old)) then
+         is_preferred_obs_cell = comparereal(d_new, d_old) == -1
+      else
+         is_preferred_obs_cell = comparereal(x_candidate, x_current) == -1 .or. &
+                                 (equal(x_candidate, x_current) .and. comparereal(y_candidate, y_current) == -1)
+      end if
+   end function is_preferred_obs_cell
 
    !> Reduce lateral output, make all them available only in rank0
    subroutine reduce_lateral_output()

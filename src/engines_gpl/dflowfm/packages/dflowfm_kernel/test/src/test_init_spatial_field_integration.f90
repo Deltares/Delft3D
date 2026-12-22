@@ -14,7 +14,7 @@ module test_init_spatial_fields_integration
    use tree_data_types, only: tree_data
    use tree_structures, only: tree_create, tree_destroy
    use properties, only: prop_file
-   use m_alloc, only: realloc
+   use m_alloc, only: realloc, deallocate_if_allocated
 
    implicit none(type, external)
 
@@ -44,23 +44,17 @@ contains
    !> Set up a minimal 1-cell s-point grid so that get_location_target_properties
    !! and construct_mask do not dereference unallocated arrays.
    subroutine setup_minimal_grid()
-      ndx = 1
-      ndxi = 1
-      if (.not. allocated(xz)) allocate (xz(ndx))
-      if (.not. allocated(yz)) allocate (yz(ndx))
-      if (.not. allocated(kcs)) allocate (kcs(ndx))
-      xz = [0.0_dp]
-      yz = [0.0_dp]
-      kcs = [1]
+      call setup_minimal_grid_with_points(1)
    end subroutine setup_minimal_grid
 
    subroutine teardown_minimal_grid()
       ndx = 0
-      if (allocated(xz)) deallocate (xz)
-      if (allocated(yz)) deallocate (yz)
-      if (allocated(kcs)) deallocate (kcs)
-      if (allocated(rain)) deallocate (rain)
-      if (allocated(air_pressure)) deallocate (air_pressure)
+      ndxi = 0
+      call deallocate_if_allocated(xz)
+      call deallocate_if_allocated(yz)
+      call deallocate_if_allocated(kcs)
+      call deallocate_if_allocated(rain)
+      call deallocate_if_allocated(air_pressure)
    end subroutine teardown_minimal_grid
 
    !> Parse a mini ext-file containing a single [Spatial] block and return
@@ -81,13 +75,9 @@ contains
 
       ndx = npoints
       ndxi = npoints
-      if (allocated(xz)) deallocate (xz)
-      if (allocated(yz)) deallocate (yz)
-      if (allocated(kcs)) deallocate (kcs)
-      allocate (xz(npoints), yz(npoints), kcs(npoints))
-      xz = 0.0_dp
-      yz = 0.0_dp
-      kcs = 1
+      call realloc(xz, npoints, fill=0.0_dp, keepExisting=.false.)
+      call realloc(yz, npoints, fill=0.0_dp, keepExisting=.false.)
+      call realloc(kcs, npoints, fill=1, keepExisting=.false.)
    end subroutine setup_minimal_grid_with_points
 
    subroutine create_scalar_netcdf(file_name)
@@ -117,7 +107,7 @@ contains
    end subroutine create_scalar_netcdf
 
    !> Create a gridded field with one or two snapshots, or no time axis, for initialization tests.
-   subroutine create_initial_gridded_netcdf(file_name, variable_name, standard_name, unit, with_time, snapshot_count, with_depth)
+   subroutine create_initial_gridded_netcdf(file_name, variable_name, standard_name, unit, with_time, snapshot_count)
       use netcdf
 
       character(len=*), intent(in) :: file_name !< NetCDF fixture path.
@@ -126,19 +116,12 @@ contains
       character(len=*), intent(in), optional :: unit !< Data units; defaults to meters.
       logical, intent(in), optional :: with_time !< Include a time axis; defaults to true.
       integer, intent(in), optional :: snapshot_count !< Number of snapshots, one or two; defaults to two.
-      logical, intent(in), optional :: with_depth !< Include two depth levels; defaults to false.
-      integer :: ncid, x_dimid, y_dimid, time_dimid, depth_dimid
-      integer :: x_varid, y_varid, time_varid, field_varid, depth_varid
+      integer :: ncid, x_dimid, y_dimid, time_dimid
+      integer :: x_varid, y_varid, time_varid, field_varid
       integer :: num_snapshots
       real(dp), dimension(2, 2, 2) :: values
-      real(dp), dimension(2, 2, 2, 2) :: layered_values
-      real(dp), dimension(2), parameter :: TIMES = [0.0_dp, 100.0_dp]
-      logical :: has_time, has_depth
+      logical :: has_time
 
-      has_depth = .false.
-      if (present(with_depth)) then
-         has_depth = with_depth
-      end if
       has_time = .true.
       if (present(with_time)) then
          has_time = with_time
@@ -149,43 +132,12 @@ contains
       end if
       values(:, :, 1) = reshape([1.0_dp, 3.0_dp, 5.0_dp, 7.0_dp], [2, 2])
       values(:, :, 2) = values(:, :, 1) + 10.0_dp
-      layered_values(:, :, 1, :) = values + 20.0_dp
-      layered_values(:, :, 2, :) = values
-      call check_netcdf(nf90_create(file_name, NF90_CLOBBER, ncid))
-      call check_netcdf(nf90_def_dim(ncid, 'x', 2, x_dimid))
-      call check_netcdf(nf90_def_dim(ncid, 'y', 2, y_dimid))
+      call define_initial_grid(file_name, has_time, num_snapshots, ncid, &
+                               x_dimid, y_dimid, time_dimid, x_varid, y_varid, time_varid)
       if (has_time) then
-         call check_netcdf(nf90_def_dim(ncid, 'time', num_snapshots, time_dimid))
-      end if
-      call check_netcdf(nf90_def_var(ncid, 'x', NF90_DOUBLE, [x_dimid], x_varid))
-      call check_netcdf(nf90_put_att(ncid, x_varid, 'standard_name', 'projection_x_coordinate'))
-      call check_netcdf(nf90_put_att(ncid, x_varid, 'units', 'm'))
-      call check_netcdf(nf90_def_var(ncid, 'y', NF90_DOUBLE, [y_dimid], y_varid))
-      call check_netcdf(nf90_put_att(ncid, y_varid, 'standard_name', 'projection_y_coordinate'))
-      call check_netcdf(nf90_put_att(ncid, y_varid, 'units', 'm'))
-      if (has_depth) then
-         call check_netcdf(nf90_def_dim(ncid, 'depth', 2, depth_dimid))
-         call check_netcdf(nf90_def_var(ncid, 'depth', NF90_DOUBLE, [depth_dimid], depth_varid))
-         call check_netcdf(nf90_put_att(ncid, depth_varid, 'standard_name', 'depth'))
-         call check_netcdf(nf90_put_att(ncid, depth_varid, 'axis', 'Z'))
-         call check_netcdf(nf90_put_att(ncid, depth_varid, 'positive', 'down'))
-         call check_netcdf(nf90_put_att(ncid, depth_varid, 'units', 'm'))
-      end if
-      if (has_time) then
-         call check_netcdf(nf90_def_var(ncid, 'time', NF90_DOUBLE, [time_dimid], time_varid))
-         call check_netcdf(nf90_put_att(ncid, time_varid, 'standard_name', 'time'))
-         call check_netcdf(nf90_put_att(ncid, time_varid, 'units', 'seconds since 2000-01-01 00:00:00'))
-         if (has_depth) then
-            call check_netcdf(nf90_def_var(ncid, variable_name, NF90_DOUBLE, [x_dimid, y_dimid, depth_dimid, time_dimid], field_varid))
-         else
-            call check_netcdf(nf90_def_var(ncid, variable_name, NF90_DOUBLE, [x_dimid, y_dimid, time_dimid], field_varid))
-         end if
+         call check_netcdf(nf90_def_var(ncid, variable_name, NF90_DOUBLE, [x_dimid, y_dimid, time_dimid], field_varid))
       else
-         if (has_depth) then
-            call check_netcdf(nf90_def_var(ncid, variable_name, NF90_DOUBLE, [x_dimid, y_dimid, depth_dimid], field_varid))
-         else
-            call check_netcdf(nf90_def_var(ncid, variable_name, NF90_DOUBLE, [x_dimid, y_dimid], field_varid))
-         end if
+         call check_netcdf(nf90_def_var(ncid, variable_name, NF90_DOUBLE, [x_dimid, y_dimid], field_varid))
       end if
       if (present(standard_name)) then
          call check_netcdf(nf90_put_att(ncid, field_varid, 'standard_name', standard_name))
@@ -199,27 +151,110 @@ contains
       end if
       call check_netcdf(nf90_put_att(ncid, field_varid, 'coordinates', 'x y'))
       call check_netcdf(nf90_enddef(ncid))
-      call check_netcdf(nf90_put_var(ncid, x_varid, [-1.0_dp, 1.0_dp]))
-      call check_netcdf(nf90_put_var(ncid, y_varid, [-1.0_dp, 1.0_dp]))
-      if (has_depth) then
-         call check_netcdf(nf90_put_var(ncid, depth_varid, [3.0_dp, 1.0_dp]))
-      end if
+      call write_initial_grid_coordinates(ncid, x_varid, y_varid, time_varid, num_snapshots)
       if (has_time) then
-         call check_netcdf(nf90_put_var(ncid, time_varid, TIMES(1:num_snapshots)))
-         if (has_depth) then
-            call check_netcdf(nf90_put_var(ncid, field_varid, layered_values(:, :, :, 1:num_snapshots)))
-         else
-            call check_netcdf(nf90_put_var(ncid, field_varid, values(:, :, 1:num_snapshots)))
-         end if
+         call check_netcdf(nf90_put_var(ncid, field_varid, values(:, :, 1:num_snapshots)))
       else
-         if (has_depth) then
-            call check_netcdf(nf90_put_var(ncid, field_varid, layered_values(:, :, :, 1)))
-         else
-            call check_netcdf(nf90_put_var(ncid, field_varid, values(:, :, 1)))
-         end if
+         call check_netcdf(nf90_put_var(ncid, field_varid, values(:, :, 1)))
       end if
       call check_netcdf(nf90_close(ncid))
    end subroutine create_initial_gridded_netcdf
+
+   subroutine define_initial_grid(file_name, has_time, num_snapshots, ncid, &
+                                  x_dimid, y_dimid, time_dimid, x_varid, y_varid, time_varid)
+      use netcdf
+
+      character(len=*), intent(in) :: file_name
+      logical, intent(in) :: has_time
+      integer, intent(in) :: num_snapshots
+      integer, intent(out) :: ncid
+      integer, intent(out) :: x_dimid
+      integer, intent(out) :: y_dimid
+      integer, intent(out) :: time_dimid
+      integer, intent(out) :: x_varid
+      integer, intent(out) :: y_varid
+      integer, intent(out) :: time_varid
+
+      call check_netcdf(nf90_create(file_name, NF90_CLOBBER, ncid))
+      call check_netcdf(nf90_def_dim(ncid, 'x', 2, x_dimid))
+      call check_netcdf(nf90_def_dim(ncid, 'y', 2, y_dimid))
+      time_dimid = -1
+      time_varid = -1
+      if (has_time) then
+         call check_netcdf(nf90_def_dim(ncid, 'time', num_snapshots, time_dimid))
+      end if
+      call check_netcdf(nf90_def_var(ncid, 'x', NF90_DOUBLE, [x_dimid], x_varid))
+      call check_netcdf(nf90_put_att(ncid, x_varid, 'standard_name', 'projection_x_coordinate'))
+      call check_netcdf(nf90_put_att(ncid, x_varid, 'units', 'm'))
+      call check_netcdf(nf90_def_var(ncid, 'y', NF90_DOUBLE, [y_dimid], y_varid))
+      call check_netcdf(nf90_put_att(ncid, y_varid, 'standard_name', 'projection_y_coordinate'))
+      call check_netcdf(nf90_put_att(ncid, y_varid, 'units', 'm'))
+      if (has_time) then
+         call check_netcdf(nf90_def_var(ncid, 'time', NF90_DOUBLE, [time_dimid], time_varid))
+         call check_netcdf(nf90_put_att(ncid, time_varid, 'standard_name', 'time'))
+         call check_netcdf(nf90_put_att(ncid, time_varid, 'units', 'seconds since 2000-01-01 00:00:00'))
+      end if
+   end subroutine define_initial_grid
+
+   subroutine write_initial_grid_coordinates(ncid, x_varid, y_varid, time_varid, num_snapshots)
+      use netcdf
+
+      integer, intent(in) :: ncid
+      integer, intent(in) :: x_varid
+      integer, intent(in) :: y_varid
+      integer, intent(in) :: time_varid
+      integer, intent(in) :: num_snapshots
+      real(dp), dimension(2), parameter :: TIMES = [0.0_dp, 100.0_dp]
+
+      call check_netcdf(nf90_put_var(ncid, x_varid, [-1.0_dp, 1.0_dp]))
+      call check_netcdf(nf90_put_var(ncid, y_varid, [-1.0_dp, 1.0_dp]))
+      if (time_varid > 0) then
+         call check_netcdf(nf90_put_var(ncid, time_varid, TIMES(1:num_snapshots)))
+      end if
+   end subroutine write_initial_grid_coordinates
+
+   logical function create_layered_salinity_netcdf(file_name, snapshot_count, field_dimensions, field_values) result(success)
+      character(len=*), intent(in) :: file_name
+      integer, intent(in) :: snapshot_count
+      character(len=*), intent(in) :: field_dimensions
+      character(len=*), intent(in) :: field_values
+      character(len=:), dimension(:), allocatable :: cdl
+      character(len=16) :: time_dimension
+      integer :: line_length
+      logical :: generated
+
+      line_length = max(CDL_LEN, len('Field = ;') + len(field_values))
+      cdl = [character(len=line_length) :: 'netcdf layered_salinity {', 'dimensions:', 'x = 2;', 'y = 2;', 'depth = 2;']
+      if (snapshot_count > 0) then
+         write (time_dimension, '(a,i0,a)') 'time = ', snapshot_count, ';'
+         cdl = [character(len=line_length) :: cdl, time_dimension]
+      end if
+      if (index(field_dimensions, 'member') > 0) then
+         cdl = [character(len=line_length) :: cdl, 'member = 2;']
+      end if
+      cdl = [character(len=line_length) :: cdl, 'variables:', &
+             'double x(x);', 'x:standard_name = "projection_x_coordinate";', 'x:units = "m";', &
+             'double y(y);', 'y:standard_name = "projection_y_coordinate";', 'y:units = "m";', &
+             'double depth(depth);', 'depth:standard_name = "depth";', 'depth:axis = "Z";', &
+             'depth:positive = "down";', 'depth:units = "m";']
+      if (snapshot_count > 0) then
+         cdl = [character(len=line_length) :: cdl, 'double time(time);', 'time:standard_name = "time";', &
+                'time:units = "seconds since 2000-01-01 00:00:00";']
+      end if
+      cdl = [character(len=line_length) :: cdl, 'double Field('//field_dimensions//');', &
+             'Field:units = "m";', 'Field:coordinates = "x y";', &
+             'data:', 'x = -1, 1;', 'y = -1, 1;', 'depth = 3, 1;']
+      select case (snapshot_count)
+      case (1)
+         cdl = [character(len=line_length) :: cdl, 'time = 0;']
+      case (2)
+         cdl = [character(len=line_length) :: cdl, 'time = 0, 100;']
+      end select
+      cdl = [character(len=line_length) :: cdl, 'Field = '//field_values//';', '}']
+
+      call create_netcdf_from_cdl(file_name, cdl, generated)
+      success = f90_assert_true(generated, 'Could not create the NetCDF fixture '//file_name)
+   end function create_layered_salinity_netcdf
 
    subroutine check_netcdf(status)
       use netcdf, only: NF90_NOERR, nf90_strerror
@@ -330,6 +365,77 @@ contains
       call f90_expect_eq(values(2), 7.0_dp, "an uncovered point should retain its existing value")
       ierr = m_polygon_destructor()
    end subroutine test_polygon_preserves_uncovered_values
+
+   !$gtest
+   subroutine test_legacy_sample_averaging_ignores_duplicates() bind(C)
+      use fm_external_forcings_data, only: NTRANSFORMCOEF
+      use fm_location_types, only: UNC_LOC_U
+      use m_ec_interpolationsettings, only: AVGTP_MEAN
+      use m_flowgeom, only: ln, ln2lne
+      use m_missing, only: dmiss
+      use m_netw, only: xzw, yzw, xk, yk, kn
+      use m_polygon, only: m_polygon_destructor
+      use m_sferic, only: jsferic
+      use timespace, only: timespaceinitialfield
+      use timespace_parameters, only: SAMPLES, METHOD_AVERAGING, OPERAND_OVERRIDE
+
+      character(len=*), parameter :: SAMPLE_FILE = 'test_legacy_duplicate_samples.xyz'
+      real(dp), dimension(NTRANSFORMCOEF) :: coefficients
+      real(dp), dimension(1) :: values
+      logical :: success
+      integer :: ierr
+
+      call create_file(SAMPLE_FILE, [character(len=32) :: '* XYZ sample comment', '0 0 2', '0 0 -999', '0 1 8', '1 0 5', '0 0 50'])
+      ln = reshape([1, 2], [2, 1])
+      ln2lne = [1]
+      kn = reshape([1, 2, 2], [3, 1])
+      xzw = [-2.0_dp, 2.0_dp]
+      yzw = [0.0_dp, 0.0_dp]
+      xk = [0.0_dp, 0.0_dp]
+      yk = [-2.0_dp, 2.0_dp]
+      ierr = m_polygon_destructor()
+      jsferic = 0
+      coefficients = dmiss
+      coefficients(4:5) = [real(AVGTP_MEAN, dp), 1.0_dp]
+      coefficients(8) = 3.0_dp
+      values = 0.0_dp
+
+      success = timespaceinitialfield([0.0_dp], [0.0_dp], values, size(values), SAMPLE_FILE, &
+                                      SAMPLES, METHOD_AVERAGING, OPERAND_OVERRIDE, coefficients, UNC_LOC_U)
+
+      call f90_expect_true(success, 'sample initialization should accept a comment line')
+      call f90_expect_near(values(1), 5.0_dp, 1.0e-12_dp, 'the first valid sample at each location should contribute to the mean')
+      deallocate (ln, ln2lne, kn, xzw, yzw, xk, yk)
+   end subroutine test_legacy_sample_averaging_ignores_duplicates
+
+   !$gtest
+   subroutine test_legacy_sample_missing_file_fails() bind(C)
+      use fm_external_forcings_data, only: NTRANSFORMCOEF
+      use fm_location_types, only: UNC_LOC_S
+      use m_missing, only: dmiss
+      use m_polygon, only: m_polygon_destructor
+      use m_sferic, only: jsferic
+      use timespace, only: timespaceinitialfield
+      use timespace_parameters, only: SAMPLES, METHOD_TRIANGULATION, OPERAND_OVERRIDE
+
+      type(t_abort_threshold_guard) :: abort_threshold
+      real(dp), dimension(NTRANSFORMCOEF) :: coefficients
+      real(dp), dimension(1) :: values
+      logical :: success
+      integer :: ierr
+
+      ierr = m_polygon_destructor()
+      jsferic = 0
+      coefficients = dmiss
+      values = 42.0_dp
+      call abort_threshold%set(LEVEL_FATAL)
+
+      success = timespaceinitialfield([0.0_dp], [0.0_dp], values, size(values), 'nonexistent_sample_file.xyz', &
+                                      SAMPLES, METHOD_TRIANGULATION, OPERAND_OVERRIDE, coefficients, UNC_LOC_S)
+
+      call f90_expect_false(success, 'missing sample file should fail timespaceinitialfield')
+      call f90_expect_near(values(1), 42.0_dp, 1.0e-12_dp, 'target value should remain unchanged on failure')
+   end subroutine test_legacy_sample_missing_file_fails
 
    !$gtest
    subroutine test_waqparameter_polygon_preserves_uncovered_values() bind(C)
@@ -1053,6 +1159,60 @@ contains
    end subroutine test_solarradiation_scalar_netcdf_broadcast
 
    !$gtest
+   subroutine test_solarradiation_netcdf_and_sample() bind(C)
+      use dfm_error, only: DFM_NOERR
+      use fm_external_forcings, only: init_new
+      use m_meteo, only: ecInstancePtr, ec_gettimespacevalue_by_itemID, initialize_ec_module, item_solar_radiation
+      use m_sferic, only: jsferic
+      use m_wind, only: solar_radiation, solar_radiation_available
+      use m_flowtimes, only: irefdate, tunit, tzone, tstart_user
+      use m_unstruc_model_data, only: extfile_new_list
+
+      type(t_abort_threshold_guard) :: abort_threshold
+      character(len=*), parameter :: NC_FILE = 'test_solarradiation_with_sample.nc'
+      character(len=*), parameter :: EXT_FILE = 'test_solarradiation_with_sample.ext'
+      character(len=*), parameter :: SAMPLE_FILE = 'test_solarradiation_factor.xyz'
+      integer :: iresult
+      logical :: success
+
+      call create_scalar_netcdf(NC_FILE)
+      call create_file(SAMPLE_FILE, [character(len=32) :: '-1 -1 0.5', '1 -1 0.5', '0 1 0.5'])
+      call create_file(EXT_FILE, [ &
+                       '[Spatial]', &
+                       '    quantity        = solarradiation', &
+                       '    forcingFile     = '//NC_FILE, &
+                       '    forcingFileType = netcdf', &
+                       '    operand         = override', &
+                       '[Spatial]', &
+                       '    quantity        = solarradiation', &
+                       '    forcingFile     = '//SAMPLE_FILE, &
+                       '    forcingFileType = sample', &
+                       '    operand         = multiply'])
+
+      call setup_minimal_grid()
+      solar_radiation_available = .false.
+      irefdate = 20000101
+      tzone = 0.0_dp
+      tstart_user = 0.0_dp
+      jsferic = 0
+      call abort_threshold%set(LEVEL_FATAL)
+      call initialize_ec_module()
+      extfile_new_list = [EXT_FILE]
+
+      iresult = DFM_NOERR
+      call init_new(iresult)
+      call f90_expect_eq(iresult, DFM_NOERR, 'solar radiation NetCDF and sample inputs should initialize')
+      success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_solar_radiation, irefdate, tzone, tunit, 50.0_dp)
+      call f90_expect_true(success, 'solar radiation update should succeed')
+      if (allocated(solar_radiation)) then
+         call f90_expect_near(solar_radiation(1), 100.0_dp, 1.0e-6_dp, 'scalar target should receive the sample factor')
+      end if
+      call deallocate_if_allocated(solar_radiation)
+      solar_radiation_available = .false.
+      call teardown_minimal_grid()
+   end subroutine test_solarradiation_netcdf_and_sample
+
+   !$gtest
    subroutine test_located_timeseries_netcdf_is_not_scalar() bind(C)
       use m_meteo, only: initialize_ec_module
       use m_sferic, only: jsferic
@@ -1095,49 +1255,130 @@ contains
 
    !$gtest
    subroutine test_windxy_scalar_netcdf_override_and_multiply() bind(C)
-      use dfm_error, only: DFM_NOERR
-      use fm_external_forcings, only: init_new
-      use m_meteo, only: ecInstancePtr, ec_gettimespacevalue_by_itemID, initialize_ec_module, item_windxy_x
-      use m_sferic, only: jsferic
-      use m_wind, only: jawind, wx, wy
-      use m_flow, only: wdsu, wdsu_x, wdsu_y
-      use m_flowgeom, only: lnx, xu, yu
-      use m_flowtimes, only: irefdate, tunit, tzone, tstart_user
-      use m_unstruc_model_data, only: extfile_new_list
+      character(len=*), parameter :: PREFIX = 'test_windxy_factor_datavalue'
+      character(len=*), parameter :: FACTOR_EXT_FILE = PREFIX//'_multiply.ext'
 
-      type(t_abort_threshold_guard) :: abort_threshold
-      character(len=*), parameter :: NC_FILE = 'test_windxy_uniform.nc'
-      character(len=*), parameter :: EXT_FILE = 'test_windxy_uniform.ext'
-      character(len=*), parameter :: FACTOR_EXT_FILE = 'test_windxy_factor.ext'
-      logical :: success
-      integer :: iresult
-
-      call create_windxy_netcdf(NC_FILE)
-      call create_file(EXT_FILE, [ &
-                       '[Spatial]', &
-                       '    quantity        = windxy', &
-                       '    forcingFile     = '//NC_FILE, &
-                       '    forcingFileType = netcdf', &
-                       '    operand         = override'])
       call create_file(FACTOR_EXT_FILE, [ &
                        '[Spatial]', &
                        '    quantity        = windxy', &
                        '    forcingFileType = datavalue', &
                        '    dataValue       = 0.5', &
                        '    operand         = multiply'])
+      call setup_windxy_netcdf_factor(PREFIX)
+      call check_windxy_netcdf_factor(PREFIX//'.ext', FACTOR_EXT_FILE, [0.5_dp, 0.5_dp, 0.5_dp])
+      call teardown_windxy_factor_grid()
+   end subroutine test_windxy_scalar_netcdf_override_and_multiply
 
-      if (allocated(wx)) deallocate (wx)
-      if (allocated(wy)) deallocate (wy)
-      if (allocated(wdsu)) deallocate (wdsu)
-      if (allocated(wdsu_x)) deallocate (wdsu_x)
-      if (allocated(wdsu_y)) deallocate (wdsu_y)
+   !$gtest
+   subroutine test_windxy_netcdf_and_sample_triangulation() bind(C)
+      character(len=*), parameter :: PREFIX = 'test_windxy_factor_triangulation'
+      character(len=*), parameter :: FACTOR_EXT_FILE = PREFIX//'_multiply.ext'
+
+      call create_windxy_sample_factor(PREFIX//'.xyz', FACTOR_EXT_FILE, 'triangulation')
+      call setup_windxy_netcdf_factor(PREFIX)
+      call check_windxy_netcdf_factor(PREFIX//'.ext', FACTOR_EXT_FILE, [0.5_dp, 0.75_dp, 1.0_dp])
+      call teardown_windxy_factor_grid()
+   end subroutine test_windxy_netcdf_and_sample_triangulation
+
+   !$gtest
+   subroutine test_windxy_netcdf_and_sample_averaging() bind(C)
+      use m_flowgeom, only: lnx, xu, ln, ln2lne
+      use m_netw, only: xzw, yzw, xk, yk, kn
+
+      character(len=*), parameter :: PREFIX = 'test_windxy_factor_averaging'
+      character(len=*), parameter :: FACTOR_EXT_FILE = PREFIX//'_multiply.ext'
+      integer :: i
+
+      call create_windxy_sample_factor(PREFIX//'.xyz', FACTOR_EXT_FILE, 'averaging')
+      call setup_windxy_netcdf_factor(PREFIX)
+
+      ! Each flow link has a diamond averaging stencil, with its adjacent cell centres to the left and right.
+      call realloc(ln, [2, lnx], keepExisting=.false.)
+      call realloc(ln2lne, lnx, keepExisting=.false.)
+      call realloc(kn, [3, lnx], keepExisting=.false.)
+      call realloc(xzw, 2 * lnx, keepExisting=.false.)
+      call realloc(yzw, 2 * lnx, fill=0.0_dp, keepExisting=.false.)
+      call realloc(xk, 2 * lnx, keepExisting=.false.)
+      call realloc(yk, 2 * lnx, keepExisting=.false.)
+      do i = 1, lnx
+         ln(:, i) = [2 * i - 1, 2 * i]
+         ln2lne(i) = i
+         kn(:, i) = [2 * i - 1, 2 * i, 2]
+         xzw(2*i-1:2*i) = xu(i) + [-2.0_dp, 2.0_dp]
+         xk(2*i-1:2*i) = xu(i)
+         yk(2*i-1:2*i) = [-2.0_dp, 2.0_dp]
+      end do
+
+      call check_windxy_netcdf_factor(PREFIX//'.ext', FACTOR_EXT_FILE, [0.5_dp, 0.75_dp, 1.0_dp])
+      call deallocate_if_allocated(ln)
+      call deallocate_if_allocated(ln2lne)
+      call deallocate_if_allocated(kn)
+      call deallocate_if_allocated(xzw)
+      call deallocate_if_allocated(yzw)
+      call deallocate_if_allocated(xk)
+      call deallocate_if_allocated(yk)
+      call teardown_windxy_factor_grid()
+   end subroutine test_windxy_netcdf_and_sample_averaging
+
+   subroutine create_windxy_sample_factor(sample_file, factor_ext_file, method)
+      character(len=*), intent(in) :: sample_file, factor_ext_file, method
+
+      call create_file(sample_file, [character(len=32) :: &
+                       '0 0 0.5', '-0.25 -0.5 0.5', '0.25 -0.5 0.5', '0 0.5 0.5', &
+                       '10 0 0.75', '9.75 -0.5 0.75', '10.25 -0.5 0.75', '10 0.5 0.75'])
+      call create_file(factor_ext_file, [character(len=128) :: &
+                       '[Spatial]', &
+                       '    quantity            = windxy', &
+                       '    forcingFileType     = sample', &
+                       '    forcingFile         = '//sample_file, &
+                       '    interpolationMethod = '//method, &
+                       '    averagingNumMin     = 1', &
+                       '    operand             = multiply'])
+   end subroutine create_windxy_sample_factor
+
+   subroutine setup_windxy_netcdf_factor(prefix)
+      use m_wind, only: wx, wy
+      use m_flow, only: wdsu, wdsu_x, wdsu_y
+      use m_flowgeom, only: lnx, xu, yu
+
+      character(len=*), intent(in) :: prefix
+
+      call create_windxy_netcdf(prefix//'.nc')
+      call create_file(prefix//'.ext', [ &
+                       '[Spatial]', &
+                       '    quantity        = windxy', &
+                       '    forcingFile     = '//prefix//'.nc', &
+                       '    forcingFileType = netcdf', &
+                       '    operand         = override'])
+
+      call deallocate_if_allocated(wx)
+      call deallocate_if_allocated(wy)
+      call deallocate_if_allocated(wdsu)
+      call deallocate_if_allocated(wdsu_x)
+      call deallocate_if_allocated(wdsu_y)
       call setup_minimal_grid_with_points(2)
-      lnx = 2
-      if (allocated(xu)) deallocate (xu)
-      if (allocated(yu)) deallocate (yu)
-      allocate (xu(lnx), yu(lnx))
-      xu = [0.0_dp, 10.0_dp]
-      yu = 0.0_dp
+      lnx = 3
+      call realloc(xu, lnx, keepExisting=.false.)
+      call realloc(yu, lnx, fill=0.0_dp, keepExisting=.false.)
+      xu = [0.0_dp, 10.0_dp, 20.0_dp]
+   end subroutine setup_windxy_netcdf_factor
+
+   subroutine check_windxy_netcdf_factor(ext_file, factor_ext_file, factors)
+      use dfm_error, only: DFM_NOERR
+      use fm_external_forcings, only: init_new
+      use m_meteo, only: ecInstancePtr, ec_gettimespacevalue_by_itemID, initialize_ec_module, item_windxy_x
+      use m_sferic, only: jsferic
+      use m_wind, only: wx, wy
+      use m_flowgeom, only: lnx
+      use m_flowtimes, only: irefdate, tunit, tzone, tstart_user
+      use m_unstruc_model_data, only: extfile_new_list
+
+      character(len=*), intent(in) :: ext_file, factor_ext_file
+      real(dp), dimension(:), intent(in) :: factors
+      type(t_abort_threshold_guard) :: abort_threshold
+      logical :: success
+      integer :: iresult, i
+
       irefdate = 20000101
       tzone = 0.0_dp
       tstart_user = 0.0_dp
@@ -1148,35 +1389,42 @@ contains
 
       iresult = DFM_NOERR
       call init_new(iresult)
-      call f90_expect_eq(iresult, DFM_NOERR, 'windxy NetCDF and dataValue inputs should initialize')
+      call f90_expect_eq(iresult, DFM_NOERR, 'windxy NetCDF and factor inputs should initialize')
 
       success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_windxy_x, &
                                                irefdate, tzone, tunit, 0.0_dp)
       call f90_expect_true(success, 'windxy update at t=0 should succeed')
-      call f90_expect_near(wx(1), 1.0_dp, 1.0e-6_dp, 'first x target should be overridden and multiplied at t=0')
-      call f90_expect_near(wx(2), 1.0_dp, 1.0e-6_dp, 'second x target should be overridden and multiplied at t=0')
-      call f90_expect_near(wy(1), -2.0_dp, 1.0e-6_dp, 'first y target should be overridden and multiplied at t=0')
-      call f90_expect_near(wy(2), -2.0_dp, 1.0e-6_dp, 'second y target should be overridden and multiplied at t=0')
+      do i = 1, lnx
+         call f90_expect_near(wx(i), 2.0_dp * factors(i), 1.0e-6_dp, 'wind x should use the local factor at t=0')
+         call f90_expect_near(wy(i), -4.0_dp * factors(i), 1.0e-6_dp, 'wind y should use the local factor at t=0')
+      end do
 
       success = ec_gettimespacevalue_by_itemID(ecInstancePtr, item_windxy_x, &
                                                irefdate, tzone, tunit, 50.0_dp)
       call f90_expect_true(success, 'windxy update at t=50 should succeed')
-      call f90_expect_near(wx(1), 2.0_dp, 1.0e-6_dp, 'first x target should be interpolated and multiplied at t=50')
-      call f90_expect_near(wx(2), 2.0_dp, 1.0e-6_dp, 'second x target should be interpolated and multiplied at t=50')
-      call f90_expect_near(wy(1), -2.0_dp, 1.0e-6_dp, 'first y target should use the available time level at t=50')
-      call f90_expect_near(wy(2), -2.0_dp, 1.0e-6_dp, 'second y target should use the available time level at t=50')
+      do i = 1, lnx
+         call f90_expect_near(wx(i), 4.0_dp * factors(i), 1.0e-6_dp, 'wind x should use the local factor at t=50')
+         call f90_expect_near(wy(i), -4.0_dp * factors(i), 1.0e-6_dp, 'wind y should use the local factor at t=50')
+      end do
+
+   end subroutine check_windxy_netcdf_factor
+
+   subroutine teardown_windxy_factor_grid()
+      use m_wind, only: jawind, wx, wy
+      use m_flow, only: wdsu, wdsu_x, wdsu_y
+      use m_flowgeom, only: lnx, xu, yu
 
       jawind = 0
       lnx = 0
-      if (allocated(xu)) deallocate (xu)
-      if (allocated(yu)) deallocate (yu)
-      if (allocated(wx)) deallocate (wx)
-      if (allocated(wy)) deallocate (wy)
-      if (allocated(wdsu)) deallocate (wdsu)
-      if (allocated(wdsu_x)) deallocate (wdsu_x)
-      if (allocated(wdsu_y)) deallocate (wdsu_y)
+      call deallocate_if_allocated(xu)
+      call deallocate_if_allocated(yu)
+      call deallocate_if_allocated(wx)
+      call deallocate_if_allocated(wy)
+      call deallocate_if_allocated(wdsu)
+      call deallocate_if_allocated(wdsu_x)
+      call deallocate_if_allocated(wdsu_y)
       call teardown_minimal_grid()
-   end subroutine test_windxy_scalar_netcdf_override_and_multiply
+   end subroutine teardown_windxy_factor_grid
 
    !$gtest
    subroutine test_scalar_netcdf_target_index_updates_complete_coordinate() bind(C)
@@ -2554,22 +2802,41 @@ contains
       call teardown_minimal_grid()
    end subroutine test_initial_salinity_netcdf_interpolates_at_start
 
+   ! CDL lists dimensions in the reverse of the NetCDF Fortran API order.
    !$gtest
    subroutine test_initial_3d_salinity_two_timestamps() bind(C)
-      call run_initial_3d_salinity_case('two_timestamps', .true., 2, 9.0_dp)
+      call run_initial_3d_salinity_case('two_timestamps', 2, 'time, depth, y, x', &
+                                       '21, 23, 25, 27, 1, 3, 5, 7, 31, 33, 35, 37, 11, 13, 15, 17', 9.0_dp)
    end subroutine test_initial_3d_salinity_two_timestamps
 
    !$gtest
    subroutine test_initial_3d_salinity_one_timestamp() bind(C)
-      call run_initial_3d_salinity_case('one_timestamp', .true., 1, 4.0_dp)
+      call run_initial_3d_salinity_case('one_timestamp', 1, 'time, depth, y, x', '21, 23, 25, 27, 1, 3, 5, 7', 4.0_dp)
    end subroutine test_initial_3d_salinity_one_timestamp
 
    !$gtest
    subroutine test_initial_3d_salinity_timeless() bind(C)
-      call run_initial_3d_salinity_case('timeless', .false., 1, 4.0_dp)
+      call run_initial_3d_salinity_case('timeless', 0, 'depth, y, x', '21, 23, 25, 27, 1, 3, 5, 7', 4.0_dp)
    end subroutine test_initial_3d_salinity_timeless
 
-   subroutine run_initial_3d_salinity_case(case_name, with_time, snapshot_count, expected_surface)
+   !$gtest
+   subroutine test_initial_3d_salinity_permuted_axes() bind(C)
+      call run_initial_3d_salinity_case('permuted_time', 2, 'x, depth, y, time', &
+                                       '21, 31, 25, 35, 1, 11, 5, 15, 23, 33, 27, 37, 3, 13, 7, 17', &
+                                       9.5_dp, sample_x=0.5_dp)
+      call run_initial_3d_salinity_case('permuted_timeless', 0, 'x, y, depth', &
+                                       '21, 1, 25, 5, 23, 3, 27, 7', 4.5_dp, sample_x=0.5_dp)
+   end subroutine test_initial_3d_salinity_permuted_axes
+
+   !$gtest
+   subroutine test_initial_3d_salinity_uses_first_extra_slice() bind(C)
+      call run_initial_3d_salinity_case('extra_axis', 2, 'x, depth, member, y, time', &
+                                       '21, 31, 25, 35, 121, 131, 125, 135, 1, 11, 5, 15, 101, 111, 105, 115, '// &
+                                       '23, 33, 27, 37, 123, 133, 127, 137, 3, 13, 7, 17, 103, 113, 107, 117', &
+                                       9.5_dp, sample_x=0.5_dp)
+   end subroutine test_initial_3d_salinity_uses_first_extra_slice
+
+   subroutine run_initial_3d_salinity_case(case_name, snapshot_count, field_dimensions, field_values, expected_surface, sample_x)
       use m_flow, only: sa1, kmx, ndkx, kbot, ktop, zws, zcs, layertype, LAYTP_SIGMA
       use m_flowparameters, only: jasal
       use m_flowtimes, only: irefdate, tzone, tstart_user
@@ -2579,9 +2846,11 @@ contains
 
       type(t_abort_threshold_guard) :: abort_threshold
       character(len=*), intent(in) :: case_name
-      logical, intent(in) :: with_time
       integer, intent(in) :: snapshot_count
+      character(len=*), intent(in) :: field_dimensions
+      character(len=*), intent(in) :: field_values
       real(dp), intent(in) :: expected_surface
+      real(dp), intent(in), optional :: sample_x
 
       character(len=64) :: nc_file, ext_file
       type(tree_data), pointer :: bnd_ptr, block_ptr
@@ -2590,11 +2859,21 @@ contains
       integer :: saved_jasal
       character(len=1024) :: ec_message
 
+      nc_file = 'test_initial_3d_salinity_'//case_name//'.nc'
+      ext_file = 'test_initial_3d_salinity_'//case_name//'.ext'
+      if (.not. create_layered_salinity_netcdf(trim(nc_file), snapshot_count, field_dimensions, field_values)) then
+         return
+      end if
+
       saved_kmx = kmx
       saved_ndkx = ndkx
       saved_layertype = layertype
       saved_jasal = jasal
       call setup_minimal_grid()
+      if (present(sample_x)) then
+         ! An off-centre point distinguishes X and Y in the interpolated result.
+         xz(1) = sample_x
+      end if
       kmx = 2
       ndkx = 3
       layertype = LAYTP_SIGMA
@@ -2611,11 +2890,7 @@ contains
       tstart_user = 50.0_dp
       jsferic = 0
       call abort_threshold%set(LEVEL_FATAL)
-      write (nc_file, '(a,a,a)') 'test_initial_3d_salinity_', trim(case_name), '.nc'
-      write (ext_file, '(a,a,a)') 'test_initial_3d_salinity_', trim(case_name), '.ext'
       call initialize_ec_module()
-      call create_initial_gridded_netcdf(trim(nc_file), 'field', with_time=with_time, &
-                                         snapshot_count=snapshot_count, with_depth=.true.)
       call create_file(trim(ext_file), [ &
                        '[Spatial]', &
                        '    quantity            = initialSalinity', &
