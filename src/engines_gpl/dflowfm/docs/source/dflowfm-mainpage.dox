@@ -40,6 +40,12 @@ The command line resolves the selection once into generic capability flags (<tt>
 not participant names. Future couplings can reuse the same capabilities without changing those runtime paths.
 Only enabled capabilities require their associated meshes. A configuration with no field-writing capability must not request initial field data.
 Coupled source/sink names use the participant-independent prefix <tt>preCICE_</tt>.
+
+Run <tt>dflowfm --export-precice-capabilities fm-capabilities.json</tt> to export the adapter's declared meshes and
+directional quantity exchanges without loading a model or initializing preCICE. On Windows, use <tt>dflowfm-cli.exe</tt>.
+The export enables all entries in the JSON independently of runtime activity; entries marked <tt>implemented: false</tt>
+are not yet connected to runtime exchange. Editing the JSON does not currently change model execution.
+
 The diagram below describes the case with all three field-exchange capabilities enabled.
 Engines use the builder for configuration and the shared facade for lifecycle calls, not the concrete adapter.
 

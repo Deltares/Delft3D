@@ -44,7 +44,7 @@ module m_read_commandline
 contains
 
    function read_commandline() result(istat)
-      use, intrinsic :: iso_fortran_env, only: output_unit
+      use, intrinsic :: iso_fortran_env, only: output_unit, error_unit
       use m_commandline_option
       use unstruc_model
       use m_gui, only: jagui
@@ -65,6 +65,7 @@ contains
       use precice, only: precicef_get_version_information
       use precice_adapter_facade, only: precice_adapter_enable
       use m_precice_coupling_settings, only: precice_coupling_settings_t, precice_coupling_settings, resolve_precice_coupling
+      use fm_precice_adapter, only: export_capabilities
       implicit none(type, external)
 
       integer :: istat !< Returned result status
@@ -265,6 +266,19 @@ contains
                write (*, '(a)') '         but their vertical location might be incorrect (at the first preCICE time-window only).'
             end if
             call precice_adapter_enable()
+
+         case ('export-precice-capabilities')
+            if (ncount /= 2 .or. k /= 1 .or. Nkeys /= 0) then
+               write (error_unit, '(a)') 'Usage: dflowfm --export-precice-capabilities FILE.json'
+               stop 1
+            end if
+            call get_command_argument(2, inarg)
+            call export_capabilities(trim(inarg), coupling_valid)
+            if (.not. coupling_valid) then
+               stop 1
+            end if
+            istat = DFM_EXIT
+            return
 
          case ('h', 'help')
             call print_help_commandline()

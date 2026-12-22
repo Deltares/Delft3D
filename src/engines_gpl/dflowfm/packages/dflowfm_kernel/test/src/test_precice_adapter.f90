@@ -10,6 +10,51 @@ module m_test_precice_adapter
 contains
 
    !$gtest
+   !> The complete declaration snapshot is available before constructing an FM model.
+   subroutine test_precice_capability_declarations() bind(C)
+      use fm_precice_adapter, only: get_capabilities
+      use precice_adapter_capabilities, only: mesh_t, quantity_t
+      type(mesh_t), dimension(:), allocatable :: meshes
+      type(quantity_t), dimension(:), allocatable :: quantities
+      integer :: i
+
+      call get_capabilities(meshes, quantities)
+      call f90_expect_eq(size(meshes), 3, 'All declared meshes, including 3D without a loaded model')
+      call f90_expect_eq(size(quantities), 43, 'All declared quantity and mesh exchanges')
+      call f90_expect_false(any(quantities%is_active), 'Declarations are independent of coupling profiles')
+      call f90_expect_eq(count(quantities%standard_name == 'C01' .and. quantities%direction == 'write' .and. &
+         quantities%mesh_name == 'fm_flow_cells_3d'), 1, 'C01 is written on the 3D mesh')
+      call f90_expect_eq(count(quantities%standard_name == 'C01' .and. quantities%direction == 'read' .and. &
+         quantities%mesh_name == 'sources_sinks_nodes'), 1, 'C01 is read on the source/sink mesh')
+      call f90_expect_eq(count(quantities%standard_name == 'C10'), 2, 'Last constituent has both directions')
+      do i = 1, size(quantities)
+         call f90_expect_true(any(meshes%name == quantities(i)%mesh_name), 'Every quantity references a declared mesh')
+         call f90_expect_true(quantities(i)%direction == 'read' .or. quantities(i)%direction == 'write', &
+                              'Every quantity has a direction')
+      end do
+      call f90_expect_eq(count(.not. quantities%implemented), 8, 'Wave-read declarations are marked unwired')
+      call f90_expect_false(meshes(3)%provided, 'Source/sink mesh is peer-provided')
+   end subroutine test_precice_capability_declarations
+
+   !$gtest
+   !> The received constituent buffer is resized with the source/sink mesh and released at finalization.
+   subroutine test_constituent_read_buffer_lifecycle() bind(C)
+      use fm_precice_adapter, only: precice_adapter_t, precice_adapter_allocate_read_arrays
+      type(precice_adapter_t) :: adapter
+
+      call precice_adapter_allocate_read_arrays(adapter, 2)
+      if (.not. f90_assert_true(allocated(adapter%sources_sinks_constituents), 'Read buffer is allocated')) then
+         return
+      end if
+      call f90_expect_eq(size(adapter%sources_sinks_constituents, 1), 10, 'Buffer has all constituent slots')
+      call f90_expect_eq(size(adapter%sources_sinks_constituents, 2), 2, 'Buffer matches source/sink mesh')
+      call precice_adapter_allocate_read_arrays(adapter, 1)
+      call f90_expect_eq(size(adapter%sources_sinks_constituents, 2), 1, 'Buffer follows mesh resizing')
+      call adapter%finalize()
+      call f90_expect_false(allocated(adapter%sources_sinks_constituents), 'Finalization releases the read buffer')
+   end subroutine test_constituent_read_buffer_lifecycle
+
+   !$gtest
    !> Restart initialization must fail without creating or finalizing a preCICE participant.
    subroutine test_precice_restart_initialization_failure() bind(C)
       use fm_precice_adapter, only: precice_adapter_t
@@ -145,7 +190,10 @@ contains
             call f90_expect_eq(built_adapter%quantities%bl%is_active, write_2d_flow, "Bed level exchange")
             call f90_expect_eq(built_adapter%quantities%rho%is_active, write_3d_flow, "Density exchange")
             call f90_expect_eq(built_adapter%quantities%flow_velocity_3d%is_active, write_3d_flow, "Velocity exchange")
-            call f90_expect_true(all(built_adapter%quantities%constituents%is_active .eqv. write_3d_flow), "Constituent exchange")
+            call f90_expect_true(all(built_adapter%quantities%constituent_writes%is_active .eqv. write_3d_flow), &
+                                 "Constituent writes")
+            call f90_expect_true(all(built_adapter%quantities%constituent_reads%is_active .eqv. read_sources_sinks), &
+                                 "Constituent reads")
             call f90_expect_eq(built_adapter%settings%read_sources_sinks, read_sources_sinks, "Source/sink reading")
             call f90_expect_eq(built_adapter%quantities%sources_sinks_discharge%is_active, read_sources_sinks, "Discharge exchange")
             call f90_expect_eq(allocated(built_adapter%cell_center_mesh_3d_name), write_3d_flow, "3D mesh only for 3D writing")

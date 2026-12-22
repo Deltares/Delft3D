@@ -43,3 +43,50 @@ and the synchronization check reports one if the adapter was not successfully in
 Reading and writing only act at a synchronization moment, which only the check can set, so they do nothing otherwise.
 An adapter reports known initialization failures through `success` and must safely finalize even if initialization failed.
 The preCICE Fortran bindings do not return a status, so `success` cannot report failures inside those calls.
+
+## Export declared capabilities
+
+Both executables can write a declaration-only JSON snapshot without model input
+or preCICE initialization:
+
+```text
+dflowfm --export-precice-capabilities fm-capabilities.json
+wave --export-precice-capabilities dwaves-capabilities.json
+```
+
+On Windows use `dflowfm-cli.exe` and `wave.exe` (the build target is `wave_exe`).
+Run the export option by itself with one output filename. It replaces that file;
+missing arguments and IO failures produce a diagnostic and nonzero exit status.
+
+The shared `precice_adapter_capabilities` module defines `mesh_t`, `quantity_t`
+and the JSON writer. Each engine supplies declarations from its own adapter;
+there is no source-code parser, model inspection or separate tool-side catalogue.
+Default participant and mesh names are also used by runtime construction.
+
+Format version 1 contains:
+
+| Field | Contents |
+| --- | --- |
+| `format_version` | JSON format version, currently `1` |
+| `participant` | Default preCICE participant name |
+| `version` | Engine version/build identification |
+| `meshes` | Mesh declarations: `name`, `dimensions`, `provided`, and `is_active` |
+| `quantities` | Exchange declarations: `name`, `implemented`, `mesh`, `direction`, and `is_active` |
+
+Each quantity entry describes one read or write on a mesh. A quantity used on
+multiple meshes has a separate entry for each exchange. Exported `is_active`
+values are always `true` for both meshes and quantities, independently of
+runtime activity. This includes declarations marked `implemented: false`;
+those exchanges do not yet work even though their export selection is enabled.
+
+FM exports three meshes and 43 exchange entries, including `C01` through `C10`
+on both the 3D and source/sink meshes.
+Eight wave-read declarations are marked `implemented: false`. D-Waves currently
+exports its first-grid mesh and an empty quantity list: its data exchange routines
+are placeholders. A declaration does not guarantee availability in a particular
+model (for example, 3D fields require layers).
+
+This snapshot is metadata for users and future coupling tools, **not yet** a runtime
+adapter configuration or preCICE XML. Editing `is_active` currently has no effect
+on model execution. Loading selections, aliasing, generic
+exchange loops and Meta-Configurator translation are not implemented here.

@@ -7,6 +7,7 @@
 !! It also contains utilities to publish model quantities to preCICE meshes.
 module fm_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
+   use precice_adapter_capabilities, only: mesh_t, quantity_t, write_capabilities
    use m_precice_coupling_settings, only: precice_coupling_settings_t
    use m_source_sink, only: source_sinks, source_sink_all_discharges, FLOWCELL_SINK, FLOWCELL_SOURCE, SINK_SIDE, SOURCE_SIDE
    use precision, only: dp
@@ -21,54 +22,96 @@ module fm_precice_adapter
    public :: precice_adapter_add_to_fm_administration !> Needs to be public for unittesting
    public :: precice_adapter_deallocate_read_arrays !> Needs to be public for unittesting
    public :: precice_adapter_allocate_read_arrays !> Needs to be public for unittesting
+   public :: get_capabilities, export_capabilities
+   public :: DEFAULT_PARTICIPANT_NAME, CELL_CENTER_MESH_2D, CELL_CENTER_MESH_3D, SOURCES_SINKS_MESH
 
-   !> Maximum length for preCICE standard name strings stored in quantity_t.
-   integer, parameter :: MAX_STANDARD_NAME_LENGTH = 50
+   !> Default participant name used by runtime construction and capability export.
+   character(len=*), parameter :: DEFAULT_PARTICIPANT_NAME = 'fm'
 
-   !> Fixed number of constituents we communicate.
-   integer, parameter :: NUM_COUPLED_CONSTITUENTS = 10
+   !> Declared cell-center mesh for 2D fields.
+   type(mesh_t), parameter :: CELL_CENTER_MESH_2D = mesh_t(name='fm_flow_cells', dimensions=2)
+   !> Declared cell/layer mesh for 3D fields.
+   type(mesh_t), parameter :: CELL_CENTER_MESH_3D = mesh_t(name='fm_flow_cells_3d', dimensions=3)
+   !> Declared peer-provided source/sink mesh.
+   type(mesh_t), parameter :: SOURCES_SINKS_MESH = &
+      mesh_t(name='sources_sinks_nodes', dimensions=2, provided=.false.)
 
-   !> A single quantity that can be exchanged with preCICE.
-   type :: quantity_t
-      character(kind=c_char, len=MAX_STANDARD_NAME_LENGTH) :: standard_name = ''
-      logical :: is_active = .false. !> Flag indicating if this quantity should be exchanged with preCICE
-   end type quantity_t
+   !> Shared preCICE names for the constituent read and write declarations.
+   type(quantity_t), parameter :: CONSTITUENT_QUANTITIES(*) = [ &
+      quantity_t(standard_name='C01'), quantity_t(standard_name='C02'), &
+      quantity_t(standard_name='C03'), quantity_t(standard_name='C04'), &
+      quantity_t(standard_name='C05'), quantity_t(standard_name='C06'), &
+      quantity_t(standard_name='C07'), quantity_t(standard_name='C08'), &
+      quantity_t(standard_name='C09'), quantity_t(standard_name='C10')]
+
+   !> Fixed number of declared constituents we communicate.
+   integer, parameter :: NUM_COUPLED_CONSTITUENTS = size(CONSTITUENT_QUANTITIES)
+   !> Constituent exchanges written on the 3D cell-center mesh.
+   type(quantity_t), parameter :: CONSTITUENT_WRITES(*) = [ &
+      (quantity_t(standard_name=CONSTITUENT_QUANTITIES(i)%standard_name, &
+                  mesh_name=CELL_CENTER_MESH_3D%name, direction='write'), integer :: i = 1, NUM_COUPLED_CONSTITUENTS)]
+   !> Constituent exchanges read on the source/sink mesh.
+   type(quantity_t), parameter :: CONSTITUENT_READS(*) = [ &
+      (quantity_t(standard_name=CONSTITUENT_QUANTITIES(i)%standard_name, &
+                  mesh_name=SOURCES_SINKS_MESH%name, direction='read'), integer :: i = 1, NUM_COUPLED_CONSTITUENTS)]
 
    !> Container with all quantities used by the adapter.
    type :: quantities_t
       ! Writing
-      type(quantity_t) :: bl = quantity_t(standard_name="sea_floor_depth_below_geoid", is_active=.false.)
-      type(quantity_t) :: s1 = quantity_t(standard_name="sea_surface_height", is_active=.false.)
-      type(quantity_t) :: rho = quantity_t(standard_name="sea_water_potential_density", is_active=.false.)
-      type(quantity_t) :: flow_velocity_3d = quantity_t(standard_name="flow_velocity_3d", is_active=.false.)
-      ! Constituents (reading and writing)
-      type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituents
+      type(quantity_t) :: bl = quantity_t(standard_name="sea_floor_depth_below_geoid", &
+                                        mesh_name=CELL_CENTER_MESH_2D%name, direction='write')
+      type(quantity_t) :: s1 = quantity_t(standard_name="sea_surface_height", &
+                                         mesh_name=CELL_CENTER_MESH_2D%name, direction='write')
+      type(quantity_t) :: rho = quantity_t(standard_name="sea_water_potential_density", &
+                                         mesh_name=CELL_CENTER_MESH_3D%name, direction='write')
+      type(quantity_t) :: flow_velocity_3d = quantity_t(standard_name="flow_velocity_3d", &
+                                                      mesh_name=CELL_CENTER_MESH_3D%name, direction='write')
+      type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituent_writes = CONSTITUENT_WRITES !< 3D writes.
+      type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituent_reads = CONSTITUENT_READS !< Source/sink reads.
       ! Reading (sources/sinks)
-      type(quantity_t) :: sinks_x = quantity_t(standard_name="sinks_x", is_active=.false.)
-      type(quantity_t) :: sinks_y = quantity_t(standard_name="sinks_y", is_active=.false.)
-      type(quantity_t) :: sinks_z_min = quantity_t(standard_name="sinks_z_min", is_active=.false.)
-      type(quantity_t) :: sinks_z_max = quantity_t(standard_name="sinks_z_max", is_active=.false.)
-      type(quantity_t) :: sources_x = quantity_t(standard_name="sources_x", is_active=.false.)
-      type(quantity_t) :: sources_y = quantity_t(standard_name="sources_y", is_active=.false.)
-      type(quantity_t) :: sources_z_min = quantity_t(standard_name="sources_z_min", is_active=.false.)
-      type(quantity_t) :: sources_z_max = quantity_t(standard_name="sources_z_max", is_active=.false.)
-      type(quantity_t) :: sources_sinks_discharge = quantity_t(standard_name="sources_sinks_discharge", is_active=.false.)
-      type(quantity_t) :: sources_velocity_magnitude = quantity_t(standard_name="sources_velocity_magnitude", is_active=.false.)
-      type(quantity_t) :: sources_velocity_direction = quantity_t(standard_name="sources_velocity_direction", is_active=.false.)
+      type(quantity_t) :: sinks_x = quantity_t(standard_name="sinks_x", mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sinks_y = quantity_t(standard_name="sinks_y", mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sinks_z_min = quantity_t(standard_name="sinks_z_min", &
+                                                   mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sinks_z_max = quantity_t(standard_name="sinks_z_max", &
+                                                   mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sources_x = quantity_t(standard_name="sources_x", &
+                                                 mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sources_y = quantity_t(standard_name="sources_y", &
+                                                 mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sources_z_min = quantity_t(standard_name="sources_z_min", &
+                                                     mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sources_z_max = quantity_t(standard_name="sources_z_max", &
+                                                     mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sources_sinks_discharge = quantity_t(standard_name="sources_sinks_discharge", &
+                                                            mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sources_velocity_magnitude = quantity_t(standard_name="sources_velocity_magnitude", &
+                                                               mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sources_velocity_direction = quantity_t(standard_name="sources_velocity_direction", &
+                                                               mesh_name=SOURCES_SINKS_MESH%name, direction='read')
       ! Reading from 2d mesh
       ! wave_significant_height and from_direction are combined into a vector, so that preCICE remapping will not break the relationship between them.
-      type(quantity_t) :: wave_significant_height_vector_from_direction = quantity_t(standard_name="wave_significant_height_vector_from_direction", is_active=.false.)
-      type(quantity_t) :: wave_estimated_peak_period = quantity_t(standard_name="wave_estimated_peak_period", is_active=.false.)
-      type(quantity_t) :: wave_force = quantity_t(standard_name="wave_force", is_active=.false.)
+      type(quantity_t) :: wave_significant_height_vector_from_direction = &
+         quantity_t(standard_name="wave_significant_height_vector_from_direction", &
+                    implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+      type(quantity_t) :: wave_estimated_peak_period = quantity_t(standard_name="wave_estimated_peak_period", &
+         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+      type(quantity_t) :: wave_force = quantity_t(standard_name="wave_force", &
+         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       ! sbxwav/sbywav (vector, no STD name)
-      type(quantity_t) :: wave_forcing_term_in_water_body = quantity_t(standard_name="wave_forcing_term_in_water_body", is_active=.false.)
+      type(quantity_t) :: wave_forcing_term_in_water_body = quantity_t(standard_name="wave_forcing_term_in_water_body", &
+         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       ! mxwav/mywav (vector, no STD name)
-      type(quantity_t) :: wave_mass_flux = quantity_t(standard_name="wave_mass_flux", is_active=.false.)
+      type(quantity_t) :: wave_mass_flux = quantity_t(standard_name="wave_mass_flux", &
+         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       ! uorbwav (no STD name)
-      type(quantity_t) :: wave_orbital_velocity = quantity_t(standard_name="wave_orbital_velocity", is_active=.false.)
+      type(quantity_t) :: wave_orbital_velocity = quantity_t(standard_name="wave_orbital_velocity", &
+         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       ! dsurf (dissipation due to breaking at the free surface) and dwcap (dissipation due to white capping)
-      type(quantity_t) :: wave_dissipation_surface_breaking = quantity_t(standard_name="wave_dissipation_surface_breaking", is_active=.false.)
-      type(quantity_t) :: wave_dissipation_whitecapping = quantity_t(standard_name="wave_dissipation_whitecapping", is_active=.false.)
+      type(quantity_t) :: wave_dissipation_surface_breaking = quantity_t(standard_name="wave_dissipation_surface_breaking", &
+         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+      type(quantity_t) :: wave_dissipation_whitecapping = quantity_t(standard_name="wave_dissipation_whitecapping", &
+         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
    end type quantities_t
 
    !> Concrete preCICE adapter implementation.
@@ -124,6 +167,44 @@ module fm_precice_adapter
 
 contains
 
+   !> Collect all declared exchanges, including those unavailable in a particular model.
+   !! No model-dependent adapter or preCICE participant is constructed.
+   subroutine get_capabilities(meshes, quantities)
+      type(mesh_t), dimension(:), allocatable, intent(out) :: meshes !< Declared meshes.
+      type(quantity_t), dimension(:), allocatable, intent(out) :: quantities !< Declared mesh/direction exchanges.
+      type(quantities_t) :: declarations
+
+      meshes = [CELL_CENTER_MESH_2D, CELL_CENTER_MESH_3D, SOURCES_SINKS_MESH]
+      quantities = [declarations%bl, declarations%s1, declarations%rho, declarations%flow_velocity_3d, &
+         declarations%constituent_writes, declarations%constituent_reads, declarations%sinks_x, declarations%sinks_y, &
+         declarations%sinks_z_min, declarations%sinks_z_max, declarations%sources_x, declarations%sources_y, &
+         declarations%sources_z_min, declarations%sources_z_max, declarations%sources_sinks_discharge, &
+         declarations%sources_velocity_magnitude, declarations%sources_velocity_direction, &
+         declarations%wave_significant_height_vector_from_direction, declarations%wave_estimated_peak_period, &
+         declarations%wave_force, declarations%wave_forcing_term_in_water_body, declarations%wave_mass_flux, &
+         declarations%wave_orbital_velocity, declarations%wave_dissipation_surface_breaking, &
+         declarations%wave_dissipation_whitecapping]
+   end subroutine get_capabilities
+
+   !> Export all declarations and report IO errors without loading a model or starting preCICE.
+   subroutine export_capabilities(filename, success)
+      use, intrinsic :: iso_fortran_env, only: error_unit
+      use dflowfm_version_module, only: dflowfm_version_id, getfullversionstring_dflowfm
+      character(len=*), intent(in) :: filename !< Output JSON path.
+      logical, intent(out) :: success !< Whether the snapshot was written.
+      type(mesh_t), dimension(:), allocatable :: meshes
+      type(quantity_t), dimension(:), allocatable :: quantities
+      character(len=len(dflowfm_version_id)) :: version
+      character(len=:), allocatable :: error_message
+
+      call get_capabilities(meshes, quantities)
+      call getfullversionstring_dflowfm(version)
+      call write_capabilities(filename, DEFAULT_PARTICIPANT_NAME, trim(version), meshes, quantities, success, error_message)
+      if (.not. success) then
+         write (error_unit, '(a)') 'Cannot export preCICE capabilities to "'//filename//'": '//error_message
+      end if
+   end subroutine export_capabilities
+
    !===========================================================================
    !> Constructor for `precice_adapter_t`.
    !! Allocates and populates a new adapter instance with the provided settings and mesh coordinates.
@@ -152,9 +233,6 @@ contains
       type(precice_coupling_settings_t), intent(in) :: settings !< Resolved coupling capabilities.
       type(precice_adapter_t), pointer :: adapter_instance
 
-      character(len=3) :: constituent_name
-      integer :: constituent_index
-
       allocate (adapter_instance)
       adapter_instance%config_file = config_file
       adapter_instance%name = name
@@ -179,12 +257,6 @@ contains
       adapter_instance%mesh_2d_size = mesh_2d_size
       adapter_instance%cell_center_mesh_coordinates_2d = cell_center_mesh_coordinates_2d
 
-      ! Set up constituents (fixed to NUM_COUPLED_CONSTITUENTS and named C01..C10 for now)
-      do constituent_index = 1, NUM_COUPLED_CONSTITUENTS
-         write (constituent_name, '(A, I2.2)') 'C', constituent_index
-         adapter_instance%quantities%constituents(constituent_index) = quantity_t(standard_name=constituent_name, is_active=.false.)
-      end do
-
       adapter_instance%settings = settings
       call precice_adapter_select_quantities(adapter_instance)
    end function precice_adapter_constructor
@@ -201,7 +273,8 @@ contains
       self%quantities%rho%is_active = self%settings%write_3d_flow
       self%quantities%flow_velocity_3d%is_active = self%settings%write_3d_flow
       do constituent_index = 1, NUM_COUPLED_CONSTITUENTS
-         self%quantities%constituents(constituent_index)%is_active = self%settings%write_3d_flow
+         self%quantities%constituent_writes(constituent_index)%is_active = self%settings%write_3d_flow
+         self%quantities%constituent_reads(constituent_index)%is_active = self%settings%read_sources_sinks
       end do
       self%quantities%sinks_x%is_active = self%settings%read_sources_sinks
       self%quantities%sinks_y%is_active = self%settings%read_sources_sinks
@@ -509,7 +582,7 @@ contains
                                   flow_velocity_3d_buffer, len(self%cell_center_mesh_3d_name), len_trim(self%quantities%flow_velocity_3d%standard_name))
       end if
       ! Write constituents. At the moment we support only up to NUM_COUPLED_CONSTITUENTS (=10).
-      if (.not. any(self%quantities%constituents%is_active)) then
+      if (.not. any(self%quantities%constituent_writes%is_active)) then
          return
       end if
       if (numconst > NUM_COUPLED_CONSTITUENTS) then
@@ -519,14 +592,15 @@ contains
          allocate (scalar_3d_buffer(self%mesh_3d_size))
       end if
       do constituent_index = 1, min(NUM_COUPLED_CONSTITUENTS, numconst)
-         if (.not. self%quantities%constituents(constituent_index)%is_active) then
+         if (.not. self%quantities%constituent_writes(constituent_index)%is_active) then
             cycle
          end if
          call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, constituents(constituent_index, :), scalar_3d_buffer)
-         call precicef_write_data(self%cell_center_mesh_3d_name, self%quantities%constituents(constituent_index)%standard_name, &
+         call precicef_write_data(self%cell_center_mesh_3d_name, &
+                                  self%quantities%constituent_writes(constituent_index)%standard_name, &
                                   size(self%vertex_ids_3d), self%vertex_ids_3d, &
                                   scalar_3d_buffer, len(self%cell_center_mesh_3d_name), &
-                                  len_trim(self%quantities%constituents(constituent_index)%standard_name))
+                                  len_trim(self%quantities%constituent_writes(constituent_index)%standard_name))
       end do
    end subroutine precice_adapter_write_data
 
@@ -651,12 +725,13 @@ contains
       ! Read constituents
       do constituent_index = 1, min(NUM_COUPLED_CONSTITUENTS, numconst)
          call precicef_read_data(self%sources_sinks_mesh_name, &
-                                 self%quantities%constituents(constituent_index)%standard_name, &
+                                 self%quantities%constituent_reads(constituent_index)%standard_name, &
                                  self%mesh_sources_sinks_size, &
                                  self%vertex_ids_sources_sinks, &
                                  current_time_in_window, &
                                  self%sources_sinks_constituents(constituent_index, :), &
-                                 len(self%sources_sinks_mesh_name), len_trim(self%quantities%constituents(constituent_index)%standard_name))
+                                 len(self%sources_sinks_mesh_name), &
+                                 len_trim(self%quantities%constituent_reads(constituent_index)%standard_name))
       end do
    end subroutine precice_adapter_read_source_sink_data
 

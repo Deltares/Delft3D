@@ -28,6 +28,20 @@ module m_test_wave_precice_adapter
 
 contains
 
+   !$gtest
+   !> D-Waves declares its mesh without claiming that placeholder exchanges are implemented.
+   subroutine test_wave_precice_capability_declarations() bind(C)
+      use wave_precice_adapter, only: get_capabilities
+      use precice_adapter_capabilities, only: mesh_t, quantity_t
+      type(mesh_t), dimension(:), allocatable :: meshes
+      type(quantity_t), dimension(:), allocatable :: quantities
+
+      call get_capabilities(meshes, quantities)
+      call f90_expect_eq(size(meshes), 1, 'Mesh metadata is available without a SWAN grid')
+      call f90_expect_streq(trim(meshes(1)%name), 'dwaves_2d_nodes', 'Declared first-grid mesh')
+      call f90_expect_eq(size(quantities), 0, 'No quantity exchange is implemented yet')
+   end subroutine test_wave_precice_capability_declarations
+
    subroutine test_adapter_initialize(self, success)
       class(test_adapter_t), intent(inout) :: self
       logical, intent(out) :: success

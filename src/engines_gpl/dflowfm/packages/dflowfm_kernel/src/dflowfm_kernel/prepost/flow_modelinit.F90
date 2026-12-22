@@ -132,6 +132,8 @@ contains
       use m_fill_constituents, only: fill_constituents
       use precice_adapter_facade, only: precice_adapter_is_enabled, precice_adapter_register, precice_adapter_interface_t
       use fm_precice_adapter_builder, only: precice_adapter_builder_t
+      use fm_precice_adapter, only: DEFAULT_PARTICIPANT_NAME, CELL_CENTER_MESH_2D, &
+                                   CELL_CENTER_MESH_3D, SOURCES_SINKS_MESH
       use m_precice_coupling_settings, only: precice_coupling_settings
       use m_flowparameters, only: map_write_settings
       use m_unc_flowgeom, only: build_flowgeom
@@ -635,15 +637,15 @@ contains
       ! Geometry and initial data available, set up mesh(es) for precice adapter and register the adapter at the facade
       ! TODO: Move name and config to more appropropriate places (also get names from config)
       if (precice_adapter_is_enabled()) then
-         call precice_adapter_builder%set_name("fm")
+         call precice_adapter_builder%set_name(DEFAULT_PARTICIPANT_NAME)
          call precice_adapter_builder%set_config_file("../precice_config.xml")
-         call precice_adapter_builder%set_cell_center_mesh_2d("fm_flow_cells", ndx, xz, yz)
+         call precice_adapter_builder%set_cell_center_mesh_2d(trim(CELL_CENTER_MESH_2D%name), ndx, xz, yz)
          call precice_adapter_builder%set_settings(precice_coupling_settings)
          if (precice_coupling_settings%write_3d_flow) then
-            call precice_adapter_builder%set_cell_center_mesh_3d("fm_flow_cells_3d", ndx, kmx, xz, yz, zws)
+            call precice_adapter_builder%set_cell_center_mesh_3d(trim(CELL_CENTER_MESH_3D%name), ndx, kmx, xz, yz, zws)
          end if
          if (precice_coupling_settings%read_sources_sinks) then
-            call precice_adapter_builder%set_sources_sinks_mesh_name("sources_sinks_nodes")
+            call precice_adapter_builder%set_sources_sinks_mesh_name(trim(SOURCES_SINKS_MESH%name))
          end if
          if (jampi == 1) then
             call precice_adapter_builder%set_mpi_rank(my_rank, numranks)

@@ -161,6 +161,8 @@ contains
       write (*, *) '        none           No field exchange; preserve wave COM-file input.'
       write (*, *) '        c-sumo         Publish 2D/3D flow fields and constituents; receive source/sink forcing.'
       write (*, *) '        d-waves        Skip wave COM-file input; lifecycle/meshes only, no field I/O yet.'
+      write (*, *) ' --export-precice-capabilities FILE.json'
+      write (*, *) '      Export declared meshes and quantities, then exit without loading a model.'
       write (*, *) ' '
       write (*, *) ' --no-geom-cache'
       write (*, *) '      Do not load nor save cache file with geometry information.'
