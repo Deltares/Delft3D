@@ -97,7 +97,7 @@ fortran-styler --check file1.f90
 fortran-styler --check --directory src/
 ```
 
-Run these from `tools/build-tools` with `uv run` in front (e.g. `uv run fortran-styler --check file1.f90`).
+Run these with `uv run` in front (e.g. `uv run fortran-styler --check file1.f90`), from anywhere in the repository.
 
 ### Available Converters
 
@@ -129,8 +129,6 @@ The styler is designed for good performance:
 The project uses pytest for unit testing (the tests live in `tools/build-tools/tests`). To run the tests:
 
 ```bash
-cd tools/build-tools
-
 # Install the package with development dependencies
 uv sync --extra=dev
 

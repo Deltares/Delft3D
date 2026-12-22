@@ -86,7 +86,6 @@ object LinuxBuild : BuildType({
                 --rm
                 --mount type=volume,source=delft3d-conan-cache,target=/conan-cache
                 --mount type=volume,source=uv-cache-build-tools,target=/uv-cache
-                --env UV_PROJECT=tools/build-tools
                 --env UV_LOCKED=1
                 --env UV_CACHE_DIR=/uv-cache
                 --env UV_LINK_MODE=copy

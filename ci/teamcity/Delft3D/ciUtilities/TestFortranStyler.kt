@@ -46,7 +46,8 @@ object TestFortranStyler : BuildType({
             // See: https://www.jetbrains.com/help/teamcity/configuring-vcs-triggers.html#General+Syntax
             triggerRules = """
                 +:/tools/build-tools/**/*.py
-                +:/tools/build-tools/pyproject.toml
+                +:/pyproject.toml
+                +:/uv.lock
             """.trimIndent()
             branchFilter = "+:pull/*"
         }

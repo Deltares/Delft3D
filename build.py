@@ -1,6 +1,6 @@
 """Compatibility shim: the implementation lives in tools/build-tools (deltares_build_tools.build).
 
-Run `uv run --project tools/build-tools build-delft3d` to use the managed environment with Conan as a dependency.
+Run `uv run build-delft3d` (from anywhere in the repository) to use the managed environment with Conan as a dependency.
 """
 
 import sys

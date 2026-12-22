@@ -2,7 +2,7 @@
 name = "deltares-build-tools"
 version = "0.1.0"
 description = "Build and development tools for Delft3D"
-readme = "README.md"
+readme = "tools/build-tools/README.md"
 authors = [
     { name = "Deltares", email = "delft3d.support@deltares.nl" }
 ]
@@ -30,8 +30,11 @@ fortran-warnings-as-errors = "deltares_build_tools.warnings_as_errors.fortran_wa
 requires = ["setuptools>=45"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.packages.find]
+where = ["tools/build-tools/src"]
+
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tools/build-tools/tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]

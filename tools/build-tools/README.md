@@ -1,7 +1,8 @@
 # Delft3D build tools
 
 Python tools that are used while building Delft3D, or that developers run manually.
-They share one `pyproject.toml` and one `uv.lock`, so third-party dependencies are declared in a single place.
+They share one `pyproject.toml` and one `uv.lock` in the repository root, so third-party dependencies are declared in a single place
+and `uv run <tool>` works from any directory in the repository. The package sources are in `tools/build-tools/src`.
 
 Scripts that belong to one specific library, are used only by TeamCity (see `ci/python`), or are used only by the TestBench
 (see `test/deltares_testbench`) do not live here.
@@ -19,9 +20,8 @@ Scripts that belong to one specific library, are used only by TeamCity (see `ci/
 ## Usage
 
 ```bash
-cd tools/build-tools
 uv sync --extra=dev
-uv run fortran-styler --check --directory ../../src
+uv run fortran-styler --check --directory src
 uv run pytest
 ```
 
@@ -31,4 +31,4 @@ require a virtual environment. Tools with third-party dependencies (`generate-bm
 
 `build-delft3d` and `run-conan` use the standard library and call the `conan` and `cmake` executables. The `python build.py`
 and `python run_conan.py` shims in the repository root run them in the current Python and expect `conan` on the `PATH`, as before.
-`uv run --project tools/build-tools build-delft3d` instead uses the Conan version locked in `uv.lock`.
+`uv run build-delft3d` instead uses the Conan version locked in `uv.lock`.

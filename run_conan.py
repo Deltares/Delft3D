@@ -1,6 +1,6 @@
 """Compatibility shim: the implementation lives in tools/build-tools (deltares_build_tools.run_conan).
 
-Run `uv run --project tools/build-tools run-conan` to use the managed environment with Conan as a dependency.
+Run `uv run run-conan` (from anywhere in the repository) to use the managed environment with Conan as a dependency.
 """
 
 import sys

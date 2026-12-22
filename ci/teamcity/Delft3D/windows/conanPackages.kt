@@ -66,7 +66,6 @@ object WindowsConanPackages : BuildType({
                 --memory %teamcity.agent.hardware.memorySizeMb%m
                 --cpus %teamcity.agent.hardware.cpuCount%
                 --mount type=volume,source=uv-cache-build-tools,target=C:/uv-cache
-                --env UV_PROJECT=tools/build-tools
                 --env UV_LOCKED=1
                 --env UV_CACHE_DIR=C:/uv-cache
                 --env UV_LINK_MODE=copy
