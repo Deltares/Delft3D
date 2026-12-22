@@ -535,7 +535,10 @@ contains
       if (self%quantities%wind_velocity_2d%is_active .and. jawind > 0) then
          ! wx/wy live on edges (lnx); average them to cell centres with the link weights.
          ! links_to_centers assumes the 2D link layout (lnkx == lnx), so only 2D models are supported.
-         if (kmx > 0) call mess(LEVEL_ERROR, "wind_velocity_2d is only supported for 2D models (kmx == 0)")
+         if (kmx > 0) then
+            call mess(LEVEL_ERROR, "wind_velocity is only supported for 2D models (kmx == 0)")
+            return
+         end if
          allocate (wind_x_cell(ndx), wind_y_cell(ndx))
          call links_to_centers(wind_x_cell, wx)
          call links_to_centers(wind_y_cell, wy)
