@@ -30,5 +30,4 @@ add_subdirectory(test)
 install(TARGETS dflowfm_io_api
     RUNTIME DESTINATION bin
     LIBRARY DESTINATION lib
-    ARCHIVE DESTINATION lib
 )
