@@ -1,11 +1,11 @@
 # Specify the modules to be included
 
-# dflowfm_io (C++ libraries via FetchContent)
+# dflowfm_io
 if(NOT TARGET dflowfm_io)
-    # Group the fetched dflowfm_io targets in a subfolder to avoid cluttering up the VS solution
+    # Group the dflowfm_io targets in a subfolder to avoid cluttering up the VS solution
     block()
         set(CMAKE_FOLDER "dflowfm_io")
-        FetchContent_MakeAvailable(dflowfm_io)
+        add_subdirectory(${checkout_src_root}/${dflowfm_io_module} dflowfm_io)
     endblock()
 endif()
 
