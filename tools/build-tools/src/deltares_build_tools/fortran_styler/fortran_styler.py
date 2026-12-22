@@ -10,15 +10,18 @@ according to the Deltares style guide. It supports:
 
 Usage:
     # Convert files in-place
-    python fortran_styler.py file1.f90 file2.f90
-    python fortran_styler.py --directory path/to/fortran/files
+    fortran-styler file1.f90 file2.f90
+    fortran-styler --directory path/to/fortran/files
 
     # Check mode - validate without converting
-    python fortran_styler.py --check file1.f90 file2.f90
-    python fortran_styler.py --check --directory path/to/fortran/files
+    fortran-styler --check file1.f90 file2.f90
+    fortran-styler --check --directory path/to/fortran/files
 
     # Enable/disable specific converters
-    python fortran_styler.py --converters double_precision array_delimiter file.f90
+    fortran-styler --converters double_precision array_delimiter file.f90
+
+Without installing the package, use `python -m deltares_build_tools.fortran_styler.fortran_styler`
+with `tools/build-tools/src` as the working directory.
 """
 
 import sys
@@ -26,19 +29,11 @@ import argparse
 from pathlib import Path
 from typing import List
 
-# Support both installed package and direct script execution
-try:
-    from deltares_fortran_styler.file_processor import FileProcessor
-    from deltares_fortran_styler.double_precision_converter import DoublePrecisionConverter
-    from deltares_fortran_styler.array_delimiter_converter import ArrayDelimiterConverter
-    from deltares_fortran_styler.semicolon_separator_converter import SemicolonSeparatorConverter
-    from deltares_fortran_styler.single_line_if_converter import SingleLineIfConverter
-except ImportError:
-    from file_processor import FileProcessor
-    from double_precision_converter import DoublePrecisionConverter
-    from array_delimiter_converter import ArrayDelimiterConverter
-    from semicolon_separator_converter import SemicolonSeparatorConverter
-    from single_line_if_converter import SingleLineIfConverter
+from .file_processor import FileProcessor
+from .double_precision_converter import DoublePrecisionConverter
+from .array_delimiter_converter import ArrayDelimiterConverter
+from .semicolon_separator_converter import SemicolonSeparatorConverter
+from .single_line_if_converter import SingleLineIfConverter
 
 
 # Registry of available converters

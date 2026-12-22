@@ -4,7 +4,7 @@ import argparse
 from dataclasses import dataclass
 from typing import List, Optional
 from pathlib import Path
-from html_pre_tag_parser import extract_text_from_last_pre_tag
+from .html_pre_tag_parser import extract_text_from_last_pre_tag
 
 
 @dataclass

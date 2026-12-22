@@ -136,9 +136,8 @@ export UV_TOOL_DIR=/opt/uv/share/uv/tools
 export UV_PYTHON_BIN_DIR=/opt/uv/bin
 export UV_TOOL_BIN_DIR=/opt/uv/bin
 
-# Install python and python tools.
+# Install python.
 uv python install 3.14 --default
-uv tool install 'conan ~= 2.29.0'
 EOF
 
 # Add python and uv tools to PATH for all users.

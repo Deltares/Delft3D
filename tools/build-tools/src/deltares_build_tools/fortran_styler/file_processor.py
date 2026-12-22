@@ -12,10 +12,7 @@ import time
 from pathlib import Path
 from typing import List, Tuple, Optional, Dict
 
-try:
-    from deltares_fortran_styler.base_converter import FortranConverter
-except ImportError:
-    from base_converter import FortranConverter
+from .base_converter import FortranConverter
 
 
 class FileProcessor:
@@ -98,7 +95,7 @@ class FileProcessor:
 
             # Add a note about auto-fixing
             print(
-                f"{file_path}(1): note: Run 'python tools/deltares_fortran_styler/src/deltares_fortran_styler/fortran_styler.py \"{file_path}\"' to automatically fix these errors"
+                f"{file_path}(1): note: Run 'python -m deltares_build_tools.fortran_styler.fortran_styler \"{file_path}\"' from tools/build-tools/src to automatically fix these errors"
             )
 
             return True, stats

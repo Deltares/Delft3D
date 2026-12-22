@@ -9,7 +9,7 @@ The styler is built with a modular architecture that allows for independent styl
 ### Core Components
 
 ```
-deltares_fortran_styler/
+fortran_styler/
 ├── fortran_styler.py              # Main entry point
 ├── base_converter.py              # Abstract base class for converters
 ├── file_processor.py              # File I/O and orchestration
@@ -78,24 +78,26 @@ class MyConverter(FortranConverter):
 
 ```bash
 # Convert individual files
-python fortran_styler.py file1.f90 file2.f90
+fortran-styler file1.f90 file2.f90
 
 # Convert all files in a directory
-python fortran_styler.py --directory src/
+fortran-styler --directory src/
 
 # Use only specific converters
-python fortran_styler.py --converters double_precision --directory src/
+fortran-styler --converters double_precision --directory src/
 ```
 
 ### Check Mode (CI/CD)
 
 ```bash
 # Check without modifying - returns exit code 1 if issues found
-python fortran_styler.py --check file1.f90
+fortran-styler --check file1.f90
 
 # Check directory
-python fortran_styler.py --check --directory src/
+fortran-styler --check --directory src/
 ```
+
+Run these with `uv run` in front (e.g. `uv run fortran-styler --check file1.f90`), from anywhere in the repository.
 
 ### Available Converters
 
@@ -124,25 +126,20 @@ The styler is designed for good performance:
 
 ### Running Tests
 
-The project uses pytest for unit testing. To run the tests:
+The project uses pytest for unit testing (the tests live in `tools/build-tools/tests`). To run the tests:
 
 ```bash
-# Create and activate a virtual environment
-python -m venv .venv # (first time only)
-.venv\Scripts\activate  # Windows
-source .venv/bin/activate  # Linux/Mac
-
 # Install the package with development dependencies
-pip install -e ".[dev]"
+uv sync --extra=dev
 
 # Run all tests
-pytest
+uv run pytest
 
 # Run tests with verbose output
-pytest -v
+uv run pytest -v
 
 # Run a specific test file
-pytest tests/test_double_precision_converter.py
+uv run pytest tests/test_double_precision_converter.py
 ```
 
 ### Test Structure

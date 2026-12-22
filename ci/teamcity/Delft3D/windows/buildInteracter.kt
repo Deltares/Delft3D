@@ -64,16 +64,29 @@ object WindowsBuildDflowfmInteracter : BuildType({
             scriptContent = """
                 call C:\set-env.cmd
 
-                python run_conan.py initialize deltares --ci
+                uv sync
                 if %%errorlevel%% neq 0 exit /b %%errorlevel%%
 
-                python build.py --config %product% --build --build-type %build_type% --ci --build-dir build_%product% --install-dir build_%product%/install
+                uv run run-conan initialize deltares --ci
+                if %%errorlevel%% neq 0 exit /b %%errorlevel%%
+
+                uv run build-delft3d --config %product% --build --build-type %build_type% --ci --build-dir build_%product% --install-dir build_%product%/install
                 if %%errorlevel%% neq 0 exit /b %%errorlevel%%
             """.trimIndent()
             dockerImage = "containers.deltares.nl/delft3d-dev/delft3d-buildtools-windows:%container.tag%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Windows
             dockerPull = true
-            dockerRunParameters = "--memory %teamcity.agent.hardware.memorySizeMb%m --cpus %teamcity.agent.hardware.cpuCount% --mount type=volume,source=delft3d-conan-cache,target=C:/conan-cache -e CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username% -e CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%"
+            dockerRunParameters = """
+                --memory %teamcity.agent.hardware.memorySizeMb%m
+                --cpus %teamcity.agent.hardware.cpuCount%
+                --mount type=volume,source=delft3d-conan-cache,target=C:/conan-cache
+                --mount type=volume,source=uv-cache-build-tools,target=C:/uv-cache
+                --env UV_LOCKED=1
+                --env UV_CACHE_DIR=C:/uv-cache
+                --env UV_LINK_MODE=copy
+                --env CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username%
+                --env CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%
+            """.trimIndent()
         }
     }
     if (DslContext.getParameter("enable_schedule_interacter_build").lowercase() == "true") {

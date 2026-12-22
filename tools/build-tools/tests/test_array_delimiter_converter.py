@@ -1,7 +1,7 @@
 """Tests for the array delimiter converter."""
 
 import pytest
-from deltares_fortran_styler.array_delimiter_converter import ArrayDelimiterConverter
+from deltares_build_tools.fortran_styler.array_delimiter_converter import ArrayDelimiterConverter
 
 
 class TestArrayDelimiterConverter:
