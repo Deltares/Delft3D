@@ -512,25 +512,6 @@ contains
                                   size(self%vertex_ids_2d), self%vertex_ids_2d, &
                                   -1 * bl(1:ndx2d), len(self%cell_center_mesh_2d_name), len_trim(self%quantities%bl%standard_name))
       end if
-      if (self%mesh_3d_size < 1) then
-         return ! 2D model: there are no 3D data to write.
-      end if
-      if (self%quantities%rho%is_active) then
-         allocate (scalar_3d_buffer(self%mesh_3d_size))
-         call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, potential_density, scalar_3d_buffer)
-         call precicef_write_data(self%cell_center_mesh_3d_name, self%quantities%rho%standard_name, &
-                                  size(self%vertex_ids_3d), self%vertex_ids_3d, &
-                                  scalar_3d_buffer, len(self%cell_center_mesh_3d_name), len_trim(self%quantities%rho%standard_name))
-      end if
-      if (self%quantities%flow_velocity_3d%is_active) then
-         allocate (flow_velocity_3d_buffer(self%mesh_3d_size * 3))
-         call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, ucx, flow_velocity_3d_buffer(1 :: 3))
-         call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, ucy, flow_velocity_3d_buffer(2 :: 3))
-         call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, ucz, flow_velocity_3d_buffer(3 :: 3))
-         call precicef_write_data(self%cell_center_mesh_3d_name, self%quantities%flow_velocity_3d%standard_name, &
-                                  size(self%vertex_ids_3d), self%vertex_ids_3d, &
-                                  flow_velocity_3d_buffer, len(self%cell_center_mesh_3d_name), len_trim(self%quantities%flow_velocity_3d%standard_name))
-      end if
       if (self%quantities%flow_velocity_2d%is_active) then
          ! Top-layer (ucx, ucy) per 2D cell, interleaved as (x1,y1,x2,y2,...). For kmx == 0 the top layer is the 2D cell itself.
          allocate (velocity_2d_buffer(self%mesh_2d_size * 2))
@@ -589,6 +570,25 @@ contains
                                      stemheight(1:self%mesh_2d_size), len(self%cell_center_mesh_2d_name), &
                                      len_trim(self%quantities%vegetation_height%standard_name))
          end if
+      end if
+      if (self%mesh_3d_size < 1) then
+         return ! 2D model: there are no 3D data to write.
+      end if
+      if (self%quantities%rho%is_active) then
+         allocate (scalar_3d_buffer(self%mesh_3d_size))
+         call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, potential_density, scalar_3d_buffer)
+         call precicef_write_data(self%cell_center_mesh_3d_name, self%quantities%rho%standard_name, &
+                                  size(self%vertex_ids_3d), self%vertex_ids_3d, &
+                                  scalar_3d_buffer, len(self%cell_center_mesh_3d_name), len_trim(self%quantities%rho%standard_name))
+      end if
+      if (self%quantities%flow_velocity_3d%is_active) then
+         allocate (flow_velocity_3d_buffer(self%mesh_3d_size * 3))
+         call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, ucx, flow_velocity_3d_buffer(1 :: 3))
+         call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, ucy, flow_velocity_3d_buffer(2 :: 3))
+         call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, ucz, flow_velocity_3d_buffer(3 :: 3))
+         call precicef_write_data(self%cell_center_mesh_3d_name, self%quantities%flow_velocity_3d%standard_name, &
+                                  size(self%vertex_ids_3d), self%vertex_ids_3d, &
+                                  flow_velocity_3d_buffer, len(self%cell_center_mesh_3d_name), len_trim(self%quantities%flow_velocity_3d%standard_name))
       end if
       ! Write constituents. At the moment we support only up to NUM_COUPLED_CONSTITUENTS (=10).
       if (.not. any(self%quantities%constituents%is_active)) then
