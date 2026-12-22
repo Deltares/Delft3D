@@ -504,6 +504,30 @@
       </file>
     </checks>
   </testCase>
+  <testCase name="e02_f004_c097_trachytopes_vanrijn_no_bedform" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f004_bottomfriction/c097_trachytopes_vanrijn_no_bedform</path>
+    <checks>
+      <file name="dflowfmoutput/tt3_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucmag" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_cftrt" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f004_c098_trachytopes_vanrijn_bedform_d50" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f004_bottomfriction/c098_trachytopes_vanrijn_bedform_d50</path>
+    <checks>
+      <file name="dflowfmoutput/tt3_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucmag" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_cftrt" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
   <testCase name="e02_f004_c111_flume_test" ref="dflowfm_default">
     <path version="DVC">e02_dflowfm/f004_bottomfriction/c111_flume_test</path>
     <maxRunTime>15000.0000000</maxRunTime>
@@ -3538,7 +3562,194 @@
       </file>
     </checks>
   </testCase>
-  <testCase name="e02_f010_c019_gate" ref="dflowfm_default">
+  <testCase name="e02_f010_c063_bridge_pillars_2D_flownodetoflowlink" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f010_structures/c063_bridge_pillars_2D_flownodetoflowlink</path>
+    <checks>
+      <file name="dflowfm/dflowfmoutput/bp_001_his.nc" type="netCDF">
+        <parameters>
+          <parameter name="x_velocity" toleranceAbsolute="0.0001"/>
+          <parameter name="y_velocity" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+      <file name="dflowfm/dflowfmoutput/bp_001_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f010_c064_monopile_wide_flume_2D_flownodetoflowlink" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f010_structures/c064_monopile_wide_flume_2D_flownodetoflowlink</path>
+    <checks>
+      <file name="dflowfm/dflowfmoutput/bp_001_his.nc" type="netCDF">
+        <parameters>
+          <parameter name="x_velocity" toleranceAbsolute="0.0001"/>
+          <parameter name="y_velocity" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+      <file name="dflowfm/dflowfmoutput/bp_001_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f010_c065_monopile_wide_flume_coarse_2D_flownodetoflowlink" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f010_structures/c065_monopile_wide_flume_coarse_2D_flownodetoflowlink</path>
+    <checks>
+      <file name="dflowfm/dflowfmoutput/bp_001_his.nc" type="netCDF">
+        <parameters>
+          <parameter name="x_velocity" toleranceAbsolute="0.0001"/>
+          <parameter name="y_velocity" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+      <file name="dflowfm/dflowfmoutput/bp_001_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f010_c066_monopile_wide_flume_coarser_2D_flownodetoflowlink" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f010_structures/c066_monopile_wide_flume_coarser_2D_flownodetoflowlink</path>
+    <checks>
+      <file name="dflowfm/dflowfmoutput/bp_001_his.nc" type="netCDF">
+        <parameters>
+          <parameter name="x_velocity" toleranceAbsolute="0.0001"/>
+          <parameter name="y_velocity" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+      <file name="dflowfm/dflowfmoutput/bp_001_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f010_c067_pillar_sn_2D_flownodetoflowlink" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f010_structures/c067_pillar_sn_2D_flownodetoflowlink</path>
+    <checks>
+      <file name="dflowfm/DFM_OUTPUT_pillar_sn/pillar_sn_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f010_c068_pillar_we_2D_flownodetoflowlink" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f010_structures/c068_pillar_we_2D_flownodetoflowlink</path>
+    <checks>
+      <file name="dflowfm/DFM_OUTPUT_pillar_we/pillar_we_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>  
+    <testCase name="e02_f010_c069_monopile_wide_flume_2D_flownodetoflowlink_swirl15" ref="dflowfm_default">
+      <path version="DVC">e02_dflowfm/f010_structures/c069_monopile_wide_flume_2D_flownodetoflowlink_swirl15</path>
+      <checks>
+        <file name="dflowfm/dflowfmoutput/bp_001_his.nc" type="netCDF">
+          <parameters>
+            <parameter name="x_velocity" toleranceAbsolute="0.0001"/>
+            <parameter name="y_velocity" toleranceAbsolute="0.0001"/>
+          </parameters>
+        </file>
+        <file name="dflowfm/dflowfmoutput/bp_001_map.nc" type="netCDF">
+          <parameters>
+            <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+            <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+            <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+          </parameters>
+        </file>
+      </checks>
+    </testCase>
+    <testCase name="e02_f010_c070_monopile_wide_flume_coarse_2D_flownodetoflowlink_swirl15" ref="dflowfm_default">
+      <path version="DVC">e02_dflowfm/f010_structures/c070_monopile_wide_flume_coarse_2D_flownodetoflowlink_swirl15</path>
+      <checks>
+        <file name="dflowfm/dflowfmoutput/bp_001_his.nc" type="netCDF">
+          <parameters>
+            <parameter name="x_velocity" toleranceAbsolute="0.0001"/>
+            <parameter name="y_velocity" toleranceAbsolute="0.0001"/>
+          </parameters>
+        </file>
+        <file name="dflowfm/dflowfmoutput/bp_001_map.nc" type="netCDF">
+          <parameters>
+            <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+            <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+            <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+          </parameters>
+        </file>
+      </checks>
+    </testCase>
+    <testCase name="e02_f010_c071_monopile_wide_flume_coarser_2D_flownodetoflowlink_swirl15" ref="dflowfm_default">
+      <path version="DVC">e02_dflowfm/f010_structures/c071_monopile_wide_flume_coarser_2D_flownodetoflowlink_swirl15</path>
+      <checks>
+        <file name="dflowfm/dflowfmoutput/bp_001_his.nc" type="netCDF">
+          <parameters>
+            <parameter name="x_velocity" toleranceAbsolute="0.0001"/>
+            <parameter name="y_velocity" toleranceAbsolute="0.0001"/>
+          </parameters>
+        </file>
+        <file name="dflowfm/dflowfmoutput/bp_001_map.nc" type="netCDF">
+          <parameters>
+            <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+            <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+            <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+          </parameters>
+        </file>
+      </checks>
+    </testCase>
+
+  <testCase name="e02_f010_c072_bridge_pillars_multiple_files_2D_flownodetoflowlink" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f010_structures/c072_bridge_pillars_multiple_files_2D_flownodetoflowlink</path>
+    <checks>
+      <file name="dflowfm/dflowfmoutput/bp_001_his.nc" type="netCDF">
+        <parameters>
+          <parameter name="x_velocity" toleranceAbsolute="0.0001"/>
+          <parameter name="y_velocity" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+      <file name="dflowfm/dflowfmoutput/bp_001_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+   <testCase name="e02_f010_c073_bridge_pillars_2D_vegetationbaptist" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f010_structures/c073_bridge_pillars_2D_vegetationbaptist</path>
+    <checks>
+      <file name="dflowfm/dflowfmoutput/bp_001_his.nc" type="netCDF">
+        <parameters>
+          <parameter name="x_velocity" toleranceAbsolute="0.0001"/>
+          <parameter name="y_velocity" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+      <file name="dflowfm/dflowfmoutput/bp_001_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucx" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_ucy" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+   </testCase>
+    <testCase name="e02_f010_c019_gate" ref="dflowfm_default">
     <path version="DVC">e02_dflowfm/f010_structures/c019_gate</path>
 
     <checks>
@@ -6610,6 +6821,55 @@
         <parameters>
           <parameter name="morfac" toleranceAbsolute="0.00001"/>
           <parameter name="morft" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f022_c201_trench_VanRijn1993_frozen_flow" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f022_morphology_2D/c201_trench_VanRijn1993_frozen_flow</path>
+    <checks>
+      <file name="dflowfmoutput/test_his.nc" type="netCDF">
+        <parameters>
+          <parameter name="waterlevel" toleranceAbsolute="0.0001"/>
+          <parameter name="sed" toleranceAbsolute="0.0001"/>
+          <parameter name="cross_section_bedload_sediment_transport" toleranceAbsolute="0.1"/>
+        </parameters>
+      </file>
+      <file name="dflowfmoutput/test_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_u1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_mor_bl" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_bodsed" toleranceAbsolute="0.1600"/>
+          <parameter name="mesh2d_sedfrac_concentration" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f022_c202_hump2d_frozen_flow" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f022_morphology_2D/c202_hump2d_frozen_flow</path>
+    <checks>
+      <file name="DFM_OUTPUT_hump_frozen/hump_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_u1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_mor_bl" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_bodsed" toleranceAbsolute="0.1600"/>
+          <parameter name="mesh2d_sedfrac_concentration" toleranceAbsolute="0.0001"/>
+        </parameters>
+      </file>
+    </checks>
+  </testCase>
+  <testCase name="e02_f022_c203_sequence_flow" ref="dflowfm_default">
+    <path version="DVC">e02_dflowfm/f022_morphology_2D/c203_sequence_flow</path>
+    <checks>
+      <file name="dflowfmoutput/test_map.nc" type="netCDF">
+        <parameters>
+          <parameter name="mesh2d_s1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_u1" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_mor_bl" toleranceAbsolute="0.0001"/>
+          <parameter name="mesh2d_bodsed" toleranceAbsolute="0.1600"/>
+          <parameter name="mesh2d_sedfrac_concentration" toleranceAbsolute="0.0001"/>
         </parameters>
       </file>
     </checks>

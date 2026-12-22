@@ -49,7 +49,8 @@ subroutine check_input(sr, wavedata)
 !
 !! executable statements -------------------------------------------------------
 !
-    if (wavedata%wave_flow_mode%online /= ONLINE_NONE) then
+    ! With preCICE the results are exchanged via the adapter, not via a com-file
+    if (wavedata%wave_flow_mode%online /= ONLINE_NONE .and. wavedata%wave_flow_mode%online /= ONLINE_PRECICE) then
        if (.not.sr%swwav) then
           write(*,'(a)') '*** ERROR: Online calculation but no writing to com-file'
           write(*,'(a)') '           Is flag ''WriteCOM'' set to true?'

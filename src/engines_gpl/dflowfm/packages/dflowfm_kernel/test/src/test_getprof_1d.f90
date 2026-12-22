@@ -519,6 +519,59 @@ contains
    end subroutine test_getprof_1d__prof1d_without_profile__friction
 
    !$gtest
+   subroutine test_frozen_1d_profile_velocity() bind(C)
+      use m_flow, only: au, q1, qa, u1
+      use m_flowgeom, only: lnx
+      use m_flow_geominit, only: flow_geominit
+      use m_u1q1, only: update_frozen_1d2d_velocity
+      use unstruc_channel_flow, only: network
+      use dfm_error, only: DFM_NOERR
+
+      type(t_grid_helper) :: grid_helper
+      integer :: new_link, error_code, ierr
+      real(kind=dp) :: width, perim
+      real(kind=dp), parameter :: water_level = 1.0_dp
+
+      call disable_timers_logging_and_mpi()
+      grid_helper = t_grid_helper()
+      call grid_helper%make_square_grid( &
+         bottom_left_x=0.0_dp, bottom_left_y=0.0_dp, side_length=10.0_dp, &
+         rows=1, columns=2, array_size_margin=2 &
+         )
+      call place_2d2d_link([5.0_dp, 5.0_dp], [15.0_dp, 5.0_dp], new_link=new_link, error_code=error_code)
+      if (.not. f90_assert_eq(error_code, 0, "Failed to place 2D2D link")) then
+         return
+      end if
+      call flow_geominit(0)
+      call setup_prof1d_rectangular_cross_section_without_profile(width=2.0_dp, height=1.5_dp)
+      network%loaded = .false.
+
+      call realloc(au, lnx, fill=0.0_dp)
+      call realloc(q1, lnx, fill=0.0_dp)
+      call realloc(qa, lnx, fill=0.0_dp)
+      call realloc(u1, lnx, fill=0.0_dp)
+      q1(1) = 4.0_dp
+
+      call getprof_1D(1, water_level - 0.0_dp, au(1), width, 1, 0, perim)
+      call update_frozen_1d2d_velocity(ierr)
+      if (.not. f90_assert_eq(ierr, DFM_NOERR, "Failed to update velocity for water depth = 1")) then
+         return
+      end if
+      call f90_expect_near(au(1), 2.0_dp, 1e-12_dp)
+      call f90_expect_near(u1(1), 2.0_dp, 1e-12_dp)
+
+      call getprof_1D(1, water_level - 0.5_dp, au(1), width, 1, 0, perim)
+      call update_frozen_1d2d_velocity(ierr)
+      if (.not. f90_assert_eq(ierr, DFM_NOERR, "Failed to update velocity for water depth = `0.5")) then
+         return
+      end if
+      call f90_expect_near(au(1), 1.0_dp, 1e-12_dp)
+      call f90_expect_near(q1(1), 4.0_dp, 1e-12_dp)
+      call f90_expect_near(qa(1), 4.0_dp, 1e-12_dp)
+      call f90_expect_near(u1(1), 4.0_dp, 1e-12_dp)
+   end subroutine test_frozen_1d_profile_velocity
+
+   !$gtest
    subroutine test_getprof_1d__prof1d_without_profile__full() bind(C)
       use m_flow_geominit, only: flow_geominit
       use unstruc_channel_flow, only: network
@@ -700,5 +753,52 @@ contains
       call f90_expect_near(area, 3.0_dp, 1e-7_dp, "Unexpected area result")
       call f90_expect_near(perim, 7.0_dp, 1e-7_dp, "Unexpected perim result")
    end subroutine test_getprof_1d__prof1d_with_profile__full
+
+   !> Street inlet links are numbered after the 1D network links. `getprof_1D` indexes the summer dike hysteresis
+   !! with the same link index as `line2cross`, so both must cover the street inlet links (UNST-10590).
+   !$gtest
+   subroutine test_default_1d2d_cross_sections__grows_hysteresis() bind(C)
+      use network_data, only: kn, numl1d, LINK_1D, LINK_1D2D_STREETINLET
+      use m_network, only: deallocnetwork
+      use unstruc_channel_flow, only: network, default_channel_flow
+      use m_default1d2d, only: add_default_cross_sections_for_1d2d_links
+
+      integer, parameter :: num_network_links = 2
+      integer, parameter :: num_1d_links = 3
+      integer, dimension(:, :), allocatable :: kn_saved
+      integer :: numl1d_saved
+
+      numl1d_saved = numl1d
+      call move_alloc(kn, kn_saved)
+      allocate (kn(3, num_1d_links))
+      kn = 0
+      kn(3, 1:num_network_links) = LINK_1D
+      kn(3, num_1d_links) = LINK_1D2D_STREETINLET
+      numl1d = num_1d_links
+
+      call deallocNetwork(network)
+      call default_channel_flow()
+      allocate (network%adm%line2cross(num_network_links, 3))
+      allocate (network%adm%hysteresis_for_summerdike(2, num_network_links))
+      network%adm%hysteresis_for_summerdike = .false.
+
+      call add_default_cross_sections_for_1d2d_links(network)
+
+      call f90_expect_eq(size(network%adm%line2cross, 1), num_1d_links, "Unexpected number of links in line2cross")
+      call f90_expect_eq(size(network%adm%hysteresis_for_summerdike, 1), 2, "Unexpected first dimension of hysteresis")
+      call f90_expect_eq(size(network%adm%hysteresis_for_summerdike, 2), num_1d_links, &
+                         "Hysteresis must cover the street inlet links")
+      call f90_expect_true(.not. any(network%adm%hysteresis_for_summerdike(:, 1:num_network_links)), &
+                           "Existing hysteresis values must be preserved")
+      call f90_expect_true(all(network%adm%hysteresis_for_summerdike(:, num_1d_links)), &
+                           "New hysteresis values must be initialized to true")
+      call f90_expect_eq(network%adm%line2cross(num_1d_links, 2)%c1, network%crs%count, &
+                         "Street inlet should use the default cross section")
+
+      call deallocNetwork(network)
+      deallocate (kn)
+      call move_alloc(kn_saved, kn)
+      numl1d = numl1d_saved
+   end subroutine test_default_1d2d_cross_sections__grows_hysteresis
 
 end module m_test_getprof_1d

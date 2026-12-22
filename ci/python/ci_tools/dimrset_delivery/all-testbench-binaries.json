@@ -497,10 +497,6 @@
             "issuedTo": "Microsoft Windows Software Compatibility Publisher"
         },
         {
-            "file": "bin\\msvcr100.dll",
-            "issuedTo": "Microsoft Corporation"
-        },
-        {
             "file": "bin\\nesthd1.exe",
             "issuedTo": "Stichting Deltares"
         },
@@ -537,11 +533,7 @@
             "issuedTo": "Stichting Deltares"
         },
         {
-            "file": "bin\\pthreadGC2.dll",
-            "issuedTo": "Stichting Deltares"
-        },
-        {
-            "file": "bin\\pthreadVC2.dll",
+            "file": "bin\\pthreadVC3.dll",
             "issuedTo": "Stichting Deltares"
         },
         {
@@ -621,7 +613,7 @@
             "issuedTo": "Stichting Deltares"
         },
         {
-            "file": "bin\\xerces-c_3_1.dll",
+            "file": "bin\\xerces-c_3_3.dll",
             "issuedTo": "Stichting Deltares"
         },
         {

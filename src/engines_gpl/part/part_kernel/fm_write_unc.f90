@@ -86,6 +86,13 @@ contains
 
         call unc_write_part(itrkfile, it_trk, id_trk_parttime, id_trk_partx, id_trk_party, id_trk_partz)
 
+        ! Publish the unlimited-dimension record count while the run is active.
+        ! Without a sync, classic NetCDF readers may see time=0 until close.
+        ierr = nf90_sync(itrkfile)
+        if (ierr /= nf90_noerr) then
+            call mess(LEVEL_WARN, 'Could not synchronize tracks file: ' // trim(nf90_strerror(ierr)))
+        endif
+
         if (timon) then
             call timstop (ithndl)
         endif
@@ -560,7 +567,8 @@ contains
                 call Cart3Dtospher(xpart(ii), ypart(ii), zpart(ii), xx(ii), yy(ii), ptref)
             end do
         else
-            do ii = 1, NopartTot
+            ! Only released particles have coordinates; other output slots remain missing.
+            do ii = 1, Nopart
                 xx(ii) = xpart(ii)
                 yy(ii) = ypart(ii)
             end do
@@ -582,7 +590,7 @@ contains
         ! underlying hydrodynamic grid via the array cell2nod
         !
         if (kmx > 0) then
-            do i = 1, NopartTot
+            do i = 1, Nopart
                 k = mpart(i)
                 lay = laypart(i)
 

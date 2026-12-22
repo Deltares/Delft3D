@@ -69,6 +69,7 @@ contains
       Nkeys = 0
       Skeys = ''
       ivals = IMISS
+      svals = ''
 
       Lenstr = len_trim(str)
 

@@ -30,7 +30,7 @@ if %usePreCICE% EQU 1 (
     if %startPreCSUMO% EQU 1 (
         cd cosumo
         set PATH=..\%bindir%
-        start ..\%bindir%\preC-SUMO.exe -c csumo_settings.xml -p ..\precice_config.xml
+        start "preC-SUMO" cmd /c "..\%bindir%\preC-SUMO.exe -c csumo_settings.xml -p ..\precice_config.xml || pause"
         cd ..
     ) else (
         echo Please start preC-SUMO
@@ -42,7 +42,7 @@ if %usePreCICE% EQU 1 (
         rem call ..\%bindir%\dflowfm-cli.exe --partition:ndomains=%NPROC%:icgsolver=6 FlowFM.mdu
         rem call ..\%bindir%\dflowfm-cli.exe --partition:icgsolver=6 FlowFM.mdu linux_partition.pol
         call ..\%bindir%\dflowfm-cli.exe --partition:icgsolver=6 FlowFM.mdu windows_partition.pol
-        call ..\%bindir%\mpiexec -n %NPROC% ..\%bindir%\dflowfm-cli.exe FlowFM.mdu --precice
+        call ..\%bindir%\mpiexec -n %NPROC% ..\%bindir%\dflowfm-cli.exe FlowFM.mdu --precice:coupling=c-sumo
         cd ..
     ) else (
         echo Please start D-Flow FM

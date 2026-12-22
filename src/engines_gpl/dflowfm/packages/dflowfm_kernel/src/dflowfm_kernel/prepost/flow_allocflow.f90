@@ -94,6 +94,7 @@ contains
       use m_wind, only: jarain, jaevap, jaqext, ja_computed_airdensity, cloudiness, rain, evap, air_temperature, heatsrc, &
                         heatsrc0, air_pressure, dew_point_temperature, relative_humidity, solar_radiation, net_solar_radiation, tbed, qext, &
                         qextreal, vextcum, cdwcof
+      use m_hydrology_data, only: interceptionmodel, DFM_HYD_NOINTERCEPT
       use m_nudge, only: nudge_temperature, nudge_salinity, nudge_time, nudge_rate
       use m_polygonlayering, only: polygonlayering
       use m_turbulence, only: potential_density, in_situ_density, difwws, difwws_total, vicwwu_total, vicwws_total, rich, richs, drhodz
@@ -103,6 +104,7 @@ contains
       use m_alloc, only: realloc
       use network_data, only: LINK_2D, LINK_1D2D_STREETINLET
       use m_physcoef, only: dynamic_vegetation_roughness_enabled, uniform_friction_coefficient_2D
+      use m_pure1d_advection, only: PURE1D_MOMENTUM_CONSERVING, PURE1D_WEIGHTED_MOMENTUM_ENERGY_CONSERVING, PURE1D_ENERGY_CONSERVING
 
       integer :: ierr, n, k, mxn, j, kk, LL, L, k1, k2, k3, n1, n2, n3, n4, kb1, kb2, numkmin, numkmax, kbc1, kbc2
       integer :: nlayb, nrlay, nlayb1, nrlay1, nlayb2, nrlay2, Lb, Lt, mx, ltn, mpol, Lt1, Lt2, Ldn
@@ -647,7 +649,10 @@ contains
          call aerr('uc1D(ndx)', ierr, ndx)
          call realloc(u1Du, lnx, stat=ierr, fill=0.0_dp, keepExisting=.false.)
          call aerr('u1Du(lnx)', ierr, lnx)
-         if (japure1D >= 3) then
+               select case (japure1D)
+      case (PURE1D_MOMENTUM_CONSERVING, &
+            PURE1D_WEIGHTED_MOMENTUM_ENERGY_CONSERVING, &
+            PURE1D_ENERGY_CONSERVING)
             call realloc(alpha_mom_1D, ndx, stat=ierr, fill=0.0_dp, keepExisting=.false.)
             call aerr('alpha_mom_1D', ierr, ndx)
             call realloc(alpha_ene_1D, ndx, stat=ierr, fill=0.0_dp, keepExisting=.false.)
@@ -664,7 +669,7 @@ contains
             call aerr('volu1D(lnx)', ierr, lnx)
             call realloc(lateral_correction, lnx, stat=ierr, fill=0.0_dp, keepExisting=.false.)
             call aerr('lateral_correction(lnx)', ierr, lnx)
-         end if
+         end select
       end if
 
       if (kmx > 0) then
@@ -1236,7 +1241,7 @@ contains
 
       end if
 
-      if (jarain > 0) then
+      if (jarain > 0 .or. interceptionmodel /= DFM_HYD_NOINTERCEPT) then
          call realloc(rain, ndx, stat=ierr, fill=0.0_dp, keepExisting=.false.)
          call aerr('rain(ndx)', ierr, ndx)
       end if

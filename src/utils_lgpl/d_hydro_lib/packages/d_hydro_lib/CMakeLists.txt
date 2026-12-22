@@ -23,8 +23,7 @@ set(d_hydro_include ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 # Set include directories
 include_directories(${d_hydro_lib_include_path}
-                    ${d_hydro_include}
-                    ${pthreads_path})
+                    ${d_hydro_include})
 
 # Gather source files
 file(GLOB header_files ${d_hydro_lib_include_path}/*.h)
@@ -47,6 +46,10 @@ endif(UNIX)
 # This means `expat` must be linked as PUBLIC `d_hydro_lib`. Targets linking to `d_hydro_lib` will
 # then automatically link to `expat` and the include directories of `expat` are propagated as well.
 target_link_libraries(${library_name} PUBLIC expat::expat)
+
+if(WIN32)
+    target_link_libraries(${library_name} PUBLIC pthreads4w::pthreads4w)
+endif(WIN32)
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})

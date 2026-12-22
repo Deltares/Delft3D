@@ -1,12 +1,15 @@
-module precice_adapter_utils
-   use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
+module fm_precice_adapter_utils
+   use, intrinsic :: iso_c_binding, only: c_int, c_double
 contains
 
    !> Set the z-coordinates of a 3D cell-centered mesh based on the vertical coordinates of the cell faces (zws).
    !! Assumption: The 2D mesh is already constructed
-   !! The code is copied from unstruc_netcdf, tracking id_flowelemzcc
-   !! @return cell_center_mesh_coordinates_3d: A 1D array containing the x,y,z-coordinates of the 3D cell-centered mesh, ordered as x1,y1,z1,x2,y2,z2,...,xN,yN,zN
-   !!         This is the format expected by preCICE for mesh coordinates.
+   !! The code is copied from unstruc_netcdf, tracking id_flowelemzcc.
+   !! @param[in] count_2d_cells Number of horizontal mesh cells.
+   !! @param[in] count_layers Number of mesh layer slots per cell.
+   !! @param[in] zws Vertical coordinates of the cell faces.
+   !! @param[in,out] cell_center_mesh_coordinates_3d 1D array containing x,y,z coordinates of the 3D cell-centered mesh,
+   !! ordered as x1,y1,z1,x2,y2,z2,...,xN,yN,zN. This is the format expected by preCICE.
    subroutine set_cell_center_mesh_zcoords(count_2d_cells, count_layers, zws, cell_center_mesh_coordinates_3d)
       use precision, only: dp
       use m_get_kbot_ktop, only: getkbotktop
@@ -17,7 +20,7 @@ contains
       integer(kind=c_int), intent(in) :: count_2d_cells
       integer(kind=c_int), intent(in) :: count_layers
       real(kind=c_double), dimension(:), intent(in) :: zws
-      real(kind=c_double), dimension(:), intent(out) :: cell_center_mesh_coordinates_3d
+      real(kind=c_double), dimension(:), intent(inout) :: cell_center_mesh_coordinates_3d
 
       integer :: cell_index_2d
       integer :: cell_index_3d
@@ -28,6 +31,9 @@ contains
       integer :: precice_index
 
       cell_center_mesh_coordinates_3d(3::3) = -999.0_dp
+      if (count_layers < 1) then
+         return ! 2D model: the 3D mesh has no vertices and the layer administration is not available.
+      end if
       do cell_index_2d = 1, count_2d_cells
          call getkbotktop(cell_index_2d, bottom_cell_index_3d, top_cell_index_3d)
          call getlayerindices(cell_index_2d, bottom_layer_index, max_layer_count_from_bottom)
@@ -60,6 +66,9 @@ contains
       integer :: precice_index
 
       mesh_values = 0.0_c_double
+      if (count_layers < 1) then
+         return ! 2D model: the 3D mesh has no vertices and the layer administration is not available.
+      end if
       do cell_index_2d = 1, count_2d_cells
          call getkbotktop(cell_index_2d, bottom_cell_index_3d, top_cell_index_3d)
          call getlayerindices(cell_index_2d, bottom_layer_index, max_layer_count_from_bottom)
@@ -70,4 +79,4 @@ contains
       end do
    end subroutine pack_cell_center_mesh_data
 
-end module precice_adapter_utils
+end module fm_precice_adapter_utils

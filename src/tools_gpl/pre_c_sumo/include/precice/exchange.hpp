@@ -1,0 +1,41 @@
+#ifndef PRE_C_SUMO_INCLUDE_PRECICE_EXCHANGE_HPP_
+#define PRE_C_SUMO_INCLUDE_PRECICE_EXCHANGE_HPP_
+
+#include <expected>
+
+#include "precice/data.hpp"
+#include "precice/source_sink_connections.hpp"
+
+namespace precice
+{
+    class Participant;
+}
+
+namespace pre_c_sumo::precice
+{
+    /**
+     * @anchor pre_c_sumo_receive_ff_data
+     * @brief Reads all registered far-field quantities for the current coupling step.
+     * @param participant preCICE participant from which to read.
+     * @param mesh_2d Horizontal mesh and its quantity buffers to fill.
+     * @param mesh_3d Three-dimensional mesh and its quantity buffers to fill.
+     * @param coupling_time_step preCICE time-step size to use for the read [s].
+     */
+    void receiveFFData(::precice::Participant& participant, Mesh& mesh_2d, Mesh& mesh_3d, double coupling_time_step);
+
+    /**
+     * @anchor pre_c_sumo_source_sink_connections_write_to_precice
+     * @brief Send preCICE source/sink buffers, clearing them only after a successful write.
+     *
+     * Empty buffers send zeros for every registered vertex. Non-empty buffers must
+     * match the registered vertex count.
+     * @param participant preCICE participant to write through.
+     * @param mesh Registered source/sink mesh and its vertex IDs.
+     * @param connections Aligned source/sink buffers; cleared after a successful write.
+     * @return Success, or an error if the mesh and buffer sizes are inconsistent.
+     */
+    [[nodiscard]] std::expected<void, SourceSinkConnectionsError> writeSourceSinkConnections(
+        ::precice::Participant& participant, const SourceSinkConnectionsMesh& mesh, SourceSinkConnections& connections);
+} // namespace pre_c_sumo::precice
+
+#endif // PRE_C_SUMO_INCLUDE_PRECICE_EXCHANGE_HPP_
