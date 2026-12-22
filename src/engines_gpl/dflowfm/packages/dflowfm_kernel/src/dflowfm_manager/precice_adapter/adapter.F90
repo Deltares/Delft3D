@@ -206,6 +206,12 @@ contains
 
       self%quantities%bl%is_active = self%settings%write_2d_flow
       self%quantities%s1%is_active = self%settings%write_2d_flow
+      self%quantities%flow_velocity_2d%is_active = self%settings%write_2d_flow
+      self%quantities%depth_averaged_flow_velocity_2d%is_active = self%settings%write_2d_flow
+      self%quantities%wind_velocity_2d%is_active = self%settings%write_2d_flow
+      self%quantities%vegetation_density%is_active = self%settings%write_2d_flow
+      self%quantities%vegetation_diameter%is_active = self%settings%write_2d_flow
+      self%quantities%vegetation_height%is_active = self%settings%write_2d_flow
       self%quantities%rho%is_active = self%settings%write_3d_flow
       self%quantities%flow_velocity_3d%is_active = self%settings%write_3d_flow
       do constituent_index = 1, NUM_COUPLED_CONSTITUENTS
