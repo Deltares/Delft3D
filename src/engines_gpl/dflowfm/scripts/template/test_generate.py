@@ -67,6 +67,26 @@ class AliasGenerationTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Duplicate BMI"):
                     self.generate(source)
 
+    def test_real_kind_maps_to_bmi_type(self):
+        output = self.generate(
+            'real :: plain !< [m] Plain {}\n'
+            'real(sp) :: single !< [m] Single {}\n'
+            'real(kind=hp), dimension(:) :: high !< [m] High {"shape": ["n"]}\n'
+            'real(kind = dp) :: double !< [m] Double {}\n'
+            'real(KIND=fp) :: flex !< [m] Flex {}\n'
+            'double precision :: legacy !< [m] Legacy {}\n'
+        )
+        expected = {"plain": "float", "single": "float", "high": "double",
+                    "double": "double", "flex": "double", "legacy": "double"}
+        for name, bmi_type in expected.items():
+            with self.subTest(name=name):
+                self.assertIn(f'type_name = "{bmi_type}"', self.case(output["bmi_get_var_type.inc"], name))
+        self.assertIn("x_1d_double_ptr", self.case(output["bmi_set_var.inc"], "high"))
+
+    def test_rejects_unknown_real_kind(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported real kind 'qp'"):
+            self.generate('real(kind=qp) :: field !< [m] Field {}\n')
+
     def test_turbulence_declaration_exports_both_names(self):
         source_lines = TEMPLATES.parents[1].joinpath(
             "dflowfm_kernel", "src", "dflowfm_data", "m_turbulence.f90"

@@ -33,6 +33,7 @@ def main(fortranfiledirs, templatedir="templates"):
     ^\s*                                                                 # start of the line
     ([!][$]BMIEXPORT\s*)?                                                # optionally allow commented variables, useful if they resolve to another (non-commented) variable via the JSON "internal:" attribute.
     (?P<fortrantype>(character|logical|double\s+precision|integer|real)) # type
+    (\s*[(]\s*((?i:kind)\s*=\s*)?(?P<kind>\w+)\s*[)])?                   # optional kind, e.g. (kind=dp) or (dp)
     .*                                                                   # anything
     (::)                                                                 # double colon
     \s*                                                                  # possible spaces
@@ -59,6 +60,21 @@ def main(fortranfiledirs, templatedir="templates"):
         "integer": "int",
     }
 
+    REALKINDSMAP = {
+        "sp": "float",
+        "hp": "double",
+        "dp": "double",
+        "fp": "double",
+    }
+
+    def bmi_type(fortrantype, kind, fortranfile, linenr):
+        if fortrantype != "real" or kind is None:
+            return FORTRANTYPESMAP[fortrantype]
+        try:
+            return REALKINDSMAP[kind.lower()]
+        except KeyError:
+            raise ValueError(f"Unsupported real kind '{kind}' in {fortranfile}:{linenr}") from None
+
     variables = []
     aliases = set()
     numv = 0
@@ -77,7 +93,9 @@ def main(fortranfiledirs, templatedir="templates"):
                             variable["rank"] = variable["dimension"].count(",") + 1
                         else:
                             variable["rank"] = 0
-                        variable["type"] = FORTRANTYPESMAP[variable["fortrantype"]]
+                        variable["type"] = bmi_type(
+                            variable["fortrantype"], variable.pop("kind"), fortranfile, linenr
+                        )
 
                         try:
                             variable.update(json.loads(variable["json"]))
