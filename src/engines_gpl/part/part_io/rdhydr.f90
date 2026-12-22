@@ -141,6 +141,12 @@ contains
             depmin = 0.05 * num_rows * num_columns / mnmaxk
             depmin = max(depmin, 0.001)
         end if
+
+        if ( num_rows <= 0 .or. num_columns <= 0 ) then
+            write (lunut, *) ' Error in hyd file: grid cells in first or second direction zero'
+            error stop
+        endif
+
         num_layers_grid = mnmaxk / num_rows / num_columns
         if (idelt == -999) then
             !
