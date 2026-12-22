@@ -573,12 +573,16 @@ contains
                                      stemdens(1:self%mesh_2d_size), len(self%cell_center_mesh_2d_name), &
                                      len_trim(self%quantities%vegetation_density%standard_name))
          end if
+      endif
+      if (allocated(stemdiam)) then
          if (self%quantities%vegetation_diameter%is_active) then
             call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%vegetation_diameter%standard_name, &
                                      size(self%vertex_ids_2d), self%vertex_ids_2d, &
                                      stemdiam(1:self%mesh_2d_size), len(self%cell_center_mesh_2d_name), &
                                      len_trim(self%quantities%vegetation_diameter%standard_name))
          end if
+      endif
+      if (allocated(stemheight)) then
          if (self%quantities%vegetation_height%is_active) then
             call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%vegetation_height%standard_name, &
                                      size(self%vertex_ids_2d), self%vertex_ids_2d, &
