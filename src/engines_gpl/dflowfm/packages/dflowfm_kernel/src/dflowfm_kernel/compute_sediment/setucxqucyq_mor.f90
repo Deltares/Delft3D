@@ -305,9 +305,20 @@ contains
 
             idx_sre = f1dimppar%grd_fm_sre(kd)
 
-            ucxq_mor(kd) = f1dimppar%qpack(idx_sre, 3) / f1dimppar%waoft(idx_sre, 3)
             ucyq_mor(kd) = 0
-            hs_mor(kd) = f1dimppar%hpack(idx_sre, 3) - f1dimppar%bedlevel(idx_sre)
+            if (kcs(kd) < 0) then
+               ! The SRE mapping aliases boundary ghosts to the interior node, so use the ghost bed here.
+               hs_mor(kd) = max(epshs, f1dimppar%hpack(idx_sre, 3) - bl(kd))
+               call GetCSParsFlow(network%crs%cross(f1dimppar%grd_sre_cs(idx_sre)), hs_mor(kd), area_L, perim_L, width_L)
+               if (area_L > EPS10) then
+                  ucxq_mor(kd) = f1dimppar%qpack(idx_sre, 3) / area_L
+               else
+                  ucxq_mor(kd) = 0.0_dp
+               end if
+            else
+               ucxq_mor(kd) = f1dimppar%qpack(idx_sre, 3) / f1dimppar%waoft(idx_sre, 3)
+               hs_mor(kd) = f1dimppar%hpack(idx_sre, 3) - f1dimppar%bedlevel(idx_sre)
+            end if
 
          end do !kd
 
