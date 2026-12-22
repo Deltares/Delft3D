@@ -771,7 +771,7 @@ TEST(CSumoNF2FFReaderTest, ParsesIntakes)
     EXPECT_FALSE(intakes[1].weight.has_value());
 }
 
-TEST(CSumoNF2FFReaderTest, ParsesWeightedIntakeAndRejectsInvalidRowLengths)
+TEST(CSumoNF2FFReaderTest, ParsesVelocityIntakeAndRejectsInvalidRowLengths)
 {
     const auto with_intake_row = [](std::string_view row) {
         std::string xml{valid_xml};
@@ -782,12 +782,12 @@ TEST(CSumoNF2FFReaderTest, ParsesWeightedIntakeAndRejectsInvalidRowLengths)
         return xml;
     };
 
-    const auto weighted = pre_c_sumo::c_sumo::NF2FFReader::fromString(with_intake_row("\n1 2 3 0.25\n"));
-    ASSERT_TRUE(weighted.has_value());
-    ASSERT_EQ(weighted->intakes.size(), 1u);
-    EXPECT_DOUBLE_EQ(weighted->intakes[0].z_coordinate, 3.0);
-    ASSERT_TRUE(weighted->intakes[0].weight.has_value());
-    EXPECT_DOUBLE_EQ(*weighted->intakes[0].weight, 0.25);
+    const auto velocities = pre_c_sumo::c_sumo::NF2FFReader::fromString(with_intake_row("\n1 2 3 0.25\n"));
+    ASSERT_TRUE(velocities.has_value());
+    ASSERT_EQ(velocities->intakes.size(), 1u);
+    EXPECT_DOUBLE_EQ(velocities->intakes[0].z_coordinate, 3.0);
+    ASSERT_TRUE(velocities->intakes[0].weight.has_value());
+    EXPECT_DOUBLE_EQ(*velocities->intakes[0].weight, 0.25);
 
     for (const auto row : {"\n1 2\n", "\n1 2 3 4 5\n"})
     {

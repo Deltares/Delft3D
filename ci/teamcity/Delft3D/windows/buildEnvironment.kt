@@ -1,6 +1,5 @@
 package Delft3D.windows
 
-import java.io.File
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.*
 import jetbrains.buildServer.configs.kotlin.buildSteps.*
@@ -26,10 +25,9 @@ object WindowsBuildEnvironment : BuildType({
     buildNumberPattern = "%build.vcs.number%"
 
     params {
-        param("trigger.type", "")
-        param("dockerfile", "")
-        param("toolchain.share", "")
-        param("container.tag", "")
+        param("dockerfile", "ci/dockerfiles/windows/Dockerfile-dhydro-vs2026-i26")
+        param("toolchain.share", "\\\\directory.intra\\project\\d-hydro\\dsc-tools\\toolchain2026")
+        param("container.tag", "vs2026-intel2026-ltsc2025")
     }
 
     vcs {
@@ -38,14 +36,6 @@ object WindowsBuildEnvironment : BuildType({
     }
 
     steps {
-        powerShell {
-            name = "Initialize build parameters"
-            platform = PowerShellStep.Platform.x64
-            scriptMode = script {
-                val script = File(DslContext.baseDir, "windows/scripts/buildEnvironmentSetParams.ps1")
-                content = Util.readScript(script)
-            }
-        }
         powerShell {
             name = "Get tooling from network share"
             platform = PowerShellStep.Platform.x64
@@ -76,7 +66,7 @@ object WindowsBuildEnvironment : BuildType({
                 platform = DockerCommandStep.ImagePlatform.Windows
                 namesAndTags = """
                     containers.deltares.nl/delft3d-dev/delft3d-buildtools-windows:%container.tag%
-                    containers.deltares.nl/delft3d-dev/delft3d-buildtools-windows:%variant%-%build.vcs.number%
+                    containers.deltares.nl/delft3d-dev/delft3d-buildtools-windows:i26-%build.vcs.number%
                 """.trimIndent()
                 commandArgs = "--no-cache"
             }
@@ -85,7 +75,7 @@ object WindowsBuildEnvironment : BuildType({
             name = "Docker push"
             commandType = push {
                 namesAndTags = """
-                    containers.deltares.nl/delft3d-dev/delft3d-buildtools-windows:%variant%-%build.vcs.number%
+                    containers.deltares.nl/delft3d-dev/delft3d-buildtools-windows:i26-%build.vcs.number%
                 """.trimIndent()
             }
         }
@@ -98,33 +88,19 @@ object WindowsBuildEnvironment : BuildType({
                 """.trimIndent()
             }
             conditions {
-                equals("trigger.type", "vcs")
+                equals("teamcity.build.branch.is_default", "true")
             }
-        }
-    }
-
-    features {
-        matrix {
-            param("variant", listOf(
-                value("i24", label = "Intel OneAPI 2024 / VS2022"),
-                value("i26", label = "Intel OneAPI 2026 / VS2026"),
-            ))
         }
     }
 
     triggers {
         vcs {
             triggerRules = """
-                +:ci/dockerfiles/windows/Dockerfile-dhydro-vs2022-i24
                 +:ci/dockerfiles/windows/Dockerfile-dhydro-vs2026-i26
                 +:ci/dockerfiles/windows/set-env.cmd
                 +:ci/teamcity/Delft3D/windows/buildEnvironment.kt
-                +:ci/teamcity/Delft3D/windows/scripts/buildEnvironmentSetParams.ps1
             """.trimIndent()
             branchFilter = "+:<default>".trimIndent()
-            buildParams {
-                param("trigger.type", "vcs")
-            }
         }
         schedule {
             schedulingPolicy = weekly {
@@ -135,9 +111,6 @@ object WindowsBuildEnvironment : BuildType({
             branchFilter = "+:<default>"
             triggerBuild = always()
             withPendingChangesOnly = false
-            buildParams {
-                param("trigger.type", "schedule")
-            }
         }
     }
 

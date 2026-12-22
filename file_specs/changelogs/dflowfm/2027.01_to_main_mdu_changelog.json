@@ -125,6 +125,14 @@
       }
     },
     {
+      "type": "added",
+      "target": {
+        "section": "geometry",
+        "property": "pillarType",
+        "enum_value": null
+      }
+    },
+    {
       "type": "changed",
       "target": {
         "section": "ice",
@@ -567,6 +575,130 @@
       "type": "added",
       "target": {
         "section": "numerics",
+        "property": "jbasqbnddownwindhs",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Once the keyword is removed/becomes obsolete, `jbasqbnddownwindhs = 1` will be used."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "jbasqbnddownwindhs",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-12-10"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "jbasqbnddownwindhs",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltLev",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Keyword will be removed in a future release."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltLev",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-12-07"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltLev",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMax",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Keyword will be removed in a future release."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMax",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-12-07"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMax",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMin",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Keyword will be removed in a future release."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMin",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-12-07"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "locSaltMin",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
         "property": "logProfAtUBndIn",
         "enum_value": null
       },
@@ -604,6 +736,37 @@
       "field": "description",
       "old_value": "log U1 and k-eps accordingly",
       "new_value": "User-specified"
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "noDerivedTypes",
+        "enum_value": null
+      },
+      "field": "status.comment",
+      "new_value": "Once the keyword is removed/becomes obsolete, `noDerivedTypes = 5` will be used."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "numerics",
+        "property": "noDerivedTypes",
+        "enum_value": null
+      },
+      "field": "status.date",
+      "new_value": "2026-12-14"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "numerics",
+        "property": "noDerivedTypes",
+        "enum_value": null
+      },
+      "field": "status.value",
+      "old_value": "research",
+      "new_value": "deprecated"
     },
     {
       "type": "added",
@@ -2006,6 +2169,33 @@
       "field": "value_type",
       "old_value": "float",
       "new_value": "list[float]"
+    },
+    {
+      "type": "changed",
+      "target": {
+        "section": "veg",
+        "property": "vegetationModelNr",
+        "enum_value": null
+      },
+      "field": "description",
+      "old_value": "Vegetation model nr.",
+      "new_value": "Vegetation model nr. (This can also be automatically set to 1 by setting PillarType=vegetationbaptist)."
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "veg",
+        "property": "vegetationModelNr",
+        "enum_value": "2"
+      }
+    },
+    {
+      "type": "added",
+      "target": {
+        "section": "veg",
+        "property": "vegetationModelNr",
+        "enum_value": "3"
+      }
     }
   ]
 }

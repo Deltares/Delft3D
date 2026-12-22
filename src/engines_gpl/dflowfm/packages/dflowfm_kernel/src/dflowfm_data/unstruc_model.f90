@@ -60,6 +60,7 @@ contains
 !!
 !! Add initialization/default values for all module variables here.
    subroutine resetModel()
+      use m_flowparameters, only: solver_sequence, solver_period_index, md_flow_solver, flow_solver, FLOW_SOLVER_FM
       use m_trachy, only: trtdef_ptr
       use unstruc_netcdf, only: UNC_CONV_UGRID
       use unstruc_channel_flow
@@ -107,6 +108,10 @@ contains
       md_shipdeffile = ' '
       md_inifieldfile = ' '
       md_restartfile = ' '
+      if (allocated(solver_sequence)) deallocate(solver_sequence)
+      solver_period_index = 0
+      md_flow_solver = 'generic1d2d3d'
+      flow_solver = FLOW_SOLVER_FM
       md_extfile = ' '
       md_extfile_new = ' '
       md_extfile_dir = ' '
@@ -207,7 +212,6 @@ contains
       use m_alloc
       use m_cross_helper
       use m_flow1d_reader
-      use fm_external_forcings_data, only: pillar
       use m_sferic
       use unstruc_caching
       use m_longculverts, only: initialize_long_culverts
@@ -222,6 +226,7 @@ contains
       use unstruc_messages, only: threshold_abort
       use m_default1d2d, only: add_default_cross_sections_for_1d2d_links
       use m_readCrossSections, only: readCrossSectionDefinitions
+      use m_pillars, only: pillars_collection, pillar_type
 
       character(*), intent(inout) :: filename !< Name of file to be read (in current directory or with full path).
 
@@ -230,7 +235,6 @@ contains
 
       integer :: istat, minp, ifil, jadoorladen
 
-      integer :: i
       integer :: L, k1, k2
       integer :: ntot_lb
       integer :: handle_loadModel
@@ -402,32 +406,10 @@ contains
 
       ! Load pillar polygons from file.
       if (len_trim(md_pillarfile) > 0) then
-         call strsplit(md_pillarfile, 1, fnames, 1)
-         i = size(fnames)
-         if (allocated(pillar)) then
-            deallocate (pillar)
+         if (.not. associated(pillars_collection)) then
+            allocate (pillars_collection)
          end if
-         allocate (pillar(i))
-         do ifil = 1, size(fnames)
-            call oldfil(minp, fnames(ifil))
-            call reapol(minp, 0)
-            allocate (pillar(ifil)%xcor(npl))
-            pillar(ifil)%xcor = dmiss
-            allocate (pillar(ifil)%ycor(npl))
-            pillar(ifil)%ycor = dmiss
-            allocate (pillar(ifil)%dia(npl))
-            pillar(ifil)%dia = dmiss
-            allocate (pillar(ifil)%cd(npl))
-            pillar(ifil)%cd = dmiss
-            pillar(ifil)%np = npl
-            do i = 1, npl
-               pillar(ifil)%xcor(i) = xpl(i)
-               pillar(ifil)%ycor(i) = ypl(i)
-               pillar(ifil)%dia(i) = zpl(i)
-               pillar(ifil)%cd(i) = dzl(i)
-            end do
-         end do
-         deallocate (fnames)
+         call pillars_collection%initialize(md_pillarfile, pillar_type)
       end if
       ! Load cross sections polygons from file, and load observation cross sections from *.ini files
       if (len_trim(md_crsfile) > 0) then
@@ -465,13 +447,14 @@ contains
 !! Important in loadModel() process.
 !! @see writeMDUFile
    subroutine readMDUFile(filename, istat)
+      use m_solver_sequence, only: read_solver_sequence, switch_sequence_solver
       use time_module, only: ymd2modified_jul, datetimestring_to_seconds
       use m_flow, notinuse_s => success
       !,                  only : kmx, layertype, mxlayz, z_layer_growth_factor, iturbulencemodel, &
       !                         LAYTP_SIGMA, numtopsig, spirbeta,                              &
       !                         dztopuniabovez, dztop, uniformhu, jahazlayer, Floorlevtoplay,         &
       !                         javakeps,                                                             &
-      !                         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifxedweirfrictscheme,  &
+      !                         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifixedweirfrictscheme,  &
       !                         Tsigma, jarhoxu,                                                      &
       !                         stretch_type, STRETCH_UNIFORM, STRETCH_USER, STRETCH_EXPONENT, &
       !                         STRETCH_UNI_OVER_EXP, laycof
@@ -533,6 +516,8 @@ contains
       use m_flow_validatestate_data
       use m_array_or_scalar, only: realloc
       use precision_basics, only: equal
+      use m_pillars, only: pillar_type, PILLAR_NONE, PILLAR_DELFT3D_FLOWNODE, &
+                           PILLAR_VEGETATION_BAPTIST, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
 
       character(*), intent(in) :: filename !< Name of file to be read (the MDU file must be in current working directory).
       integer, intent(out) :: istat !< Return status (0=success)
@@ -548,6 +533,7 @@ contains
       integer :: ibuf, ifil
       integer :: i, n, iostat, readerr, ierror
       integer :: jadum
+      integer :: rst_ignore_bl_value
       real(hp) :: ti_rst_array(3), ti_map_array(3), ti_his_array(3), ti_wav_array(3), ti_waq_array(3), ti_classmap_array(3), ti_st_array(3), ti_com_array(3)
       character(len=200), dimension(:), allocatable :: fnames
       real(kind=dp) :: tim
@@ -661,10 +647,29 @@ contains
       end if
 
       call prop_get(md_ptr, 'geometry', 'FixedWeirFile', md_fixedweirfile, success)
-      call prop_get(md_ptr, 'geometry', 'PillarFile', md_pillarfile, success)
+      call prop_get(md_ptr, 'geometry', 'pillarFile', md_pillarfile, success)
       if (len_trim(md_pillarfile) > 0) then
-         pillar_method = PILLAR_DELFT3D_FLOWLINK
+         md_pillar_type = 'flowlink'
+         pillar_type = PILLAR_DELFT3D_FLOWLINK
+         call prop_get(md_ptr, 'geometry', 'pillarType', md_pillar_type, success)
+         if (success) then
+            call str_lower(md_pillar_type)
+            select case (md_pillar_type)
+            case ('flowlink')
+               pillar_type = PILLAR_DELFT3D_FLOWLINK
+            case ('flownodetoflowlink')
+               pillar_type = PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
+            case ('vegetationbaptist')
+               pillar_type = PILLAR_VEGETATION_BAPTIST
+            case default
+               write (msgbuf, '(a,a)') 'Did not recognise pillarType value: ', trim(md_pillar_type)
+               call mess(LEVEL_ERROR, trim(msgbuf))
+               write (msgbuf, '(a)') 'Supported values are: flowlink, flownodetoflowlink and vegetationbaptist'
+               call mess(LEVEL_ERROR, trim(msgbuf))
+            end select
+         end if
       end if
+
       call prop_get(md_ptr, 'geometry', 'GulliesFile', md_gulliesfile, success)
       call prop_get(md_ptr, 'geometry', 'RoofsFile', md_roofsfile, success)
 
@@ -992,7 +997,6 @@ contains
          iadvec1D = 33
       end if
       call prop_get(md_ptr, 'numerics', 'AdvecCorrection1D2D', iadveccorr1D2D)
-      call prop_get(md_ptr, 'numerics', 'TimeStepType', itstep)
 
       call prop_get(md_ptr, 'numerics', 'maxNonlinearIterations', maxNonlinearIterations)
       call prop_get(md_ptr, 'numerics', 'setHorizontalBobsFor1d2d', setHorizontalBobsFor1d2d)
@@ -1067,7 +1071,7 @@ contains
       if (jaPure1D > 5) then
          call mess(LEVEL_ERROR, 'jaPure1D value greater than 5 is not supported.')
       end if
-      
+
       call prop_get(md_ptr, 'numerics', 'Junction1D', jaJunction1D)
 
       call prop_get(md_ptr, 'numerics', 'Zlayercenterbedvel', jaZlayercenterbedvel)
@@ -1112,7 +1116,7 @@ contains
       call prop_get(md_ptr, 'numerics', 'FixedWeir1d2d_dx', lat_fix_weir_dx)
       call prop_get(md_ptr, 'numerics', 'FixedWeirContraction', Fixedweircontraction, success)
 
-      call prop_get(md_ptr, 'numerics', 'Fixedweirfrictscheme', ifxedweirfrictscheme)
+      call prop_get(md_ptr, 'numerics', 'Fixedweirfrictscheme', ifixedweirfrictscheme)
       call prop_get(md_ptr, 'numerics', 'Fixedweirtopwidth', fixedweirtopwidth)
       call prop_get(md_ptr, 'numerics', 'Fixedweirtopfrictcoef', fixedweirtopfrictcoef)
       call prop_get(md_ptr, 'numerics', 'Fixedweirtalud', fixedweirtalud)
@@ -1185,6 +1189,10 @@ contains
       call prop_get(md_ptr, 'numerics', 'Barocponbnd', jaBarocponbnd, success)
       if (kmx > 0) then
          call notify_default_change('numerics', 'barocPOnBnd', '2026.01', 1, jaBarocponbnd, success)
+      end if
+      if (jabarocponbnd == 1 .and. jadiagnostictransport == 1) then
+         call mess(LEVEL_WARN, 'barocPOnBnd = 1 and diagnosticTransport = 1 could lead to incorrect baroclinic gradients at the open boundaries. '// &
+                   'Either set [numerics] barocPOnBnd to 0 or prescribe boundary conditions for salinity and temperature at the open boundaries.')
       end if
       call prop_get(md_ptr, 'numerics', 'maxitpresdens', max_iterations_pressure_density)
       call prop_get(md_ptr, 'numerics', 'Rhointerfaces', rhointerfaces)
@@ -1261,13 +1269,38 @@ contains
 
       call prop_get(md_ptr, 'numerics', 'FlowSolver', md_flow_solver, success)
       call str_lower(md_flow_solver)
+      sequence_file = ' '
       select case (md_flow_solver)
       case ('generic1d2d3d')
          flow_solver = FLOW_SOLVER_FM
+         call prop_get(md_ptr, 'numerics', 'TimeStepType', itstep)
       case ('implicit1d')
          flow_solver = FLOW_SOLVER_SRE
+      case ('frozen1d2d')
+         flow_solver = FLOW_SOLVER_FROZEN_1D2D
+         if (kmx /= 0) then
+            call mess(LEVEL_ERROR, 'FlowSolver = frozen1d2d is only supported for 1D/2D models.')
+            istat = DFM_GENERICERROR
+            return
+         end if
+      case ('sequence')
+         flow_solver = FLOW_SOLVER_SEQUENCE
+         if (kmx /= 0) then
+            call mess(LEVEL_ERROR, 'FlowSolver = sequence is only supported for 1D/2D models.')
+            istat = DFM_GENERICERROR
+            return
+         end if
+         call prop_get(md_ptr, 'numerics', 'solverSequence', sequence_file, success)
+         if (.not. success .or. len_trim(sequence_file) == 0) then
+            call mess(LEVEL_ERROR, 'SolverSequence keyword must be specified if flowSolver=sequence.')
+            istat = DFM_GENERICERROR
+            return
+         end if
+         call read_solver_sequence(sequence_file, istat)
+         if (istat /= DFM_NOERR) return
       case default
-         call mess(LEVEL_ERROR, 'Invalid flow solver '''//trim(md_flow_solver)//''' . Select between `generic1d2d3d` and `implicit1d`.')
+         call mess(LEVEL_ERROR, 'Invalid flow solver '''//trim(md_flow_solver)// &
+                   ''' . Select `generic1d2d3d`, `implicit1d`, `frozen1d2d` or `sequence`.')
       end select
 
       call prop_get(md_ptr, 'numerics', 'PillarFarFieldVelocity', md_pillar_use_far_field_velocity, success)
@@ -1454,9 +1487,10 @@ contains
 
       ierror = DFM_NOERR
 
-      call prop_get(md_ptr, 'veg', 'Vegetationmodelnr', javeg) ! Vegetation model nr, (0=no, 1=Baptist DFM)
-      if (pillar_method == PILLAR_VEGETATION_BAPTIST) then
+      call prop_get(md_ptr, 'veg', 'Vegetationmodelnr', javeg, success) ! Vegetation model nr, (0=no, 1=Baptist DFM)
+      if (.not. success .and. pillar_type == PILLAR_VEGETATION_BAPTIST) then
          javeg = 1
+         call mess(LEVEL_INFO, 'PillarType=vegetationbaptist and Vegetationmodelnr not set, activating vegetation module Vegetationmodelnr=1.')
       end if
       if (kmx == 0 .and. javeg > 0) then
          jabaptist = javeg
@@ -1932,9 +1966,14 @@ contains
       ! TIDAL TURBINES: Insert calls to rdturbine and echoturbine here (use the structure_turbines variable defined in m_structures)
       !
 ! Restart information
-      call prop_get(md_ptr, 'restart', 'RestartFile', md_restartfile, success)
-      call prop_get(md_ptr, 'restart', 'RestartDateTime', restart_date_time, success)
-      call prop_get(md_ptr, 'restart', 'RstIgnoreBl', jarstignorebl, success)
+      call prop_get(md_ptr, 'restart', 'restartFile', md_restartfile, success)
+      call prop_get(md_ptr, 'restart', 'restartDateTime', restart_date_time, success)
+      rst_ignore_bl_value = merge(0, 1, use_restart_bedlevel)
+      call prop_get(md_ptr, 'restart', 'rstIgnoreBl', rst_ignore_bl_value, success)
+      use_restart_bedlevel = rst_ignore_bl_value == 0
+      call prop_get(md_ptr, 'restart', 'useRestartBedlevel', use_restart_bedlevel, success)
+      call prop_get(md_ptr, 'restart', 'useRestartBedComp', use_restart_bedcomp, success)
+      call prop_get(md_ptr, 'restart', 'useRestartTimestep', use_restart_timestep, success)
 
 ! External forcings
       call prop_get(md_ptr, 'external forcing', 'ExtForceFile', md_extfile, success)
@@ -2743,7 +2782,7 @@ contains
    subroutine writeMDUFilepointer(mout, writeall, istat)
       use m_flow ! ,                !  only : kmx, layertype, mxlayz, z_layer_growth_factor, numtopsig, &
       !         Iturbulencemodel, spirbeta, dztopuniabovez, dztop, jahazlayer, Floorlevtoplay ,  &
-      !         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifxedweirfrictscheme,         &
+      !         fixedweirtopwidth, fixedweirtopfrictcoef, fixedweirtalud, ifixedweirfrictscheme,         &
       !         Tsigma, jarhoxu, stretch_type, STRETCH_USER, STRETCH_EXPONENT, laycof
       use m_flowgeom ! ,              only : wu1Duni, Bamin, rrtol, jarenumber, VillemonteCD1, VillemonteCD2
       use m_flowtimes
@@ -2840,6 +2879,7 @@ contains
       call prop_set(prop_ptr, 'geometry', 'Cutcelllist', trim(md_Cutcelllist), 'File with names of cutcell polygons, e.g. cutcellpolygons.lst')
       call prop_set(prop_ptr, 'geometry', 'FixedWeirFile', trim(md_fixedweirfile), 'Polyline file *_fxw.pliz, containing fixed weirs with rows x, y, crest level, left ground level, right ground level')
       call prop_set(prop_ptr, 'geometry', 'PillarFile', trim(md_pillarfile), 'Polyline file *_pillar.pliz, containing four colums with x, y, diameter and Cd coefficient')
+      call prop_set(prop_ptr, 'geometry', 'PillarType', trim(md_pillar_type), 'Specification of pillar discretisation `flowlink` (default) or `flownodetoflowlink`')
       call prop_set(prop_ptr, 'geometry', 'Gulliesfile', trim(md_gulliesfile), 'Polyline file *_gul.pliz, containing lowest bed level along talweg x, y, z level')
       call prop_set(prop_ptr, 'geometry', 'Roofsfile', trim(md_roofsfile), 'Polyline file *_rof.pliz, containing roofgutter heights x, y, z level')
       if (len_trim(md_vertplizfile) > 0) then
@@ -3107,7 +3147,6 @@ contains
       call prop_set(prop_ptr, 'numerics', 'AdvecType', iadvec, 'Advection type (0: none, 1: Wenneker, 2: Wenneker q(uio-u), 3: Perot q(uio-u), 4: Perot q(ui-u), 5: Perot q(ui-u) without itself), 33: as 3 using links (faster)')
       call prop_set(prop_ptr, 'numerics', 'AdvecCorrection1D2D', iadveccorr1D2D, 'Advection correction of 1D2D link volume (0: regular advection, 1: link volume au*dx, 2: advection on 1D2D switched off.')
 
-      call prop_set(prop_ptr, 'numerics', 'TimeStepType', itstep, 'Time step handling (0: only transport, 1: transport + velocity update, 2: full implicit step-reduce, 3: step-Jacobi, 4: explicit)')
       if (writeall .or. maxNonlinearIterations /= 100) then
          call prop_set(prop_ptr, 'numerics', 'maxNonlinearIterations', maxNonlinearIterations, 'Maximal iterations in non-linear iteration loop before a time step reduction is applied')
       end if
@@ -3213,7 +3252,7 @@ contains
          call prop_set(prop_ptr, 'numerics', 'FixedWeirScheme1d2d', iFixedWeirScheme1d2d, 'Fixed weir scheme for 1d2d links (0: same as fixedweirscheme, 1: lateral iterative fixed weir scheme)')
          call prop_set(prop_ptr, 'numerics', 'FixedWeir1d2d_dx', lat_fix_weir_dx, 'Extra delta x for lateral 1d2d fixed weirs')
          call prop_set(prop_ptr, 'numerics', 'FixedWeirContraction', Fixedweircontraction, 'Fixed weir flow width contraction factor')
-         call prop_set(prop_ptr, 'numerics', 'Fixedweirfrictscheme', ifxedweirfrictscheme, 'Fixed weir friction scheme (0: friction based on hu, 1: friction based on subgrid weir friction scheme)')
+         call prop_set(prop_ptr, 'numerics', 'Fixedweirfrictscheme', ifixedweirfrictscheme, 'Fixed weir friction scheme (0: friction based on hu, 1: friction based on subgrid weir friction scheme)')
          call prop_set(prop_ptr, 'numerics', 'Fixedweirtopwidth', fixedweirtopwidth, 'Uniform width of the groyne part of fixed weirs')
          call prop_set(prop_ptr, 'numerics', 'Fixedweirtopfrictcoef', fixedweirtopfrictcoef, 'Uniform friction coefficient of the groyne part of fixed weirs')
          call prop_set(prop_ptr, 'numerics', 'Fixedweirtalud', fixedweirtalud, 'Uniform talud slope of fixed weirs')
@@ -3401,15 +3440,17 @@ contains
          call prop_set(prop_ptr, 'numerics', 'checkerboardmonitor', jacheckmonitor, 'compute and output checkerboard monitor (1) or not (0)')
       end if
 
-      if (writeall .or. locsaltlev /= 1.0_dp) then
+      ! These LocSalt-settings are intended for use with "ModelSpecific"; see where this variable is used. Do not include it in "writeall", as it may confuse users who are not developers.
+      if (locsaltlev /= 1.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltLev', locsaltlev, 'salinity level for case of lock exchange')
       end if
-      if (writeall .or. locsaltmin /= 5.0_dp) then
+      if (locsaltmin /= 5.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltMin', locsaltmin, 'minimum salinity for case of lock exchange')
       end if
-      if (writeall .or. locsaltmax /= 10.0_dp) then
+      if (locsaltmax /= 10.0_dp) then
          call prop_set(prop_ptr, 'numerics', 'LocSaltMax', locsaltmax, 'maximum salinity for case of lock exchange')
       end if
+      
       call prop_set(prop_ptr, 'numerics', 'Numlimdt_baorg', Numlimdt_baorg, 'if previous numlimdt > Numlimdt_baorg keep original cell area ba in cutcell')
       if (writeall .or. baorgfracmin > 0) then
          call prop_set(prop_ptr, 'numerics', 'Baorgfracmin', Baorgfracmin, 'Cell area = max(orgcellarea*Baorgfracmin, cutcell area) ')
@@ -3447,6 +3488,12 @@ contains
       end if
 
       call prop_set(prop_ptr, 'numerics', 'FlowSolver', trim(md_flow_solver), 'Flow solver.')
+      select case (md_flow_solver)
+      case ('generic1d2d3d')
+         call prop_set(prop_ptr, 'numerics', 'TimeStepType', itstep, 'Time step handling (0: only transport, 1: transport + velocity update, 2: full implicit step-reduce, 3: step-Jacobi, 4: explicit)')
+      case ('sequence')
+         call prop_set(prop_ptr, 'numerics', 'solverSequence', trim(sequence_file), 'File containing solver sequence.')
+      end select
 
       ! Physics
       call prop_set(prop_ptr, 'physics', 'unifFrictCoef', uniform_friction_coefficient_2D, 'Uniform friction coefficient [the unit depends on unifFrictType].')
@@ -3599,7 +3646,7 @@ contains
       call prop_set(prop_ptr, 'meteo', 'airSeaInteractionModel', trim(tmpstr), 'Air-sea interaction model (options: ''none'', ''MOST'' (Monin-Obukhov Similarity Theory)).')
 
       call convert_atmospheric_stability_function_integer_to_string(atmospheric_stability_function, tmpstr)
-      call prop_set(prop_ptr, 'meteo', 'stabilityFunctions', trim(tmpstr), 'Atmospheric stability function (options: ''none'', ''ECMWF'').')
+      call prop_set(prop_ptr, 'meteo', 'stabilityFunctions', trim(tmpstr), 'Atmospheric stability functions (options: ''none'', ''ECMWF'').')
 
       call convert_free_convection_integer_to_string(free_convection, tmpstr)
       call prop_set(prop_ptr, 'meteo', 'freeConvection', trim(tmpstr), 'Free convection switch (options: ''off'', ''on'').')
@@ -3887,9 +3934,11 @@ contains
       end if
 
 ! Restart settings
-      call prop_set(prop_ptr, 'restart', 'RestartFile', trim(md_restartfile), 'Restart netcdf-file, either *_rst.nc or *_map.nc')
-      call prop_set(prop_ptr, 'restart', 'RestartDateTime', trim(restart_date_time), 'Restart date and time (yyyymmddhhmmss) when restarting from *_map.nc')
-      call prop_set(prop_ptr, 'restart', 'RstIgnoreBl', jarstignorebl, 'Flag indicating whether bed level from restart should be ignored (0=no (default), 1=yes)')
+      call prop_set(prop_ptr, 'restart', 'restartFile', trim(md_restartfile), 'Restart netcdf-file, either *_rst.nc or *_map.nc')
+      call prop_set(prop_ptr, 'restart', 'restartDateTime', trim(restart_date_time), 'Restart date and time (yyyymmddhhmmss) when restarting from *_map.nc')
+      call prop_set(prop_ptr, 'restart', 'useRestartBedlevel', use_restart_bedlevel, 'Use bed level from restart file (default: true)')
+      call prop_set(prop_ptr, 'restart', 'useRestartBedComp', use_restart_bedcomp, 'Use bed composition from restart file (default: true)')
+      call prop_set(prop_ptr, 'restart', 'useRestartTimestep', use_restart_timestep, 'Use timestep from restart file (default: true)')
 
 ! External forcings
       call prop_set(prop_ptr, 'external forcing', 'ExtForceFile', trim(md_extfile), 'Old format for external forcings file *.ext, link with tim/cmp-format boundary conditions specification')
