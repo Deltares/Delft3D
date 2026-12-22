@@ -9,8 +9,8 @@ vendored binary drop to a Conan package as the worked example.
 ```text
 conanfile.py                 Consumer recipe: lists all requirements and dependency options
 conan.lock                   Pinned recipe revisions of the whole dependency graph
-run_conan.py                 Wrapper around the conan CLI (initialize/update-lockfile/install/upload)
-build.py                     Runs run_conan.py + CMake configure/build/install
+run_conan.py                 Shim for tools/build-tools (deltares_build_tools.run_conan): wrapper around the conan CLI (initialize/update-lockfile/install/upload)
+build.py                     Shim for tools/build-tools (deltares_build_tools.build): runs run_conan + CMake configure/build/install
 conan/config/                Profiles, settings and remotes, installed by `run_conan.py initialize`
 conan/recipes/<pkg>/         Local recipe
     config.yml               Maps version -> recipe folder

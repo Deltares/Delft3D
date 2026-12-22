@@ -49,16 +49,24 @@ object LinuxConanPackages : BuildType({
                 source /etc/bashrc
                 set -eo pipefail
 
-                python run_conan.py initialize deltares --ci
-                conan remote disable deltares-conan-center-proxy
-
-                python run_conan.py install %conan_build_option% --ci --output-folder build
-
-                python run_conan.py upload --remote=delft3d-conan-dev --ci
+                uv sync
+                uv run run-conan initialize deltares --ci
+                uv run conan remote disable deltares-conan-center-proxy
+                uv run run-conan install %conan_build_option% --ci --output-folder build
+                uv run run-conan upload --remote=delft3d-conan-dev --ci
             """.trimIndent()
             dockerImage = "%dep.${LinuxBuildTools.id}.harbor_repo%:%dep.${LinuxBuildTools.id}.env.IMAGE_TAG%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
-            dockerRunParameters = "--rm -e CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username% -e CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%"
+            dockerRunParameters = """
+                --rm
+                --mount type=volume,source=uv-cache-build-tools,target=/uv-cache
+                --env UV_PROJECT=tools/build-tools
+                --env UV_LOCKED=1
+                --env UV_CACHE_DIR=/uv-cache
+                --env UV_LINK_MODE=copy
+                --env CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username%
+                --env CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%
+            """.trimIndent()
             dockerPull = true
         }
     }

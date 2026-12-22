@@ -1,5 +1,5 @@
 """
-deltares_fortran_styler - Modular Fortran style checker and converter for Deltares style guide
+fortran_styler - Modular Fortran style checker and converter for Deltares style guide
 """
 
 from .base_converter import FortranConverter, ConversionIssue

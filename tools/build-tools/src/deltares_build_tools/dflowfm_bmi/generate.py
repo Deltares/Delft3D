@@ -133,7 +133,7 @@ def main(fortranfiledirs, templatedir="templates"):
             f.write(rendered)
 
 
-if __name__ == "__main__":
+def cli():
     arguments = docopt(__doc__)
 
     if arguments["--verbose"]:

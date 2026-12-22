@@ -1,7 +1,7 @@
 """Tests for the single-line if statement converter."""
 
 import pytest
-from deltares_fortran_styler.single_line_if_converter import SingleLineIfConverter
+from deltares_build_tools.fortran_styler.single_line_if_converter import SingleLineIfConverter
 
 
 class TestSingleLineIfConverter:
