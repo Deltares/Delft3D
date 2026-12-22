@@ -258,6 +258,21 @@
                     "description": "Polyline file (*_pillar.pliz), containing four columns with x, y, diameter and Cd coefficient for bridge pillars."
                 },
                 {
+                    "key": "pillarType",
+                    "value_type": "enum",
+                    "default_value": "flowlink",
+                    "description": "Pillar type for bridge pillars.",
+                    "unit": "-",
+                    "enum_values": {
+                        "flowlink": "flowlink method",
+                        "vegetationbaptist": "Baptist method using vegetation module (automatically activates the vegetation module: VegetationModelNr=1)",
+                        "flownodetoflowlink": "flownode to flowlink method"
+                    },
+                    "status": {
+                        "value": "research"
+                    }                    
+                },
+                {
                     "key": "useCaching",
                     "value_type": "intbool",
                     "default_value": 1,
@@ -6299,13 +6314,15 @@
                     "key": "vegetationModelNr",
                     "default_value": 0,
                     "value_type": "intenum",
-                    "description": "Vegetation model nr.",
+                    "description": "Vegetation model nr. (This can also be automatically set to 1 by setting PillarType=vegetationbaptist).",
                     "status": {
                         "value": "research"
                     },
                     "enum_values": {
                         "0": "no",
-                        "1": "Baptist DFM"
+                        "1": "Baptist DFM",
+                        "2": "Another vegetation model",
+                        "3": "Vegetation Baptist"
                     }
                 },
                 {
