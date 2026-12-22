@@ -29,6 +29,7 @@
 module fm_external_forcings_data
    use precision, only: dp
    use m_bnd, only: bndtype
+   use m_pillars, only: t_pillars
 
    implicit none
 
@@ -266,14 +267,6 @@ module fm_external_forcings_data
    integer, allocatable :: kdryarea(:) !< dry area net links index array
    integer :: nDryLinks !< number of net linls of dry are
 
-   type pillar_type
-      integer :: np !< number of pillars
-      real(kind=dp), dimension(:), allocatable :: xcor !< x-coordinates of pillars
-      real(kind=dp), dimension(:), allocatable :: ycor !< y-coordinates of pillars
-      real(kind=dp), dimension(:), allocatable :: dia !< radius od pillars
-      real(kind=dp), dimension(:), allocatable :: cd !< Cd coefficient of pillars
-   end type pillar_type
-   type(pillar_Type), dimension(:), allocatable :: pillar
    real(kind=dp), dimension(:), allocatable :: Cpil
 
    integer :: ncgen !< nr of controllable generalstr points
@@ -416,6 +409,7 @@ contains
 
    !> Release water-level boundary storage, also after partial initialization.
    subroutine deallocate_water_level_boundary_data()
+
       if (allocated(kbndz)) then
          deallocate (kbndz)
       end if

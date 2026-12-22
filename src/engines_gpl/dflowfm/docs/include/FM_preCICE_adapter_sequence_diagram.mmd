@@ -28,7 +28,7 @@ sequenceDiagram
     end
 
     rect rgba(63, 185, 80, 0.12)
-    Note over FM,P: CYCLIC UPDATE - precice_adapter_update(timestep)
+    Note over FM,P: CYCLIC UPDATE - precice_adapter_check_sync_moment(timestep), then precice_adapter_write() and precice_adapter_read()
     loop Called after each FM user timestep
         FM->>P: precicef_is_coupling_ongoing()
         alt Coupling ongoing

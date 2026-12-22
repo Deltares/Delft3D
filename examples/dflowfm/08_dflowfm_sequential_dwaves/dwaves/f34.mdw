@@ -13,7 +13,7 @@
    ReferenceDate        = 1990-08-05                   
    ObstacleFile         = breakwater.obs               
    CurvesFile           = f34_output_curves.pol         
-   WindSpeed            =  0.0000000e+000              
+   WindSpeed            =  2.0000000e+000
    WindDir              =  0.0000000e+000              
 [Constants]
    WaterLevelCorrection =  0.0000000e+000              

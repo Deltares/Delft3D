@@ -12,10 +12,16 @@ module m_test_wave_precice_adapter
    type, extends(precice_adapter_interface_t) :: test_adapter_t
       logical :: initialized = .false.
       logical :: should_fail = .false.
-      real(kind=dp) :: elapsed = 0.0_dp
+      logical :: ongoing = .true.
+      real(kind=dp) :: window_size = 10.0_dp
+      real(kind=dp) :: summed_time_progress = 0.0_dp
+      integer :: read_count = 0
+      integer :: write_count = 0
    contains
       procedure :: initialize => test_adapter_initialize
-      procedure :: update => test_adapter_update
+      procedure :: check_sync_moment => test_adapter_check_sync_moment
+      procedure :: read_data => test_adapter_read_data
+      procedure :: write_data => test_adapter_write_data
       procedure :: finalize => test_adapter_finalize
       final :: test_adapter_destroy
    end type test_adapter_t
@@ -29,11 +35,28 @@ contains
       self%initialized = success
    end subroutine test_adapter_initialize
 
-   subroutine test_adapter_update(self, timestep)
+   subroutine test_adapter_check_sync_moment(self, timestep, is_sync_moment)
       class(test_adapter_t), intent(inout) :: self
       real(kind=dp), intent(in) :: timestep
-      self%elapsed = self%elapsed + timestep
-   end subroutine test_adapter_update
+      logical, intent(out) :: is_sync_moment
+      is_sync_moment = .false.
+      if (.not. self%ongoing) then
+         return
+      end if
+      self%summed_time_progress = self%summed_time_progress + timestep
+      is_sync_moment = self%summed_time_progress >= self%window_size
+   end subroutine test_adapter_check_sync_moment
+
+   subroutine test_adapter_read_data(self)
+      class(test_adapter_t), intent(inout) :: self
+      self%read_count = self%read_count + 1
+   end subroutine test_adapter_read_data
+
+   subroutine test_adapter_write_data(self)
+      class(test_adapter_t), intent(inout) :: self
+      self%write_count = self%write_count + 1
+      self%summed_time_progress = 0.0_dp
+   end subroutine test_adapter_write_data
 
    subroutine test_adapter_finalize(self)
       class(test_adapter_t), intent(inout) :: self
@@ -52,7 +75,8 @@ contains
    !> Check that lifecycle operations are no-ops while disabled and that enabling sets the flag.
    subroutine test_wave_precice_facade_enable() bind(C)
       use precice_adapter_facade, only: precice_adapter_enable, precice_adapter_is_enabled, &
-                                        precice_adapter_initialize, precice_adapter_update, precice_adapter_finalize
+                                        precice_adapter_initialize, precice_adapter_check_sync_moment, &
+                                        precice_adapter_read, precice_adapter_write, precice_adapter_finalize
       use MessageHandling, only: SetMessageHandling, mess_level_count, LEVEL_FATAL
 
       integer :: status
@@ -62,7 +86,9 @@ contains
          status = 0
          call precice_adapter_initialize(status, 21)
          call f90_expect_eq(status, 0, "Disabled initialization must succeed")
-         call precice_adapter_update(1.0_dp)
+         call precice_adapter_check_sync_moment(1.0_dp)
+         call precice_adapter_read()
+         call precice_adapter_write()
          call precice_adapter_finalize()
          call f90_expect_eq(mess_level_count(LEVEL_FATAL), 0, "Disabled facade lifecycle must not report a fatal error")
       end if
@@ -105,7 +131,8 @@ contains
    !> Check facade lifecycle operations, including re-registration.
    subroutine test_wave_precice_facade_finalize() bind(C)
       use precice_adapter_facade, only: precice_adapter_enable, precice_adapter_register, &
-                                        precice_adapter_initialize, precice_adapter_update, precice_adapter_finalize
+                                        precice_adapter_initialize, precice_adapter_check_sync_moment, &
+                                        precice_adapter_read, precice_adapter_write, precice_adapter_finalize
 
       class(precice_adapter_interface_t), pointer :: adapter
       integer :: status
@@ -118,11 +145,14 @@ contains
       status = 0
       call precice_adapter_initialize(status, 21)
       call f90_expect_eq(status, 0, "Facade must report successful initialization")
-      call precice_adapter_update(2.5_dp)
+      call precice_adapter_check_sync_moment(10.0_dp)
+      call precice_adapter_write()
+      call precice_adapter_read()
       select type (adapter)
       type is (test_adapter_t)
          call f90_expect_true(adapter%initialized, "Facade must initialize the adapter")
-         call f90_expect_near(adapter%elapsed, 2.5_dp, 1.0e-12_dp, "Facade must forward the timestep")
+         call f90_expect_eq(adapter%write_count, 1, "Facade must write at the synchronization moment")
+         call f90_expect_eq(adapter%read_count, 1, "Facade must read at the synchronization moment")
       class default
          call f90_expect_true(.false., "Facade must hold the test adapter")
       end select
@@ -143,10 +173,74 @@ contains
    end subroutine test_wave_precice_facade_finalize
 
    !$gtest
+   !> Check that read and write only act at a synchronization moment and that the time restarts after a write.
+   subroutine test_wave_precice_facade_sync_moment() bind(C)
+      use precice_adapter_facade, only: precice_adapter_enable, precice_adapter_register, &
+                                        precice_adapter_initialize, precice_adapter_check_sync_moment, &
+                                        precice_adapter_read, &
+                                        precice_adapter_write, precice_adapter_finalize
+
+      class(precice_adapter_interface_t), pointer :: adapter
+      class(precice_adapter_interface_t), pointer :: adapter_view
+      integer :: status
+
+      call precice_adapter_enable()
+      allocate (test_adapter_t :: adapter)
+      adapter_view => adapter
+      call precice_adapter_register(adapter)
+      status = 0
+      call precice_adapter_initialize(status, 21)
+
+      call precice_adapter_check_sync_moment(4.0_dp)
+      call precice_adapter_write()
+      call precice_adapter_read()
+      call expect_exchange_counts(adapter_view, 0, 0, "Four of ten seconds is not a synchronization moment")
+
+      call precice_adapter_check_sync_moment(6.0_dp)
+      call precice_adapter_write()
+      call precice_adapter_read()
+      call expect_exchange_counts(adapter_view, 1, 1, "Ten of ten seconds is a synchronization moment")
+
+      call precice_adapter_check_sync_moment(4.0_dp)
+      call precice_adapter_write()
+      call precice_adapter_read()
+      call expect_exchange_counts(adapter_view, 1, 1, "The summed time must restart after a write")
+
+      select type (adapter_view)
+      type is (test_adapter_t)
+         adapter_view%ongoing = .false.
+      end select
+      call precice_adapter_check_sync_moment(6.0_dp)
+      call precice_adapter_write()
+      call precice_adapter_read()
+      call expect_exchange_counts(adapter_view, 1, 1, "A finished coupling has no synchronization moment")
+
+      nullify (adapter, adapter_view)
+      call precice_adapter_finalize()
+   end subroutine test_wave_precice_facade_sync_moment
+
+   !> Check the number of writes and reads of the test adapter.
+   subroutine expect_exchange_counts(adapter, expected_writes, expected_reads, message)
+      class(precice_adapter_interface_t), intent(in) :: adapter
+      integer, intent(in) :: expected_writes
+      integer, intent(in) :: expected_reads
+      character(len=*), intent(in) :: message
+
+      select type (adapter)
+      type is (test_adapter_t)
+         call f90_expect_eq(adapter%write_count, expected_writes, message//": writes")
+         call f90_expect_eq(adapter%read_count, expected_reads, message//": reads")
+      class default
+         call f90_expect_true(.false., "Facade must hold the test adapter")
+      end select
+   end subroutine expect_exchange_counts
+
+   !$gtest
    !> Check cleanup before registration and after an adapter initialization failure.
    subroutine test_wave_precice_facade_failed_initialization() bind(C)
       use precice_adapter_facade, only: precice_adapter_enable, precice_adapter_register, &
-                                        precice_adapter_initialize, precice_adapter_update, precice_adapter_finalize
+                                        precice_adapter_initialize, precice_adapter_check_sync_moment, &
+                                        precice_adapter_read, precice_adapter_finalize
       use MessageHandling, only: SetMessageHandling, mess_level_count, LEVEL_FATAL
 
       class(precice_adapter_interface_t), pointer :: adapter
@@ -181,12 +275,14 @@ contains
       status = 0
       call precice_adapter_initialize(status, 21)
       call f90_expect_eq(status, 21, "Facade must report adapter initialization failure")
-      call precice_adapter_update(2.5_dp)
+      call precice_adapter_check_sync_moment(10.0_dp)
+      call f90_expect_eq(mess_level_count(LEVEL_FATAL), 1, "Checking a failed adapter must report a fatal error")
+      call precice_adapter_read()
       select type (adapter)
       type is (test_adapter_t)
-         call f90_expect_near(adapter%elapsed, 0.0_dp, 1.0e-12_dp, "A failed adapter must not be updated")
+         call f90_expect_eq(adapter%read_count, 0, "A failed adapter must not be read")
       end select
-      call f90_expect_eq(mess_level_count(LEVEL_FATAL), 1, "Updating a failed adapter must report a fatal error")
+      call f90_expect_eq(mess_level_count(LEVEL_FATAL), 1, "Reading a failed adapter must be a silent no-op")
       call SetMessageHandling(reset_counters=.true.)
       nullify (adapter)
       call precice_adapter_finalize()

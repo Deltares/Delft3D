@@ -2,7 +2,7 @@
 !! @brief Builder for D-Waves preCICE adapter instances.
 module wave_precice_adapter_builder
    use wave_precice_adapter, only: precice_adapter_t
-   use, intrinsic :: iso_c_binding, only: c_int, c_char
+   use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 
    implicit none(type, external)
 
@@ -13,6 +13,9 @@ module wave_precice_adapter_builder
    type :: precice_adapter_builder_t
       character(kind=c_char, len=:), allocatable :: config_file !< Path to the preCICE configuration file.
       character(kind=c_char, len=:), allocatable :: name !< preCICE participant name.
+      character(kind=c_char, len=:), allocatable :: mesh_2d_name !< Name of the 2D mesh with the D-Waves grid points.
+      real(kind=c_double), dimension(:), allocatable :: mesh_2d_coordinates !< Mesh coordinates: x1,y1,x2,y2,...,xN,yN
+      integer(kind=c_int) :: mesh_2d_size = 0_c_int !< Number of vertices in the 2D mesh.
       integer(kind=c_int) :: my_rank = 0_c_int !< Rank of this process.
       integer(kind=c_int) :: number_of_ranks = 1_c_int !< Number of processes.
       integer(kind=c_int) :: communicator = 0_c_int !< MPI communicator.
@@ -24,6 +27,11 @@ module wave_precice_adapter_builder
       !> @brief Set the preCICE participant name.
       !! @param[in] name Participant name.
       procedure :: set_name => builder_set_name
+      !> @brief Set the 2D mesh with the D-Waves grid points.
+      !! @param[in] mesh_2d_name Name of the mesh in the preCICE configuration.
+      !! @param[in] x x-coordinates of the grid points.
+      !! @param[in] y y-coordinates of the grid points.
+      procedure :: set_mesh_2d => builder_set_mesh_2d
       !> @brief Set the MPI rank and process count.
       !! @param[in] my_rank Rank of this process.
       !! @param[in] number_of_ranks Number of processes.
@@ -66,6 +74,23 @@ contains
       self%name = name
    end subroutine builder_set_name
 
+   !> @brief Store the 2D mesh with the D-Waves grid points.
+   subroutine builder_set_mesh_2d(self, mesh_2d_name, x, y)
+      class(precice_adapter_builder_t), intent(inout) :: self !< Builder to update.
+      character(kind=c_char, len=*), intent(in) :: mesh_2d_name !< Name of the mesh in the preCICE configuration.
+      real(kind=c_double), dimension(:), intent(in) :: x !< x-coordinates of the grid points.
+      real(kind=c_double), dimension(:), intent(in) :: y !< y-coordinates of the grid points.
+
+      self%mesh_2d_name = mesh_2d_name
+      self%mesh_2d_size = size(x)
+      if (allocated(self%mesh_2d_coordinates)) then
+         deallocate (self%mesh_2d_coordinates)
+      end if
+      allocate (self%mesh_2d_coordinates(2 * size(x)))
+      self%mesh_2d_coordinates(1::2) = x
+      self%mesh_2d_coordinates(2::2) = y
+   end subroutine builder_set_mesh_2d
+
    !> @brief Store the MPI rank and process count.
    subroutine builder_set_mpi_rank(self, my_rank, number_of_ranks)
       class(precice_adapter_builder_t), intent(inout) :: self !< Builder to update.
@@ -92,7 +117,8 @@ contains
       type(precice_adapter_t), pointer :: adapter_instance !< Newly constructed adapter.
 
       adapter_instance => precice_adapter_t(self%config_file, self%name, self%is_communicator_set, self%communicator, &
-                                            self%my_rank, self%number_of_ranks)
+                                            self%my_rank, self%number_of_ranks, self%mesh_2d_name, self%mesh_2d_size, &
+                                            self%mesh_2d_coordinates)
    end function builder_build
 
 end module wave_precice_adapter_builder

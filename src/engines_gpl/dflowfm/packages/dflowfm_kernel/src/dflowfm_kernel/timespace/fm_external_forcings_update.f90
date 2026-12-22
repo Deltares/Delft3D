@@ -739,6 +739,15 @@ contains
 
    !> set wave parameters for jawave==3 (online wave coupling) and jawave==6 (SWAN data for D-WAQ)
    subroutine set_all_wave_parameters()
+      use precice_adapter_facade, only: precice_adapter_is_enabled
+      use m_precice_coupling_settings, only: precice_coupling_settings
+
+      ! API-based forcing may have no COM file; field exchange is not implemented yet.
+      if (precice_adapter_is_enabled() .and. precice_coupling_settings%skip_wave_com_file) then
+         success = .true.
+         return
+      end if
+
       ! This part must be skipped during initialization
       if (jawave == WAVE_SWAN_ONLINE) then
          ! Finally the delayed external forcings can be initialized

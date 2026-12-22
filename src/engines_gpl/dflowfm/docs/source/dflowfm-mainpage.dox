@@ -29,4 +29,18 @@ The Mermaid diagram shows the current adapter's preCICE calls, including initial
 conditional FM3D mesh resets, and received source/sink mesh access after advancing.
 Internal solver operations are omitted.
 
+Without <tt>--precice</tt>, the adapter remains disabled. Bare <tt>--precice</tt> registers the 2D mesh and advances time windows
+without exchanging model fields. The <tt>coupling</tt> setting selects the coupled participant:
+- <tt>none</tt> (default): no field exchange; preserve wave COM-file input.
+- <tt>c-sumo</tt>: publish water level, bed level, 3D density, velocity and constituents; receive and install source/sink forcing.
+- <tt>d-waves</tt>: skip wave COM-file input; lifecycle and 2D meshes only. Wave field I/O is not implemented yet and remains inactive.
+
+For example, <tt>--precice:coupling=c-sumo</tt> selects coupling to C-SUMO and enables its required field exchange.
+The command line resolves the selection once into generic capability flags (<tt>m_precice_coupling_settings</tt>). Runtime paths use only the resolved settings,
+not participant names. Future couplings can reuse the same capabilities without changing those runtime paths.
+Only enabled capabilities require their associated meshes. A configuration with no field-writing capability must not request initial field data.
+Coupled source/sink names use the participant-independent prefix <tt>preCICE_</tt>.
+The diagram below describes the case with all three field-exchange capabilities enabled.
+Engines use the builder for configuration and the shared facade for lifecycle calls, not the concrete adapter.
+
 \mermaidfile include/FM_preCICE_adapter_sequence_diagram.mmd

@@ -68,13 +68,14 @@ contains
       use m_partitioninfo
       use m_sethu
       use fm_external_forcings, only: prepare_air_pressure_temperature_dew_point_temperature, &
-         compute_air_water_interaction_most_fluxes, prepare_wind, calculate_wind_stresses, set_external_forcings_boundaries, &
-         update_sea_surface_temperature, update_pseudo_pressure_and_water_level_correction
+                                      compute_air_water_interaction_most_fluxes, prepare_wind, calculate_wind_stresses, set_external_forcings_boundaries, &
+                                      update_sea_surface_temperature, update_pseudo_pressure_and_water_level_correction
       use m_wind, only: update_wind_stress_each_time_step, jaheat_eachstep
       use m_meteo, only: ja_computed_airdensity, air_sea_interaction_model, AIR_SEA_INTERACTION_MODEL_MOST
       use m_fm_icecover, only: update_icecover
       use m_physcoef, only: dynamic_vegetation_roughness_enabled
       use m_update_dynveg, only: update_dynveg
+      use m_pillars, only: pillar_type, PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK
 
       implicit none
 
@@ -207,9 +208,10 @@ contains
       call initialize_structures_actual_params(network%sts)
       call timstop(handle_extra(45)) ! Start structactual
 
-      if (pillar_method == PILLAR_DELFT3D_FLOWNODE .or. pillar_method == PILLAR_DELFT3D_FLOWLINK) then
+      select case (pillar_type)
+      case (PILLAR_DELFT3D_FLOWNODE, PILLAR_DELFT3D_FLOWLINK, PILLAR_DELFT3D_FLOWNODE_TO_FLOWLINK)
          call pillar_update()
-      end if
+      end select
 
       ! TIDAL TURBINES: Insert equivalent calls to updturbine and applyturbines here
 

@@ -61,7 +61,12 @@ contains
       Volgrw = 0.0_dp
 
       if (infiltrationmodel == DFM_HYD_INFILT_HORTON) then ! Horton's infiltration equation
-         ierr = compute_horton_infiltration(horton_infiltration_config, ndx, jarain, dts, infiltcap, hs, rain, horton_state)
+         if (jarain == 1) then
+            ierr = compute_horton_infiltration(horton_infiltration_config, ndx, dts, infiltcap, hs, horton_state, rain)
+         else
+            ierr = compute_horton_infiltration(horton_infiltration_config, ndx, dts, infiltcap, hs, &
+                                              inf_cap_state=horton_state)
+         end if
       end if
 
       if (infiltrationmodel == 1) then ! orig. interceptionmodel: no horizontal groundwater flow, and infiltration is instantaneous as long as it fits in unsat zone (called 'interception' here, but naming to be discussed)

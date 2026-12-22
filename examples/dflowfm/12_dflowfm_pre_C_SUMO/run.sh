@@ -33,7 +33,7 @@ if [ "$usePreCICE" = "1" ] ; then
     fi
     if [ "$startFM" = "1" ] ; then
         cd fm
-        $bindir/dflowfm FlowFM.mdu --precice
+        $bindir/dflowfm FlowFM.mdu --precice:coupling=c-sumo
         cd ..
     else
         echo "Please start FlowFM"
