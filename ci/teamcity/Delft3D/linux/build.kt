@@ -74,22 +74,25 @@ object LinuxBuild : BuildType({
                 #!/usr/bin/env bash
                 source /etc/bashrc
                 set -eo pipefail
-                export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:${'$'}PKG_CONFIG_PATH
-                export LD_LIBRARY_PATH=/usr/local/lib:${'$'}LD_LIBRARY_PATH
-                export CMAKE_PREFIX_PATH=/usr/local:${'$'}CMAKE_PREFIX_PATH
-                export CMAKE_INCLUDE_PATH=/usr/local/include:${'$'}CMAKE_INCLUDE_PATH
-                export CMAKE_LIBRARY_PATH=/usr/local/lib:${'$'}CMAKE_LIBRARY_PATH
-
-                # Install the build tools (including the locked Conan version) from tools/build-tools
-                uv sync --locked --project tools/build-tools
 
                 # Initialize Conan and install pre-built dependencies from Nexus
-                uv run --locked --project tools/build-tools run-conan initialize deltares --ci
-                uv run --locked --project tools/build-tools build-delft3d --config %product% --build --build-type %build_type% --ci --build-dir build --install-dir install
+                uv sync
+                uv run run-conan initialize deltares --ci
+                uv run build-delft3d --config %product% --build --build-type %build_type% --ci --build-dir build --install-dir install
             """.trimIndent()
             dockerImage = "containers.deltares.nl/delft3d-dev/delft3d-third-party-libs:%dep.${LinuxThirdPartyLibs.id}.env.IMAGE_TAG%"
             dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
-            dockerRunParameters = "--rm --mount type=volume,source=delft3d-conan-cache,target=/conan-cache --mount type=volume,source=uv-cache-build-tools,target=/uv-cache -e UV_CACHE_DIR=/uv-cache -e UV_LINK_MODE=copy -e CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username% -e CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%"
+            dockerRunParameters = """
+                --rm
+                --mount type=volume,source=delft3d-conan-cache,target=/conan-cache
+                --mount type=volume,source=uv-cache-build-tools,target=/uv-cache
+                --env UV_PROJECT=tools/build-tools
+                --env UV_LOCKED=1
+                --env UV_CACHE_DIR=/uv-cache
+                --env UV_LINK_MODE=copy
+                --env CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username%
+                --env CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%
+            """.trimIndent()
             dockerPull = true
         }
         script {

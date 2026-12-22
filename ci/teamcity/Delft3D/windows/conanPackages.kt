@@ -45,16 +45,19 @@ object WindowsConanPackages : BuildType({
             scriptContent = """
                 call C:\set-env.cmd
 
-                python run_conan.py initialize deltares --ci
+                uv sync
                 if %%errorlevel%% neq 0 exit /b %%errorlevel%%
 
-                conan remote disable deltares-conan-center-proxy
+                uv run run-conan initialize deltares --ci
                 if %%errorlevel%% neq 0 exit /b %%errorlevel%%
 
-                python run_conan.py install %conan_build_option% --ci --output-folder build
+                uv run conan remote disable deltares-conan-center-proxy
                 if %%errorlevel%% neq 0 exit /b %%errorlevel%%
 
-                python run_conan.py upload --remote=delft3d-conan-dev --ci
+                uv run run-conan install %conan_build_option% --ci --output-folder build
+                if %%errorlevel%% neq 0 exit /b %%errorlevel%%
+
+                uv run run-conan upload --remote=delft3d-conan-dev --ci
                 if %%errorlevel%% neq 0 exit /b %%errorlevel%%
             """.trimIndent()
             dockerImage = "containers.deltares.nl/delft3d-dev/delft3d-buildtools-windows:%container.tag%"
@@ -62,6 +65,11 @@ object WindowsConanPackages : BuildType({
             dockerRunParameters = """
                 --memory %teamcity.agent.hardware.memorySizeMb%m
                 --cpus %teamcity.agent.hardware.cpuCount%
+                --mount type=volume,source=uv-cache-build-tools,target=C:/uv-cache
+                --env UV_PROJECT=tools/build-tools
+                --env UV_LOCKED=1
+                --env UV_CACHE_DIR=C:/uv-cache
+                --env UV_LINK_MODE=copy
                 --env CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username%
                 --env CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%
                 """.trimIndent()
