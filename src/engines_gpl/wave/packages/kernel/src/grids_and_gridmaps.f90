@@ -71,7 +71,9 @@ subroutine grids_and_gridmaps (n_swan_grids, n_flow_grids, sr, wave_flow_mode)
        ! Find out number of FLOW domains
        !
        write(*,'(a)') '  Initialising grids and grid mappings'
-       if (online == ONLINE_NONE) then
+       if (online == ONLINE_PRECICE) then
+          n_flow_grids = 0
+       elseif (online == ONLINE_NONE) then
           !
           ! If flow results are used
           !

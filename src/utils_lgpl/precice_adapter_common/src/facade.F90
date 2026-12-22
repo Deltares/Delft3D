@@ -10,12 +10,15 @@ module precice_adapter_facade
    public :: precice_adapter_is_enabled
    public :: precice_adapter_register
    public :: precice_adapter_initialize
-   public :: precice_adapter_update
+   public :: precice_adapter_check_sync_moment
+   public :: precice_adapter_read
+   public :: precice_adapter_write
    public :: precice_adapter_finalize
    public :: precice_adapter_interface_t
 
    logical :: is_enabled = .false. !< Whether the preCICE adapter is enabled.
    logical :: is_initialized = .false. !< Whether the registered adapter was initialized successfully.
+   logical :: is_sync_moment = .false. !< Whether the last checked engine time step is a synchronization moment.
    class(precice_adapter_interface_t), pointer :: adapter_instance => null() !< The registered adapter, owned by the facade.
 
 contains
@@ -65,42 +68,62 @@ contains
       end if
    end subroutine precice_adapter_initialize
 
-   !> Update the registered adapter for one engine time step if coupling is enabled.
-   subroutine precice_adapter_update(timestep)
+   !> Check whether the engine time step that was just completed is a synchronization moment.
+   !! The check itself is implemented by the concrete adapter.
+   !! The result is stored until the next call and
+   !! decides whether precice_adapter_read and precice_adapter_write do anything. Because only this check
+   !! can set it, reading and writing are no-ops for a disabled, unregistered or uninitialized adapter.
+   !! Call this once per engine time step, before reading and/or writing.
+   subroutine precice_adapter_check_sync_moment(timestep)
       real(kind=dp), intent(in) :: timestep !< Engine time step [s].
 
+      is_sync_moment = .false.
       if (.not. is_enabled) then
          return
       end if
 
-      if (.not. associated(adapter_instance)) then
-         call mess(LEVEL_FATAL, "The preCICE adapter cannot be updated before it is registered.")
-         return
-      end if
-
+      ! An initialized adapter is always registered.
       if (.not. is_initialized) then
-         call mess(LEVEL_FATAL, "The preCICE adapter cannot be updated before it is initialized.")
+         call mess(LEVEL_FATAL, "The preCICE adapter cannot be checked before it is initialized.")
          return
       end if
 
-      call mess(LEVEL_DEBUG, "Updating preCICE adapter.")
-      call adapter_instance%update(timestep)
-   end subroutine precice_adapter_update
+      call adapter_instance%check_sync_moment(timestep, is_sync_moment)
+   end subroutine precice_adapter_check_sync_moment
+
+   !> Read the data of the other participants into the engine, if this is a synchronization moment.
+   subroutine precice_adapter_read()
+      if (.not. is_sync_moment) then
+         return
+      end if
+
+      call mess(LEVEL_DEBUG, "Reading data from preCICE.")
+      call adapter_instance%read_data()
+   end subroutine precice_adapter_read
+
+   !> Write the data of the engine and advance the coupling to the next window, if this is a synchronization moment.
+   !! The synchronization moment stays valid until the next check,
+   !! so a read after the write in the same engine time step (write -> read order) is still done.
+   subroutine precice_adapter_write()
+      if (.not. is_sync_moment) then
+         return
+      end if
+
+      call mess(LEVEL_DEBUG, "Writing data to preCICE.")
+      call adapter_instance%write_data()
+   end subroutine precice_adapter_write
 
    !> Finalize and deallocate the registered adapter if coupling is enabled.
    !! All other pointers to the adapter become invalid. The enabled flag is unchanged.
    subroutine precice_adapter_finalize()
-      if (.not. is_enabled) then
-         return
-      end if
-
-      if (.not. associated(adapter_instance)) then
+      if (.not. is_enabled .or. .not. associated(adapter_instance)) then
          return
       end if
 
       call adapter_instance%finalize()
       deallocate (adapter_instance)
       is_initialized = .false.
+      is_sync_moment = .false.
    end subroutine precice_adapter_finalize
 
 end module precice_adapter_facade

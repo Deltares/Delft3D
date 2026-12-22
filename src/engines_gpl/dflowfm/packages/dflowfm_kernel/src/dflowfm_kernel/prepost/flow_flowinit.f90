@@ -129,6 +129,9 @@ contains
                                   temperature_model, TEMPERATURE_MODEL_NONE, TEMPERATURE_MODEL_COMPOSITE, &
                                   pillar_type, PILLAR_NONE
       use m_solver_sequence, only: conditional_load_sequence_restart
+      use m_hydrology_data, only: interceptionmodel, infiltrationmodel, DFM_HYD_NOINTERCEPT, DFM_HYD_NOINFILT
+      use m_wind, only: jarain
+      use messagehandling, only: LEVEL_WARN, LEVEL_ERROR, mess
 
       implicit none
 
@@ -205,6 +208,16 @@ contains
          return
       end if
       call mess(LEVEL_INFO, 'Done initializing external forcings.')
+
+      if (interceptionmodel /= DFM_HYD_NOINTERCEPT) then
+         if (jarain <= 0) then
+            call mess(LEVEL_ERROR, '[hydrology] Rainfall is required when interception is enabled.')
+            error = DFM_WRONGINPUT
+            return
+         end if
+      else if (infiltrationmodel /= DFM_HYD_NOINFILT .and. jarain <= 0) then
+         call mess(LEVEL_WARN, '[hydrology] No rainfall is specified. Infiltration can still occur from flooding or other water sources.')
+      end if
 
       call atmospheric_stability%initialize_atmospheric_stability( &
          atmospheric_stability_function == ATMOSPHERIC_STABILITY_FUNCTION_ECMWF, &

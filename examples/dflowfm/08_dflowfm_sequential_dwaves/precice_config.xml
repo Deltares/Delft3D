@@ -8,12 +8,13 @@
 
   <profiling mode="fundamental" flush-every="50" directory="." synchronize="false"/>
 
+<!-- D-Flow FM to D-Waves -->
   <data:scalar name="sea_surface_height" />
   <data:scalar name="sea_floor_depth_below_geoid" />
-  <data:scalar name="sea_water_potential_density" />
-  <data:vector name="flow_velocity_3d" />
+
+<!-- D-Waves to D-Flow FM -->
   <data:vector name="wave_significant_height_vector_from_direction" />
-  <data:scalar name="wave_period" />
+  <data:scalar name="wave_estimated_peak_period" />
   <data:vector name="wave_force" />
   <data:vector name="wave_forcing_term_in_water_body" />
   <data:vector name="wave_mass_flux" />
@@ -26,7 +27,7 @@
     <use-data name="sea_surface_height" />
     <use-data name="sea_floor_depth_below_geoid" />
     <use-data name="wave_significant_height_vector_from_direction" />
-    <use-data name="wave_period" />
+    <use-data name="wave_estimated_peak_period" />
     <use-data name="wave_force" />
     <use-data name="wave_forcing_term_in_water_body" />
     <use-data name="wave_mass_flux" />
@@ -40,7 +41,7 @@
     <use-data name="sea_surface_height" />
     <use-data name="sea_floor_depth_below_geoid" />
     <use-data name="wave_significant_height_vector_from_direction" />
-    <use-data name="wave_period" />
+    <use-data name="wave_estimated_peak_period" />
     <use-data name="wave_force" />
     <use-data name="wave_forcing_term_in_water_body" />
     <use-data name="wave_mass_flux" />
@@ -53,14 +54,17 @@
   <participant name="fm">
     <provide-mesh name="fm_flow_cells" />
     <receive-mesh name="dwaves_2d_nodes" from="dwaves" />
-    <read-data name="wave_significant_height_vector_from_direction" />
-    <read-data name="wave_period" />
-    <read-data name="wave_force" />
-    <read-data name="wave_forcing_term_in_water_body" />
-    <read-data name="wave_mass_flux" />
-    <read-data name="wave_orbital_velocity" />
-    <read-data name="wave_dissipation_surface_breaking" />
-    <read-data name="wave_dissipation_whitecapping" />
+    <write-data name="sea_surface_height" mesh="fm_flow_cells" />
+    <write-data name="sea_floor_depth_below_geoid" mesh="fm_flow_cells" />
+    <read-data name="wave_significant_height_vector_from_direction" mesh="fm_flow_cells" />
+    <read-data name="wave_estimated_peak_period" mesh="fm_flow_cells" />
+    <read-data name="wave_force" mesh="fm_flow_cells" />
+    <read-data name="wave_forcing_term_in_water_body" mesh="fm_flow_cells" />
+    <read-data name="wave_mass_flux" mesh="fm_flow_cells" />
+    <read-data name="wave_orbital_velocity" mesh="fm_flow_cells" />
+    <read-data name="wave_dissipation_surface_breaking" mesh="fm_flow_cells" />
+    <read-data name="wave_dissipation_whitecapping" mesh="fm_flow_cells" />
+    <mapping:nearest-neighbor direction="read" from="dwaves_2d_nodes" to="fm_flow_cells" constraint="consistent" />
     <export:vtu directory="precice-exports" />
   </participant>
 
@@ -68,14 +72,17 @@
   <participant name="dwaves">
     <provide-mesh name="dwaves_2d_nodes" />
     <receive-mesh name="fm_flow_cells" from="fm" />
-    <write-data name="wave_significant_height_vector_from_direction" />
-    <write-data name="wave_period" />
-    <write-data name="wave_force" />
-    <write-data name="wave_forcing_term_in_water_body" />
-    <write-data name="wave_mass_flux" />
-    <write-data name="wave_orbital_velocity" />
-    <write-data name="wave_dissipation_surface_breaking" />
-    <write-data name="wave_dissipation_whitecapping" />
+    <read-data name="sea_surface_height" mesh="dwaves_2d_nodes" />
+    <read-data name="sea_floor_depth_below_geoid" mesh="dwaves_2d_nodes" />
+    <write-data name="wave_significant_height_vector_from_direction" mesh="dwaves_2d_nodes" />
+    <write-data name="wave_estimated_peak_period" mesh="dwaves_2d_nodes" />
+    <write-data name="wave_force" mesh="dwaves_2d_nodes" />
+    <write-data name="wave_forcing_term_in_water_body" mesh="dwaves_2d_nodes" />
+    <write-data name="wave_mass_flux" mesh="dwaves_2d_nodes" />
+    <write-data name="wave_orbital_velocity" mesh="dwaves_2d_nodes" />
+    <write-data name="wave_dissipation_surface_breaking" mesh="dwaves_2d_nodes" />
+    <write-data name="wave_dissipation_whitecapping" mesh="dwaves_2d_nodes" />
+    <mapping:nearest-neighbor direction="read" from="fm_flow_cells" to="dwaves_2d_nodes" constraint="consistent" />
     <export:vtu directory="precice-exports" />
   </participant>
 
@@ -86,14 +93,16 @@
     <time-window-size value="7200"/>
     <max-time value="21600" />
     <participants first="fm" second="dwaves" />
-    <exchange data="sea_surface_height" mesh="fm_flow_cells" from="fm" to="dwaves" initialize="true" />
-    <exchange data="wave_significant_height_vector_from_direction" from="dwaves" to="fm"/>
-    <exchange data="wave_period" from="dwaves" to="fm"/>
-    <exchange data="wave_force" from="dwaves" to="fm"/>
-    <exchange data="wave_forcing_term_in_water_body" from="dwaves" to="fm"/>
-    <exchange data="wave_mass_flux" from="dwaves" to="fm"/>
-    <exchange data="wave_orbital_velocity" from="dwaves" to="fm"/>
-    <exchange data="wave_dissipation_surface_breaking" from="dwaves" to="fm"/>
-    <exchange data="wave_dissipation_whitecapping" from="dwaves" to="fm"/>
+    <!-- Field I/O is not implemented yet; do not request initial field data. -->
+    <exchange data="sea_surface_height" mesh="fm_flow_cells" from="fm" to="dwaves" />
+    <exchange data="sea_floor_depth_below_geoid" mesh="fm_flow_cells" from="fm" to="dwaves" />
+    <exchange data="wave_significant_height_vector_from_direction" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
+    <exchange data="wave_estimated_peak_period" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
+    <exchange data="wave_force" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
+    <exchange data="wave_forcing_term_in_water_body" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
+    <exchange data="wave_mass_flux" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
+    <exchange data="wave_orbital_velocity" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
+    <exchange data="wave_dissipation_surface_breaking" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
+    <exchange data="wave_dissipation_whitecapping" mesh="dwaves_2d_nodes" from="dwaves" to="fm" />
   </coupling-scheme:parallel-explicit>
 </precice-configuration>
