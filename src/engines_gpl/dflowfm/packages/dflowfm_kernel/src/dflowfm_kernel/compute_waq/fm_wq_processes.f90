@@ -948,6 +948,7 @@ contains
       bloom_output_file = defaultfilename('bloom')
 
       call mess(LEVEL_INFO, 'Initialising water quality processes.')
+
       call wq_processes_initialise(lunlsp, proc_def_file, proc_dllso_file, bloom_file, bloom_output_file, statistics_file, statprocesdef, outputs, &
                                    nomult, imultp, constants, refdayNr, no_reflection_wq, noinfo, nowarn, ierr)
       call mess(LEVEL_INFO, 'Number of warnings during initialisation of the processes : ', nowarn)
@@ -1505,6 +1506,7 @@ contains
       if (timon) then
          call timstrt("copy_data_from_fm_to_wq_processes", ithand1)
       end if
+
       call copy_data_from_fm_to_wq_processes(time, vol_wq_processes)
       if (timon) then
          call timstop(ithand1)
@@ -1536,6 +1538,7 @@ contains
       if (timon) then
          call timstrt("copy_data_from_wq_processes_to_fm", ithand2)
       end if
+
       call copy_data_from_wq_processes_to_fm(dt, time, vol_wq_processes, process_space_real(ipoivelx))
       if (timon) then
          call timstop(ithand2)
@@ -1799,6 +1802,7 @@ contains
       ! determine cells where processes can be active above a minimum volume and depth (the switch wqdoproc can overrule this)
       do kk = 1, Ndxi
          call getkbotktopmax(kk, kb, kt, ktmax)
+
          do k = kb, ktmax
             wqactive(k) = vol_wq_processes(k) > waq_vol_dry_thr .and. (vol_wq_processes(k) / ba(kk)) > waq_dep_dry_thr
          end do
@@ -1931,6 +1935,7 @@ contains
       end if
       do kk = 1, Ndxi
          call getkbotktopmax(kk, kb, kt, ktmax)
+
          do k = kb, kt
             if (wqactive(k)) then
                do isys = 1, num_substances_transported

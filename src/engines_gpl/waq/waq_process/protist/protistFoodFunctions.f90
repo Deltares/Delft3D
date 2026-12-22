@@ -107,7 +107,11 @@ contains
 
         ! ingestion with satiation feedback included
         ! Units: gC gC-1 d-1
-        ingSat = maxIng * sumCP / (sumCP + KI)
+        if ( abs(sumCP + KI) >= 1.0e-10 ) then
+            ingSat = maxIng * sumCP / (sumCP + KI)
+        else
+            ingSat = 0.0
+        endif
 
         ! ingestion of C
         ! Units: gC gC-1 d-1

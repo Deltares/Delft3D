@@ -145,6 +145,9 @@ contains
         ipnt(1:ipointLength) = ipoint(1:ipointLength)
         iflux = 0
 
+        write(88,*) 'Step ProtDiat'
+
+
         ! segment loop
         segmentLoop : do iseg = 1, num_cells
             call extract_waq_attribute(1, iknmrk(iseg), ikmrk1)
@@ -159,6 +162,7 @@ contains
                 PFD = process_space_real(ipnt(7))  !    from rad to photon flux density                        (umol photon m-2)
                 atten = process_space_real(ipnt(8))  !    attenuation of light by water + plankton Chl           (-)
                 exat = EXP(-atten)        !    -ve exponent of attenuation                            (-)
+
 
                 ! species loop
                 speciesLoop : do iSpec = 1, nrSpec
@@ -211,6 +215,10 @@ contains
                     SiCopt = process_space_real(ipnt(spInc + 36))   !      minimum Si:C (diatom)                                  (gSi gC-1)
                     UmRT = process_space_real(ipnt(spInc + 37))   !      maximum growth rate at reference T                     (d-1)
 
+                    if ( si < 0.0 ) then
+                        write(88,*) 'Si: ', iseg, si
+                    endif
+
 
                     ! Calculate the nutrient quota of the cell-------------------------------------------------------------------------------
                     ! Units: gNut gC-1
@@ -232,12 +240,20 @@ contains
                     SCu = statusSC(SiCopt, SiCo, Si, KtSi)
                     NPSiCu = min(NCu, PCu, SCu)
 
+                    if ( si < 0.0 ) then
+                        write(88,'(20g12.4)') 'SCu: ', scu, ncu, pcu
+                    endif
+
                     ! Calculate uptake for the nutrients ---------------------------------------
                     ! Units: gNut gC-1 d-1
                     upP = uptakeP(PC, PCo, PCopt, PCm, UmT, PO4, KtP)
                     upNH4 = uptakeNH4(PCoNCopt, PCoNCm, PCu, NCu, NC, NCo, NCopt, NCm, UmT, ReUmNH4, NH4, KtNH4)
                     upNO3 = uptakeNO3(PCoNCm, PCu, NCu, NC, NCo, NO3Copt, NO3Cm, UmT, ReUmNO3, NO3, KtNO3)
                     upSi = uptakeSi(SC, SiCo, SiCopt, SiCm, UmT, Si, KtSi)
+
+                    if ( si < 0.0 ) then
+                        write(88,'(20g12.4)') 'UptakeSi: ',upSi, SC, SiCo, SiCopt, SiCm, UmT, Si, KtSi
+                    endif
 
                     ! Calculate photosynthesis related equation ---------------------------------------
                     ! Units: gC gC-1 d-1
@@ -246,10 +262,18 @@ contains
                     PS = grossPS(ChlC, PFD, exat, atten, PSqm, alpha)
                     Cfix = netPS(PS, PSDOC)
 
+                    if ( si < 0.0 ) then
+                        write(88,'(20g12.4)') 'Cfix: ',Cfix, PS, PSDOC, PSqm
+                    endif
+
                     ! Calculate chlorophyll synthesis and degradation ---------------------------------------
                     ! Units: gChl gC-1 d-1
                     synChl = synthesisChl(ChlC, ChlCo, ChlCm, UmT, maxPSreq, NPSiCu, Cfix, PSqm)
                     degChl = degradeChl(ChlC, ChlCm, UmT, NPSiCu)
+
+                    if ( si < 0.0 ) then
+                        write(88,'(20g12.4)') 'synChl: ',synchl, degchl, ChlC, ChlCo, ChlCm
+                    endif
 
                     ! Calculate respiration and C-growth  ---------------------------------------
                     ! Units: gC gC-1 d-1
@@ -307,6 +331,7 @@ contains
                     process_space_real(ipnt(spInc + 23)) = mrt
                     process_space_real(ipnt(spInc + 24)) = mrtFrAut
                     process_space_real(ipnt(spInc + 25)) = mrtFrDet
+
 
                     ! FLUXES -------------------------------------------------------------------
                     ! Protist gains------------------------------------------------------------

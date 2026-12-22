@@ -161,6 +161,7 @@ contains
                 atten = process_space_real(ipnt(7))  !    attenuation of light by water + plankton Chl           (-)
                 exat = EXP(-atten)        !    -ve exponent of attenuation                            (-)
 
+
                 ! species loop
                 speciesLoop : do iSpec = 1, nrSpec
 
