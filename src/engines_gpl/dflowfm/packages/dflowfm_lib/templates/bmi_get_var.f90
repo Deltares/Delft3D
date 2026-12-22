@@ -27,16 +27,6 @@
 !                                                                               
 !-------------------------------------------------------------------------------
 
-module m_bmi_get_var
-
-implicit none
-
-private
-
-public :: bmi_get_var
-
-contains
-
   select case(var_name)
 % for var in variables:
   case("${var["name"]}") !< [${var["unit"]}] ${var["description"]} ${var["json"]}
@@ -44,5 +34,3 @@ contains
 % endfor
   end select
 
-
-end module m_bmi_get_var
