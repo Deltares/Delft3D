@@ -144,7 +144,7 @@ contains
 
         if ( num_rows <= 0 .or. num_columns <= 0 ) then
             write (lunut, *) ' Error in hyd file: grid cells in first or second direction zero'
-            error stop
+            call stop_exit(1)
         endif
 
         num_layers_grid = mnmaxk / num_rows / num_columns
