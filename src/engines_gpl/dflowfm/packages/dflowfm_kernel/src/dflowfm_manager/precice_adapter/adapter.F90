@@ -93,25 +93,25 @@ module fm_precice_adapter
       ! wave_significant_height and from_direction are combined into a vector, so that preCICE remapping will not break the relationship between them.
       type(quantity_t) :: wave_significant_height_vector_from_direction = &
          quantity_t(standard_name="wave_significant_height_vector_from_direction", &
-                    implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+                    mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       type(quantity_t) :: wave_estimated_peak_period = quantity_t(standard_name="wave_estimated_peak_period", &
-         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       type(quantity_t) :: wave_force = quantity_t(standard_name="wave_force", &
-         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       ! sbxwav/sbywav (vector, no STD name)
       type(quantity_t) :: wave_forcing_term_in_water_body = quantity_t(standard_name="wave_forcing_term_in_water_body", &
-         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       ! mxwav/mywav (vector, no STD name)
       type(quantity_t) :: wave_mass_flux = quantity_t(standard_name="wave_mass_flux", &
-         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       ! uorbwav (no STD name)
       type(quantity_t) :: wave_orbital_velocity = quantity_t(standard_name="wave_orbital_velocity", &
-         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       ! dsurf (dissipation due to breaking at the free surface) and dwcap (dissipation due to white capping)
       type(quantity_t) :: wave_dissipation_surface_breaking = quantity_t(standard_name="wave_dissipation_surface_breaking", &
-         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
       type(quantity_t) :: wave_dissipation_whitecapping = quantity_t(standard_name="wave_dissipation_whitecapping", &
-         implemented=.false., mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
    end type quantities_t
 
    !> Concrete preCICE adapter implementation.

@@ -71,20 +71,22 @@ Format version 1 contains:
 | `participant` | Default preCICE participant name |
 | `version` | Engine version/build identification |
 | `meshes` | Mesh declarations: `name`, `dimensions`, `provided`, and `is_active` |
-| `quantities` | Exchange declarations: `name`, `implemented`, `mesh`, `direction`, and `is_active` |
+| `quantities` | Exchange declarations: `name`, `mesh`, `direction`, and `is_active` |
 
 Each quantity entry describes one read or write on a mesh. A quantity used on
 multiple meshes has a separate entry for each exchange. Exported `is_active`
 values are always `true` for both meshes and quantities, independently of
-runtime activity. This includes declarations marked `implemented: false`;
-those exchanges do not yet work even though their export selection is enabled.
+runtime activity. The export lists the full declared catalogue; it does not
+include implementation-readiness status. Participants may be at different
+stages of connecting the declared exchanges to runtime paths.
 
 FM exports three meshes and 43 exchange entries, including `C01` through `C10`
 on both the 3D and source/sink meshes.
-Eight wave-read declarations are marked `implemented: false`. D-Waves currently
-exports its first-grid mesh and an empty quantity list: its data exchange routines
-are placeholders. A declaration does not guarantee availability in a particular
-model (for example, 3D fields require layers).
+D-Flow FM also declares eight wave-read exchanges whose runtime dispatch is not
+connected yet. D-Waves currently exports its first-grid mesh and an empty
+quantity list: its data exchange routines are placeholders. A declaration does
+not guarantee availability in a particular model (for example, 3D fields require
+layers).
 
 This snapshot is metadata for users and future coupling tools, **not yet** a runtime
 adapter configuration or preCICE XML. Editing `is_active` currently has no effect

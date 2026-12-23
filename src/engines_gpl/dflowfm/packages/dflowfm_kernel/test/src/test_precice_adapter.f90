@@ -32,7 +32,8 @@ contains
          call f90_expect_true(quantities(i)%direction == 'read' .or. quantities(i)%direction == 'write', &
                               'Every quantity has a direction')
       end do
-      call f90_expect_eq(count(.not. quantities%implemented), 8, 'Wave-read declarations are marked unwired')
+      call f90_expect_eq(count(quantities%mesh_name == 'fm_flow_cells' .and. quantities%direction == 'read'), &
+                         8, 'All declared 2D wave-read exchanges are exported')
       call f90_expect_false(meshes(3)%provided, 'Source/sink mesh is peer-provided')
    end subroutine test_precice_capability_declarations
 

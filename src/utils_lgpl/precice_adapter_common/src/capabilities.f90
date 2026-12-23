@@ -22,7 +22,6 @@ module precice_adapter_capabilities
    type :: quantity_t
       character(kind=c_char, len=MAX_NAME_LENGTH) :: standard_name = '' !< preCICE data name.
       logical :: is_active = .false. !< Runtime activity; not used to select exported declarations.
-      logical :: implemented = .true. !< Whether the exchange is connected to the runtime path.
       character(kind=c_char, len=MAX_NAME_LENGTH) :: mesh_name = '' !< Default mesh for this exchange.
       character(len=5) :: direction = '' !< Exchange direction from the participant: 'read' or 'write'.
    end type quantity_t
@@ -61,7 +60,6 @@ contains
             json = json//','
          end if
          json = json//LF//'    {"name": '//json_string(trim(quantities(i)%standard_name))// &
-                ', "implemented": '//trim(merge('true ', 'false', quantities(i)%implemented))// &
                 ', "mesh": '//json_string(trim(quantities(i)%mesh_name))// &
                 ', "direction": '//json_string(trim(quantities(i)%direction))//', "is_active": true}'
       end do

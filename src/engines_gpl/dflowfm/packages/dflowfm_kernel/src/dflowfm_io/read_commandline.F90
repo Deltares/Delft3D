@@ -268,6 +268,7 @@ contains
             call precice_adapter_enable()
 
          case ('export-precice-capabilities')
+            ! Require the export option and output filename alone, with no other options or key/value arguments.
             if (ncount /= 2 .or. k /= 1 .or. Nkeys /= 0) then
                write (error_unit, '(a)') 'Usage: dflowfm --export-precice-capabilities FILE.json'
                stop 1

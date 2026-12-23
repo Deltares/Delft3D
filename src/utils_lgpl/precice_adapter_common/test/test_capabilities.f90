@@ -16,16 +16,17 @@ contains
 
       meshes = [mesh_t(name='cells', dimensions=2)]
       quantities = [quantity_t(standard_name='level', mesh_name='cells', direction='write'), &
-                    quantity_t(standard_name='unwired', implemented=.false., mesh_name='cells', direction='read')]
+                    quantity_t(standard_name='another_level', mesh_name='cells', direction='read')]
       before = capabilities_to_json('fm', 'test', meshes, quantities)
       quantities%is_active = .true.
       after = capabilities_to_json('fm', 'test', meshes, quantities)
       call f90_expect_streq(before, after, 'Export ignores runtime activity')
       call f90_expect_true(index(before, '"provided": true, "is_active": true') > 0, 'Mesh is enabled in the export')
-      call f90_expect_true(index(before, '"name": "level", "implemented": true, "mesh": "cells", '// &
+      call f90_expect_true(index(before, '"name": "level", "mesh": "cells", '// &
          '"direction": "write", "is_active": true') > 0, 'Inactive runtime quantity is exported as enabled')
-      call f90_expect_true(index(before, '"name": "unwired", "implemented": false, "mesh": "cells", '// &
-         '"direction": "read", "is_active": true') > 0, 'Unwired quantity is declared and enabled')
+      call f90_expect_true(index(before, '"name": "another_level", "mesh": "cells", '// &
+         '"direction": "read", "is_active": true') > 0, 'Declared read exchange is exported')
+      call f90_expect_eq(index(before, 'implemented'), 0, 'Export has no implementation-status field')
    end subroutine test_export_ignores_runtime_activity
 
    !$gtest
