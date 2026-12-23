@@ -872,13 +872,12 @@ subroutine z_cucnp(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                       ! EDDY VISCOSITY FOR KMAX = 1, USING LAPLACE OPERATOR
                       ! (2*VIH*(D2U/DX2 + D2U/DY2)
                       !
+                      vih = 0.5_fp * (vicuv(nm, k) + vicuv(nmu, k) + vnu2d(nm) + vnu2d(ndm))
                       if (stressStrainRelation) then
                          vicmax = 1.0_fp/(guv(nm)*guv(nm)) + 1.0_fp/(gvu(nm)*gvu(nm))
                          vicmax = 0.9_fp/(4.0_fp*hdt*vicmax)
-                         vih    = vicuv(nm, k) + vicuv(nmu, k) + vnu2d(nm) + vnu2d(ndm) + 2.0_fp*max(vicmud(nm,k),vicmud(nmu,k))
+                         vih    = vih + max(vicmud(nm,k),vicmud(nmu,k))
                          vih    = min(vih, vicmax)
-                      else
-                         vih = vicuv(nm, k) + vicuv(nmu, k) + vnu2d(nm) + vnu2d(ndm)
                       endif
                       dbk        = -2.0_fp*vih/(gksid*gksiu)*idifc - vih/(getau*geta)         &
                                  & *idifu - vih/(getad*geta)*idifd

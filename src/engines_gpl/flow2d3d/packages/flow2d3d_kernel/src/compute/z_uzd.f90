@@ -394,6 +394,8 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     nf_src_momu    => gdp%gdnfl%nf_src_momu
     nf_src_momv    => gdp%gdnfl%nf_src_momv
     momrelax       => gdp%gdnfl%momrelax
+    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    vicThresh     => gdp%gdsedpar%vicThresh
     !
     drytrsh      = drycrt
     drythreshold = 0.1_fp * dryflc
