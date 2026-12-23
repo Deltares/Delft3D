@@ -58,7 +58,6 @@ contains
       character(len=7), dimension(5), parameter :: couplings = &
          [character(len=7) :: 'c-sumo', 'd-waves', 'none', 'd-waves', 'c-sumo']
       logical, dimension(5), parameter :: exchange_flow = [.true., .false., .false., .false., .true.]
-      logical, dimension(5), parameter :: exchange_wave_flow = [.false., .true., .false., .true., .false.]
       logical, dimension(5), parameter :: skip_com_file = [.false., .true., .false., .true., .false.]
       integer :: i
       logical :: success
@@ -70,10 +69,11 @@ contains
       call f90_expect_false(settings%skip_wave_com_file, "Default preserves wave COM-file input")
 
       do i = 1, size(couplings)
+         settings%write_wave_2d_flow = .true.
          call resolve_precice_coupling(trim(couplings(i)), settings, success)
          call f90_expect_true(success, "Supported coupling")
          call f90_expect_eq(settings%write_2d_flow, exchange_flow(i), "Coupling selects 2D writing")
-         call f90_expect_eq(settings%write_wave_2d_flow, exchange_wave_flow(i), "Coupling selects wave 2D writing")
+         call f90_expect_false(settings%write_wave_2d_flow, "Coupling disables wave 2D writing")
          call f90_expect_eq(settings%write_3d_flow, exchange_flow(i), "Coupling selects 3D writing")
          call f90_expect_eq(settings%read_sources_sinks, exchange_flow(i), "Coupling selects source/sink reading")
          call f90_expect_eq(settings%skip_wave_com_file, skip_com_file(i), "Coupling selects COM-file handling")
