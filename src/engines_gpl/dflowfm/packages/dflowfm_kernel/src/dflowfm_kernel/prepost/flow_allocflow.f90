@@ -40,6 +40,7 @@ contains
    !> initialise flow model time independent parameters
    subroutine flow_allocflow()
       use precision, only: dp, sp
+      use iso_c_binding, only: c_bool
       use m_netw, only: kn
       use m_flowgeom, only: ndx, ln, lnx, lnx1d, ln2lne, bl, bob, kcu, lncn, ucnx, ucny, ndx2d, ndxi, lnxi
       use m_flow, only: s0, s00, s1, hs, a0, a1, cfs, negativedepths, negativedepths_cum, noiterations, noiterations_cum, &
@@ -1070,7 +1071,7 @@ contains
       if (dynamic_vegetation_roughness_enabled > 0) then
          call realloc(frcu0, lnx, stat=ierr, fill=uniform_friction_coefficient_2D, keepexisting=.false.)
          call aerr('frcu0(lnx)', ierr, lnx)
-         call realloc(dynveg, lnx, stat=ierr, fill=.false., keepexisting=.false.)
+         call realloc(dynveg, lnx, stat=ierr, fill=.false._c_bool, keepexisting=.false.)
          call aerr('dynveg(lnx)', ierr, lnx)
       end if
 

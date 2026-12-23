@@ -43,10 +43,74 @@
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      twav(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("twavcom")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     twavcom(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("uorb")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      uorb(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("bodsed")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     stmpar%morlyr%state%bodsed(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("dpsed")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     stmpar%morlyr%state%dpsed(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("msed")
+
+     call c_f_pointer(xptr, x_3d_double_ptr, (/c_count(1), c_count(2), c_count(3)/))
+     stmpar%morlyr%state%msed(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2)),c_start(3)+1:(c_start(3)+c_count(3))) = x_3d_double_ptr
+  case("thlyr")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     stmpar%morlyr%state%thlyr(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("rsedeq")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     sedtra%rsedeq(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("sbcx")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     sedtra%sbcx(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("sbcy")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     sedtra%sbcy(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("sbwx")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     sedtra%sbwx(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("sbwy")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     sedtra%sbwy(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("sscx")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     sedtra%sscx(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("sscy")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     sedtra%sscy(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("sswx")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     sedtra%sswx(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("sswy")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     sedtra%sswy(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("taucr")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     stmpar%sedpar%taucr(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("tetacr")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     stmpar%sedpar%tetacr(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("InterceptThickness")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
@@ -249,6 +313,10 @@
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      Qsunmap(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("spatial_secchi_depth")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     spatial_secchi_depth(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("zbndz")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
@@ -261,14 +329,70 @@
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      zbndq(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("turbulent_kinetic_energy_wu_old")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     turbulent_kinetic_energy_wu_old(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("turbulent_kinetic_energy_wu")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     turbulent_kinetic_energy_wu(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("turkin1")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      turbulent_kinetic_energy_wu(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("turbulent_kinetic_energy_dissipation_rate_wu_old")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     turbulent_kinetic_energy_dissipation_rate_wu_old(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("turbulent_kinetic_energy_dissipation_rate_wu")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     turbulent_kinetic_energy_dissipation_rate_wu(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("turbulent_kinetic_energy_ws_old")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     turbulent_kinetic_energy_ws_old(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("turbulent_kinetic_energy_ws")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     turbulent_kinetic_energy_ws(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("turbulent_kinetic_energy_dissipation_rate_ws_old")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     turbulent_kinetic_energy_dissipation_rate_ws_old(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("turbulent_kinetic_energy_dissipation_rate_ws")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     turbulent_kinetic_energy_dissipation_rate_ws(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("vicwws")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      vicwws(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("vicwws_total")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     vicwws_total(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("difwws")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     difwws(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("difwws_total")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     difwws_total(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("sum_of_discharge_times_turbulent_kinetic_energy_ws")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     sum_of_discharge_times_turbulent_kinetic_energy_ws(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("sum_of_discharge_times_turbulent_dissipation_ws")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     sum_of_discharge_times_turbulent_dissipation_ws(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("sum_of_inflowing_discharges_ws")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     sum_of_inflowing_discharges_ws(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("rnveg")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
@@ -321,6 +445,58 @@
 
      call c_f_pointer(xptr, x_1d_int_ptr, (/c_count(1)/))
      Ltop(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_int_ptr
+  case("laydefnr")
+
+     call c_f_pointer(xptr, x_1d_int_ptr, (/c_count(1)/))
+     laydefnr(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_int_ptr
+  case("laytyp")
+
+     call c_f_pointer(xptr, x_1d_int_ptr, (/c_count(1)/))
+     laytyp(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_int_ptr
+  case("laymx")
+
+     call c_f_pointer(xptr, x_1d_int_ptr, (/c_count(1)/))
+     laymx(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_int_ptr
+  case("nrlayn")
+
+     call c_f_pointer(xptr, x_1d_int_ptr, (/c_count(1)/))
+     nrlayn(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_int_ptr
+  case("nlaybn")
+
+     call c_f_pointer(xptr, x_1d_int_ptr, (/c_count(1)/))
+     nlaybn(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_int_ptr
+  case("zslay")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     zslay(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("wflaynod")
+
+     call c_f_pointer(xptr, x_2d_double_ptr, (/c_count(1), c_count(2)/))
+     wflaynod(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_double_ptr
+  case("indlaynod")
+
+     call c_f_pointer(xptr, x_2d_int_ptr, (/c_count(1), c_count(2)/))
+     indlaynod(c_start(1)+1:(c_start(1)+c_count(1)),c_start(2)+1:(c_start(2)+c_count(2))) = x_2d_int_ptr
+  case("dkx")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     dkx(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("sdkx")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     sdkx(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("ustb")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     ustb(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("ustw")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     ustw(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("ustbc")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     ustbc(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("s0")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
@@ -353,6 +529,10 @@
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      vol1_f(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("vol0_f")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     vol0_f(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("hs")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
@@ -413,10 +593,66 @@
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      q1_main(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("q1_floodplain1")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     q1_floodplain1(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("q1_floodplain2")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     q1_floodplain2(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("map_fixed_weir_energy_loss")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     map_fixed_weir_energy_loss(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("au")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      au(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("au_main")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     au_main(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("au_floodplain1")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     au_floodplain1(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("au_floodplain2")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     au_floodplain2(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("hydraulic_radius")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     hydraulic_radius(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("hydraulic_radius_main")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     hydraulic_radius_main(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("hydraulic_radius_floodplain1")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     hydraulic_radius_floodplain1(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("hydraulic_radius_floodplain2")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     hydraulic_radius_floodplain2(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("flow_width")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     flow_width(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("flow_width_main")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     flow_width_main(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("flow_width_floodplain1")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     flow_width_floodplain1(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("flow_width_floodplain2")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     flow_width_floodplain2(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("au_nostrucs")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
@@ -429,6 +665,26 @@
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      frcu(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("frcu_mor")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     frcu_mor(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("czu_main")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     czu_main(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("czu_floodplain1")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     czu_floodplain1(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("czu_floodplain2")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     czu_floodplain2(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("dynveg")
+
+     call c_f_pointer(xptr, x_1d_bool_ptr, (/c_count(1)/))
+     dynveg(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_bool_ptr
   case("viusp")
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
@@ -437,6 +693,22 @@
 
      call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
      diusp(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("fu")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     fu(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("ru")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     ru(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("bb")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     bb(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
+  case("dd")
+
+     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
+     dd(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   case("ndxi")
      ! Does not apply to scalar variables
      continue
@@ -634,8 +906,4 @@
   case("ndx1d")
      ! Does not apply to scalar variables
      continue
-  case("turbulent_kinetic_energy_wu")
-
-     call c_f_pointer(xptr, x_1d_double_ptr, (/c_count(1)/))
-     turbulent_kinetic_energy_wu(c_start(1)+1:(c_start(1)+c_count(1))) = x_1d_double_ptr
   end select

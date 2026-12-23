@@ -36,6 +36,8 @@
      rank = 1
   case("twav")
      rank = 1
+  case("twavcom")
+     rank = 1
   case("uorb")
      rank = 1
   case("bodsed")
@@ -170,15 +172,45 @@
      rank = 1
   case("Qsunmap")
      rank = 1
+  case("spatial_secchi_depth")
+     rank = 1
   case("zbndz")
      rank = 1
   case("zbndu")
      rank = 1
   case("zbndq")
      rank = 1
+  case("turbulent_kinetic_energy_wu_old")
+     rank = 1
+  case("turbulent_kinetic_energy_wu")
+     rank = 1
   case("turkin1")
      rank = 1
+  case("turbulent_kinetic_energy_dissipation_rate_wu_old")
+     rank = 1
+  case("turbulent_kinetic_energy_dissipation_rate_wu")
+     rank = 1
+  case("turbulent_kinetic_energy_ws_old")
+     rank = 1
+  case("turbulent_kinetic_energy_ws")
+     rank = 1
+  case("turbulent_kinetic_energy_dissipation_rate_ws_old")
+     rank = 1
+  case("turbulent_kinetic_energy_dissipation_rate_ws")
+     rank = 1
   case("vicwws")
+     rank = 1
+  case("vicwws_total")
+     rank = 1
+  case("difwws")
+     rank = 1
+  case("difwws_total")
+     rank = 1
+  case("sum_of_discharge_times_turbulent_kinetic_energy_ws")
+     rank = 1
+  case("sum_of_discharge_times_turbulent_dissipation_ws")
+     rank = 1
+  case("sum_of_inflowing_discharges_ws")
      rank = 1
   case("rnveg")
      rank = 1
@@ -206,6 +238,32 @@
      rank = 1
   case("Ltop")
      rank = 1
+  case("laydefnr")
+     rank = 1
+  case("laytyp")
+     rank = 1
+  case("laymx")
+     rank = 1
+  case("nrlayn")
+     rank = 1
+  case("nlaybn")
+     rank = 1
+  case("zslay")
+     rank = 2
+  case("wflaynod")
+     rank = 2
+  case("indlaynod")
+     rank = 2
+  case("dkx")
+     rank = 1
+  case("sdkx")
+     rank = 1
+  case("ustb")
+     rank = 1
+  case("ustw")
+     rank = 1
+  case("ustbc")
+     rank = 1
   case("s0")
      rank = 1
   case("s1")
@@ -221,6 +279,8 @@
   case("vol0")
      rank = 1
   case("vol1_f")
+     rank = 1
+  case("vol0_f")
      rank = 1
   case("hs")
      rank = 1
@@ -252,7 +312,35 @@
      rank = 1
   case("q1_main")
      rank = 1
+  case("q1_floodplain1")
+     rank = 1
+  case("q1_floodplain2")
+     rank = 1
+  case("map_fixed_weir_energy_loss")
+     rank = 1
   case("au")
+     rank = 1
+  case("au_main")
+     rank = 1
+  case("au_floodplain1")
+     rank = 1
+  case("au_floodplain2")
+     rank = 1
+  case("hydraulic_radius")
+     rank = 1
+  case("hydraulic_radius_main")
+     rank = 1
+  case("hydraulic_radius_floodplain1")
+     rank = 1
+  case("hydraulic_radius_floodplain2")
+     rank = 1
+  case("flow_width")
+     rank = 1
+  case("flow_width_main")
+     rank = 1
+  case("flow_width_floodplain1")
+     rank = 1
+  case("flow_width_floodplain2")
      rank = 1
   case("au_nostrucs")
      rank = 1
@@ -260,9 +348,27 @@
      rank = 1
   case("frcu")
      rank = 1
+  case("frcu_mor")
+     rank = 1
+  case("czu_main")
+     rank = 1
+  case("czu_floodplain1")
+     rank = 1
+  case("czu_floodplain2")
+     rank = 1
+  case("dynveg")
+     rank = 1
   case("viusp")
      rank = 1
   case("diusp")
+     rank = 1
+  case("fu")
+     rank = 1
+  case("ru")
+     rank = 1
+  case("bb")
+     rank = 1
+  case("dd")
      rank = 1
   case("ndxi")
      rank = 0
@@ -368,8 +474,6 @@
      rank = 1
   case("ndx1d")
      rank = 0
-  case("turbulent_kinetic_energy_wu")
-     rank = 1
   case default
      rank = 0
   end select
