@@ -194,7 +194,7 @@ contains
          vertex = 0
          do j = 1, size(swan_output_fields%period, dim=2)
             do i = 1, size(swan_output_fields%period, dim=1)
-               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%dirc(i, j), kind=c_double)
                vertex = vertex + 1
@@ -212,7 +212,7 @@ contains
          vertex = 0
          do i = 1, size(swan_output_fields%period, dim=1)
             do j = 1, size(swan_output_fields%period, dim=2)
-               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%period(i, j), kind=c_double)
             end do
@@ -228,7 +228,7 @@ contains
          vertex = 0
          do i = 1, size(swan_output_fields%period, dim=1)
             do j = 1, size(swan_output_fields%period, dim=2)
-               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%fx(i, j), kind=c_double)
                vertex = vertex + 1
@@ -246,7 +246,7 @@ contains
          vertex = 0
          do i = 1, size(swan_output_fields%period, dim=1)
             do j = 1, size(swan_output_fields%period, dim=2)
-               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%wsbodyu(i, j), kind=c_double)
                vertex = vertex + 1
@@ -264,7 +264,7 @@ contains
          vertex = 0
          do i = 1, size(swan_output_fields%period, dim=1)
             do j = 1, size(swan_output_fields%period, dim=2)
-               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%mx(i, j), kind=c_double)
                vertex = vertex + 1
@@ -282,7 +282,7 @@ contains
          vertex = 0
          do i = 1, size(swan_output_fields%period, dim=1)
             do j = 1, size(swan_output_fields%period, dim=2)
-               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%ubot(i, j), kind=c_double)
             end do
@@ -298,7 +298,7 @@ contains
          vertex = 0
          do i = 1, size(swan_output_fields%period, dim=1)
             do j = 1, size(swan_output_fields%period, dim=2)
-               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%dissip(i, j, 2), kind=c_double)
             end do
@@ -314,7 +314,7 @@ contains
          vertex = 0
          do i = 1, size(swan_output_fields%period, dim=1)
             do j = 1, size(swan_output_fields%period, dim=2)
-               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%dissip(i, j, 3), kind=c_double)
             end do
