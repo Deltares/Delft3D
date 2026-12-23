@@ -7,8 +7,10 @@ module test_baroclinic_structure
    use unstruc_channel_flow, only: network, ST_GENERAL_ST
 
    implicit none(type, external)
+
    private
-   public :: test_stratified_gate_discharge, test_gate_density_below_crest, test_uniform_gate_2d_3d
+   
+   public :: test_furu_structures__stratified_gate_discharge, test_furu_structures__gate_density_below_crest, test_furu_structures__uniform_gate_2d_3d
 
    real(kind=dp), parameter :: tolerance = 1.0e-10_dp
 
@@ -16,7 +18,7 @@ contains
 
    !$gtest
    !> A density contrast in the lowest eighth above the crest drives a reversible flow.
-   subroutine test_stratified_gate_discharge() bind(C)
+   subroutine test_furu_structures__stratified_gate_discharge() bind(C)
       real(kind=dp) :: forward
 
       call setup_gate()
@@ -32,22 +34,22 @@ contains
 
       rho(8:9) = 1003.0_dp
       call f90_expect_near(discharge(), -forward, tolerance, "Equal pressure at the crest must give the same discharge.")
-   end subroutine test_stratified_gate_discharge
+   end subroutine test_furu_structures__stratified_gate_discharge
 
    !$gtest
    !> A density contrast must be above the crest and explicitly enabled to drive flow.
-   subroutine test_gate_density_below_crest() bind(C)
+   subroutine test_furu_structures__gate_density_below_crest() bind(C)
       call setup_gate()
       rho(3) = 1025.0_dp
       call f90_expect_near(discharge(), 0.0_dp, tolerance, "Salt below the crest cannot drive flow.")
       rho(4:5) = 1025.0_dp
       network%sts%struct(1)%generalst%useDensity = .false.
       call f90_expect_near(discharge(), 0.0_dp, tolerance, "Disabling density must suppress baroclinic flow.")
-   end subroutine test_gate_density_below_crest
+   end subroutine test_furu_structures__gate_density_below_crest
 
    !$gtest
    !> Vertically uniform profiles must reproduce the depth-averaged gate solution.
-   subroutine test_uniform_gate_2d_3d() bind(C)
+   subroutine test_furu_structures__uniform_gate_2d_3d() bind(C)
       real(kind=dp) :: q3d
 
       call setup_gate()
@@ -57,7 +59,7 @@ contains
       rho(1) = 1025.0_dp
       call f90_expect_gt(q3d, 0.0_dp, "The saline column should drive flow towards fresh water.")
       call f90_expect_near(discharge(), q3d, tolerance, "Uniform 3D and 2D discharges must agree.")
-   end subroutine test_uniform_gate_2d_3d
+   end subroutine test_furu_structures__uniform_gate_2d_3d
 
    function discharge() result(q)
       real(kind=dp) :: q
