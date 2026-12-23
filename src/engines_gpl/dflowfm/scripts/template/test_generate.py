@@ -1,6 +1,8 @@
 import os
+import re
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 
 import generate
@@ -28,6 +30,17 @@ class AliasGenerationTest(unittest.TestCase):
     def case(self, output, name):
         return output.split(f'case("{name}")', 1)[1].split("case(", 1)[0]
 
+    def test_unit_parsing_without_regex_warning(self):
+        re.purge()
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", FutureWarning)
+            output = self.generate(
+                'real :: length !< [m] Length {}\n'
+                'real :: density !< [kg m-3] Density {}\n'
+            )
+        self.assertIn("[m] Length", self.case(output["bmi_get_var.inc"], "length"))
+        self.assertIn("[kg m-3] Density", self.case(output["bmi_get_var.inc"], "density"))
+
     def test_aliases_inherit_metadata_and_target(self):
         output = self.generate(
             'real :: field(:) !< [m] Field '
@@ -53,8 +66,13 @@ class AliasGenerationTest(unittest.TestCase):
         for aliases in ('"legacy"', '[""]', '[1]', '["bad\\"name"]', '["bad\\nname"]'):
             with self.subTest(aliases=aliases):
                 source = f'real :: field !< [m] Field {{"aliases": {aliases}}}\n'
-                with self.assertRaisesRegex(ValueError, "Invalid BMI aliases for field"):
-                    self.generate(source)
+                with self.assertLogs(level="ERROR") as logs:
+                    with self.assertRaisesRegex(ValueError, r"Errors were encountered .* \(1 in total\)"):
+                        self.generate(source)
+                self.assertRegex(
+                    logs.output[0],
+                    r"Variable field has invalid BMI aliases\. File: .*input\.f90, line 1\.",
+                )
 
     def test_rejects_alias_collisions(self):
         for source in (
@@ -74,18 +92,26 @@ class AliasGenerationTest(unittest.TestCase):
             'real(kind=hp), dimension(:) :: high !< [m] High {"shape": ["n"]}\n'
             'real(kind = dp) :: double !< [m] Double {}\n'
             'real(KIND=fp) :: flex !< [m] Flex {}\n'
+            'REAL :: uppercase !< [m] Uppercase {}\n'
+            'Double Precision :: uppercaselegacy !< [m] Uppercase legacy {}\n'
             'double precision :: legacy !< [m] Legacy {}\n'
         )
         expected = {"plain": "float", "single": "float", "high": "double",
-                    "double": "double", "flex": "double", "legacy": "double"}
+                    "double": "double", "flex": "double", "uppercase": "float",
+                    "uppercaselegacy": "double", "legacy": "double"}
         for name, bmi_type in expected.items():
             with self.subTest(name=name):
                 self.assertIn(f'type_name = "{bmi_type}"', self.case(output["bmi_get_var_type.inc"], name))
         self.assertIn("x_1d_double_ptr", self.case(output["bmi_set_var.inc"], "high"))
 
     def test_rejects_unknown_real_kind(self):
-        with self.assertRaisesRegex(ValueError, "Unsupported real kind 'qp'"):
-            self.generate('real(kind=qp) :: field !< [m] Field {}\n')
+        with self.assertLogs(level="ERROR") as logs:
+            with self.assertRaisesRegex(ValueError, r"Errors were encountered .* \(1 in total\)"):
+                self.generate('real(kind=qp) :: field !< [m] Field {}\n')
+        self.assertRegex(
+            logs.output[0],
+            r"Invalid bmi type found for variable field: real \(kind: qp\)\. File: .*input\.f90, line 1\.",
+        )
 
     def test_turbulence_declaration_exports_both_names(self):
         source_lines = TEMPLATES.parents[1].joinpath(
