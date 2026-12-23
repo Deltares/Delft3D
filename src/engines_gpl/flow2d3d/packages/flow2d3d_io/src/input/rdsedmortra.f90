@@ -97,27 +97,27 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
 !
 !! executable statements -------------------------------------------------------
 !
-   morft               => gdp%gdmorpar%morft
-   morft0              => gdp%gdmorpar%morft0
-   lfbedfrm            => gdp%gdbedformpar%lfbedfrm
+   morft => gdp%gdmorpar%morft
+   morft0 => gdp%gdmorpar%morft0
+   lfbedfrm => gdp%gdbedformpar%lfbedfrm
    ag => gdp%gdphysco%ag
    !
    error = .false.
    !
    if (morft == 0.0_hp) then
-       !
-       ! if the morphological start time is not set to some positive value due
-       ! to restart from trim-file, then make sure that the morphological start
-       ! time corresponds to the hydrodynamic start time. This includes TStart!
-       !
-       morft  = real(tstart*tunit,hp)/86400.0_hp
-       morft0 = morft
+      !
+      ! if the morphological start time is not set to some positive value due
+      ! to restart from trim-file, then make sure that the morphological start
+      ! time corresponds to the hydrodynamic start time. This includes TStart!
+      !
+      morft  = real(tstart * tunit, hp) / 86400.0_hp
+      morft0 = morft
    end if
    !
    ! Read name of default transport formula
    !
    filtrn = ' '
-   call prop_get(gdp%mdfile_ptr,'*','TraFrm',filtrn)
+   call prop_get(gdp%mdfile_ptr, '*', 'TraFrm', filtrn)
    !
    call initrafrm(lundia, error, lsedtot, gdp%gdtrapar)
    if (.not.error) then
@@ -232,7 +232,7 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
                & gdp%gdsedpar%sedtyp, filsed, gdp%gdsedpar%sedblock, &
                & gdp%griddim, gdp%gdinttim%julday, gdp%gdsedpar%max_mud_sedtyp)
    end if
-   if (.not.error) then
+   if (.not. error) then
       !
       ! update tratyp based on the transport formula selected
       ! switch off the bed load component when Partheniades-Krone is used.
@@ -246,12 +246,12 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
       !--------------------------------------------------------------------------
       if (gdp%gdprocs%flmd2l) then
          if (gdp%gdmorpar%bedupd) then
-             call prterr(lundia, 'U190', 'Bed level updating automatically switched off for 2-layer fluid mud computation')
-             gdp%gdmorpar%bedupd = .false.
+            call prterr(lundia, 'U190', 'Bed level updating automatically switched off for 2-layer fluid mud computation')
+            gdp%gdmorpar%bedupd = .false.
          end if
          if (gdp%gdmorpar%cmpupd) then
-             call prterr(lundia, 'U190', 'Bed composition updating automatically switched off for 2-layer fluid mud computation')
-             gdp%gdmorpar%cmpupd = .false.
+            call prterr(lundia, 'U190', 'Bed composition updating automatically switched off for 2-layer fluid mud computation')
+            gdp%gdmorpar%cmpupd = .false.
          end if
       end if
       !--------------------------------------------------------------------------
@@ -261,7 +261,7 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
       call echosed(lundia, error, lsed, lsedtot, &
                  & iopsus, gdp%gdphysco%rhow, gdp%gdphysco%ag, gdp%gdsedpar, gdp%gdtrapar, gdp%gdmorpar%cmpupd)
    end if
-   if (.not.error) then
+   if (.not. error) then
       !
       ! Echo morphology parameters
       !
@@ -270,13 +270,13 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
       call echomor(lundia, error, lsec, lsedtot, nto, &
                  & nambnd, gdp%gdsedpar, gdp%gdmorpar, gdp%gdexttim%tunitstr, cmpupdall, cmpupdany)
    end if
-   if (.not.error) then
+   if (.not. error) then
       !
       ! Read scour and echo parameters
       !
-      call rdscour(lundia, error, nmmax, gdp       )
+      call rdscour(lundia, error, nmmax, gdp)
    end if
-   if (.not.error) then
+   if (.not. error) then
       !
       ! If either Van Rijn 2004 transport formula (iform = -2) or the extended
       ! SANTOSS version (iform = -4) is used, switch on the bed roughness height
