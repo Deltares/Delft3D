@@ -68,7 +68,10 @@ if(NOT TARGET io_hyd)
     add_subdirectory(${checkout_src_root}/${io_hyd_module} io_hyd)
 endif()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/configurations/components/dwaq/dwaq_base.cmake)
+# Of the D-Waq base targets, flow2d3d only needs waq_hyd_data (used by io_hyd) and the Intel redistributables
+include(${CMAKE_CURRENT_SOURCE_DIR}/configurations/components/dwaq/dwaq_functions.cmake)
+add_target_with_subdirectory(waq_hyd_data ${waq_hyd_data_module})
+add_target_with_subdirectory(intelredist ${intelredist_module})
 
 if(NOT TARGET nefis)
     add_subdirectory(${checkout_src_root}/${nefis_module} nefis)
