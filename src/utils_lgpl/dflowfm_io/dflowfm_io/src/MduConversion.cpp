@@ -80,7 +80,7 @@ namespace dflowfm_io::conversion
             if (raw.empty()) return std::optional<std::chrono::system_clock::time_point>{};
 
             return std::optional<std::chrono::system_clock::time_point>{
-                ini::conversion::fromString(raw, getTimePointFormat(schema))};
+                ini::conversion::fromString<std::chrono::system_clock::time_point>(raw, getTimePointFormat(schema))};
         }
 
         [[noreturn]] void throwInvalidEnumValue(const PropertySchema& schema, std::string_view raw)
@@ -212,11 +212,11 @@ namespace dflowfm_io::conversion
             case ValueType::DateTime:
                 return dateTimeFromString(schema, raw);
             case ValueType::StringList:
-                return ini::conversion::fromMultiValueString<std::string>(raw);
+                return ini::conversion::fromListString<std::string>(raw);
             case ValueType::PathList:
-                return ini::conversion::fromMultiValueString<std::filesystem::path>(raw, " ;");
+                return ini::conversion::fromListString<std::filesystem::path>(raw, " ;");
             case ValueType::FloatList:
-                return ini::conversion::fromMultiValueString<double>(raw);
+                return ini::conversion::fromListString<double>(raw);
             case ValueType::StringEnum:
                 return stringEnumFromString(schema, raw);
             case ValueType::IntEnum:
@@ -243,12 +243,11 @@ namespace dflowfm_io::conversion
             case ValueType::DateTime:
                 return dateTimeToString(schema, value);
             case ValueType::StringList:
-                return ini::conversion::toMultiValueString(std::get<std::vector<std::string>>(value));
+                return ini::conversion::toListString(std::get<std::vector<std::string>>(value));
             case ValueType::PathList:
-                return ini::conversion::toMultiValueString(std::get<std::vector<std::filesystem::path>>(value));
+                return ini::conversion::toListString(std::get<std::vector<std::filesystem::path>>(value));
             case ValueType::FloatList:
-                return ini::conversion::toMultiValueString(std::get<std::vector<double>>(value),
-                                                           getFloatFormat(schema));
+                return ini::conversion::toListString(std::get<std::vector<double>>(value), ' ', getFloatFormat(schema));
             case ValueType::StringEnum:
                 return stringEnumToString(schema, value);
             case ValueType::IntEnum:
