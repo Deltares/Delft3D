@@ -11,7 +11,6 @@ get_module_include_path(${checkout_src_root}/${deltares_common_module}
                         deltares_common_include_path)
 message(STATUS "Configuring '${library_name}' with the following deltares_common include path: '${deltares_common_include_path}'")
 
-
 # Gather source files
 get_fortran_source_files(${src_path} source_files)
 file(GLOB preprocessor_files ${src_path}/pldep.F90)
@@ -25,11 +24,8 @@ add_library(${library_name} ${source_files}
 # Set additional compilation flags
 
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        deltares_common_c
-                        nefis) 
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common deltares_common_c nefis)
 
 target_include_directories(${library_name}  PRIVATE ${version_include_dir})
 

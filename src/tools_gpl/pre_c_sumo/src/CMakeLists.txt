@@ -45,8 +45,6 @@ target_link_libraries(pre_c_sumo_lib PRIVATE
     compiler_warnings_settings
     precice::precice
     Boost::headers
-)
-target_link_libraries(pre_c_sumo_lib PUBLIC
     pugixml::pugixml
 )
 

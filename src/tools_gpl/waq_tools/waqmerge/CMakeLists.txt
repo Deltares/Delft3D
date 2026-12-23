@@ -13,32 +13,29 @@ create_target(
 
 # Add dependencies
 target_include_directories(${executable_name} PRIVATE ${version_include_dir})
+target_link_libraries(${executable_name} PRIVATE deltares_common)
+
 if (UNIX)
-
-    set(oss_dependencies deltares_common
-                         io_netcdf
-                         io_netcdf_data
-                         io_hyd
-                         waq_hyd_data
-                         waq_utils_f)
-
-
     target_link_libraries(${executable_name} PRIVATE
-         ${oss_dependencies}
-         netCDF::netcdff)
+        io_netcdf
+        io_netcdf_data
+        io_hyd
+        waq_hyd_data
+        waq_utils_f
+        netCDF::netcdff
+    )
 endif(UNIX)
 
 if (WIN32)
-    set(oss_dependencies deltares_common
-                         deltares_common_c
-                         io_netcdf
-                         io_netcdf_data
-                         io_hyd
-                         waq_hyd_data
-                         netCDF::netcdff
-                         waq_utils_f)
-
-    target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
+    target_link_libraries(${executable_name} PRIVATE
+        deltares_common_c
+        io_netcdf
+        io_netcdf_data
+        io_hyd
+        waq_hyd_data
+        netCDF::netcdff
+        waq_utils_f
+    )
 endif(WIN32)
 
 if (WIN32)
@@ -48,7 +45,6 @@ endif(WIN32)
 if (WIN32)
     configure_visual_studio_user_file(${executable_name})
 endif(WIN32)
-
 
 # Define how the files should be structured within Visual Studio
 set_target_properties (${executable_name} PROPERTIES FOLDER tools_gpl/waqmerge)

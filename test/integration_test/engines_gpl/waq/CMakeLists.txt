@@ -7,7 +7,6 @@ endif()
 
 include(${dwaq_dir}/dwaq_kernel.cmake)
 
-
 #
 # D-Waq tools
 # =============

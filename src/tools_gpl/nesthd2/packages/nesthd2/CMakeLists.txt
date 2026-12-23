@@ -13,27 +13,17 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 # Gather source files
 get_fortran_source_files(${src_path} sources)
 
-                            
 # Define the executable
 add_executable(${executable_name} ${sources} ${fortran_version_file})
 
-
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        deltares_common_c
-                        nefis)
 
 # Add dependencies
-if (UNIX)
-    # the `pkg_check_modules` function is created with this call
-    find_package(PkgConfig REQUIRED)
-
-    target_link_libraries(${executable_name} ${oss_dependencies})
-endif(UNIX)
-
-if (WIN32)
-    target_link_libraries(${executable_name} ${oss_dependencies})
-endif(WIN32)
+target_link_libraries(${executable_name} PRIVATE
+    deltares_common
+    deltares_common_c
+    nefis
+)
 
 if(UNIX)
     message(STATUS "Setting target_compile_definitions in Unix")    
@@ -66,10 +56,8 @@ source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${sources} ${fortran_version
 set_target_properties (${executable_name} PROPERTIES FOLDER tools_gpl/nesthd2)
 install(TARGETS ${executable_name} RUNTIME  DESTINATION bin)
 
-
 # Set post-build step
 set(install_dir ${CMAKE_BINARY_DIR})
 set(build_dir ${CMAKE_BINARY_DIR})
-
 
 install(TARGETS ${executable_name} RUNTIME  DESTINATION bin)

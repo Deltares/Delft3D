@@ -33,39 +33,29 @@ set_source_files_properties(
                    
 target_compile_definitions(${executable_name} PRIVATE "X64")
 
-set(oss_dependencies_general control_lib
-                            delftio
-                            delftio_shm
-                            deltares_common
-                            deltares_common_c
-                            io_netcdf
-                            rtc_plugin_c
-                            rtc_kernel
-                            rr_rtc_tools
-                            wl_openmi_support
-                            esmfsm
-                            )
-                             
-                             
 # Add dependencies
-if (UNIX)
-    set(oss_dependencies ${oss_dependencies_general})
+target_link_libraries(${executable_name} PRIVATE
+    control_lib
+    delftio
+    delftio_shm
+    deltares_common
+    deltares_common_c
+    io_netcdf
+    rtc_plugin_c
+    rtc_kernel
+    rr_rtc_tools
+    wl_openmi_support
+    esmfsm
+)
 
-    target_link_libraries(${executable_name} PRIVATE
-         ${oss_dependencies}
-    )
-         
+if (UNIX)
     set_property(TARGET ${executable_name} PROPERTY LINKER_LANGUAGE Fortran)
     add_definitions(-DHAVE_CONFIG_H)
 endif(UNIX)
 
 if (WIN32)
-    set(oss_dependencies ${oss_dependencies_general}
-                        netCDF::netcdff)
-
-    target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
+    target_link_libraries(${executable_name} PRIVATE netCDF::netcdff)
 endif(WIN32)
-
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})

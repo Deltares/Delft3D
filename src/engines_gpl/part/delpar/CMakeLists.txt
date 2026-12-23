@@ -14,10 +14,8 @@ create_target(
 )
 
 # Add dependencies
-set(oss_dependencies part_data_f
-        part_kernel_f)
 
-target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
+target_link_libraries(${executable_name} PRIVATE part_data_f part_kernel_f)
 target_include_directories(${executable_name} PRIVATE ${waq_data_path} ${version_include_dir})
 
 # Set additional compilation properties

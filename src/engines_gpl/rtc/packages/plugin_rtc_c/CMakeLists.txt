@@ -21,7 +21,6 @@ set(headers ${configFile})
 
 set(source  src/f902c.c)
 
-
 add_library(${library_name} ${source} ${headers})
 
 # Create the folder structure in vfproj

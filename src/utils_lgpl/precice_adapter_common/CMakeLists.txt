@@ -3,9 +3,8 @@ get_fortran_source_files(src source_files)
 add_library(${library_name} ${source_files})
 
 # Set dependencies
-set(oss_dependencies    deltares_common)
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common)
 
 # Create the folder structure in vfproj
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})

@@ -8,9 +8,8 @@ set(library_name dhydrology_io)
 add_library(${library_name} ${source_files})
 
 # Specify dependencies
-set(oss_dependencies deltares_common ec_module)
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common ec_module)
 
  # Create the folder structure in vfproj
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})

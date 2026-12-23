@@ -35,7 +35,7 @@ foreach(test_dir ${TEST_DIRS})
         ${CMAKE_CURRENT_SOURCE_DIR}/../packages/nefis/include
     )
     
-    target_link_libraries(${executable_name} nefis)
+    target_link_libraries(${executable_name} PRIVATE nefis)
     
     if (MSVC AND executable_name STREQUAL "test_20")
         # test_20 references only the internal `nefis[]` data symbol and no

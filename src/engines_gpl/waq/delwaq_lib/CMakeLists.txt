@@ -14,11 +14,12 @@ create_target(
 )
 
 # Set dependencies
-set(oss_dependencies waq_external_access_layer waq_plugin_wasteload)
+target_link_libraries(${library_name} PRIVATE
+        waq_external_access_layer
+        waq_plugin_wasteload
+)
 
 if(WIN32)
-        target_link_libraries(${library_name} PRIVATE ${oss_dependencies})
-
         # Set linker properties
         target_link_directories(${library_name}
                 PRIVATE
@@ -43,7 +44,6 @@ if(WIN32)
 endif(WIN32)
 
 if(UNIX)
-        target_link_libraries(${library_name} PRIVATE ${oss_dependencies})
         target_link_options(${library_name} PRIVATE ${openmp_flag})
 endif(UNIX)
 

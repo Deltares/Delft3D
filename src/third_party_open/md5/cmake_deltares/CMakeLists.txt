@@ -17,7 +17,6 @@ endif(UNIX)
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/.." FILES ${md5digest_library_src})
 set_target_properties (${md5digest_library_name} PROPERTIES FOLDER third_party_open/md5)
 
-
 # Define the md5 file library 
 set(md5file_source_path "${CMAKE_CURRENT_SOURCE_DIR}/../md5file")
 set(md5file_library_name md5)

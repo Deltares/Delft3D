@@ -13,18 +13,18 @@ list(APPEND source_files ${precice_adapter_source_files})
 set(library_name wave_manager)
 add_library(${library_name} ${source_files})
 
-
 # Set dependencies
-set(oss_dependencies    wave_data
-                        delftio
-                        deltares_common
-                        ec_module
-                        wave_io
-                        wave_kernel
-                        precicef
-                        precice_adapter_common)
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE
+    wave_data
+    delftio
+    deltares_common
+    ec_module
+    wave_io
+    wave_kernel
+    precicef
+    precice_adapter_common
+)
 
 include_directories(${mpi_module_path})
 

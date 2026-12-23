@@ -110,7 +110,7 @@ set_target_properties(dsle-static PROPERTIES
     C_STANDARD 23
 )
 
-target_include_directories(dsle-static INTERFACE src)
+target_include_directories(dsle-static PUBLIC src)
 
 # Explicitly set the `-DNDEBUG` flag in "non-Debug" builds. We ran into an 'assertion failed' crash with Release binaries.
 target_compile_definitions(dsle        PRIVATE $<$<NOT:$<CONFIG:Debug>>:NDEBUG>)

@@ -14,13 +14,8 @@ create_target(
 
 # Add dependencies
 target_include_directories(${executable_name} PRIVATE ${version_include_dir})
-set(oss_dependencies deltares_common
-                     io_netcdf
-                     io_hyd
-                     waq_hyd_data
-                     waq_utils_f)
 
-target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
+target_link_libraries(${executable_name} PRIVATE deltares_common io_netcdf io_hyd waq_hyd_data waq_utils_f)
 
 # Define how the files should be structured within Visual Studio
 set_target_properties (${executable_name} PROPERTIES FOLDER tools_gpl/ddcouple)
@@ -29,7 +24,6 @@ target_compile_options(${executable_name} PRIVATE ${waq_default_flags})
 if (WIN32)
     configure_visual_studio_user_file(${executable_name})
 endif(WIN32)
-
 
 install(TARGETS ${executable_name} RUNTIME  DESTINATION bin)
 install(PROGRAMS ${CMAKE_CURRENT_LIST_DIR}/resources/scripts/run_ddcouple.${platform_extension}  DESTINATION bin)

@@ -7,22 +7,13 @@ set(version_include_dir ${CMAKE_SOURCE_DIR}/../version_includes)
 
 create_target(${executable_name} ${CMAKE_CURRENT_SOURCE_DIR} src_dir . resource_files ${rc_version_file} target_type "executable")
 
-set(oss_dependencies_general waq_definition waq_kernel)
-
 # Add dependencies
 target_include_directories(${executable_name} PRIVATE ${waq_data_path} ${version_include_dir})
-if (UNIX)
-    set(oss_dependencies ${oss_dependencies_general})
 
-    target_link_libraries(${executable_name} PRIVATE
-         ${oss_dependencies})
-endif(UNIX)
+target_link_libraries(${executable_name} PRIVATE waq_definition waq_kernel)
 
 if (WIN32)
-    set(oss_dependencies ${oss_dependencies_general}
-                         netCDF::netcdff)
-
-    target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
+    target_link_libraries(${executable_name} PRIVATE netCDF::netcdff)
 endif(WIN32)
 
 # Set additional compilation properties

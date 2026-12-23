@@ -9,12 +9,8 @@ set(fortran_static_version_file ${waq_root_path}/waq_utils/static_version_info.f
 create_target(${library_name} ${CMAKE_CURRENT_SOURCE_DIR} src_dir .)
 
 # Set dependencies
-set(oss_dependencies deltares_common
-        waq_definition
-)
 
-
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common waq_definition)
 
 # Set additional compilation properties
 target_compile_options(${library_name} PRIVATE ${qauto_threaded_flags})

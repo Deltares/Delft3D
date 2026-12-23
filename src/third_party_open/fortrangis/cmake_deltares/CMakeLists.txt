@@ -7,7 +7,6 @@ set(fortranc_path ${src_path}/libfortranc)
 set(fortranc_sources ${fortranc_path}/fortranc.F90
                         ${fortranc_path}/iso_varying_string.F90)
 
-                        
 configure_file(${src_path}/cmake_config.h.in ${fortranc_path}/config.h)
 set(configFile ${fortranc_path}/config.h)
 
@@ -24,7 +23,6 @@ source_group("${visual_studio_source_group_name}" FILES ${fortranc_sources})
 # Create the folder structure in vfproj
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/.." FILES ${fortranc_sources})
 set_target_properties(${fortranc_library_name} PROPERTIES FOLDER third_party_open/fortrangis)
-
 
 # Define the fortrangis library
 set(fortrangis_path ${src_path}/libfortrangis)

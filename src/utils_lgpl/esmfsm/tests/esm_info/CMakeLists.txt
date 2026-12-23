@@ -26,19 +26,14 @@ add_executable(${executable_name} ${source_files}
                                   ${esm_include_path})
 
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        esmfsm
-                        esmfsm_c
-                        esmfsm_version_number)
 
 # Explicitly link the libraries to the target or the compilation will fail as the linker cannot find the Fortran libs
-target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
+target_link_libraries(${executable_name} PRIVATE deltares_common esmfsm esmfsm_c esmfsm_version_number)
 if(UNIX)
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
     target_link_libraries(${executable_name} PRIVATE Threads::Threads)
-    target_include_directories(${executable_name} 
-                               PRIVATE  
+    target_include_directories(${executable_name} PRIVATE
                                ${esmfsm_include_path}
                                ${esm_include_path})
 endif(UNIX)

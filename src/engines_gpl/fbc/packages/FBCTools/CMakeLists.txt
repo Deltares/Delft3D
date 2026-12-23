@@ -65,7 +65,6 @@ include_directories("${PROJECT_SOURCE_DIR}/src/utilities")
 # Add source folder (FBCTools_static target)
 add_subdirectory(src)
 
-
 if(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
 # Define FBCTools executable
     add_executable(FBCTools src/rtcTools.cpp ${version_include_dir}/fbc_version.rc)

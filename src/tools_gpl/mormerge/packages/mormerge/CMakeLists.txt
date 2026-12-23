@@ -11,7 +11,6 @@ set(fortran_version_files ${mormerge_root_path}/packages/mormerge/src/mormerge_v
 set(rc_version_file ${mormerge_version_path}/mormerge_version.rc)
 set(version_include_dir ${CMAKE_SOURCE_DIR}/../version_includes)
 
-
 # Gather source files
 get_fortran_source_files(${src_path} source_files)
 
@@ -21,15 +20,13 @@ add_rc_object_library(${executable_name} "${rc_version_file}" "${version_include
 add_executable(${executable_name} ${source_files})
 target_link_libraries(${executable_name} PRIVATE ${executable_name}_rc)
 
-
 # Define precompilation flags
 set_source_files_properties(${fortran_version_files}
                             PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")
 
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        deltares_common_c)
-target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
+
+target_link_libraries(${executable_name} PRIVATE deltares_common deltares_common_c)
 
 if (WIN32)
     # Set linker properties
@@ -50,7 +47,6 @@ if (WIN32)
 endif(WIN32)
 
 if(UNIX)
-    target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
     set_property(TARGET ${executable_name} PROPERTY LINKER_LANGUAGE Fortran)
 endif()
 include_directories(${version_include_dir}
@@ -65,7 +61,6 @@ set_target_properties (${executable_name} PROPERTIES FOLDER tools_gpl/mormerge)
 # Set post-build step
 set(install_dir ${CMAKE_BINARY_DIR})
 set(build_dir ${CMAKE_BINARY_DIR})
-
 
 install(TARGETS ${executable_name} RUNTIME  DESTINATION bin)
 

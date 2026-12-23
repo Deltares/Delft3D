@@ -7,13 +7,8 @@ set(version_include_dir ${CMAKE_SOURCE_DIR}/../version_includes)
 create_target(${library_name} ${CMAKE_CURRENT_SOURCE_DIR} src_dir . src resource_files ${rc_version_file} shared)
 
 # Set dependencies
-set(oss_dependencies waq_definition
-        deltares_common
-        deltares_common_c
-        waq_data
-        waq_utils_f)
 
-target_link_libraries(${library_name} PRIVATE ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE waq_definition deltares_common deltares_common_c waq_data waq_utils_f)
 
 # Set additional compilation properties
 target_compile_options(${library_name} PRIVATE ${waq_default_flags})

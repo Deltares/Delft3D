@@ -11,11 +11,8 @@ add_library(${library_name} ${source_files}
                             ${include_files})
 
 # Specify dependencies
-set(oss_dependencies    deltares_common
-                        flow1d_core
-                        MKL::MKL)
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common flow1d_core MKL::MKL)
 
 # Set additional compilation properties, specific for Debug mode
 target_compile_options(${library_name} PRIVATE "SHELL:$<$<CONFIG:Debug>:${check_bounds_flag}>")

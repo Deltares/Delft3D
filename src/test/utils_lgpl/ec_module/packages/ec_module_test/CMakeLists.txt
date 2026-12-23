@@ -4,40 +4,34 @@ file(GLOB source    src/*.f90
                     src/*.F90)
 
 add_executable(${executable_name} ${source})
+target_link_libraries(${executable_name} PRIVATE deltares_common deltares_common_c)
 
 if(UNIX)
-    set(oss_dependencies    deltares_common
-                            deltares_common_c
-                            deltares_common_mpi
-                            ec_module
-                            ftnunit
-                            gridgeom
-                            io_netcdf
-                            io_netcdf_data
-                            kdtree_wrapper
-                            kdtree2)
-
-    target_link_libraries(${executable_name}
-         ${oss_dependencies}
+    target_link_libraries(${executable_name} PRIVATE
+        deltares_common_mpi
+        ec_module
+        ftnunit
+        gridgeom
+        io_netcdf
+        io_netcdf_data
+        kdtree_wrapper
+        kdtree2
     )
-
     set_property(TARGET ${executable_name} PROPERTY LINKER_LANGUAGE Fortran)
 endif(UNIX)
 
 if(WIN32)
-    set(oss_dependencies deltares_common
-                         deltares_common_c
-                         ec_module
-                         ftnunit
-                         gridgeom
-                         io_netcdf
-                         io_netcdf_data
-                         kdtree_wrapper
-                         kdtree2
-                         netCDF::netcdff)
-
-    target_link_libraries(${executable_name} ${oss_dependencies}
-                                             netCDF::netcdf)
+    target_link_libraries(${executable_name} PRIVATE
+        ec_module
+        ftnunit
+        gridgeom
+        io_netcdf
+        io_netcdf_data
+        kdtree_wrapper
+        kdtree2
+        netCDF::netcdff
+        netCDF::netcdf
+    )
 endif(WIN32)
 
 set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/ec_module_test.F90

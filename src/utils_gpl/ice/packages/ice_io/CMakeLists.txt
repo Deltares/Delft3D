@@ -2,12 +2,9 @@ set(library_name ice_io)
 get_fortran_source_files(src source_files)
 add_library(${library_name} ${source_files})
 
-
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        ice_data)
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common ice_data)
 
 # Set additional compilation properties, specific for Debug mode
 target_compile_options(${library_name} PRIVATE "SHELL:$<$<CONFIG:Debug>:${check_bounds_flag}>")

@@ -8,9 +8,6 @@ set(library_name rr_rtc_tools)
 add_library(${library_name} ${source_files})
 
 # Specify dependencies
-set(oss_dependencies)
-
-target_link_libraries(${library_name} ${oss_dependencies})
 
 set_source_files_properties(
                    src/GPSLEEP.F90

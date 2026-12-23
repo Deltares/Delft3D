@@ -5,9 +5,7 @@ set(executable_name test_deltares_common)
 
 add_executable(${executable_name} ${source})
 
-set(oss_dependencies deltares_common  ftnunit)
-
-target_link_libraries(${executable_name}  ${oss_dependencies})
+target_link_libraries(${executable_name} PRIVATE deltares_common ftnunit)
 
 if(UNIX)
     set_property(TARGET ${executable_name} PROPERTY LINKER_LANGUAGE Fortran)
@@ -29,6 +27,4 @@ if(WIN32)
 install (DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/scripts/ DESTINATION test)
 endif()
 install (DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/test_data DESTINATION test)
-
-
 

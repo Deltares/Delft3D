@@ -8,46 +8,26 @@ get_fortran_source_files(${src_path} source_files)
 set(library_name cosumo_bmi)
 add_library(${library_name} SHARED  ${source_files})
 
-# Set dependencies on windows
+target_link_libraries(${library_name} PRIVATE
+    ec_module
+    deltares_common
+    deltares_common_c
+    gridgeom
+    kdtree_wrapper
+    kdtree2
+    io_netcdf
+    io_netcdf_data
+    csumo_nfio
+)
+
 if (WIN32)
-    set(library_dependencies    ec_module
-                                deltares_common
-                                deltares_common_c
-                                gridgeom
-                                kdtree_wrapper
-                                kdtree2
-                                io_netcdf
-                                io_netcdf_data
-                                netCDF::netcdff
-                                csumo_nfio
-                                )
-
-    target_link_libraries(${library_name} ${library_dependencies})
-
-    # Set linker properties
+    target_link_libraries(${library_name} PRIVATE netCDF::netcdff)
     message(STATUS "Setting linker properties in windows")
-
 endif(WIN32)
 
-# Set dependencies on linux
 if(UNIX)
-    set(library_dependencies    ec_module
-                                deltares_common
-                                deltares_common_c
-                                gridgeom
-                                kdtree_wrapper
-                                kdtree2
-                                io_netcdf
-                                io_netcdf_data
-                                csumo_nfio
-                                )
-
-    target_link_libraries(${library_name} ${library_dependencies})
-
-
     #target_link_options(${library_name} PRIVATE ${openmp_flag})
     set_property(TARGET ${library_name} PROPERTY LINKER_LANGUAGE Fortran)
-
 endif(UNIX)
 
 # Define how the files should be structured within Visual Studio

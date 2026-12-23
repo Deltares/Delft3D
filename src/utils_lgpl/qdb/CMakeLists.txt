@@ -26,10 +26,6 @@ add_executable(${executable_name} ${sources})
 target_link_libraries(${executable_name} PRIVATE ${executable_name}_rc)
 
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        deltares_common_c
-                        nefis
-                        )
 
 # Add dependencies
 if(UNIX)
@@ -42,7 +38,7 @@ if (WIN32)
 endif(WIN32)
 
 target_link_libraries(${executable_name} PRIVATE
-                      ${oss_dependencies}
+                      deltares_common deltares_common_c nefis
                       )
 
 # Include directories that are required as references

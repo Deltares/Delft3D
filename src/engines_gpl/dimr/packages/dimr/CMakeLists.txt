@@ -28,44 +28,36 @@ add_executable(${executable_name}   ${source}
                                     ${dimr_lib_sources}
                                     ${header_version_file})
 target_link_libraries(${executable_name} PRIVATE ${executable_name}_rc)
+target_link_libraries(${executable_name} PRIVATE
+    getopt
+    expat::expat
+    netCDF::netcdf
+    dimr_lib
+)
 
 if(UNIX)
    add_definitions(-DD3D_PLUGIN_EXT=".so")
 
-   set(oss_dependencies    deltares_common_c
-                           getopt
-                           expat::expat
-                           netCDF::netcdf
-                           dimr_lib)
-
    target_compile_definitions(${executable_name} PRIVATE LINUX64)
-   target_include_directories(${executable_name} 
-                               PRIVATE  
+   target_include_directories(${executable_name} PRIVATE
                                ${header_path}
                               "${dimr_lib_path}/include"
                               "${getopt_include_path}")
 
-    target_link_libraries(${executable_name} PRIVATE ${oss_dependencies} ${CMAKE_DL_LIBS})
+    target_link_libraries(${executable_name} PRIVATE ${CMAKE_DL_LIBS})
 
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
     target_link_libraries(${executable_name} PRIVATE Threads::Threads)
 
-
 endif(UNIX)
 
 if (WIN32)
 
-   set(oss_dependencies    deltares_common_c
-                           getopt
-                           expat::expat
-                           netCDF::netcdf
-                           dimr_lib) 
     # Define preprocessor definitions
     target_compile_definitions(${executable_name} PRIVATE WIN32;_CONSOLE)
     
-    target_include_directories(${executable_name} 
-                                PRIVATE  
+    target_include_directories(${executable_name} PRIVATE
                                 ${header_path}
                                 "${dimr_lib_path}/include"
                                 "${getopt_include_path}"
@@ -77,8 +69,7 @@ if (WIN32)
                             "${getopt_library_path_win}"
                             "${mpi_library_path}")
 
-    target_link_libraries(${executable_name} PRIVATE ${oss_dependencies}
-                                                "${mpi_c_library}")
+    target_link_libraries(${executable_name} PRIVATE "${mpi_c_library}")
 endif(WIN32)
 
 # Create the folder structure in vfproj

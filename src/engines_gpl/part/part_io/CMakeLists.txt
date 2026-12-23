@@ -2,15 +2,8 @@ set(library_name part_io_f)
 
 create_target(${library_name} ${CMAKE_CURRENT_SOURCE_DIR} src_dir .)
 # Add dependencies
-set(oss_dependencies deltares_common
-        nefis
-        part_data_f
-        part_utils_f
-        waq_utils_f
-        waq_hyd_data)
 
-
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common nefis part_data_f part_utils_f waq_utils_f waq_hyd_data)
 
 set_target_properties(${library_name} PROPERTIES FOLDER engines_gpl/part)
 

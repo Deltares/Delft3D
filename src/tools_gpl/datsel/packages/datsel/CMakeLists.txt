@@ -23,14 +23,6 @@ add_executable(${executable_name} ${source_files}
                                   ${version_files})
 
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        deltares_common_c
-                        deltares_common_mpi
-                        datsel_f
-                        esmfsm
-                        esmfsm_c
-                        esmfsm_version_number
-                        nefis)
 
 if (WIN32)
     # Set linker options
@@ -50,7 +42,16 @@ if(UNIX)
 endif(UNIX)
 
 # Explicitly link the libraries to the target or the compilation will fail as the linker cannot find the Fortran libs
-target_link_libraries(${executable_name} ${oss_dependencies})
+target_link_libraries(${executable_name} PRIVATE
+    deltares_common
+    deltares_common_c
+    deltares_common_mpi
+    datsel_f
+    esmfsm
+    esmfsm_c
+    esmfsm_version_number
+    nefis
+)
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})
@@ -60,6 +61,5 @@ set_target_properties (${executable_name} PROPERTIES FOLDER tools_gpl/datsel)
 # Set post-build step
 set(install_dir ${CMAKE_BINARY_DIR})
 set(build_dir ${CMAKE_BINARY_DIR})
-
 
 install(TARGETS ${executable_name} RUNTIME  DESTINATION bin)

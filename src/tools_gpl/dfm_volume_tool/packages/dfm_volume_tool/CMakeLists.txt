@@ -19,39 +19,18 @@ add_executable(${executable_name} ${sources})
 target_link_libraries(${executable_name} PRIVATE ${executable_name}_rc)
 
 # Add dependencies
-if (UNIX)
-    # the `pkg_check_modules` function is created with this call
-    find_package(PkgConfig REQUIRED)
-
-    set(oss_dependencies deltares_common
-                         deltares_common_c
-                         dflowfm_kernel
-                         gridgeom
-                         flow1d_core
-                         io_netcdf
-                         io_netcdf_data
-                         FLAP
-                         netCDF::netcdff
-                         dfm_api_access)
-
-    target_link_libraries(${executable_name} PRIVATE
-         ${oss_dependencies})
-endif(UNIX)
-
-if (WIN32)
-    set(oss_dependencies deltares_common
-                         deltares_common_c
-                         dflowfm_kernel
-                         gridgeom
-                         flow1d_core
-                         io_netcdf
-                         io_netcdf_data
-                         FLAP
-                         netCDF::netcdff
-                         dfm_api_access)
-
-    target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
-endif(WIN32)
+target_link_libraries(${executable_name} PRIVATE
+    deltares_common
+    deltares_common_c
+    dflowfm_kernel
+    gridgeom
+    flow1d_core
+    io_netcdf
+    io_netcdf_data
+    FLAP
+    netCDF::netcdff
+    dfm_api_access
+)
 
 if(UNIX)
     message(STATUS "Setting target_compile_definitions in Unix")

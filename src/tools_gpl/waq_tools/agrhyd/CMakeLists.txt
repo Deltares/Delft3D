@@ -15,16 +15,17 @@ create_target(
 
 # Add dependencies
 target_include_directories(${executable_name} PRIVATE ${waq_data_path} ${version_include_dir})
-set(oss_dependencies waq_definition
-                     deltares_common
-                     deltares_common_c
-                     io_netcdf
-                     io_netcdf_data
-                     io_hyd
-                     waq_hyd_data
-                     waq_utils_f)
 
-target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
+target_link_libraries(${executable_name} PRIVATE
+    waq_definition
+    deltares_common
+    deltares_common_c
+    io_netcdf
+    io_netcdf_data
+    io_hyd
+    waq_hyd_data
+    waq_utils_f
+)
 
 # Set additional compilation properties
 target_compile_options(${executable_name} PRIVATE ${waq_default_flags})

@@ -27,11 +27,8 @@ add_library(${library_name} ${delftio_sync}
 set_target_properties(${library_name} PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")
 
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        deltares_common_c
-                        delftio_shm) 
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common deltares_common_c delftio_shm)
 
 # Set preprocessor definitions
 if(WIN32)

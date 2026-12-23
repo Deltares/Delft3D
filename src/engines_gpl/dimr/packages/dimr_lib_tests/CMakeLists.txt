@@ -12,39 +12,26 @@ set(dimr_lib_sources "${dimr_src_path}/clock.cpp"
 
 add_executable(${executable_name} ${source_files} ${dimr_lib_sources})
 
-set(oss_dependencies deltares_common_c dimr_lib) 
+target_link_libraries(${executable_name} PRIVATE dimr_lib)
 
 if(UNIX)
    target_compile_definitions(${executable_name} PRIVATE LINUX64)
-   target_include_directories(${executable_name} 
-                               PRIVATE
+   target_include_directories(${executable_name} PRIVATE
                               "${dimr_lib_path}/include")
 
-    target_link_libraries(${executable_name} ${oss_dependencies})
-    
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
-    target_link_libraries(${executable_name} Threads::Threads)
+    target_link_libraries(${executable_name} PRIVATE Threads::Threads)
 
 endif(UNIX)
-
 
 if (WIN32)
     # Define preprocessor definitions
     target_compile_definitions(${executable_name} PRIVATE WIN32;_CONSOLE)
 
-    target_include_directories(${executable_name} 
-                               PRIVATE
+    target_include_directories(${executable_name} PRIVATE
                                "${checkout_src_root}/third_party_open/mpich2/include")
 
-    # Set the linker properties
-    target_link_directories(${executable_name}
-                            PRIVATE
-                            "${checkout_src_root}/third_party_open/mpich2/x64/lib")
-
-    target_link_libraries(${executable_name} ${oss_dependencies} 
-                                             "fmpich2.lib"
-                                             "mpi.lib")
 endif(WIN32)
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})

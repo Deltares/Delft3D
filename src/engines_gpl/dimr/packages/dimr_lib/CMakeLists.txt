@@ -13,7 +13,6 @@ if (UNIX)
     add_definitions(-DD3D_PLUGIN_EXT=".so")
 endif(UNIX)
 
-
 # Set version file variables
 set(absolute_header_path "${CMAKE_CURRENT_SOURCE_DIR}/${header_path}") 
 set(rc_version_file "${absolute_header_path}/dimr_lib_version.rc")
@@ -33,51 +32,44 @@ add_library(${library_name} SHARED  ${source}
                                     ${headers}
                                     ${header_version_file})
 target_link_libraries(${library_name} PRIVATE ${library_name}_rc)
+target_link_libraries(${library_name} PRIVATE
+    expat::expat
+    netCDF::netcdf
+)
 
 if(UNIX)
-    set(oss_dependencies deltares_common_c getopt expat::expat netCDF::netcdf)
 
     target_compile_definitions(${library_name} PRIVATE LINUX64)
 
-    target_include_directories(${library_name} 
-                               PRIVATE  
-                               ${header_path}
-                              "${getopt_include_path}")
+    target_include_directories(${library_name} PRIVATE
+                               ${header_path})
 
-    target_link_libraries(${library_name} PRIVATE ${oss_dependencies})
     target_compile_options(${library_name} PRIVATE ${cpp_compiler_flags})
-    set_target_properties(${library_name} PROPERTIES OUTPUT_NAME dimr)
 endif()
 
 if(WIN32)
-    set(oss_dependencies deltares_common_c getopt expat::expat netCDF::netcdf)
-
-    # Define output name
-    set_target_properties(${library_name} 
-                          PROPERTIES
-                          OUTPUT_NAME dimr)
-
 
     # Define preprocessor definitions
     target_compile_definitions(${library_name} PRIVATE WIN32;_WINDOWS;_USRDLL;DIMR_EXPORTS)
 
-    target_include_directories(${library_name} 
-                               PRIVATE  
+    target_include_directories(${library_name} PRIVATE
                                ${header_path}
-                               "${getopt_include_path}"
                                "${mpi_include_path}")
 
     # Set the linker properties
     target_link_directories(${library_name}
                             PRIVATE
-                            "${getopt_library_path_win}"
                             "${mpi_library_path}")
 
-    target_link_libraries(${library_name} PRIVATE ${oss_dependencies}
-                                            "${mpi_c_library}"
-                                            "wsock32.lib"
-                                            "netapi32.lib")
+    target_link_libraries(${library_name} PRIVATE
+        "${mpi_c_library}"
+        "wsock32.lib"
+        "netapi32.lib"
+    )
 endif()
+
+# Define output name
+set_target_properties(${library_name} PROPERTIES OUTPUT_NAME dimr)
 
 # Create the vfproj structure
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${source} ${headers} ${rc_version_file})

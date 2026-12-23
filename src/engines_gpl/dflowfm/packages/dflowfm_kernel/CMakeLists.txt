@@ -47,7 +47,6 @@ set(dflowfm_kernel_model_specific_path ${dflowfm_kernel_path}/model_specific)
 set(dflowfm_kernel_prepost_path ${dflowfm_kernel_path}/prepost)
 set(dflowfm_kernel_timespace_path ${dflowfm_kernel_path}/timespace)
 
-
 get_fortran_source_files(${dflowfm_kernel_path} dflowfm_kernel)
 get_fortran_source_files(${dflowfm_kernel_compute_path} dflowfm_kernel_compute)
 get_fortran_source_files(${dflowfm_kernel_compute_hydrology_path} dflowfm_kernel_compute_hydrology)

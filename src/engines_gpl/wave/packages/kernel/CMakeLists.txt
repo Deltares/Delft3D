@@ -9,14 +9,10 @@ set(library_name wave_kernel)
 add_library(${library_name} ${source_files})
 
 # Set dependencies
-set(oss_dependencies    wave_data
-                        deltares_common
-                        wave_io
-                        SWAN_MPI::SWAN_MPI)
-target_link_libraries(${library_name} ${oss_dependencies})
+
+target_link_libraries(${library_name} PRIVATE wave_data deltares_common wave_io SWAN_MPI::SWAN_MPI)
 
 include_directories(${mpi_module_path})
-
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})

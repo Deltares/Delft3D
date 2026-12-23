@@ -16,10 +16,8 @@ create_target(
 )
 
 # Add dependencies
-set(oss_dependencies waq_external_access_layer
-        waq_logging)
 
-target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
+target_link_libraries(${executable_name} PRIVATE waq_external_access_layer waq_logging)
 
 # Set additional compilation properties
 target_compile_options(${executable_name} PRIVATE ${waq_default_flags})

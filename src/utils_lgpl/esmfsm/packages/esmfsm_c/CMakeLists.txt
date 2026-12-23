@@ -31,12 +31,11 @@ add_library(${library_name} ${esm_files}
                             ${esm_global_header_files})
 
 # Set dependencies
-set(oss_dependencies    esmfsm_version_number) 
 
 if(UNIX)
     target_compile_options(${library_name} PRIVATE ${cpp_compiler_flags})        
 endif(UNIX)
-target_link_libraries(${library_name} PRIVATE ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE esmfsm_version_number)
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${esm_files}

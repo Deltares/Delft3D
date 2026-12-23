@@ -17,9 +17,8 @@ set_source_files_properties(
                    PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")
 
 # Specify dependencies
-set(oss_dependencies    deltares_common         gridgeom) 
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common gridgeom)
 
 # Create the structure in Visual Studio
 source_group("Include" FILES ${include_files}) 

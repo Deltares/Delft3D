@@ -9,16 +9,12 @@ set(header_path include)
 get_module_include_path(${checkout_src_root}/${d_hydro_lib_module} 
                         ${executable_name}
                         d_hydro_lib_include_path)
-get_module_include_path(${checkout_src_root}/${deltares_common_c_module} 
-                        ${executable_name}
-                        deltares_common_c_include_path)
 get_module_include_path(${checkout_src_root}/${getopt_module} 
                         ${executable_name}
                         getopt_include_path)
 set(public_include_path ${d_hydro_lib_include_path})
 
 message(STATUS "Configuring '${executable_name}' with the following d_hydro_lib include path: '${d_hydro_lib_include_path}'")
-message(STATUS "Configuring '${executable_name}' with the following deltares_common_c include path: '${deltares_common_c_include_path}'")
 
 # Set version file variables
 set(absolute_header_path "${CMAKE_CURRENT_SOURCE_DIR}/${header_path}") 
@@ -27,7 +23,6 @@ set(header_version_file "${absolute_header_path}/d_hydro_version.h")
 set(version_include_dir ${CMAKE_SOURCE_DIR}/../version_includes)
 
 include_directories(${include_path}
-                    ${deltares_common_c_include_path}
                     ${getopt_include_path}
                     ${d_hydro_lib_include_path}
                     ${version_include_dir})
@@ -45,21 +40,19 @@ add_rc_object_library(${executable_name} "${rc_version_file}" "${version_include
 add_executable(${executable_name}   ${source}
                                     ${header_version_file})
 target_link_libraries(${executable_name} PRIVATE ${executable_name}_rc)
+target_link_libraries(${executable_name} PRIVATE
+    getopt
+    d_hydro_lib
+)
 
 # Common UNIX and WIN32 link library dependency
 if(UNIX)
-   set(oss_dependencies    deltares_common_c
-                           getopt
-                           d_hydro_lib)
 
    target_compile_definitions(${executable_name} PRIVATE LINUX64)
-   target_include_directories(${executable_name} 
-                               PRIVATE  
+   target_include_directories(${executable_name} PRIVATE
                                ${header_path}
                               "${d_hydro_lib_path}/include"
                               "${getopt_include_path}")
-
-    target_link_libraries(${executable_name} PRIVATE ${oss_dependencies})
 
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
@@ -68,29 +61,20 @@ if(UNIX)
 endif(UNIX)
 
 if (WIN32)
-   set(oss_dependencies    deltares_common_c
-                           getopt
-                           d_hydro_lib)
+
     # Define preprocessor definitions
     target_compile_definitions(${executable_name} PRIVATE WIN32;_CONSOLE)
     
-    target_include_directories(${executable_name} 
-                                PRIVATE  
+    target_include_directories(${executable_name} PRIVATE
                                 ${header_path}
                                 "${d_hydro_lib_path}/include"
-                                "${getopt_include_path}"
-                                "${mpi_include_path}")
+                                "${getopt_include_path}")
 
     # Set the linker properties
     target_link_directories(${executable_name}
                             PRIVATE
-                            "${getopt_library_path_win}"
-                            "${mpi_library_path}")
+                            "${getopt_library_path_win}")
 
-    target_link_libraries(${executable_name} PRIVATE
-                            ${oss_dependencies}
-                            "${mpi_c_library}"
-    )
 endif(WIN32)
 
 # Create the folder structure in vfproj

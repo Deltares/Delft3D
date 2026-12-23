@@ -18,7 +18,6 @@ if (UNIX)
     add_definitions(-D_FILE_OFFSET_BITS=64)
 endif(UNIX)
 
-
 # Gather source files
 file(GLOB headers include/*.h)
 file(GLOB source ${src_path}/*.c
@@ -89,8 +88,7 @@ if ( ${configuration_type} STREQUAL "DELFT3D4" OR
     if (WIN32)
         target_compile_definitions(${library_name} PRIVATE "NEFIS_DLL;W64;PTR8;WIN64;_WIN64;_IA64_;_WINDOWS;_LIB;_CRT_SECURE_NO_WARNINGS")
     endif(WIN32)
-  
-  
+
     source_group("Source_files" FILES ${source})
     source_group("Header Files" FILES ${headers})
     source_group("Version Files" FILES ${ini_version_file})

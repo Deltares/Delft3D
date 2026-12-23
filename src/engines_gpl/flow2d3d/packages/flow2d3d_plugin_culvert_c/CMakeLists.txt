@@ -30,7 +30,6 @@ if(UNIX)
     target_compile_definitions(${library_name} PRIVATE "HAVE_CONFIG_H")
 endif(UNIX)
 
-
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})
 set_target_properties (${library_name} PROPERTIES FOLDER engines_gpl/flow2d3d)

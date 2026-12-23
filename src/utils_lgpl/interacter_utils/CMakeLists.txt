@@ -24,7 +24,7 @@ if(WIN32)
     add_library(${library_name} STATIC
         src/interacter_utils.f90
     )
-    target_link_libraries(${library_name} PUBLIC ${c_library_name})
+    target_link_libraries(${library_name} PRIVATE ${c_library_name})
 else()
     add_library(${library_name} INTERFACE)
     target_link_libraries(${library_name} INTERFACE ${c_library_name})

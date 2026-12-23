@@ -12,16 +12,13 @@ get_fortran_source_files(${src_path} source_files)
 # Remove files that should not be compiled
 list(REMOVE_ITEM source_files "${CMAKE_CURRENT_SOURCE_DIR}/${src_path}/OESOpenMI_omi.F90")
 
-
 # Define the library
 set(library_name wl_openmi_support)
 add_library(${library_name} ${source_files})
 
 # Specify dependencies
-set(oss_dependencies delftio)
 
-target_link_libraries(${library_name} ${oss_dependencies})
-
+target_link_libraries(${library_name} PRIVATE delftio)
 
 set_source_files_properties(
                    src/wlopenmi_version.F90

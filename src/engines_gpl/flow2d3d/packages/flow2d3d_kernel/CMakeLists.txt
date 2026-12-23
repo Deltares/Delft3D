@@ -58,17 +58,18 @@ set_source_files_properties(${preprocessor_files}
                             PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")
 
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        deltares_common_mpi
-                        delftio
-                        ec_module
-                        flow2d3d_data
-                        flow2d3d_kernel_dd_f
-                        morphology_data
-                        morphology_kernel
-                        trachytopes_kernel)
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE
+    deltares_common
+    deltares_common_mpi
+    delftio
+    ec_module
+    flow2d3d_data
+    flow2d3d_kernel_dd_f
+    morphology_data
+    morphology_kernel
+    trachytopes_kernel
+)
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${compute_files}

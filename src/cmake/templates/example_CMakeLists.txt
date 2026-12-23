@@ -136,9 +136,9 @@ set_source_files_properties(${fortran_version_file}
 
 # Dependencies can be added in two ways. If there's a dependency towards an OSS component, the following command should be used: 
 # Do note that recursive dependencies are not handled automatically by CMake.
-set(oss_dependencies    <OSS Dependency One>
-                        <OSS Dependency Two>) # Make a list of dependencies 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE
+                      <OSS Dependency One>
+                      <OSS Dependency Two>)
 
 # If there's a dependency to a directory, this dependency can be added by:
 include_directories(<Directory to include for compilation>)
@@ -150,7 +150,6 @@ include_directories(<Directory to include for compilation>)
 target_include_directories(${library_name} <KEYWORD> <Directory to include for compilation>)
 
 if(UNIX)
-    target_link_libraries(${library_name} ${oss_dependencies})
     target_compile_options(${library_name}  PRIVATE ${c_compiler_flags})
 endif()
 

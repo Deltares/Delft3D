@@ -20,7 +20,6 @@ endif(UNIX)
 set(public_include_path ${d_hydro_lib_include_path})
 set(d_hydro_include ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-
 # Set include directories
 include_directories(${d_hydro_lib_include_path}
                     ${d_hydro_include})
@@ -29,10 +28,8 @@ include_directories(${d_hydro_lib_include_path}
 file(GLOB header_files ${d_hydro_lib_include_path}/*.h)
 file(GLOB source_files ${src_path}/*.cpp)
 
-
 add_library(${library_name} ${header_files}
                             ${source_files})
-
 
 # Set preprocessor definitions
 if(WIN32)

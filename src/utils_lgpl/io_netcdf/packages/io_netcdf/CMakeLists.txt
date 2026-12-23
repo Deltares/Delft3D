@@ -1,6 +1,5 @@
 set(library_name io_netcdf)
 
-
 # Note that the CMAKE_CURRENT_SOURCE_DIR has a path to THIS CMakeLists location
 set(fortran_version_file ${CMAKE_CURRENT_SOURCE_DIR}/src/io_netcdf_version.F90)
 set(version_include_dir ${CMAKE_SOURCE_DIR}/../version_includes)
@@ -43,7 +42,6 @@ set_source_files_properties(${fortran_version_file}
                             ${src_path}/io_ugrid.F90
                             PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")
 
-
 ###############
 # IO_NETCDF_DLL
 ###############
@@ -64,8 +62,7 @@ if ( ${configuration_type} STREQUAL "DFLOWFM" OR
     target_link_libraries(${library_name} PRIVATE ${library_name}_rc)
     include_directories(${version_include_dir})
 
-    set(oss_dependencies io_netcdf)
-    target_link_libraries(${library_name} PRIVATE ${oss_dependencies})
+    target_link_libraries(${library_name} PRIVATE io_netcdf)
 
     # Create the folder structure in vfproj
     source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${src_path}/io_netcdf_api.F90)

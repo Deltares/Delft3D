@@ -18,11 +18,8 @@ set(library_name esmfsm)
 add_library(${library_name} ${fsm_files})
 
 # Set dependencies
-set(oss_dependencies    deltares_common
-                        esmfsm_c
-                        esmfsm_version_number) 
 
-target_link_libraries(${library_name} ${oss_dependencies})
+target_link_libraries(${library_name} PRIVATE deltares_common esmfsm_c esmfsm_version_number)
 
 # Define how the files should be structured within Visual Studio
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${fsm_files})

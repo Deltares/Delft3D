@@ -33,7 +33,6 @@ target_link_libraries(test_pre_c_sumo_lib PRIVATE
     GTest::gtest_main
     precice::precice
     pugixml::pugixml
-    Boost::headers
 )
 
 target_include_directories(test_pre_c_sumo_lib PRIVATE

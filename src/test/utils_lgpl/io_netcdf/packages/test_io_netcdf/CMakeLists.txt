@@ -4,18 +4,14 @@ file(GLOB source src/*.f90)
 
 add_executable(${executable_name} ${source})
 
-set(oss_dependencies    fortrangis
-                        ftnunit
-                        io_netcdf
-)
+target_link_libraries(${executable_name} PRIVATE fortrangis ftnunit io_netcdf)
 
 if (UNIX)
-    target_link_libraries(${executable_name} ${oss_dependencies})
     set_property(TARGET ${executable_name} PROPERTY LINKER_LANGUAGE Fortran)
 endif(UNIX)
 
 if (WIN32)
-    target_link_libraries(${executable_name} ${oss_dependencies} netCDF::netcdf)
+    target_link_libraries(${executable_name} PRIVATE netCDF::netcdf)
 endif(WIN32)
 
 # Create the folder structure in vfproj
