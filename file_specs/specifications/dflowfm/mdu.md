@@ -244,8 +244,8 @@ This section contains the settings of specific parts of the flow solver, such as
 | `implicitDiffusion2D` | Implicit diffusion 2D. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `turbulenceModel` | Turbulence model. | `3` | <ul><li>**`0`**: no</li><li>**`1`**: constant</li><li>**`2`**: algebraic</li><li>**`3`**: k-epsilon on flow links</li><li>**`4`**: k-tau</li><li>**`5`** 🔬: k-epsilon on cell centers</li></ul> |  |  |
 | `c1e` | c1 coefficient in turbulence model. | `1.489` |  |  |  |
-| `c3eStable` | c3e coefficient (for stable stratification) in k-eps turbulence model. | `0.0` |  |  |  |
-| `c3eUnstable` | c3e coefficient (for unstable stratification) in k-eps turbulence model. | `1.489` |  |  |  |
+| `c3eStable` | c3e coefficient (for stable stratification) in k-eps turbulence models. | `0.0` |  |  |  |
+| `c3eUnstable` | c3e coefficient (for unstable stratification) in k-eps turbulence models. | `1.489` |  |  |  |
 | `antiCreep` | Include anti-creep to suppress artificial vertical diffusion. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `barocPOnBnd` | Include baroclinic pressure on open boundaries. | `1` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `maxItPresDens` ⚠️ | Max number of iterations in pressure-density coupling, only if `thermobaricity`=true. | `1` |  |  |  |
@@ -295,7 +295,7 @@ This section contains the settings of specific parts of the flow solver, such as
 | `chkdifd` 🔬 | Check diffusion terms if depth < `chkdifd`, only if `transportAutoTimeStepDiff`=1. | `0.01` |  |  |  |
 | `fixedWeirFrictScheme` 🔬 | Fixed weir friction scheme. | `0` | <ul><li>**`0`**: friction based on hu</li><li>**`1`**: friction based on subgrid weir friction scheme</li><li>**`2`**: without weir (like WAQUA)</li><li>**`3`**: full undisturbed velocity reconstruction</li><li>**`4`**: full undisturbed velocity reconstruction</li></ul> |  |  |
 | `testDryingFlooding` 🔬 | Drying flooding algorithm. | `0` | <ul><li>**`0`**: D-Flow FM</li><li>**`1`**: Delft3D-FLOW</li><li>**`2`**: similar to `0`, and volume limitation in the transport solver based on `epshu`</li></ul> |  |  |
-| `turbulenceAdvection` 🔬 | Turbulence advection. | `3` | <ul><li>**`0`**: none</li><li>**`1`**: upwind explicit</li><li>**`2`**: central explicit</li><li>**`3`**: horizontally explicit and vertically implicit</li><li>**`4`**: central implicit</li></ul> |  |  |
+| `turbulenceAdvection` 🔬 | Turbulence advection. | `3` | <ul><li>**`0`**: none</li><li>**`3`**: horizontally explicit and vertically implicit</li><li>**`4`**: as 3, with weighted horizontal transport for flow-link models</li></ul> |  |  |
 | `horizontalMomentumfilter` | Filter for reduction of checkerboarding. | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `checkerboardMonitor` | Flag for checkerboarding output on history file (only for sigma layers yet). | `0` | <ul><li>**`0`**: no</li><li>**`1`**: yes</li></ul> |  |  |
 | `tSpinUpTurbLogProf` | Spin up time when starting with a parabolic viscosity profile in whole model domain. | `0.0` |  | [s] |  |

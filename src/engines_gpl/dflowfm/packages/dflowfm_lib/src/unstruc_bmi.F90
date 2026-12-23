@@ -1460,6 +1460,7 @@ contains
       real(c_float), pointer :: x_3d_float_ptr(:, :, :)
       character(kind=c_char), pointer :: x_1d_char_ptr(:)
       logical(kind=c_bool), pointer :: x_1d_logical_ptr(:)
+      logical(kind=c_bool), pointer :: x_1d_bool_ptr(:)
       ! The fortran name of the attribute name
       character(len=strlen(c_var_name)) :: var_name
       character(len=strlen(c_var_name)) :: tmp_var_name
@@ -1766,6 +1767,7 @@ contains
       real(c_float), pointer :: x_1d_float_ptr(:)
       real(c_float), pointer :: x_2d_float_ptr(:, :)
       real(c_float), pointer :: x_3d_float_ptr(:, :, :)
+      logical(kind=c_bool), pointer :: x_1d_bool_ptr(:)
 
       ! The fortran name of the attribute name
       character(len=strlen(c_var_name)) :: var_name

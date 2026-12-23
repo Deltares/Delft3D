@@ -42,9 +42,9 @@ object StartVerschilanalyse : BuildType({
             unchecked = "false",
         )
         text("current_prefix", "output/weekly/development", display = ParameterDisplay.PROMPT)
-        text("models_path", "input", display = ParameterDisplay.PROMPT)
+        text("models_path", "input_2d3d", display = ParameterDisplay.PROMPT)
         text("model_filter", "", display = ParameterDisplay.PROMPT)
-        text("json_configs_path", "config", display = ParameterDisplay.PROMPT)
+        text("json_configs_path", "config_2d3d", display = ParameterDisplay.PROMPT)
         checkbox(
             "run_models",
             "true",

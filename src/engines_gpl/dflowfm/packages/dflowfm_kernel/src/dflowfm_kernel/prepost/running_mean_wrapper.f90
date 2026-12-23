@@ -42,6 +42,7 @@ module running_mean_wrapper
 
    type TRunningMeanMeta
       character(len=:), allocatable :: fieldname
+      integer :: constituent_number = 0 !< Constituent index for fields containing multiple constituents
       integer :: nx, nd
       real(kind=hp) :: tstart, tstop, ti_fou, tupdate
    end type TRunningMeanMeta
@@ -169,6 +170,7 @@ contains
 
       compareRM = &
          RM1%fieldname == RM2%fieldname .and. &
+         RM1%constituent_number == RM2%constituent_number .and. &
          RM1%nd == RM2%nd .and. &
          RM1%tstart == RM2%tstart .and. &
          RM1%tstop == RM2%tstop
