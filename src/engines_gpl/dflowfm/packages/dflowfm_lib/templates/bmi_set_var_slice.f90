@@ -27,18 +27,9 @@
 !                                                                               
 !-------------------------------------------------------------------------------
 
-module m_bmi_set_var_slice
-
-implicit none
-
-private
-
-public :: bmi_set_var_slice
-
-contains
-
   select case(var_name)
 %for var in variables:
+##%if var.get('writable', False):
   case("${var['name']}")
   %if var['rank']==0:
      ! Does not apply to scalar variables
@@ -53,9 +44,8 @@ slice_expr = '(' + ",".join(
 ) + ')'
 %>
      call c_f_pointer(xptr, ${tempvar}, ${size_expr})
-     ${var['name']}${slice_expr} = ${tempvar}
+     ${var.get('internal', var['name'])}${slice_expr} = ${tempvar}
   %endif
+##%endif
 %endfor
   end select
-
-end module m_bmi_set_var_slice

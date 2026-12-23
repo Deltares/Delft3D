@@ -16,7 +16,14 @@ report should roughly contain:
 There is a collection of verschilanalyse models that we run weekly. This
 collection is maintained in our MinIO bucket: 'devops-test-verschilanalyse'.
 You can [browse it online](https://s3-console.deltares.nl/browser/devops-test-verschilanalyse)
-if you have access to it. Each model is a collections of files that may
+if you have access to it.
+
+The weekly run uses the 2d3d model set: the model input is read from the
+`input_2d3d` prefix and the 'verschillentool' configs from `config_2d3d`
+(the `models_path` and `json_configs_path` parameters of the 'Submit' build
+configuration).
+
+Each model is a collections of files that may
 be subject to change over time. We have turned on 'versioning' in our bucket
 to make sure that we can always recover the state of the models at a certain
 point in time.

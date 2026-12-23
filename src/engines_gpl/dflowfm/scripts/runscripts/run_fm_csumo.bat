@@ -36,6 +36,6 @@ start "" /B cmd /c ""%bindir%preC-SUMO.exe" -c csumo_settings.xml -p ..\precice_
 cd ..
 cd fm
 set PATH=%bindir%
-call "%bindir%run_dflowfm.bat" FlowFM.mdu --precice
+call "%bindir%run_dflowfm.bat" FlowFM.mdu --precice:coupling=c-sumo
 cd ..
 endlocal

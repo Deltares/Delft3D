@@ -3,10 +3,11 @@
 !!
 !! This module implements a concrete adapter that extends the
 !! `precice_adapter_interface_t` and provides routines to construct,
-!! initialize, update (advance) and finalize a preCICE coupling instance.
+!! initialize, read, write (which also advances) and finalize a preCICE coupling instance.
 !! It also contains utilities to publish model quantities to preCICE meshes.
 module fm_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
+   use m_precice_coupling_settings, only: precice_coupling_settings_t
    use m_source_sink, only: source_sinks, source_sink_all_discharges, FLOWCELL_SINK, FLOWCELL_SOURCE, SINK_SIDE, SOURCE_SIDE
    use precision, only: dp
    use precision_basics, only: comparereal
@@ -29,17 +30,17 @@ module fm_precice_adapter
 
    !> A single quantity that can be exchanged with preCICE.
    type :: quantity_t
-      character(kind=c_char, len=MAX_STANDARD_NAME_LENGTH) :: standard_name
-      logical :: is_active !> Flag indicating if this quantity should be published to preCICE
+      character(kind=c_char, len=MAX_STANDARD_NAME_LENGTH) :: standard_name = ''
+      logical :: is_active = .false. !> Flag indicating if this quantity should be exchanged with preCICE
    end type quantity_t
 
    !> Container with all quantities used by the adapter.
    type :: quantities_t
       ! Writing
-      type(quantity_t) :: bl = quantity_t(standard_name="sea_floor_depth_below_geoid", is_active=.true.)
-      type(quantity_t) :: s1 = quantity_t(standard_name="sea_surface_height", is_active=.true.)
-      type(quantity_t) :: rho = quantity_t(standard_name="sea_water_potential_density", is_active=.true.)
-      type(quantity_t) :: flow_velocity_3d = quantity_t(standard_name="flow_velocity_3d", is_active=.true.)
+      type(quantity_t) :: bl = quantity_t(standard_name="sea_floor_depth_below_geoid", is_active=.false.)
+      type(quantity_t) :: s1 = quantity_t(standard_name="sea_surface_height", is_active=.false.)
+      type(quantity_t) :: rho = quantity_t(standard_name="sea_water_potential_density", is_active=.false.)
+      type(quantity_t) :: flow_velocity_3d = quantity_t(standard_name="flow_velocity_3d", is_active=.false.)
       ! Constituents (reading and writing)
       type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituents
       ! Reading (sources/sinks)
@@ -57,7 +58,7 @@ module fm_precice_adapter
       ! Reading from 2d mesh
       ! wave_significant_height and from_direction are combined into a vector, so that preCICE remapping will not break the relationship between them.
       type(quantity_t) :: wave_significant_height_vector_from_direction = quantity_t(standard_name="wave_significant_height_vector_from_direction", is_active=.false.)
-      type(quantity_t) :: sea_surface_wave_period = quantity_t(standard_name="sea_surface_wave_period", is_active=.false.)
+      type(quantity_t) :: wave_estimated_peak_period = quantity_t(standard_name="wave_estimated_peak_period", is_active=.false.)
       type(quantity_t) :: wave_force = quantity_t(standard_name="wave_force", is_active=.false.)
       ! sbxwav/sbywav (vector, no STD name)
       type(quantity_t) :: wave_forcing_term_in_water_body = quantity_t(standard_name="wave_forcing_term_in_water_body", is_active=.false.)
@@ -78,6 +79,7 @@ module fm_precice_adapter
       character(kind=c_char, len=:), allocatable :: cell_center_mesh_2d_name
       character(kind=c_char, len=:), allocatable :: cell_center_mesh_3d_name
       character(kind=c_char, len=:), allocatable :: sources_sinks_mesh_name
+      type(precice_coupling_settings_t) :: settings !< Resolved coupling capabilities.
       type(quantities_t) :: quantities
       integer(kind=c_int), dimension(:), allocatable :: vertex_ids_2d
       integer(kind=c_int), dimension(:), allocatable :: vertex_ids_3d
@@ -106,10 +108,12 @@ module fm_precice_adapter
       real(kind=c_double), dimension(:), allocatable :: sources_velocity_magnitude
       real(kind=c_double), dimension(:), allocatable :: sources_velocity_direction
       real(kind=c_double), dimension(:, :), allocatable :: sources_sinks_constituents
-      real(kind=dp) :: summed_time_progress !> Cumulative time progress since the last preCICE advance, used to determine when to call precicef_advance.
+      real(kind=dp) :: summed_time_progress = 0.0_dp !> Cumulative time progress since the last preCICE advance, used to determine the synchronization moment.
    contains
       procedure :: initialize => precice_adapter_initialize
-      procedure :: update => precice_adapter_update
+      procedure :: check_sync_moment => precice_adapter_check_sync_moment
+      procedure :: read_data => precice_adapter_read
+      procedure :: write_data => precice_adapter_write
       procedure :: finalize => precice_adapter_finalize
    end type precice_adapter_t
 
@@ -125,7 +129,8 @@ contains
    !! Allocates and populates a new adapter instance with the provided settings and mesh coordinates.
    !! @return pointer to newly allocated `precice_adapter_t` instance.
    function precice_adapter_constructor(config_file, name, is_communicator_set, communicator, my_rank, number_of_ranks, cell_center_mesh_2d_name, cell_center_mesh_3d_name, &
-                                        mesh_2d_size, mesh_3d_size, cell_center_mesh_coordinates_2d, cell_center_mesh_coordinates_3d, sources_sinks_mesh_name) result(adapter_instance)
+                                        mesh_2d_size, mesh_3d_size, cell_center_mesh_coordinates_2d, cell_center_mesh_coordinates_3d, sources_sinks_mesh_name, &
+                                        settings) result(adapter_instance)
       use precision, only: dp
       use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 
@@ -138,12 +143,13 @@ contains
       integer(kind=c_int), intent(in) :: my_rank
       integer(kind=c_int), intent(in) :: number_of_ranks
       character(kind=c_char, len=*), intent(in) :: cell_center_mesh_2d_name
-      character(kind=c_char, len=*), intent(in) :: cell_center_mesh_3d_name
-      character(kind=c_char, len=*), intent(in) :: sources_sinks_mesh_name
+      character(kind=c_char, len=:), allocatable, intent(in) :: cell_center_mesh_3d_name
+      character(kind=c_char, len=:), allocatable, intent(in) :: sources_sinks_mesh_name !< Needed when reading source/sink forcing.
       integer(kind=c_int), intent(in) :: mesh_2d_size
       integer(kind=c_int), intent(in) :: mesh_3d_size
       real(kind=c_double), dimension(:), intent(in), allocatable :: cell_center_mesh_coordinates_2d
       real(kind=c_double), dimension(:), intent(in), allocatable :: cell_center_mesh_coordinates_3d
+      type(precice_coupling_settings_t), intent(in) :: settings !< Resolved coupling capabilities.
       type(precice_adapter_t), pointer :: adapter_instance
 
       character(len=3) :: constituent_name
@@ -157,20 +163,58 @@ contains
       adapter_instance%number_of_ranks = number_of_ranks
       adapter_instance%communicator = communicator
       adapter_instance%cell_center_mesh_2d_name = cell_center_mesh_2d_name
-      adapter_instance%cell_center_mesh_3d_name = cell_center_mesh_3d_name
-      adapter_instance%sources_sinks_mesh_name = sources_sinks_mesh_name
+      if (settings%write_3d_flow) then
+         if (allocated(cell_center_mesh_3d_name)) then
+            adapter_instance%cell_center_mesh_3d_name = cell_center_mesh_3d_name
+         end if
+         adapter_instance%mesh_3d_size = mesh_3d_size
+         if (allocated(cell_center_mesh_coordinates_3d)) then
+            adapter_instance%cell_center_mesh_coordinates_3d = cell_center_mesh_coordinates_3d
+         end if
+      end if
+      if (settings%read_sources_sinks .and. allocated(sources_sinks_mesh_name)) then
+         adapter_instance%sources_sinks_mesh_name = sources_sinks_mesh_name
+      end if
 
       adapter_instance%mesh_2d_size = mesh_2d_size
-      adapter_instance%mesh_3d_size = mesh_3d_size
       adapter_instance%cell_center_mesh_coordinates_2d = cell_center_mesh_coordinates_2d
-      adapter_instance%cell_center_mesh_coordinates_3d = cell_center_mesh_coordinates_3d
 
       ! Set up constituents (fixed to NUM_COUPLED_CONSTITUENTS and named C01..C10 for now)
       do constituent_index = 1, NUM_COUPLED_CONSTITUENTS
          write (constituent_name, '(A, I2.2)') 'C', constituent_index
-         adapter_instance%quantities%constituents(constituent_index) = quantity_t(standard_name=constituent_name, is_active=.true.)
+         adapter_instance%quantities%constituents(constituent_index) = quantity_t(standard_name=constituent_name, is_active=.false.)
       end do
+
+      adapter_instance%settings = settings
+      call precice_adapter_select_quantities(adapter_instance)
    end function precice_adapter_constructor
+
+   !===========================================================================
+   !> Activate quantities from the independent exchange capabilities.
+   subroutine precice_adapter_select_quantities(self)
+      class(precice_adapter_t), intent(inout) :: self
+
+      integer :: constituent_index
+
+      self%quantities%bl%is_active = self%settings%write_2d_flow
+      self%quantities%s1%is_active = self%settings%write_2d_flow
+      self%quantities%rho%is_active = self%settings%write_3d_flow
+      self%quantities%flow_velocity_3d%is_active = self%settings%write_3d_flow
+      do constituent_index = 1, NUM_COUPLED_CONSTITUENTS
+         self%quantities%constituents(constituent_index)%is_active = self%settings%write_3d_flow
+      end do
+      self%quantities%sinks_x%is_active = self%settings%read_sources_sinks
+      self%quantities%sinks_y%is_active = self%settings%read_sources_sinks
+      self%quantities%sinks_z_min%is_active = self%settings%read_sources_sinks
+      self%quantities%sinks_z_max%is_active = self%settings%read_sources_sinks
+      self%quantities%sources_x%is_active = self%settings%read_sources_sinks
+      self%quantities%sources_y%is_active = self%settings%read_sources_sinks
+      self%quantities%sources_z_min%is_active = self%settings%read_sources_sinks
+      self%quantities%sources_z_max%is_active = self%settings%read_sources_sinks
+      self%quantities%sources_sinks_discharge%is_active = self%settings%read_sources_sinks
+      self%quantities%sources_velocity_magnitude%is_active = self%settings%read_sources_sinks
+      self%quantities%sources_velocity_direction%is_active = self%settings%read_sources_sinks
+   end subroutine precice_adapter_select_quantities
 
    !===========================================================================
    !> Initialize the preCICE adapter and preCICE participant.
@@ -181,7 +225,7 @@ contains
                          precicef_create_with_communicator, precicef_create, &
                          precicef_requires_initial_data, precicef_get_mesh_dimensions, &
                          precicef_set_mesh_access_region
-      use MessageHandling
+      use MessageHandling, only: mess, LEVEL_ERROR
       use m_unstruc_model_data, only: md_restartfile
       implicit none(type, external)
       class(precice_adapter_t), intent(inout) :: self
@@ -195,6 +239,18 @@ contains
          call mess(LEVEL_ERROR, 'Restarting with the preCICE adapter is not yet implemented.')
          return
       end if
+      if (self%settings%write_3d_flow) then
+         if (.not. allocated(self%cell_center_mesh_3d_name) .or. .not. allocated(self%cell_center_mesh_coordinates_3d)) then
+            call mess(LEVEL_ERROR, 'Writing 3D flow fields requires the 3D cell-center mesh.')
+            return
+         end if
+      end if
+      if (self%settings%read_sources_sinks) then
+         if (.not. allocated(self%sources_sinks_mesh_name)) then
+            call mess(LEVEL_ERROR, 'Reading source/sink forcing requires the name of the sources/sinks mesh.')
+            return
+         end if
+      end if
 
       if (self%is_communicator_set) then
          call precicef_create_with_communicator(self%name, self%config_file, self%my_rank, &
@@ -207,22 +263,35 @@ contains
       self%participant_created = .true.
 
       allocate (self%vertex_ids_2d(self%mesh_2d_size))
-      allocate (self%vertex_ids_3d(self%mesh_3d_size))
       call precicef_set_vertices(self%cell_center_mesh_2d_name, self%mesh_2d_size, self%cell_center_mesh_coordinates_2d, self%vertex_ids_2d, len(self%cell_center_mesh_2d_name))
-      call precicef_set_vertices(self%cell_center_mesh_3d_name, self%mesh_3d_size, self%cell_center_mesh_coordinates_3d, self%vertex_ids_3d, len(self%cell_center_mesh_3d_name))
 
-      call precicef_get_mesh_dimensions(self%sources_sinks_mesh_name, sources_sinks_mesh_dims, len(self%sources_sinks_mesh_name))
-      if (sources_sinks_mesh_dims /= 2) then
-         call mess(LEVEL_ERROR, 'preCICE mesh "'//trim(self%sources_sinks_mesh_name)//'" does not have 2 dimensions.')
-         call precice_adapter_finalize(self)
-         deallocate (self%vertex_ids_2d, self%vertex_ids_3d)
-         return
+      if (self%settings%write_3d_flow) then
+         allocate (self%vertex_ids_3d(self%mesh_3d_size))
+         call precicef_set_vertices(self%cell_center_mesh_3d_name, self%mesh_3d_size, self%cell_center_mesh_coordinates_3d, self%vertex_ids_3d, len(self%cell_center_mesh_3d_name))
       end if
-      self%sources_sinks_bounding_box = [-1.0, 1.0, -1.0, 1.0] ! All coupled_sources_sinks have coordinates 0.0,0.0
-      call precicef_set_mesh_access_region(self%sources_sinks_mesh_name, self%sources_sinks_bounding_box, len(self%sources_sinks_mesh_name))
+      if (self%settings%read_sources_sinks) then
+         call precicef_get_mesh_dimensions(self%sources_sinks_mesh_name, sources_sinks_mesh_dims, len(self%sources_sinks_mesh_name))
+         if (sources_sinks_mesh_dims /= 2) then
+            call mess(LEVEL_ERROR, 'preCICE mesh "'//trim(self%sources_sinks_mesh_name)//'" does not have 2 dimensions.')
+            call precice_adapter_finalize(self)
+            deallocate (self%vertex_ids_2d)
+            if (allocated(self%vertex_ids_3d)) then
+               deallocate (self%vertex_ids_3d)
+            end if
+            return
+         end if
+         self%sources_sinks_bounding_box = [-1.0_c_double, 1.0_c_double, -1.0_c_double, 1.0_c_double] ! All coupled_sources_sinks have coordinates 0.0,0.0
+         call precicef_set_mesh_access_region(self%sources_sinks_mesh_name, self%sources_sinks_bounding_box, len(self%sources_sinks_mesh_name))
+      end if
 
       call precicef_requires_initial_data(is_initial_data_required)
       if (is_initial_data_required /= 0) then
+         if (.not. (self%settings%write_2d_flow .or. self%settings%write_3d_flow)) then
+            call mess(LEVEL_ERROR, 'Initial preCICE field data requires at least one enabled field-writing capability.')
+            call precice_adapter_finalize(self)
+            deallocate (self%vertex_ids_2d)
+            return
+         end if
          call precice_adapter_write_data(self)
       end if
 
@@ -230,73 +299,98 @@ contains
       ! In case FM needs to read initial data (Initialize=true in precice config file),
       ! we are required do  read call here.
       ! If there is no initial data from the other participant, everything will be 0 (mesh and quantities)
-      call precice_adapter_read_source_sink_data(self, 0.0_dp)
-      call precice_adapter_read_wave_data(self, 0.0_dp)
-      call precice_adapter_add_to_fm_administration(self)
+      call precice_adapter_read(self)
       self%summed_time_progress = 0.0_dp
       success = .true.
    end subroutine precice_adapter_initialize
 
    !===========================================================================
-   !> Advance the coupling when the accumulated model_time reaches the preCICE time_window.
-   !! Accumulate timesteps, if the preCICE time_window is reached:
-   !! - Remesh the 3D mesh
-   !! - Write data (2D and 3D) to preCICE
-   !! - Advance preCICE
-   !! - Read and install the new window's source/sink forcing at relative time zero
-   subroutine precice_adapter_update(self, timestep)
-      use precice, only: precicef_get_max_time_step_size, precicef_advance, &
-                         precicef_is_coupling_ongoing, precicef_is_time_window_complete, &
-                         precicef_write_data, precicef_reset_mesh, precicef_set_vertices
-      use fm_precice_adapter_utils, only: set_cell_center_mesh_zcoords
+   !> Add the model time step to the time of the current preCICE time window and check whether its end is reached.
+   !! At the end of the time window (synchronization moment) data must be exchanged.
+   subroutine precice_adapter_check_sync_moment(self, timestep, is_sync_moment)
+      use precice, only: precicef_get_max_time_step_size, precicef_is_coupling_ongoing
       use precision, only: dp
       use MessageHandling, only: mess, LEVEL_ERROR
-      use m_flow, only: kmx, zws
 
       implicit none(type, external)
 
       class(precice_adapter_t), intent(inout) :: self
-      real(kind=dp), intent(in) :: timestep
+      real(kind=dp), intent(in) :: timestep !< Model time step [s].
+      logical, intent(out) :: is_sync_moment !< True if the end of the preCICE time window is reached.
 
-      real(kind=c_double), parameter :: min_user_timestep = 1.0_dp !< Minimum allowed user timestep
-      real(kind=c_double), parameter :: eps = 1.0e-5_dp !< Tolerance for comparing summed_time_progress with max_timestep
+      real(kind=dp), parameter :: min_user_timestep = 1.0_dp !< Minimum allowed user timestep
+      real(kind=dp), parameter :: eps = 1.0e-5_dp !< Tolerance for comparing summed_time_progress with max_timestep
       integer(kind=c_int) :: is_ongoing
-      integer(kind=c_int) :: is_time_window_complete
       real(kind=c_double) :: max_timestep
+
+      is_sync_moment = .false.
 
       call precicef_is_coupling_ongoing(is_ongoing)
       if (is_ongoing == 0) then
          return ! Skip if the connection is no longer ongoing.
       end if
 
-      ! Update summed time progress and check if we need to advance preCICE
       call precicef_get_max_time_step_size(max_timestep)
       self%summed_time_progress = self%summed_time_progress + timestep
       if (self%summed_time_progress > max_timestep + min_user_timestep) then
          call mess(LEVEL_ERROR, "Summed user time steps are beyond the preCICE coupling window!")
          return
       end if
-      if (self%summed_time_progress > max_timestep - eps) then
-         ! Remesh the 3D mesh; that only works if the time window is complete (i.e. preCICE is ready for a new mesh).
+      is_sync_moment = self%summed_time_progress > max_timestep - eps
+   end subroutine precice_adapter_check_sync_moment
+
+   !===========================================================================
+   !> Write the model data to preCICE and advance preCICE by one time window.
+   !! Called at the end of a time window (synchronization moment, see the facade):
+   !! - Remesh the 3D mesh when writing 3D fields
+   !! - Write the active quantities
+   !! - Advance preCICE
+   subroutine precice_adapter_write(self)
+      use precice, only: precicef_get_max_time_step_size, precicef_advance, &
+                         precicef_is_time_window_complete, precicef_reset_mesh, precicef_set_vertices
+      use fm_precice_adapter_utils, only: set_cell_center_mesh_zcoords
+      use m_flow, only: kmx, zws
+
+      implicit none(type, external)
+
+      class(precice_adapter_t), intent(inout) :: self
+
+      integer(kind=c_int) :: is_time_window_complete
+      real(kind=c_double) :: max_timestep
+
+      call precicef_get_max_time_step_size(max_timestep)
+      ! Remesh the 3D mesh; that only works if the time window is complete (i.e. preCICE is ready for a new mesh).
+      if (self%settings%write_3d_flow) then
          call precicef_is_time_window_complete(is_time_window_complete)
          if (is_time_window_complete == 1) then
             call precicef_reset_mesh(self%cell_center_mesh_3d_name, len(self%cell_center_mesh_3d_name))
             call set_cell_center_mesh_zcoords(self%mesh_2d_size, kmx, zws, self%cell_center_mesh_coordinates_3d)
             call precicef_set_vertices(self%cell_center_mesh_3d_name, self%mesh_3d_size, self%cell_center_mesh_coordinates_3d, self%vertex_ids_3d, len(self%cell_center_mesh_3d_name))
          end if
-         call precice_adapter_write_data(self)
-         call precicef_advance(max_timestep)
-         ! Read after the exchange so the next FM interval uses the newly received data.
-         call precice_adapter_read_source_sink_data(self, 0.0_dp)
-         call precice_adapter_read_wave_data(self, 0.0_dp)
-         call precice_adapter_add_to_fm_administration(self)
-         ! Reset summed_time_progress after advancing
-         self%summed_time_progress = 0.0_dp
-      else
-         write (*, *) "Not advancing preCICE yet, summed_time_progress = ", self%summed_time_progress, " max_timestep = ", max_timestep
       end if
+      call precice_adapter_write_data(self)
+      call precicef_advance(max_timestep)
+      self%summed_time_progress = 0.0_dp ! The next time window starts
+   end subroutine precice_adapter_write
 
-   end subroutine precice_adapter_update
+   !===========================================================================
+   !> Read the data of the other participants from preCICE and install it in the FM administration.
+   !! Called at the start of a time window (synchronization moment, see the facade):
+   !! - Read source/sink forcing at relative time zero when enabled
+   !! - Install the sources/sinks in the FM administration
+   !! Also used after preCICE initialization to read initial data. No-op when reading is disabled.
+   subroutine precice_adapter_read(self)
+      use precision, only: dp
+
+      implicit none(type, external)
+
+      class(precice_adapter_t), intent(inout) :: self
+
+      if (self%settings%read_sources_sinks) then
+         call precice_adapter_read_source_sink_data(self, 0.0_dp)
+         call precice_adapter_add_to_fm_administration(self)
+      end if
+   end subroutine precice_adapter_read
 
    !===========================================================================
    !> Finalize the preCICE adapter and perform preCICE shutdown.
@@ -395,6 +489,9 @@ contains
                                   size(self%vertex_ids_2d), self%vertex_ids_2d, &
                                   -1 * bl(1:ndx2d), len(self%cell_center_mesh_2d_name), len_trim(self%quantities%bl%standard_name))
       end if
+      if (self%mesh_3d_size < 1) then
+         return ! 2D model: there are no 3D data to write.
+      end if
       if (self%quantities%rho%is_active) then
          allocate (scalar_3d_buffer(self%mesh_3d_size))
          call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, potential_density, scalar_3d_buffer)
@@ -412,6 +509,9 @@ contains
                                   flow_velocity_3d_buffer, len(self%cell_center_mesh_3d_name), len_trim(self%quantities%flow_velocity_3d%standard_name))
       end if
       ! Write constituents. At the moment we support only up to NUM_COUPLED_CONSTITUENTS (=10).
+      if (.not. any(self%quantities%constituents%is_active)) then
+         return
+      end if
       if (numconst > NUM_COUPLED_CONSTITUENTS) then
          call mess(LEVEL_ERROR, "The number of configured D-Flow FM constituents exceeds maximum! (10)")
       end if
@@ -419,6 +519,9 @@ contains
          allocate (scalar_3d_buffer(self%mesh_3d_size))
       end if
       do constituent_index = 1, min(NUM_COUPLED_CONSTITUENTS, numconst)
+         if (.not. self%quantities%constituents(constituent_index)%is_active) then
+            cycle
+         end if
          call pack_cell_center_mesh_data(self%mesh_2d_size, kmx, constituents(constituent_index, :), scalar_3d_buffer)
          call precicef_write_data(self%cell_center_mesh_3d_name, self%quantities%constituents(constituent_index)%standard_name, &
                                   size(self%vertex_ids_3d), self%vertex_ids_3d, &
@@ -590,11 +693,11 @@ contains
          end do
       end if
 
-      ! same pattern for sea_surface_wave_period -> twavcom,
-      if (self%quantities%sea_surface_wave_period%is_active) then
-         call precicef_read_data(self%cell_center_mesh_2d_name, self%quantities%sea_surface_wave_period%standard_name, &
+      ! same pattern for wave_estimated_peak_period -> twavcom,
+      if (self%quantities%wave_estimated_peak_period%is_active) then
+         call precicef_read_data(self%cell_center_mesh_2d_name, self%quantities%wave_estimated_peak_period%standard_name, &
                                  size(self%vertex_ids_2d), self%vertex_ids_2d, current_time_in_window, wave_buffer, &
-                                 len(self%cell_center_mesh_2d_name), len_trim(self%quantities%sea_surface_wave_period%standard_name))
+                                 len(self%cell_center_mesh_2d_name), len_trim(self%quantities%wave_estimated_peak_period%standard_name))
          twavcom(1:self%mesh_2d_size) = wave_buffer
       end if
       ! same pattern wave_orbital_velocity -> uorbwav
@@ -683,7 +786,7 @@ contains
          source_sinks%num_total = source_sinks%num_total + 1
          source_sinks%num_nearfield = source_sinks%num_nearfield + 1
 
-         write (source_sinks%name(source_sinks%num_total), '(a,i0.4,a)') "preC-SUMO_", self%vertex_ids_sources_sinks(i), c_null_char
+         write (source_sinks%name(source_sinks%num_total), '(a,i0.4,a)') "preCICE_", self%vertex_ids_sources_sinks(i), c_null_char
 
          source_sinks%indices(source_sinks%num_total, FLOWCELL_SINK) = sink_cell
          source_sinks%z_bottom(source_sinks%num_total, SINK_SIDE) = self%sinks_z_min(i)

@@ -36,6 +36,8 @@ select case(var_name)
     type_name = "double"
   case("twav")
     type_name = "double"
+  case("twavcom")
+    type_name = "double"
   case("uorb")
     type_name = "double"
   case("bodsed")
@@ -170,15 +172,45 @@ select case(var_name)
     type_name = "int"
   case("Qsunmap")
     type_name = "double"
+  case("spatial_secchi_depth")
+    type_name = "double"
   case("zbndz")
     type_name = "double"
   case("zbndu")
     type_name = "double"
   case("zbndq")
     type_name = "double"
+  case("turbulent_kinetic_energy_wu_old")
+    type_name = "double"
+  case("turbulent_kinetic_energy_wu")
+    type_name = "double"
   case("turkin1")
     type_name = "double"
+  case("turbulent_kinetic_energy_dissipation_rate_wu_old")
+    type_name = "double"
+  case("turbulent_kinetic_energy_dissipation_rate_wu")
+    type_name = "double"
+  case("turbulent_kinetic_energy_ws_old")
+    type_name = "double"
+  case("turbulent_kinetic_energy_ws")
+    type_name = "double"
+  case("turbulent_kinetic_energy_dissipation_rate_ws_old")
+    type_name = "double"
+  case("turbulent_kinetic_energy_dissipation_rate_ws")
+    type_name = "double"
   case("vicwws")
+    type_name = "double"
+  case("vicwws_total")
+    type_name = "double"
+  case("difwws")
+    type_name = "double"
+  case("difwws_total")
+    type_name = "double"
+  case("sum_of_discharge_times_turbulent_kinetic_energy_ws")
+    type_name = "double"
+  case("sum_of_discharge_times_turbulent_dissipation_ws")
+    type_name = "double"
+  case("sum_of_inflowing_discharges_ws")
     type_name = "double"
   case("rnveg")
     type_name = "double"
@@ -206,6 +238,32 @@ select case(var_name)
     type_name = "int"
   case("Ltop")
     type_name = "int"
+  case("laydefnr")
+    type_name = "int"
+  case("laytyp")
+    type_name = "int"
+  case("laymx")
+    type_name = "int"
+  case("nrlayn")
+    type_name = "int"
+  case("nlaybn")
+    type_name = "int"
+  case("zslay")
+    type_name = "double"
+  case("wflaynod")
+    type_name = "double"
+  case("indlaynod")
+    type_name = "int"
+  case("dkx")
+    type_name = "double"
+  case("sdkx")
+    type_name = "double"
+  case("ustb")
+    type_name = "double"
+  case("ustw")
+    type_name = "double"
+  case("ustbc")
+    type_name = "double"
   case("s0")
     type_name = "double"
   case("s1")
@@ -221,6 +279,8 @@ select case(var_name)
   case("vol0")
     type_name = "double"
   case("vol1_f")
+    type_name = "double"
+  case("vol0_f")
     type_name = "double"
   case("hs")
     type_name = "double"
@@ -252,7 +312,35 @@ select case(var_name)
     type_name = "double"
   case("q1_main")
     type_name = "double"
+  case("q1_floodplain1")
+    type_name = "double"
+  case("q1_floodplain2")
+    type_name = "double"
+  case("map_fixed_weir_energy_loss")
+    type_name = "double"
   case("au")
+    type_name = "double"
+  case("au_main")
+    type_name = "double"
+  case("au_floodplain1")
+    type_name = "double"
+  case("au_floodplain2")
+    type_name = "double"
+  case("hydraulic_radius")
+    type_name = "double"
+  case("hydraulic_radius_main")
+    type_name = "double"
+  case("hydraulic_radius_floodplain1")
+    type_name = "double"
+  case("hydraulic_radius_floodplain2")
+    type_name = "double"
+  case("flow_width")
+    type_name = "double"
+  case("flow_width_main")
+    type_name = "double"
+  case("flow_width_floodplain1")
+    type_name = "double"
+  case("flow_width_floodplain2")
     type_name = "double"
   case("au_nostrucs")
     type_name = "double"
@@ -260,9 +348,27 @@ select case(var_name)
     type_name = "double"
   case("frcu")
     type_name = "double"
+  case("frcu_mor")
+    type_name = "double"
+  case("czu_main")
+    type_name = "double"
+  case("czu_floodplain1")
+    type_name = "double"
+  case("czu_floodplain2")
+    type_name = "double"
+  case("dynveg")
+    type_name = "bool"
   case("viusp")
     type_name = "double"
   case("diusp")
+    type_name = "double"
+  case("fu")
+    type_name = "double"
+  case("ru")
+    type_name = "double"
+  case("bb")
+    type_name = "double"
+  case("dd")
     type_name = "double"
   case("ndxi")
     type_name = "int"
