@@ -73,20 +73,25 @@ contains
    end subroutine test_furu_structures__stratified_gate_discharge
 
    !$gtest
-   !> A density contrast must be above the crest and explicitly enabled to drive flow.
+   !> A density contrast below the crest cannot drive flow.
    subroutine test_furu_structures__gate_density_below_crest() bind(C)
       use m_flow, only: rho
-      use unstruc_channel_flow, only: network
 
       call setup_two_columns_and_gate()
 
       rho(LEFT_BOTTOM_LAYER) = SALT_WATER_DENSITY
       call f90_expect_near(discharge(), 0.0_dp, TOLERANCE, "Salt below the crest cannot drive flow.")
-
-      rho(LEFT_MIDDLE_LAYER:LEFT_TOP_LAYER) = SALT_WATER_DENSITY
-      network%sts%struct(1)%generalst%useDensity = .false.
-      call f90_expect_near(discharge(), 0.0_dp, TOLERANCE, "Disabling density must suppress baroclinic flow.")
    end subroutine test_furu_structures__gate_density_below_crest
+
+   !$gtest
+   subroutine test_furu_structures__gate_density_disabled() bind(C)
+      use m_flow, only: rho
+
+      call setup_two_columns_and_gate(use_density=.false.)
+
+      rho(LEFT_BOTTOM_LAYER:LEFT_TOP_LAYER) = SALT_WATER_DENSITY
+      call f90_expect_near(discharge(), 0.0_dp, TOLERANCE, "Disabling density must suppress baroclinic flow.")
+   end subroutine test_furu_structures__gate_density_disabled
 
    !$gtest
    !> Vertically uniform profiles must reproduce the depth-averaged gate solution.
@@ -162,7 +167,7 @@ contains
       q = au(1) * ru(1)
    end function discharge
 
-   subroutine setup_two_columns_and_gate()
+   subroutine setup_two_columns_and_gate(use_density)
       use m_1d_structures, only: initialize_structure_links
       use m_alloc, only: realloc
       use m_flow, only: kbot, ktop, lbot, ltop, s1, zws, hu, u1, v, q1, frcu, ifrcutp, rhomean, potential_density, kmx, rho, au, fu, ru
@@ -173,6 +178,8 @@ contains
       use network_data, only: LINK_2D
       use fm_external_forcings_data, only: ff3
       use unstruc_channel_flow, only: network, ST_GENERAL_ST
+
+      logical, optional, intent(in) :: use_density !< Enable density-driven gate flow (default: true).
 
       integer :: status
 
@@ -222,6 +229,9 @@ contains
       end associate
       associate (gate => network%sts%struct(1)%generalst)
          gate%useDensity = .true.
+         if (present(use_density)) then
+            gate%useDensity = use_density
+         end if
          gate%velheight = .true.
          gate%allowedflowdir = 0
          gate%uselimitFlowNeg = .false.
