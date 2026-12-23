@@ -329,10 +329,6 @@
             "issuedTo": "Stichting Deltares"
         },
         {
-            "file": "bin\\flow2d3d_sp.dll",
-            "issuedTo": "Stichting Deltares"
-        },
-        {
             "file": "bin\\gdal.dll",
             "issuedTo": "Stichting Deltares"
         },
@@ -618,6 +614,12 @@
         },
         {
             "file": "share\\delft3d\\open_process_lib_example\\code\\decayt.dll",
+            "issuedTo": "Stichting Deltares"
+        }
+    ],
+    "signedIfPresent": [
+        {
+            "file": "bin\\flow2d3d_sp.dll",
             "issuedTo": "Stichting Deltares"
         }
     ],

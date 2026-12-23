@@ -47,6 +47,15 @@ object LinuxBuild : BuildType({
         param("generator", """"Unix Makefiles"""")
         select("product", "auto-select", display = ParameterDisplay.PROMPT, options = listOf("auto-select", "all-testbench", "fm-suite", "d3d4-suite", "fm-testbench", "d3d4-testbench", "waq-testbench", "part-testbench", "rr-testbench", "wave-testbench", "swan-testbench"))
         select("build_type", "%dep.${LinuxThirdPartyLibs.id}.build_type%", display = ParameterDisplay.PROMPT, options = listOf("Release", "RelWithDebInfo", "Debug"))
+        checkbox(
+            "build_flow2d3d_sp",
+            "false",
+            label = "Build single-precision 2D3D",
+            description = "Also build flow2d3d_sp (Delft3D 4, single precision). Only applies to the d3d4 and all products. Off by default, set by the dimrset publish.",
+            display = ParameterDisplay.PROMPT,
+            checked = "true",
+            unchecked = "false"
+        )
         param("nexus_conan_username", DslContext.getParameter("nexus_conan_username"))
         password("nexus_conan_password", DslContext.getParameter("nexus_conan_password"))
         param("env.CONAN_HOME", "/conan-cache")
@@ -92,6 +101,7 @@ object LinuxBuild : BuildType({
         script {
             name = "Build single-precision 2D3D"
             conditions {
+                equals("build_flow2d3d_sp", "true")
                 matches("product", """^(d3d4-(suite|testbench))|(all-testbench)$""")
             }
             scriptContent = """

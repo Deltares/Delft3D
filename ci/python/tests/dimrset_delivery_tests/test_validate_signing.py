@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 from ci_tools.dimrset_delivery.validate_signing import (
     _get_actual_files,
     _print_example_json_file_structure,
+    _select_signed_if_present_files,
     _validate_directory_contents,
     is_signing_correct,
     is_signtool_available,
@@ -513,6 +514,23 @@ class TestGetActualFiles:
 
         # Assert
         assert result == []
+
+
+class TestSelectSignedIfPresentFiles:
+    """Test cases for _select_signed_if_present_files function."""
+
+    def test_select_signed_if_present_files_returns_only_files_that_are_present(self) -> None:
+        """Test that only the files that exist in the directory are selected."""
+        # Arrange
+        present = {"file": "bin\\present.dll", "issuedTo": "Party A"}
+        absent = {"file": "bin\\absent.dll", "issuedTo": "Party A"}
+        actual_files = [Path("bin\\present.dll"), Path("bin\\other.dll")]
+
+        # Act
+        result = _select_signed_if_present_files([present, absent], actual_files)
+
+        # Assert
+        assert result == [present]
 
 
 class TestValidateDirectoryContents:

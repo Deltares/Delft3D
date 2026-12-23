@@ -62,6 +62,7 @@ object Publish : BuildType({
             description = "e.g. '2.29.03' or '2025.02'", 
             display = ParameterDisplay.PROMPT)
         param("reverse.dep.*.product", "all-testbench")
+        param("reverse.dep.*.build_flow2d3d_sp", "true")
         param("is_latest_development", "false")
         param("docker_image", "containers.deltares.nl/delft3d-dev/delft3d-python:alma8-python3.14")
         param("commit_id_short", "%dep.${LinuxBuild.id}.commit_id_short%")

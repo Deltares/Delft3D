@@ -238,6 +238,23 @@ def _validate_directory_contents(actual_files: list[Path], expected_files: list[
     return not missing_files and not extra_files
 
 
+def _select_signed_if_present_files(signed_if_present: list, actual_files: list[Path]) -> list:
+    """
+    Select the files from "signedIfPresent" that are present in the directory.
+
+    These files are not required to be present, but when they are, they must be signed like any other file.
+
+    Args:
+        signed_if_present (list): List of files that should be signed with "issuedTo" when they are present.
+        actual_files (list): A list of the files that are actually present in the directory.
+
+    Returns
+    -------
+        list: The items of signed_if_present whose file is present in actual_files.
+    """
+    return [item for item in signed_if_present if Path(item["file"]) in actual_files]
+
+
 def _print_example_json_file_structure() -> None:
     """Print an example JSON file structure for the expected file configuration."""
     print("Example JSON file structure:{")
@@ -294,8 +311,14 @@ if __name__ == "__main__":
         print(f"Error loading JSON file: {e}")
         sys.exit(1)
 
+    actual_files = _get_actual_files(directory, {".dll", ".exe"})
+
     try:
-        files_that_should_be_signed = [Path(item["file"]) for item in files_to_check["signed"]]
+        # "signedIfPresent" is optional in the JSON file; its files only have to be signed when they are present
+        signed_items = files_to_check["signed"] + _select_signed_if_present_files(
+            files_to_check.get("signedIfPresent", []), actual_files
+        )
+        files_that_should_be_signed = [Path(item["file"]) for item in signed_items]
         files_that_should_not_be_signed = [Path(file) for file in files_to_check["notSigned"]]
     except Exception as e:
         print(f"Error parsing JSON file: {file_structure_json}")
@@ -304,7 +327,6 @@ if __name__ == "__main__":
         sys.exit(1)
 
     expected_files = files_that_should_be_signed + files_that_should_not_be_signed
-    actual_files = _get_actual_files(directory, {".dll", ".exe"})
 
     if not _validate_directory_contents(actual_files, expected_files):
         print("Directory check failed: Missing or extra files detected.")
@@ -316,7 +338,7 @@ if __name__ == "__main__":
         print("Signtool is required to run this script. Please ensure it is installed and available in the PATH.")
         sys.exit(1)
 
-    files_that_should_be_signed_with_issued_to = files_to_check["signed"]
+    files_that_should_be_signed_with_issued_to = signed_items
     if not is_signing_correct(
         directory,
         files_that_should_be_signed_with_issued_to,
