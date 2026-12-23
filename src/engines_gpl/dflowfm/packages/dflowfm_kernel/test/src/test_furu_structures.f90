@@ -10,7 +10,7 @@ module test_baroclinic_structure
 
    private
    
-   real(kind=dp), parameter :: tolerance = 1.0e-10_dp
+   real(kind=dp), parameter :: TOLERANCE = 1.0e-10_dp
 
 contains
 
@@ -23,15 +23,15 @@ contains
       rho(4) = 1024.0_dp
       forward = discharge()
       call f90_expect_gt(forward, 0.0_dp, "The denser left column should drive positive flow.")
-      call f90_expect_near(au(2), 0.0_dp, tolerance, "The layer below the crest must be blocked.")
-      call f90_expect_near(sum(au(2:4) * ru(2:4)), forward, tolerance, "Layer discharges must sum to the link discharge.")
+      call f90_expect_near(au(2), 0.0_dp, TOLERANCE, "The layer below the crest must be blocked.")
+      call f90_expect_near(sum(au(2:4) * ru(2:4)), forward, TOLERANCE, "Layer discharges must sum to the link discharge.")
 
       rho(4) = 1000.0_dp
       rho(8) = 1024.0_dp
-      call f90_expect_near(discharge(), -forward, tolerance, "Mirroring the profile must reverse the discharge.")
+      call f90_expect_near(discharge(), -forward, TOLERANCE, "Mirroring the profile must reverse the discharge.")
 
       rho(8:9) = 1003.0_dp
-      call f90_expect_near(discharge(), -forward, tolerance, "Equal pressure at the crest must give the same discharge.")
+      call f90_expect_near(discharge(), -forward, TOLERANCE, "Equal pressure at the crest must give the same discharge.")
    end subroutine test_furu_structures__stratified_gate_discharge
 
    !$gtest
@@ -39,10 +39,10 @@ contains
    subroutine test_furu_structures__gate_density_below_crest() bind(C)
       call setup_gate()
       rho(3) = 1025.0_dp
-      call f90_expect_near(discharge(), 0.0_dp, tolerance, "Salt below the crest cannot drive flow.")
+      call f90_expect_near(discharge(), 0.0_dp, TOLERANCE, "Salt below the crest cannot drive flow.")
       rho(4:5) = 1025.0_dp
       network%sts%struct(1)%generalst%useDensity = .false.
-      call f90_expect_near(discharge(), 0.0_dp, tolerance, "Disabling density must suppress baroclinic flow.")
+      call f90_expect_near(discharge(), 0.0_dp, TOLERANCE, "Disabling density must suppress baroclinic flow.")
    end subroutine test_furu_structures__gate_density_below_crest
 
    !$gtest
@@ -56,7 +56,7 @@ contains
       kmx = 0
       rho(1) = 1025.0_dp
       call f90_expect_gt(q3d, 0.0_dp, "The saline column should drive flow towards fresh water.")
-      call f90_expect_near(discharge(), q3d, tolerance, "Uniform 3D and 2D discharges must agree.")
+      call f90_expect_near(discharge(), q3d, TOLERANCE, "Uniform 3D and 2D discharges must agree.")
    end subroutine test_furu_structures__uniform_gate_2d_3d
 
    function discharge() result(q)
