@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.{mdu,ext,ini}"
+applyTo: "test/deltares_testbench/data/cases/**/*.{mdu,ext,ini}**/*.{mdu,ext,ini}"
 ---
 
 # Input file guidelines
