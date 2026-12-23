@@ -1,6 +1,5 @@
-# WARNING: The space before the closing bracket is essential.
-#          It's used by script changeprecision.tcl
-set(library_name flow2d3d )
+# The flow2d3d-sp configuration (see flow2d3d_sp_configuration.cmake) sets FLOW2D3D_LIBRARY_SUFFIX to "_sp".
+set(library_name flow2d3d${FLOW2D3D_LIBRARY_SUFFIX})
 
 # Set directory which contains all source files
 set(src_path src)

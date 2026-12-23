@@ -19,6 +19,7 @@ CONFIGURATIONS = [
     "dwaq",
     "dwaves",
     "flow2d3d",
+    "flow2d3d-sp",
     "swan",
     "fbc",
     "tools",

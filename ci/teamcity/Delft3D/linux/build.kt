@@ -90,6 +90,32 @@ object LinuxBuild : BuildType({
             dockerPull = true
         }
         script {
+            name = "Build single-precision 2D3D"
+            conditions {
+                matches("product", """^(d3d4-(suite|testbench))|(all-testbench)$""")
+            }
+            scriptContent = """
+                #!/usr/bin/env bash
+                source /etc/bashrc
+                set -eo pipefail
+                export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:${'$'}PKG_CONFIG_PATH
+                export LD_LIBRARY_PATH=/usr/local/lib:${'$'}LD_LIBRARY_PATH
+                export CMAKE_PREFIX_PATH=/usr/local:${'$'}CMAKE_PREFIX_PATH
+                export CMAKE_INCLUDE_PATH=/usr/local/include:${'$'}CMAKE_INCLUDE_PATH
+                export CMAKE_LIBRARY_PATH=/usr/local/lib:${'$'}CMAKE_LIBRARY_PATH
+
+                python run_conan.py initialize deltares --ci
+                python build.py --config flow2d3d-sp --build --build-type %build_type% --ci --build-dir build_flow2d3d_sp --install-dir build_flow2d3d_sp/install
+
+                # Deliver the single-precision library together with the rest of the installation
+                cp build_flow2d3d_sp/install/lib/libflow2d3d_sp.so install/lib/
+            """.trimIndent()
+            dockerImage = "containers.deltares.nl/delft3d-dev/delft3d-third-party-libs:%dep.${LinuxThirdPartyLibs.id}.env.IMAGE_TAG%"
+            dockerImagePlatform = ScriptBuildStep.ImagePlatform.Linux
+            dockerRunParameters = "--rm --mount type=volume,source=delft3d-conan-cache,target=/conan-cache -e CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username% -e CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%"
+            dockerPull = true
+        }
+        script {
             name = "Run unit tests"
             scriptContent = """ 
                 #!/usr/bin/env bash

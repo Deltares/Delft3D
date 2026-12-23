@@ -92,6 +92,29 @@ object WindowsBuild : BuildType({
             dockerPull = true
             dockerRunParameters = "--memory %teamcity.agent.hardware.memorySizeMb%m --cpus %teamcity.agent.hardware.cpuCount% --mount type=volume,source=delft3d-conan-cache,target=C:/conan-cache -e CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username% -e CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%"
         }
+        script {
+            name = "Build single-precision 2D3D"
+            conditions {
+                matches("product", """^(d3d4-(suite|testbench))|(all-testbench)$""")
+            }
+            scriptContent = """
+                call C:\set-env.cmd
+
+                python run_conan.py initialize deltares --ci
+                if %%errorlevel%% neq 0 exit /b %%errorlevel%%
+
+                python build.py --config flow2d3d-sp --build --build-type %build_type% --ci --build-dir build_flow2d3d_sp --install-dir build_flow2d3d_sp/install
+                if %%errorlevel%% neq 0 exit /b %%errorlevel%%
+
+                rem Deliver the single-precision library together with the rest of the installation
+                copy build_flow2d3d_sp\install\bin\flow2d3d_sp.dll build_%product%\install\bin\
+                if %%errorlevel%% neq 0 exit /b %%errorlevel%%
+            """.trimIndent()
+            dockerImage = "containers.deltares.nl/delft3d-dev/delft3d-buildtools-windows:%container.tag%"
+            dockerImagePlatform = ScriptBuildStep.ImagePlatform.Windows
+            dockerPull = true
+            dockerRunParameters = "--memory %teamcity.agent.hardware.memorySizeMb%m --cpus %teamcity.agent.hardware.cpuCount% --mount type=volume,source=delft3d-conan-cache,target=C:/conan-cache -e CONAN_LOGIN_USERNAME_DELFT3D_CONAN_DEV=%nexus_conan_username% -e CONAN_PASSWORD_DELFT3D_CONAN_DEV=%nexus_conan_password%"
+        }
     }
 
     features {

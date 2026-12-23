@@ -231,6 +231,7 @@ set(dimr_configuration "DIMR")
 set(dwaq_configuration "DWAQ")
 set(dwaves_configuration "DWAVES")
 set(flow2d3d_configuration "FLOW2D3D")
+set(flow2d3d_sp_configuration "FLOW2D3D-SP")
 set(tools_configuration "TOOLS")
 set(tools_gpl_configuration "TOOLS_GPL")
 set(drr_configuration "DRR")
@@ -267,6 +268,7 @@ if(NOT (${configuration_type} STREQUAL ${dflowfm_configuration}
          OR ${configuration_type} STREQUAL ${dwaq_configuration}
          OR ${configuration_type} STREQUAL ${dwaves_configuration}
          OR ${configuration_type} STREQUAL ${flow2d3d_configuration}
+         OR ${configuration_type} STREQUAL ${flow2d3d_sp_configuration}
          OR ${configuration_type} STREQUAL ${tools_configuration}
          OR ${configuration_type} STREQUAL ${tools_gpl_configuration}
          OR ${configuration_type} STREQUAL ${drr_configuration}
@@ -328,6 +330,12 @@ endif()
 if(${configuration_type} STREQUAL ${flow2d3d_configuration})
     message(STATUS "Generating solution for Flow2D3D ...")
     include(configurations/components/flow2d3d_configuration.cmake)
+endif()
+
+# Flow2D3D single precision (Delft3D4) configuration
+if(${configuration_type} STREQUAL ${flow2d3d_sp_configuration})
+    message(STATUS "Generating solution for Flow2D3D single precision ...")
+    include(configurations/components/flow2d3d_sp_configuration.cmake)
 endif()
 
 # Tools configuration

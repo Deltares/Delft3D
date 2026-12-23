@@ -99,7 +99,6 @@ project {
         }        
         buildType(LinuxConanPackages)
         buildType(LinuxBuild)
-        buildType(LinuxBuild2D3DSP)
         buildType(LinuxCollect)
         buildType(LinuxRuntimeContainers)
         buildType(LinuxRunAllContainerExamples)
@@ -108,7 +107,6 @@ project {
         buildTypesOrder = arrayListOf(
             LinuxConanPackages,
             LinuxBuild,
-            LinuxBuild2D3DSP,
             LinuxCollect,
             LinuxRuntimeContainers,
             LinuxRunAllContainerExamples,
@@ -127,7 +125,6 @@ project {
         buildType(WindowsCollectEnvironment)
         buildType(WindowsConanPackages)
         buildType(WindowsBuild)
-        buildType(WindowsBuild2D3DSP)
         buildType(WindowsCollect)
         buildType(WindowsTest)
         buildType(WindowsUnitTest)
@@ -138,7 +135,6 @@ project {
             WindowsCollectEnvironment,
             WindowsConanPackages,
             WindowsBuild,
-            WindowsBuild2D3DSP,
             WindowsCollect,
             WindowsTest,
             WindowsUnitTest,
