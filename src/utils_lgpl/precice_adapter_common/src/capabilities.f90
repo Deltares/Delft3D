@@ -89,6 +89,10 @@ contains
 
       success = .false.
       error_message = ''
+      if (len_trim(filename) == 0) then
+         error_message = 'Output filename is empty.'
+         return
+      end if
       open (newunit=unit, file=filename, status='replace', action='write', iostat=status, iomsg=io_message)
       if (status /= 0) then
          error_message = trim(io_message)

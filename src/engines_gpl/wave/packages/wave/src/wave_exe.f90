@@ -95,7 +95,11 @@ program waves_main
                write(error_unit, '(a)') 'Usage: wave --export-precice-capabilities FILE.json'
                stop 1
            end if
-           call get_command_argument(2, tmpchar)
+           call get_command_argument(2, tmpchar, status=ierr)
+           if (ierr /= 0) then
+               write(error_unit, '(a)') 'Output filename is too long or could not be read.'
+               stop 1
+           end if
            call export_capabilities(trim(tmpchar), export_success)
            if (.not. export_success) then
                stop 1

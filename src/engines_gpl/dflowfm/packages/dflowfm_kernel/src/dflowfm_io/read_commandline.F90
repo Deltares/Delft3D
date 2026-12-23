@@ -274,7 +274,11 @@ contains
                write (error_unit, '(a)') 'Usage: dflowfm --export-precice-capabilities FILE.json'
                stop 1
             end if
-            call get_command_argument(2, inarg)
+            call get_command_argument(2, inarg, status=iastat)
+            if (iastat /= 0) then
+               write (error_unit, '(a)') 'Output filename is too long or could not be read.'
+               stop 1
+            end if
             call export_capabilities(trim(inarg), capabilities_exported)
             if (.not. capabilities_exported) then
                stop 1
