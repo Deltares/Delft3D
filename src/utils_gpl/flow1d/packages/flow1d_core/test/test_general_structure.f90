@@ -28,19 +28,19 @@ contains
       general_structure%gateclosedfractiononlink(1) = 0.0_dp
       general_structure%gateLowerEdgeLevel = 50.0_dp
       general_structure%gateopeningwidth = general_structure%ws
-      q_fully_opened_no_door = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
+      q_fully_opened_no_door = compute(general_structure)
 
       ! General structure fully opened and door 100 percent closed
       general_structure%gateclosedfractiononlink(1) = 1.0_dp
       general_structure%gateLowerEdgeLevel = 50.0_dp      
       general_structure%gateopeningwidth = 0.0_dp
-      q_fully_opened_door_100_percent = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
+      q_fully_opened_door_100_percent = compute(general_structure)
       
       ! General structure fully opened and door 50 percent closed
       general_structure%gateclosedfractiononlink(1) = 0.5_dp
       general_structure%gateLowerEdgeLevel = 50.0_dp      
       general_structure%gateopeningwidth = 50.0_dp
-      q_fully_opened_door_50_percent = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
+      q_fully_opened_door_50_percent = compute(general_structure)
 
       call f90_expect_near(q_fully_opened_no_door, q_fully_opened_door_100_percent, TOLERANCE, "The discharge for no door is different from the discharge for a door hanging over the structure.")
       call f90_expect_near(q_fully_opened_door_100_percent, q_fully_opened_door_50_percent, TOLERANCE, "The discharge for no door is different from the discharge for a door partly hanging over the structure.")
@@ -64,14 +64,14 @@ contains
       general_structure%gateLowerEdgeLevel = 50.0_dp
       general_structure%ws = 50.0_dp
       general_structure%gateopeningwidth = general_structure%ws
-      q_w_50m_no_door = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
+      q_w_50m_no_door = compute(general_structure)
 
       ! General structure width 100 percent door opening 50 m gate lower edge level == crest level
       general_structure%gateclosedfractiononlink(1) = 0.5_dp
       general_structure%gateLowerEdgeLevel = general_structure%zs
       general_structure%ws = 100.0_dp
       general_structure%gateopeningwidth = 50.0_dp
-      q_w100_door_opening_50m = compute(general_structure, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY)
+      q_w100_door_opening_50m = compute(general_structure)
 
       call f90_expect_near(q_w_50m_no_door, q_w100_door_opening_50m, q_w_50m_no_door * TOLERANCE, &
                "The discharge for no door is different from the discharge for a door obstructing a part of the structure.")
@@ -118,8 +118,8 @@ contains
       gate => create_general_structure(lower_edge_level=DROWNED_GATE_LOWER_EDGE_LEVEL)
       gate%gateopeningwidth = 0.0_dp
       ! The density contrast outweighs the opposing 1 cm water level difference.
-      q_forward = compute(gate, SALT_WATER_DENSITY, FRESH_WATER_DENSITY, 1.0_dp, 1.01_dp)
-      q_reverse = compute(gate, FRESH_WATER_DENSITY, SALT_WATER_DENSITY, 1.01_dp, 1.0_dp)
+      q_forward = compute(gate, density_left_side=SALT_WATER_DENSITY, level_left=1.0_dp, level_right=1.01_dp)
+      q_reverse = compute(gate, density_right_side=SALT_WATER_DENSITY, level_left=1.01_dp, level_right=1.0_dp)
 
       call f90_expect_gt(q_forward, 0.0_dp, "The denser side should drive flow against the water level gradient.")
       call f90_expect_near(q_reverse, -q_forward, 1.0e-10_dp, "Mirroring both sides should reverse discharge.")
@@ -197,13 +197,15 @@ contains
 
    function compute(general_structure, density_left_side, density_right_side, level_left, level_right) result(q)
       type(t_GeneralStructure), pointer, intent(inout) :: general_structure
-      real(kind=dp), intent(in) :: density_left_side
-      real(kind=dp), intent(in) :: density_right_side
+      real(kind=dp), optional, intent(in) :: density_left_side
+      real(kind=dp), optional, intent(in) :: density_right_side
       real(kind=dp), optional, intent(in) :: level_left
       real(kind=dp), optional, intent(in) :: level_right
       
       real(kind=dp) :: fu
       real(kind=dp) :: ru
+      real(kind=dp) :: rho_left
+      real(kind=dp) :: rho_right
       real(kind=dp) :: s1_up
       real(kind=dp) :: s1_down
       real(kind=dp) :: maxwidth
@@ -223,6 +225,14 @@ contains
 
       fu = 0.0_dp
       ru = 0.0_dp
+      rho_left = FRESH_WATER_DENSITY
+      rho_right = FRESH_WATER_DENSITY
+      if (present(density_left_side)) then
+         rho_left = density_left_side
+      end if
+      if (present(density_right_side)) then
+         rho_right = density_right_side
+      end if
       s1_up = 1.2_dp
       s1_down = 1.0_dp
       if (present(level_left)) then
@@ -274,8 +284,8 @@ contains
             dxL = dxl, &
             dt = dt, &
             ignore_bed_levels = skip_dimension_checks, &
-            density_left_side = density_left_side, &
-            density_right_side = density_right_side &
+            density_left_side = rho_left, &
+            density_right_side = rho_right &
          )
          u = ru - fu * (s1_down - s1_up)
          q_prev = q
