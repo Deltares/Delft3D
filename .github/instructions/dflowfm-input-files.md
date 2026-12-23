@@ -4,7 +4,7 @@ applyTo: "test/deltares_testbench/data/cases/**/*.{mdu,ext,ini}**/*.{mdu,ext,ini
 
 # Input file guidelines
 
-These input file guidelines apply to all ini-based input files with the extensions `.mdu`, `.ext`, and `.ini`.
+These input file guidelines apply to all ini-based input files of D-Flow FM with the extensions `.mdu`, `.ext`, and `.ini`.
 
 ## Naming conventions
 
