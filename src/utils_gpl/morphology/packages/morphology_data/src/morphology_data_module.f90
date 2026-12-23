@@ -1932,7 +1932,7 @@ contains
       eqmbcmud = .false.
       eulerisoglm = .false.
       glmisoeuler = .false.
-      l_suscor = .true
+      l_suscor = .true.
       suscorfac = 1.0_fp
       densin = .true.
       rouse = .false.
