@@ -73,19 +73,20 @@ The D-Waves executable accepts `--online=<value>`:
 | `--online=dimr` | D-Flow FM online through DIMR | NetCDF |
 | `--online=precice` | preCICE selection | None; preCICE coupling is not implemented yet |
 
-To export the adapter's declared capabilities without loading a model or
-initializing preCICE, run
-`wave --export-precice-capabilities dwaves-capabilities.json` (on Windows,
-use `wave.exe`). The export currently contains the first-grid mesh and no
-quantity exchanges. Its `is_active` selections are enabled independently of
-runtime activity; editing the JSON does not currently change model execution.
-
 The executable still accepts legacy numeric modes for compatibility: `0`
 selects standalone, `1` selects DelftIO/NEFIS, and `2` selects DelftIO/NEFIS
 with the legacy mud connection. The BMI interface also retains its `mode`
 variable. DIMR's `"online with DflowFM"` value maps to `dimr`/NetCDF, while
 `"stand-alone"` maps to standalone. These BMI values are not the executable's
 numeric modes.
+
+To export the adapter's declared preCICE capabilities without loading a model
+or initializing preCICE, run `wave --export-precice-capabilities
+dwaves-capabilities.json` (on Windows, use `wave.exe`). The option must be the
+first argument, followed by one output filename. The export currently lists the
+first-grid mesh and no quantity exchanges. The mesh is marked `is_active: true`
+independently of runtime activity; editing the JSON does not currently change
+model execution.
 
 ### D-Flow FM online through DIMR/BMI
 

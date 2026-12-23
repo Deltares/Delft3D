@@ -1,6 +1,7 @@
 module test_precice_capabilities
    use assertions_gtest, only: f90_expect_eq, f90_expect_true, f90_expect_false, f90_expect_streq
-   use precice_adapter_capabilities, only: mesh_t, quantity_t, capabilities_to_json, write_capabilities
+   use precice_adapter_capabilities, only: mesh_t, quantity_t, capabilities_to_json, write_capabilities, &
+                                           DIRECTION_READ, DIRECTION_WRITE
 
    implicit none(type, external)
    private
@@ -15,9 +16,12 @@ contains
       character(len=:), allocatable :: before, after
 
       meshes = [mesh_t(name='cells', dimensions=2)]
-      quantities = [quantity_t(standard_name='level', mesh_name='cells', direction='write'), &
-                    quantity_t(standard_name='another_level', mesh_name='cells', direction='read')]
+      quantities = [quantity_t(standard_name='level', mesh_name='cells', direction=DIRECTION_WRITE), &
+                    quantity_t(standard_name='another_level', mesh_name='cells', direction=DIRECTION_READ)]
+      call f90_expect_false(meshes(1)%is_active, 'Declared meshes are inactive by default')
+      call f90_expect_false(any(quantities%is_active), 'Declared quantities are inactive by default')
       before = capabilities_to_json('fm', 'test', meshes, quantities)
+      meshes%is_active = .true.
       quantities%is_active = .true.
       after = capabilities_to_json('fm', 'test', meshes, quantities)
       call f90_expect_streq(before, after, 'Export ignores runtime activity')

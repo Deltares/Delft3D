@@ -58,8 +58,9 @@ On Windows use `dflowfm-cli.exe` and `wave.exe` (the build target is `wave_exe`)
 Run the export option by itself with one output filename. It replaces that file;
 missing arguments and IO failures produce a diagnostic and nonzero exit status.
 
-The shared `precice_adapter_capabilities` module defines `mesh_t`, `quantity_t`
-and the JSON writer. Each engine supplies declarations from its own adapter;
+The shared `precice_adapter_capabilities` module defines `mesh_t`, `quantity_t`,
+the `DIRECTION_READ` and `DIRECTION_WRITE` constants, and the JSON writer. Each
+engine supplies declarations from its own adapter;
 there is no source-code parser, model inspection or separate tool-side catalogue.
 Default participant and mesh names are also used by runtime construction.
 
@@ -74,11 +75,12 @@ Format version 1 contains:
 | `quantities` | Exchange declarations: `name`, `mesh`, `direction`, and `is_active` |
 
 Each quantity entry describes one read or write on a mesh. A quantity used on
-multiple meshes has a separate entry for each exchange. Exported `is_active`
-values are always `true` for both meshes and quantities, independently of
-runtime activity. The export lists the full declared catalogue; it does not
-include implementation-readiness status. Participants may be at different
-stages of connecting the declared exchanges to runtime paths.
+multiple meshes has a separate entry for each exchange. In the descriptor types,
+`is_active` is runtime state and defaults to `.false.` for both meshes and
+quantities. The export ignores it and always writes `"is_active": true`, so the
+file can later be edited to select a subset. The export lists the full declared
+catalogue; it does not include implementation-readiness status. Participants may
+be at different stages of connecting the declared exchanges to runtime paths.
 
 FM exports three meshes and 43 exchange entries, including `C01` through `C10`
 on both the 3D and source/sink meshes.

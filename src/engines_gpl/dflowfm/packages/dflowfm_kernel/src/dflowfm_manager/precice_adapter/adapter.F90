@@ -7,7 +7,7 @@
 !! It also contains utilities to publish model quantities to preCICE meshes.
 module fm_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
-   use precice_adapter_capabilities, only: mesh_t, quantity_t, write_capabilities
+   use precice_adapter_capabilities, only: mesh_t, quantity_t, write_capabilities, DIRECTION_READ, DIRECTION_WRITE
    use m_precice_coupling_settings, only: precice_coupling_settings_t
    use m_source_sink, only: source_sinks, source_sink_all_discharges, FLOWCELL_SINK, FLOWCELL_SOURCE, SINK_SIDE, SOURCE_SIDE
    use precision, only: dp
@@ -49,69 +49,71 @@ module fm_precice_adapter
    !> Constituent exchanges written on the 3D cell-center mesh.
    type(quantity_t), parameter :: CONSTITUENT_WRITES(*) = [ &
       (quantity_t(standard_name=CONSTITUENT_QUANTITIES(i)%standard_name, &
-                  mesh_name=CELL_CENTER_MESH_3D%name, direction='write'), integer :: i = 1, NUM_COUPLED_CONSTITUENTS)]
+                  mesh_name=CELL_CENTER_MESH_3D%name, direction=DIRECTION_WRITE), integer :: i = 1, NUM_COUPLED_CONSTITUENTS)]
    !> Constituent exchanges read on the source/sink mesh.
    type(quantity_t), parameter :: CONSTITUENT_READS(*) = [ &
       (quantity_t(standard_name=CONSTITUENT_QUANTITIES(i)%standard_name, &
-                  mesh_name=SOURCES_SINKS_MESH%name, direction='read'), integer :: i = 1, NUM_COUPLED_CONSTITUENTS)]
+                  mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ), integer :: i = 1, NUM_COUPLED_CONSTITUENTS)]
 
    !> Container with all quantities used by the adapter.
    type :: quantities_t
       ! Writing
       type(quantity_t) :: bl = quantity_t(standard_name="sea_floor_depth_below_geoid", &
-                                        mesh_name=CELL_CENTER_MESH_2D%name, direction='write')
+                                        mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_WRITE)
       type(quantity_t) :: s1 = quantity_t(standard_name="sea_surface_height", &
-                                         mesh_name=CELL_CENTER_MESH_2D%name, direction='write')
+                                         mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_WRITE)
       type(quantity_t) :: rho = quantity_t(standard_name="sea_water_potential_density", &
-                                         mesh_name=CELL_CENTER_MESH_3D%name, direction='write')
+                                         mesh_name=CELL_CENTER_MESH_3D%name, direction=DIRECTION_WRITE)
       type(quantity_t) :: flow_velocity_3d = quantity_t(standard_name="flow_velocity_3d", &
-                                                      mesh_name=CELL_CENTER_MESH_3D%name, direction='write')
+                                                      mesh_name=CELL_CENTER_MESH_3D%name, direction=DIRECTION_WRITE)
       type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituent_writes = CONSTITUENT_WRITES !< 3D writes.
       type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituent_reads = CONSTITUENT_READS !< Source/sink reads.
       ! Reading (sources/sinks)
-      type(quantity_t) :: sinks_x = quantity_t(standard_name="sinks_x", mesh_name=SOURCES_SINKS_MESH%name, direction='read')
-      type(quantity_t) :: sinks_y = quantity_t(standard_name="sinks_y", mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+      type(quantity_t) :: sinks_x = quantity_t(standard_name="sinks_x", &
+                                               mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
+      type(quantity_t) :: sinks_y = quantity_t(standard_name="sinks_y", &
+                                               mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sinks_z_min = quantity_t(standard_name="sinks_z_min", &
-                                                   mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+                                                   mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sinks_z_max = quantity_t(standard_name="sinks_z_max", &
-                                                   mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+                                                   mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sources_x = quantity_t(standard_name="sources_x", &
-                                                 mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+                                                 mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sources_y = quantity_t(standard_name="sources_y", &
-                                                 mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+                                                 mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sources_z_min = quantity_t(standard_name="sources_z_min", &
-                                                     mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+                                                     mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sources_z_max = quantity_t(standard_name="sources_z_max", &
-                                                     mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+                                                     mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sources_sinks_discharge = quantity_t(standard_name="sources_sinks_discharge", &
-                                                            mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+                                                            mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sources_velocity_magnitude = quantity_t(standard_name="sources_velocity_magnitude", &
-                                                               mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+                                                               mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sources_velocity_direction = quantity_t(standard_name="sources_velocity_direction", &
-                                                               mesh_name=SOURCES_SINKS_MESH%name, direction='read')
+                                                               mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       ! Reading from 2d mesh
       ! wave_significant_height and from_direction are combined into a vector, so that preCICE remapping will not break the relationship between them.
       type(quantity_t) :: wave_significant_height_vector_from_direction = &
          quantity_t(standard_name="wave_significant_height_vector_from_direction", &
-                    mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+                    mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_READ)
       type(quantity_t) :: wave_estimated_peak_period = quantity_t(standard_name="wave_estimated_peak_period", &
-         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_READ)
       type(quantity_t) :: wave_force = quantity_t(standard_name="wave_force", &
-         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_READ)
       ! sbxwav/sbywav (vector, no STD name)
       type(quantity_t) :: wave_forcing_term_in_water_body = quantity_t(standard_name="wave_forcing_term_in_water_body", &
-         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_READ)
       ! mxwav/mywav (vector, no STD name)
       type(quantity_t) :: wave_mass_flux = quantity_t(standard_name="wave_mass_flux", &
-         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_READ)
       ! uorbwav (no STD name)
       type(quantity_t) :: wave_orbital_velocity = quantity_t(standard_name="wave_orbital_velocity", &
-         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_READ)
       ! dsurf (dissipation due to breaking at the free surface) and dwcap (dissipation due to white capping)
       type(quantity_t) :: wave_dissipation_surface_breaking = quantity_t(standard_name="wave_dissipation_surface_breaking", &
-         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_READ)
       type(quantity_t) :: wave_dissipation_whitecapping = quantity_t(standard_name="wave_dissipation_whitecapping", &
-         mesh_name=CELL_CENTER_MESH_2D%name, direction='read')
+         mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_READ)
    end type quantities_t
 
    !> Concrete preCICE adapter implementation.

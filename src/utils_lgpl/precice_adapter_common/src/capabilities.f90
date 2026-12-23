@@ -1,5 +1,6 @@
 !> Declaration-only metadata and JSON export shared by the engine adapters.
-!! Exported selections default to active and are independent of runtime activity.
+!! The `is_active` components are runtime state and default to `.false.`. The export ignores them and
+!! writes every declared mesh and exchange as active, so the JSON can later be edited to select a subset.
 !! The exported JSON is not currently read back by the adapters.
 module precice_adapter_capabilities
    use, intrinsic :: iso_c_binding, only: c_char
@@ -8,22 +9,29 @@ module precice_adapter_capabilities
 
    private
    public :: mesh_t, quantity_t, capabilities_to_json, write_capabilities
+   public :: DIRECTION_READ, DIRECTION_WRITE
 
    integer, parameter :: MAX_NAME_LENGTH = 50
+
+   !> Exchange direction from the declaring participant: data it receives.
+   character(len=*), parameter :: DIRECTION_READ = 'read'
+   !> Exchange direction from the declaring participant: data it sends.
+   character(len=*), parameter :: DIRECTION_WRITE = 'write'
 
    !> A declared preCICE mesh, independent of model geometry.
    type :: mesh_t
       character(kind=c_char, len=MAX_NAME_LENGTH) :: name = '' !< Default preCICE mesh name.
       integer :: dimensions = 0 !< Number of spatial dimensions.
       logical :: provided = .true. !< Whether the participant provides the mesh rather than receiving it.
+      logical :: is_active = .false. !< Runtime activity; not used to select exported declarations.
    end type mesh_t
 
-   !> A declared quantity; activity is runtime state, independent of the exported selection.
+   !> A declared quantity exchanged on one mesh in one direction.
    type :: quantity_t
       character(kind=c_char, len=MAX_NAME_LENGTH) :: standard_name = '' !< preCICE data name.
       logical :: is_active = .false. !< Runtime activity; not used to select exported declarations.
       character(kind=c_char, len=MAX_NAME_LENGTH) :: mesh_name = '' !< Default mesh for this exchange.
-      character(len=5) :: direction = '' !< Exchange direction from the participant: 'read' or 'write'.
+      character(len=5) :: direction = '' !< `DIRECTION_READ` or `DIRECTION_WRITE`.
    end type quantity_t
 
 contains

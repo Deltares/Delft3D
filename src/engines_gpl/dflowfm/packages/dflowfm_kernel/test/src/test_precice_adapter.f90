@@ -13,7 +13,7 @@ contains
    !> The complete declaration snapshot is available before constructing an FM model.
    subroutine test_precice_capability_declarations() bind(C)
       use fm_precice_adapter, only: get_capabilities
-      use precice_adapter_capabilities, only: mesh_t, quantity_t
+      use precice_adapter_capabilities, only: mesh_t, quantity_t, DIRECTION_READ, DIRECTION_WRITE
       type(mesh_t), dimension(:), allocatable :: meshes
       type(quantity_t), dimension(:), allocatable :: quantities
       integer :: i
@@ -22,17 +22,18 @@ contains
       call f90_expect_eq(size(meshes), 3, 'All declared meshes, including 3D without a loaded model')
       call f90_expect_eq(size(quantities), 43, 'All declared quantity and mesh exchanges')
       call f90_expect_false(any(quantities%is_active), 'Declarations are independent of coupling profiles')
-      call f90_expect_eq(count(quantities%standard_name == 'C01' .and. quantities%direction == 'write' .and. &
+      call f90_expect_false(any(meshes%is_active), 'Mesh declarations are independent of coupling profiles')
+      call f90_expect_eq(count(quantities%standard_name == 'C01' .and. quantities%direction == DIRECTION_WRITE .and. &
          quantities%mesh_name == 'fm_flow_cells_3d'), 1, 'C01 is written on the 3D mesh')
-      call f90_expect_eq(count(quantities%standard_name == 'C01' .and. quantities%direction == 'read' .and. &
+      call f90_expect_eq(count(quantities%standard_name == 'C01' .and. quantities%direction == DIRECTION_READ .and. &
          quantities%mesh_name == 'sources_sinks_nodes'), 1, 'C01 is read on the source/sink mesh')
       call f90_expect_eq(count(quantities%standard_name == 'C10'), 2, 'Last constituent has both directions')
       do i = 1, size(quantities)
          call f90_expect_true(any(meshes%name == quantities(i)%mesh_name), 'Every quantity references a declared mesh')
-         call f90_expect_true(quantities(i)%direction == 'read' .or. quantities(i)%direction == 'write', &
+         call f90_expect_true(quantities(i)%direction == DIRECTION_READ .or. quantities(i)%direction == DIRECTION_WRITE, &
                               'Every quantity has a direction')
       end do
-      call f90_expect_eq(count(quantities%mesh_name == 'fm_flow_cells' .and. quantities%direction == 'read'), &
+      call f90_expect_eq(count(quantities%mesh_name == 'fm_flow_cells' .and. quantities%direction == DIRECTION_READ), &
                          8, 'All declared 2D wave-read exchanges are exported')
       call f90_expect_false(meshes(3)%provided, 'Source/sink mesh is peer-provided')
    end subroutine test_precice_capability_declarations

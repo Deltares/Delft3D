@@ -73,6 +73,7 @@ contains
       integer :: k, iastat
       logical :: jawel
       logical :: coupling_valid
+      logical :: capabilities_exported
 
       character(len=255) :: inarg, inarg0
 
@@ -274,8 +275,8 @@ contains
                stop 1
             end if
             call get_command_argument(2, inarg)
-            call export_capabilities(trim(inarg), coupling_valid)
-            if (.not. coupling_valid) then
+            call export_capabilities(trim(inarg), capabilities_exported)
+            if (.not. capabilities_exported) then
                stop 1
             end if
             istat = DFM_EXIT
