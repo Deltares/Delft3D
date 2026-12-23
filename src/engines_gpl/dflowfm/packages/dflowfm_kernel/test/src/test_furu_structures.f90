@@ -10,8 +10,6 @@ module test_baroclinic_structure
 
    private
    
-   public :: test_furu_structures__stratified_gate_discharge, test_furu_structures__gate_density_below_crest, test_furu_structures__uniform_gate_2d_3d
-
    real(kind=dp), parameter :: tolerance = 1.0e-10_dp
 
 contains
