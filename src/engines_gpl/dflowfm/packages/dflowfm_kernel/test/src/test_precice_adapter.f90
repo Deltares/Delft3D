@@ -20,7 +20,7 @@ contains
 
       call get_capabilities(meshes, quantities)
       call f90_expect_eq(size(meshes), 3, 'All declared meshes, including 3D without a loaded model')
-      call f90_expect_eq(size(quantities), 43, 'All declared quantity and mesh exchanges')
+      call f90_expect_eq(size(quantities), 49, 'All declared quantity and mesh exchanges')
       call f90_expect_false(any(quantities%is_active), 'Declarations are independent of coupling profiles')
       call f90_expect_false(any(meshes%is_active), 'Mesh declarations are independent of coupling profiles')
       call f90_expect_eq(count(quantities%standard_name == 'C01' .and. quantities%direction == DIRECTION_WRITE .and. &
