@@ -22,6 +22,7 @@ add_rc_object_library(${library_name} "${rc_version_file}" "${version_include_di
 add_library(${library_name} SHARED ${source}
                                    ${includes}
 )
+add_dependencies(${library_name} generate_bmi)
 target_link_libraries(${library_name} PRIVATE ${library_name}_rc)
 
 target_link_libraries(${library_name} PRIVATE
