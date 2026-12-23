@@ -192,8 +192,8 @@ contains
       if (self%quantities%height_from%is_active) then
          call realloc(self%buffer, self%mesh_2d_size * 2, fill=0.0_dp, keepExisting=.false.)
          vertex = 0
-         do i = 1, size(swan_output_fields%period, dim=1)
-            do j = 1, size(swan_output_fields%period, dim=2)
+         do j = 1, size(swan_output_fields%period, dim=2)
+            do i = 1, size(swan_output_fields%period, dim=1)
                if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%dirc(i, j), kind=c_double)
