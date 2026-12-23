@@ -118,6 +118,7 @@ namespace dflowfm_io::test
         std::string type;
         std::string section;
         std::string key;
+        std::string value = "##invalid##";
     };
 
     void PrintTo(const InvalidValueTarget& target, std::ostream* os) { *os << target.section << "." << target.key; }
@@ -132,7 +133,7 @@ namespace dflowfm_io::test
         const auto& target = GetParam();
 
         ini::IniData ini_data = testIniData();
-        ini_data.getSection(target.section).setPropertyValue(target.key, "##invalid##");
+        ini_data.getSection(target.section).setPropertyValue(target.key, target.value);
 
         const auto [mdu_data, report] = conversion::toMduData(ini_data, schema);
 
@@ -153,7 +154,9 @@ namespace dflowfm_io::test
                           InvalidValueTarget{"Supported values", "general", "fileType"},
                           InvalidValueTarget{"Supported values", "numerics", "timeStepType"},
                           InvalidValueTarget{"datetime", "time", "tStart"},
-                          InvalidValueTarget{"list of floats", "geometry", "stretchCoef"}),
+                          InvalidValueTarget{"list of floats (separated by whitespace)", "geometry", "stretchCoef"},
+                          InvalidValueTarget{"list of paths (separated by whitespace or semicolon)", "geometry",
+                                             "structureFile", "\"my structures.ini"}),
         [](const ::testing::TestParamInfo<InvalidValueTarget>& info) {
             std::string name = info.param.section + "_" + info.param.key;
             std::replace(name.begin(), name.end(), '.', '_');
@@ -863,15 +866,31 @@ namespace dflowfm_io::test
         EXPECT_DOUBLE_EQ(values[2], 3.0);
     }
 
-    TEST_F(MduConversionTest, ValueFromString_PathList_ReturnsCorrectValues)
+    TEST_F(MduConversionTest, ValueFromString_PathList_MixedSeparators_ReturnsCorrectValues)
     {
-        auto schema = makePropertySchema(ValueType::PathList);
-        auto result = conversion::valueFromString(schema, "a.txt b.txt");
+        const auto schema = makePropertySchema(ValueType::PathList);
+        const auto result = conversion::valueFromString(schema, "first.ini; second.ini third.ini");
 
-        auto values = std::get<std::vector<std::filesystem::path>>(result);
-        ASSERT_EQ(values.size(), 2u);
-        EXPECT_EQ(values[0], std::filesystem::path("a.txt"));
-        EXPECT_EQ(values[1], std::filesystem::path("b.txt"));
+        const auto& values = std::get<std::vector<std::filesystem::path>>(result);
+        EXPECT_EQ(values, (std::vector<std::filesystem::path>{"first.ini", "second.ini", "third.ini"}));
+    }
+
+    TEST_F(MduConversionTest, ValueFromString_PathList_QuotedPathWithSpaces_ReturnsCorrectValues)
+    {
+        const auto schema = makePropertySchema(ValueType::PathList);
+        const auto result = conversion::valueFromString(schema, "\"my structures.ini\" other.ini");
+
+        const auto& values = std::get<std::vector<std::filesystem::path>>(result);
+        EXPECT_EQ(values, (std::vector<std::filesystem::path>{"my structures.ini", "other.ini"}));
+    }
+
+    TEST_F(MduConversionTest, ValueFromString_PathList_QuotedPathWithSemicolon_ReturnsCorrectValues)
+    {
+        const auto schema = makePropertySchema(ValueType::PathList);
+        const auto result = conversion::valueFromString(schema, "\"my;structures.ini\"; other.ini");
+
+        const auto& values = std::get<std::vector<std::filesystem::path>>(result);
+        EXPECT_EQ(values, (std::vector<std::filesystem::path>{"my;structures.ini", "other.ini"}));
     }
 
     // -------------------------------------------------------------------------
@@ -1051,6 +1070,15 @@ namespace dflowfm_io::test
     // ValueToString — List types
     // -------------------------------------------------------------------------
 
+    TEST_F(MduConversionTest, ValueToString_PathListWithSpaces_QuotesPaths)
+    {
+        const auto schema = makePropertySchema(ValueType::PathList);
+        const Value value = std::vector<std::filesystem::path>{"my structures.ini", "other.ini"};
+        const auto result = conversion::valueToString(schema, value);
+
+        EXPECT_EQ(result, "\"my structures.ini\" other.ini");
+    }
+
     TEST_F(MduConversionTest, ValueToString_StringList_ReturnsSpaceSeparated)
     {
         auto schema = makePropertySchema(ValueType::StringList);
@@ -1150,6 +1178,18 @@ namespace dflowfm_io::test
     // -------------------------------------------------------------------------
     // Round-trip
     // -------------------------------------------------------------------------
+
+    TEST_F(MduConversionTest, RoundTrip_PathListWithSpaces)
+    {
+        const auto schema = makePropertySchema(ValueType::PathList);
+        const Value original = std::vector<std::filesystem::path>{"my structures.ini", "other.ini"};
+
+        const auto raw = conversion::valueToString(schema, original);
+        const auto result = conversion::valueFromString(schema, raw);
+
+        EXPECT_EQ(std::get<std::vector<std::filesystem::path>>(result),
+                  std::get<std::vector<std::filesystem::path>>(original));
+    }
 
     TEST_F(MduConversionTest, RoundTrip_Int)
     {

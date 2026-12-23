@@ -36,9 +36,10 @@ namespace ini
         SlashDateTime,   // 2020/01/30 12:00:00
     };
 
-    /// @brief Provides named conversions between typed values and INI strings.
+    /// @brief Converts values to and from their string representations in INI files.
     /// @details Parsing trims surrounding whitespace and throws std::invalid_argument for invalid values.
-    ///          List parsing ignores empty items and always treats newlines as separators.
+    ///          Multi-value strings ignore empty items and use line breaks as separators. Quoted items are supported
+    ///          only when parsing paths.
     namespace conversion
     {
         using TimePoint = std::chrono::system_clock::time_point;
@@ -68,7 +69,9 @@ namespace ini
         /// @brief Creates a string from a null-terminated character sequence.
         std::string toString(const char* value);
 
-        /// @brief Formats values as a delimited string using their default string representations.
+        // --------------------------------------------------------------------------------------------------------
+
+        /// @brief Formats values as a multi-value string using their default string representations.
         template <typename T>
             requires requires(const T& value) { toString(value); }
         std::string toMultiValueString(const std::vector<T>& values, char separator = ' ')
@@ -86,26 +89,26 @@ namespace ini
             return oss.str();
         }
 
-        /// @brief Formats booleans as a delimited string.
+        /// @brief Formats booleans as a multi-value string.
         std::string toMultiValueString(const std::vector<bool>& values, BoolFormat format = BoolFormat::TrueFalse,
                                        char separator = ' ');
 
-        /// @brief Formats int values as a delimited string.
+        /// @brief Formats int values as a multi-value string.
         std::string toMultiValueString(const std::vector<int>& values, char separator = ' ');
 
-        /// @brief Formats double values as a delimited string.
+        /// @brief Formats double values as a multi-value string.
         std::string toMultiValueString(const std::vector<double>& values, FloatFormat format = FloatFormat::General,
                                        char separator = ' ');
 
-        /// @brief Formats float values as a delimited string.
+        /// @brief Formats float values as a multi-value string.
         std::string toMultiValueString(const std::vector<float>& values, FloatFormat format = FloatFormat::General,
                                        char separator = ' ');
 
-        /// @brief Formats time points as a delimited string using the required date/time format.
+        /// @brief Formats time points as a multi-value string using the required date/time format.
         std::string toMultiValueString(const std::vector<TimePoint>& values, TimePointFormat format,
                                        char separator = ' ');
 
-        /// @brief Formats paths as a delimited string.
+        /// @brief Formats paths as a multi-value string, quoting paths containing the separator.
         std::string toMultiValueString(const std::vector<Path>& values, char separator = ' ');
 
         /// @brief Joins strings without changing their contents.
@@ -144,38 +147,39 @@ namespace ini
         template <>
         std::string fromString<std::string>(std::string_view value);
 
-        /// @brief Parses a delimited string as a list of the requested supported type.
+        // --------------------------------------------------------------------------------------------------------
+
+        /// @brief Parses a multi-value string into a list of values of the requested type.
         template <typename T>
-        std::vector<T> fromMultiValueString(std::string_view value, char delimiter = ' ');
+        std::vector<T> fromMultiValueString(std::string_view value, std::string_view separators = " ");
 
-        /// @brief Parses a delimited list of booleans.
+        /// @brief Parses a multi-value string into a list of booleans.
         template <>
-        std::vector<bool> fromMultiValueString<bool>(std::string_view value, char delimiter);
+        std::vector<bool> fromMultiValueString<bool>(std::string_view value, std::string_view separators);
 
-        /// @brief Parses a delimited list of int values.
+        /// @brief Parses a multi-value string into a list of int values.
         template <>
-        std::vector<int> fromMultiValueString<int>(std::string_view value, char delimiter);
+        std::vector<int> fromMultiValueString<int>(std::string_view value, std::string_view separators);
 
-        /// @brief Parses a delimited list of double values.
+        /// @brief Parses a multi-value string into a list of double values.
         template <>
-        std::vector<double> fromMultiValueString<double>(std::string_view value, char delimiter);
+        std::vector<double> fromMultiValueString<double>(std::string_view value, std::string_view separators);
 
-        /// @brief Parses a delimited list of float values.
+        /// @brief Parses a multi-value string into a list of float values.
         template <>
-        std::vector<float> fromMultiValueString<float>(std::string_view value, char delimiter);
+        std::vector<float> fromMultiValueString<float>(std::string_view value, std::string_view separators);
 
-        /// @brief Parses a delimited list of time points using the required date/time format.
-        /// @remarks Use a non-space delimiter when the date/time format itself contains spaces.
+        /// @brief Parses a multi-value string into a list of time points using the required date/time format.
         std::vector<TimePoint> fromMultiValueString(std::string_view value, TimePointFormat format,
-                                                    char delimiter = ' ');
+                                                    std::string_view separators = " ");
 
-        /// @brief Parses a delimited list of paths.
+        /// @brief Parses a multi-value string into a list of paths.
         template <>
-        std::vector<Path> fromMultiValueString<Path>(std::string_view value, char delimiter);
+        std::vector<Path> fromMultiValueString<Path>(std::string_view value, std::string_view separators);
 
-        /// @brief Splits a delimited string into trimmed, non-empty strings.
+        /// @brief Splits a multi-value string into trimmed, non-empty strings.
         template <>
-        std::vector<std::string> fromMultiValueString<std::string>(std::string_view value, char delimiter);
+        std::vector<std::string> fromMultiValueString<std::string>(std::string_view value, std::string_view separators);
     } // namespace conversion
 
 } // namespace ini
