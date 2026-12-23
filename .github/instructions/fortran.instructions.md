@@ -75,6 +75,7 @@ For all new code that is added to the project, follow these naming conventions:
 - Procedure names should be in `lower_snake_case` and start with a verb in imperative form.
 - Constant (parameter attribute) names should be in `UPPER_SNAKE_CASE`.
 - Variable doxygen strings should use the `!<` syntax immediately after the variable declaration. If the variable has a unit, include it at the start of the doxygen string in square brackets ([unit]).
+- If we want to emphasize that a variable is unitless, you can use `[-]` at the start of the doxygen string. For dimensionless numbers (such as the Reynolds and Prandtl numbers), we use `[1]`.
 - We want to limit the use of abbreviations in names, except for well-known acronyms. The following abbreviations have a code-base wide acceptance:
 
 | Abbreviation | Full name |
@@ -92,6 +93,7 @@ For all new code that is added to the project, follow these naming conventions:
 | `min`   | `minimum` |
 | `num`   | `number`, `number of` |
 | `tol`   | `tolerance` |
+
 - More abbreviations may be sparsely added as needed, however new abbreviations cannot be confused with other names in the scope and their meaning should be clear and unambiguous.
 - The following prefixes and suffixes have a code-base wide accepted meaning:
 
