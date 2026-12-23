@@ -8,6 +8,8 @@ module test_general_structure
    ! Water density constants to test baroclinic effects
    real(kind=dp), parameter, private :: FRESH_WATER_DENSITY = 1000.0_dp
    real(kind=dp), parameter, private :: SALT_WATER_DENSITY = 1025.0_dp
+   real(kind=dp), parameter, private :: CREST_LEVEL = 0.0_dp
+   real(kind=dp), parameter, private :: DROWNED_GATE_LOWER_EDGE_LEVEL = CREST_LEVEL + 0.25_dp
 
 contains
 
@@ -81,7 +83,8 @@ contains
       type(t_GeneralStructure), pointer :: gate
       real(kind=dp) :: q_fresh, q_salt, fu_fresh, ru_fresh
 
-      gate => create_drowned_gate()
+      gate => create_general_structure(lower_edge_level=DROWNED_GATE_LOWER_EDGE_LEVEL)
+      gate%gateopeningwidth = 0.0_dp
       q_fresh = compute(gate, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY, 1.05_dp, 1.0_dp)
       fu_fresh = gate%fu(1, 1)
       ru_fresh = gate%ru(1, 1)
@@ -99,7 +102,8 @@ contains
       type(t_GeneralStructure), pointer :: gate
       real(kind=dp) :: q
 
-      gate => create_drowned_gate()
+      gate => create_general_structure(lower_edge_level=DROWNED_GATE_LOWER_EDGE_LEVEL)
+      gate%gateopeningwidth = 0.0_dp
       q = compute(gate, SALT_WATER_DENSITY, FRESH_WATER_DENSITY, 1.0_dp, 1.0_dp)
 
       call f90_expect_gt(q, 0.0_dp, "At equal water levels, flow should go from salt to fresh water.")
@@ -111,7 +115,8 @@ contains
       type(t_GeneralStructure), pointer :: gate
       real(kind=dp) :: q_forward, q_reverse
 
-      gate => create_drowned_gate()
+      gate => create_general_structure(lower_edge_level=DROWNED_GATE_LOWER_EDGE_LEVEL)
+      gate%gateopeningwidth = 0.0_dp
       ! The density contrast outweighs the opposing 1 cm water level difference.
       q_forward = compute(gate, SALT_WATER_DENSITY, FRESH_WATER_DENSITY, 1.0_dp, 1.01_dp)
       q_reverse = compute(gate, FRESH_WATER_DENSITY, SALT_WATER_DENSITY, 1.01_dp, 1.0_dp)
@@ -128,7 +133,8 @@ contains
       real(kind=dp) :: q_uniform, q_contrast
       integer, parameter :: DROWNED_GATE = 4
 
-      gate => create_drowned_gate()
+      gate => create_general_structure(lower_edge_level=DROWNED_GATE_LOWER_EDGE_LEVEL)
+      gate%gateopeningwidth = 0.0_dp
       q_uniform = compute(gate, FRESH_WATER_DENSITY, FRESH_WATER_DENSITY, 1.05_dp, 1.0_dp)
       call f90_expect_eq(gate%state(1, 1), DROWNED_GATE, "The reference gate should be drowned.")
       q_contrast = compute(gate, SALT_WATER_DENSITY, FRESH_WATER_DENSITY, 1.05_dp, 1.0_dp)
@@ -144,8 +150,8 @@ contains
       type(t_GeneralStructure), pointer :: gate
       real(kind=dp) :: q
 
-      gate => create_drowned_gate()
-      gate%gateLowerEdgeLevel = gate%zs
+      gate => create_general_structure(lower_edge_level=CREST_LEVEL)
+      gate%gateopeningwidth = 0.0_dp
       q = compute(gate, SALT_WATER_DENSITY, FRESH_WATER_DENSITY, 1.0_dp, 1.0_dp)
 
       call f90_expect_near(q, 0.0_dp, 1.0e-12_dp, "A density difference cannot drive flow through a closed gate.")
@@ -161,7 +167,8 @@ contains
       ! The lowest eighth above the crest is 1024 kg/m3 and the rest is fresh.
       real(kind=dp), parameter :: effective_density = 1003.0_dp
 
-      gate => create_drowned_gate()
+      gate => create_general_structure(lower_edge_level=DROWNED_GATE_LOWER_EDGE_LEVEL)
+      gate%gateopeningwidth = 0.0_dp
       q_layered = compute(gate, effective_density, FRESH_WATER_DENSITY, 1.0_dp, 1.0_dp)
       q_uniform = compute(gate, 1024.0_dp, FRESH_WATER_DENSITY, 1.0_dp, 1.0_dp)
 
@@ -178,7 +185,8 @@ contains
       real(kind=dp) :: q_brackish
       real(kind=dp), parameter :: scale = 1.01_dp
 
-      gate => create_drowned_gate()
+      gate => create_general_structure(lower_edge_level=DROWNED_GATE_LOWER_EDGE_LEVEL)
+      gate%gateopeningwidth = 0.0_dp
       q_fresh = compute(gate, 1003.0_dp, FRESH_WATER_DENSITY, 1.0_dp, 1.0_dp)
       q_brackish = compute(gate, 1003.0_dp * scale, FRESH_WATER_DENSITY * scale, 1.0_dp, 1.0_dp)
 
@@ -186,14 +194,6 @@ contains
       call f90_expect_near(q_brackish, q_fresh, 1.0e-10_dp, "Equal density ratios should give equal discharge.")
       call dealloc(gate)
    end subroutine test_genstru_equivalent_density_ratios
-
-   function create_drowned_gate() result(gate)
-      type(t_GeneralStructure), pointer :: gate
-
-      gate => create_general_structure()
-      gate%gateopeningwidth = 0.0_dp
-      gate%gateLowerEdgeLevel = gate%zs + 0.25_dp
-   end function create_drowned_gate
 
    function compute(general_structure, density_left_side, density_right_side, level_left, level_right) result(q)
       type(t_GeneralStructure), pointer, intent(inout) :: general_structure
@@ -288,14 +288,15 @@ contains
       call f90_expect_true(.false., "General structure discharge did not converge in 100 iterations.")
    end function compute
    
-   function create_general_structure() result(general_structure)
+   function create_general_structure(lower_edge_level) result(general_structure)
+      real(kind=dp), optional, intent(in) :: lower_edge_level
       type(t_GeneralStructure), pointer :: general_structure
 
       allocate(general_structure)
       ! Initialize fields as needed
       general_structure%zu1 = 0.0_dp
       general_structure%zu2 = 0.0_dp
-      general_structure%zs = 0.0_dp
+      general_structure%zs = CREST_LEVEL
       general_structure%zd1 = 0.0_dp
       general_structure%zd2 = 0.0_dp
       ! general_structure%ws_actual = 
@@ -306,6 +307,9 @@ contains
       general_structure%wd1 = 100.0_dp
       general_structure%wd2 = 100.0_dp
       general_structure%gateLowerEdgeLevel = 100.0_dp
+      if (present(lower_edge_level)) then
+         general_structure%gateLowerEdgeLevel = lower_edge_level
+      end if
       ! general_structure%gateLowerEdgeLevel_actual = 
       general_structure%cgf_pos = 1.0_dp
       general_structure%cgd_pos = 1.0_dp
