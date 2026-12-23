@@ -16,6 +16,28 @@ module wave_precice_adapter
    private
    public :: precice_adapter_t
 
+   !> Maximum length for preCICE standard name strings stored in quantity_t.
+   integer, parameter :: MAX_STANDARD_NAME_LENGTH = 50
+
+   !> A single quantity that can be exchanged with preCICE.
+   type :: quantity_t
+      character(kind=c_char, len=MAX_STANDARD_NAME_LENGTH) :: standard_name = ''
+      logical :: is_active = .false. !> Flag indicating if this quantity should be exchanged with preCICE
+   end type quantity_t
+
+   !> Container with all quantities used by the adapter.
+   type :: quantities_t
+      ! Writing
+      type(quantity_t) :: height_from = quantity_t(standard_name="wave_significant_height_vector_from_direction", is_active=.true.)
+      type(quantity_t) :: period = quantity_t(standard_name="wave_estimated_peak_period", is_active=.true.)
+      type(quantity_t) :: force = quantity_t(standard_name="wave_force", is_active=.true.)
+      type(quantity_t) :: body_force = quantity_t(standard_name="wave_forcing_term_in_water_body", is_active=.true.)
+      type(quantity_t) :: mass_flux = quantity_t(standard_name="wave_mass_flux", is_active=.true.)
+      type(quantity_t) :: orbital_velocity = quantity_t(standard_name="wave_orbital_velocity", is_active=.true.)
+      type(quantity_t) :: diss_breaking = quantity_t(standard_name="wave_dissipation_surface_breaking", is_active=.true.)
+      type(quantity_t) :: diss_whitecapping = quantity_t(standard_name="wave_dissipation_whitecapping", is_active=.true.)
+   end type quantities_t
+
    !> Concrete preCICE adapter implementation.
    !! Extends `precice_adapter_interface_t`.
    type, extends(precice_adapter_interface_t) :: precice_adapter_t
@@ -30,6 +52,8 @@ module wave_precice_adapter
       real(kind=c_double), dimension(:), allocatable :: mesh_2d_coordinates !< Mesh coordinates: x1,y1,x2,y2,...,xN,yN
       integer(kind=c_int) :: mesh_2d_size = 0_c_int !< Number of vertices in the 2D mesh.
       integer(kind=c_int), dimension(:), allocatable :: vertex_ids_2d !< Vertex ids of the 2D mesh, assigned by preCICE.
+      type(quantities_t) :: quantities
+      real(kind=c_double), dimension(:), allocatable :: buffer
    contains
       procedure :: initialize => precice_adapter_initialize
       procedure :: check_sync_moment => precice_adapter_check_sync_moment
@@ -148,10 +172,158 @@ contains
 
       if (loc(self) >= 0) continue ! Suppress unused error.
 
-      ! pseudo code: write the wave results to preCICE (not implemented yet)
+      call precice_adapter_write_data(self)
+
       call precicef_get_max_time_step_size(max_timestep)
       call precicef_advance(max_timestep)
    end subroutine precice_adapter_write
+
+   !===========================================================================
+   !> Write the wave data.
+   subroutine precice_adapter_write_data(self)
+      use swan_flow_grid_maps
+      use m_alloc, only: realloc
+      use precice, only: precicef_write_data
+
+      class(precice_adapter_t), intent(inout) :: self
+      integer :: i, j, vertex
+
+      ! Wave height and direction are combined in a vector, using dirc and dirs
+      if (self%quantities%height_from%is_active) then
+         call realloc(self%buffer, self%mesh_2d_size * 2, fill=0.0_dp, keepExisting=.false.)
+         vertex = 0
+         do i = 1, size(swan_output_fields%period, dim=1)
+            do j = 1, size(swan_output_fields%period, dim=2)
+               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%dirc(i, j), kind=c_double)
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%dirs(i, j), kind=c_double)
+            end do
+         end do
+         call precicef_write_data(self%mesh_2d_name, self%quantities%height_from%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  self%buffer, len(self%mesh_2d_name), len_trim(self%quantities%height_from%standard_name))
+      end if
+
+      ! Wave period
+      if (self%quantities%period%is_active) then
+         call realloc(self%buffer, self%mesh_2d_size, fill=0.0_dp, keepExisting=.false.)
+         vertex = 0
+         do i = 1, size(swan_output_fields%period, dim=1)
+            do j = 1, size(swan_output_fields%period, dim=2)
+               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%period(i, j), kind=c_double)
+            end do
+         end do
+         call precicef_write_data(self%mesh_2d_name, self%quantities%period%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  self%buffer, len(self%mesh_2d_name), len_trim(self%quantities%period%standard_name))
+      end if
+
+      ! Wave force vector
+      if (self%quantities%force%is_active) then
+         call realloc(self%buffer, self%mesh_2d_size * 2, fill=0.0_dp, keepExisting=.false.)
+         vertex = 0
+         do i = 1, size(swan_output_fields%period, dim=1)
+            do j = 1, size(swan_output_fields%period, dim=2)
+               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%fx(i, j), kind=c_double)
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%fy(i, j), kind=c_double)
+            end do
+         end do
+         call precicef_write_data(self%mesh_2d_name, self%quantities%force%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  self%buffer, len(self%mesh_2d_name), len_trim(self%quantities%force%standard_name))
+      end if
+
+      ! Body force vector
+      if (self%quantities%body_force%is_active) then
+         call realloc(self%buffer, self%mesh_2d_size * 2, fill=0.0_dp, keepExisting=.false.)
+         vertex = 0
+         do i = 1, size(swan_output_fields%period, dim=1)
+            do j = 1, size(swan_output_fields%period, dim=2)
+               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%wsbodyu(i, j), kind=c_double)
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%wsbodyv(i, j), kind=c_double)
+            end do
+         end do
+         call precicef_write_data(self%mesh_2d_name, self%quantities%body_force%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  self%buffer, len(self%mesh_2d_name), len_trim(self%quantities%body_force%standard_name))
+      end if
+
+      ! Mass flux vector
+      if (self%quantities%mass_flux%is_active) then
+         call realloc(self%buffer, self%mesh_2d_size * 2, fill=0.0_dp, keepExisting=.false.)
+         vertex = 0
+         do i = 1, size(swan_output_fields%period, dim=1)
+            do j = 1, size(swan_output_fields%period, dim=2)
+               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%mx(i, j), kind=c_double)
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%my(i, j), kind=c_double)
+            end do
+         end do
+         call precicef_write_data(self%mesh_2d_name, self%quantities%mass_flux%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  self%buffer, len(self%mesh_2d_name), len_trim(self%quantities%mass_flux%standard_name))
+      end if
+
+      ! Orbital velocity
+      if (self%quantities%orbital_velocity%is_active) then
+         call realloc(self%buffer, self%mesh_2d_size, fill=0.0_dp, keepExisting=.false.)
+         vertex = 0
+         do i = 1, size(swan_output_fields%period, dim=1)
+            do j = 1, size(swan_output_fields%period, dim=2)
+               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%ubot(i, j), kind=c_double)
+            end do
+         end do
+         call precicef_write_data(self%mesh_2d_name, self%quantities%orbital_velocity%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  self%buffer, len(self%mesh_2d_name), len_trim(self%quantities%orbital_velocity%standard_name))
+      end if
+
+      ! Dissipation due to surface breaking
+      if (self%quantities%diss_breaking%is_active) then
+         call realloc(self%buffer, self%mesh_2d_size, fill=0.0_dp, keepExisting=.false.)
+         vertex = 0
+         do i = 1, size(swan_output_fields%period, dim=1)
+            do j = 1, size(swan_output_fields%period, dim=2)
+               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%dissip(i, j, 2), kind=c_double)
+            end do
+         end do
+         call precicef_write_data(self%mesh_2d_name, self%quantities%diss_breaking%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  self%buffer, len(self%mesh_2d_name), len_trim(self%quantities%diss_breaking%standard_name))
+      end if
+
+      ! Dissipation due to whitecapping
+      if (self%quantities%diss_whitecapping%is_active) then
+         call realloc(self%buffer, self%mesh_2d_size, fill=0.0_dp, keepExisting=.false.)
+         vertex = 0
+         do i = 1, size(swan_output_fields%period, dim=1)
+            do j = 1, size(swan_output_fields%period, dim=2)
+               if (swan_grids(1)%kcs(i, j) /= 1) cycle ! Skip points that are not part of the computational domain.
+               vertex = vertex + 1
+               self%buffer(vertex) = real(swan_output_fields%dissip(i, j, 3), kind=c_double)
+            end do
+         end do
+         call precicef_write_data(self%mesh_2d_name, self%quantities%diss_whitecapping%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  self%buffer, len(self%mesh_2d_name), len_trim(self%quantities%diss_whitecapping%standard_name))
+      end if
+   end subroutine precice_adapter_write_data
 
    !===========================================================================
    !> Finalize the preCICE adapter and perform preCICE shutdown.
