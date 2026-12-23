@@ -2,9 +2,7 @@
 module test_baroclinic_structure
    use assertions_gtest, only: f90_expect_eq, f90_expect_gt, f90_expect_near
    use precision, only: dp
-   use m_flow, only: au, fu, ru, kmx, rho
    use m_furu_structures, only: furu_structures
-   use unstruc_channel_flow, only: network, ST_GENERAL_ST
 
    implicit none(type, external)
 
@@ -17,6 +15,8 @@ contains
    !$gtest
    !> A density contrast in the lowest eighth above the crest drives a reversible flow.
    subroutine test_furu_structures__stratified_gate_discharge() bind(C)
+      use m_flow, only: au, ru, rho
+
       real(kind=dp) :: forward
 
       call setup_gate()
@@ -37,6 +37,9 @@ contains
    !$gtest
    !> A density contrast must be above the crest and explicitly enabled to drive flow.
    subroutine test_furu_structures__gate_density_below_crest() bind(C)
+      use m_flow, only: rho
+      use unstruc_channel_flow, only: network
+
       call setup_gate()
       rho(3) = 1025.0_dp
       call f90_expect_near(discharge(), 0.0_dp, TOLERANCE, "Salt below the crest cannot drive flow.")
@@ -48,6 +51,8 @@ contains
    !$gtest
    !> Vertically uniform profiles must reproduce the depth-averaged gate solution.
    subroutine test_furu_structures__uniform_gate_2d_3d() bind(C)
+      use m_flow, only: rho, kmx
+
       real(kind=dp) :: q3d
 
       call setup_gate()
@@ -97,6 +102,9 @@ contains
    end subroutine test_furu_structures__effective_structure_density
 
    function discharge() result(q)
+      use m_flow, only: au, fu, ru
+      use unstruc_channel_flow, only: network
+
       real(kind=dp) :: q
 
       ! Start each linearisation from rest. Equal water levels eliminate the FU term.
@@ -116,13 +124,15 @@ contains
    subroutine setup_gate()
       use m_1d_structures, only: initialize_structure_links
       use m_alloc, only: realloc
-      use m_flow, only: kbot, ktop, lbot, ltop, s1, zws, hu, u1, v, q1, frcu, ifrcutp, rhomean, potential_density
+      use m_flow, only: kbot, ktop, lbot, ltop, s1, zws, hu, u1, v, q1, frcu, ifrcutp, rhomean, potential_density, kmx, rho, au, fu, ru
       use m_flowgeom, only: ln, lnx1d, kcu, bl, bob0, wu, dx
       use m_flowparameters, only: jasal, jastructurelayersactive, changeStructureDimensions
       use m_flowtimes, only: dts
       use m_roughness, only: R_CHEZY
       use network_data, only: LINK_2D
       use fm_external_forcings_data, only: ff3
+      use unstruc_channel_flow, only: network, ST_GENERAL_ST
+
       integer :: status
 
       kmx = 3
