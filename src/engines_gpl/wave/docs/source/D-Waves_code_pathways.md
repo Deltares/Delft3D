@@ -84,9 +84,9 @@ To export the adapter's declared preCICE capabilities without loading a model
 or initializing preCICE, run `wave --export-precice-capabilities
 dwaves-capabilities.json` (on Windows, use `wave.exe`). The option must be the
 first argument, followed by one output filename. The export currently lists the
-first-grid mesh and no quantity exchanges. The mesh is marked `is_active: true`
-independently of runtime activity; editing the JSON does not currently change
-model execution.
+first-grid mesh and no quantity exchanges. Its `is_active` flag is reported as
+given, which is `false` because the export selects no coupling; editing the JSON
+does not currently change model execution.
 
 ### D-Flow FM online through DIMR/BMI
 

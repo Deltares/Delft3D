@@ -9,29 +9,33 @@ module test_precice_capabilities
 contains
 
    !$gtest
-   !> Exported selections are enabled independently of runtime activity.
-   subroutine test_export_ignores_runtime_activity() bind(C)
+   !> The export reports the `is_active` flag of every mesh and exchange as given, for both values.
+   subroutine test_export_reports_is_active() bind(C)
       type(mesh_t), dimension(1) :: meshes
       type(quantity_t), dimension(2) :: quantities
-      character(len=:), allocatable :: before, after
+      character(len=:), allocatable :: json
 
       meshes = [mesh_t(name='cells', dimensions=2)]
       quantities = [quantity_t(standard_name='level', mesh_name='cells', direction=DIRECTION_WRITE), &
                     quantity_t(standard_name='another_level', mesh_name='cells', direction=DIRECTION_READ)]
       call f90_expect_false(meshes(1)%is_active, 'Declared meshes are inactive by default')
       call f90_expect_false(any(quantities%is_active), 'Declared quantities are inactive by default')
-      before = capabilities_to_json('fm', 'test', meshes, quantities)
-      meshes%is_active = .true.
-      quantities%is_active = .true.
-      after = capabilities_to_json('fm', 'test', meshes, quantities)
-      call f90_expect_streq(before, after, 'Export ignores runtime activity')
-      call f90_expect_true(index(before, '"provided": true, "is_active": true') > 0, 'Mesh is enabled in the export')
-      call f90_expect_true(index(before, '"name": "level", "mesh": "cells", '// &
-         '"direction": "write", "is_active": true') > 0, 'Inactive runtime quantity is exported as enabled')
-      call f90_expect_true(index(before, '"name": "another_level", "mesh": "cells", '// &
-         '"direction": "read", "is_active": true') > 0, 'Declared read exchange is exported')
-      call f90_expect_eq(index(before, 'implemented'), 0, 'Export has no implementation-status field')
-   end subroutine test_export_ignores_runtime_activity
+
+      json = capabilities_to_json('fm', 'test', meshes, quantities)
+      call f90_expect_true(index(json, '"provided": true, "is_active": false') > 0, 'Inactive mesh is exported as inactive')
+      call f90_expect_true(index(json, '"name": "level", "mesh": "cells", '// &
+         '"direction": "write", "is_active": false') > 0, 'Inactive quantity is exported as inactive')
+
+      meshes(1)%is_active = .true.
+      quantities(2)%is_active = .true.
+      json = capabilities_to_json('fm', 'test', meshes, quantities)
+      call f90_expect_true(index(json, '"provided": true, "is_active": true') > 0, 'Active mesh is exported as active')
+      call f90_expect_true(index(json, '"name": "level", "mesh": "cells", '// &
+         '"direction": "write", "is_active": false') > 0, 'Quantity that stays inactive is still exported as inactive')
+      call f90_expect_true(index(json, '"name": "another_level", "mesh": "cells", '// &
+         '"direction": "read", "is_active": true') > 0, 'Active quantity is exported as active')
+      call f90_expect_eq(index(json, 'implemented'), 0, 'Export has no implementation-status field')
+   end subroutine test_export_reports_is_active
 
    !$gtest
    !> JSON quoting and empty quantity lists are valid for metadata-only adapters.

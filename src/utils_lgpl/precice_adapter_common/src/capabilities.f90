@@ -1,7 +1,6 @@
 !> Declaration-only metadata and JSON export shared by the engine adapters.
-!! The `is_active` components are runtime state and default to `.false.`. The export ignores them and
-!! writes every declared mesh and exchange as active, so the JSON can later be edited to select a subset.
-!! The exported JSON is not currently read back by the adapters.
+!! The export lists every declared mesh and exchange and reports each `is_active` flag as given.
+!! The flags default to `.false.`; the exported JSON is not currently read back by the adapters.
 module precice_adapter_capabilities
    use, intrinsic :: iso_c_binding, only: c_char
 
@@ -23,20 +22,20 @@ module precice_adapter_capabilities
       character(kind=c_char, len=MAX_NAME_LENGTH) :: name = '' !< Default preCICE mesh name.
       integer :: dimensions = 0 !< Number of spatial dimensions.
       logical :: provided = .true. !< Whether the participant provides the mesh rather than receiving it.
-      logical :: is_active = .false. !< Runtime activity; not used to select exported declarations.
+      logical :: is_active = .false. !< Whether the mesh is active; written to the export as given.
    end type mesh_t
 
    !> A declared quantity exchanged on one mesh in one direction.
    type :: quantity_t
       character(kind=c_char, len=MAX_NAME_LENGTH) :: standard_name = '' !< preCICE data name.
-      logical :: is_active = .false. !< Runtime activity; not used to select exported declarations.
+      logical :: is_active = .false. !< Whether the exchange is active; written to the export as given.
       character(kind=c_char, len=MAX_NAME_LENGTH) :: mesh_name = '' !< Default mesh for this exchange.
       character(len=5) :: direction = '' !< `DIRECTION_READ` or `DIRECTION_WRITE`.
    end type quantity_t
 
 contains
 
-   !> Serialize all declarations with selections enabled, regardless of runtime activity.
+   !> Serialize all declared meshes and exchanges, reporting each `is_active` flag as given.
    !! @return JSON snapshot of the declared meshes and directional quantity exchanges.
    function capabilities_to_json(participant, version, meshes, quantities) result(json)
       character(len=*), intent(in) :: participant !< Default participant name.
@@ -60,7 +59,7 @@ contains
          json = json//LF//'    {"name": '//json_string(trim(meshes(i)%name))// &
                 ', "dimensions": '//trim(dimensions)// &
                 ', "provided": '//trim(merge('true ', 'false', meshes(i)%provided))// &
-                ', "is_active": true}'
+                ', "is_active": '//trim(merge('true ', 'false', meshes(i)%is_active))//'}'
       end do
       json = json//LF//'  ],'//LF//'  "quantities": ['
       do i = 1, size(quantities)
@@ -69,7 +68,8 @@ contains
          end if
          json = json//LF//'    {"name": '//json_string(trim(quantities(i)%standard_name))// &
                 ', "mesh": '//json_string(trim(quantities(i)%mesh_name))// &
-                ', "direction": '//json_string(trim(quantities(i)%direction))//', "is_active": true}'
+                ', "direction": '//json_string(trim(quantities(i)%direction))// &
+                ', "is_active": '//trim(merge('true ', 'false', quantities(i)%is_active))//'}'
       end do
       json = json//LF//'  ]'//LF//'}'
    end function capabilities_to_json

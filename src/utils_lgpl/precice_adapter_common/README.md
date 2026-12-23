@@ -75,12 +75,13 @@ Format version 1 contains:
 | `quantities` | Exchange declarations: `name`, `mesh`, `direction`, and `is_active` |
 
 Each quantity entry describes one read or write on a mesh. A quantity used on
-multiple meshes has a separate entry for each exchange. In the descriptor types,
-`is_active` is runtime state and defaults to `.false.` for both meshes and
-quantities. The export ignores it and always writes `"is_active": true`, so the
-file can later be edited to select a subset. The export lists the full declared
-catalogue; it does not include implementation-readiness status. Participants may
-be at different stages of connecting the declared exchanges to runtime paths.
+multiple meshes has a separate entry for each exchange. The export reports the
+`is_active` flag of each mesh and exchange as given. The flags default to
+`.false.` and the export commands do not select a coupling, so their output
+lists every declared mesh and exchange as `"is_active": false`. The export lists
+the full declared catalogue; it does not include implementation-readiness
+status. Participants may be at different stages of connecting the declared
+exchanges to runtime paths.
 
 FM exports three meshes and 43 exchange entries, including `C01` through `C10`
 on both the 3D and source/sink meshes.
