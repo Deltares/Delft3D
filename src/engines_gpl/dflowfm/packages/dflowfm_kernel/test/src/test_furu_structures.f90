@@ -56,7 +56,7 @@ contains
 
       real(kind=dp) :: forward
 
-      call setup_gate()
+      call setup_two_columns_and_gate()
 
       rho(LEFT_MIDDLE_LAYER) = SALT_WATER_DENSITY
       forward = discharge()
@@ -78,7 +78,7 @@ contains
       use m_flow, only: rho
       use unstruc_channel_flow, only: network
 
-      call setup_gate()
+      call setup_two_columns_and_gate()
 
       rho(LEFT_BOTTOM_LAYER) = SALT_WATER_DENSITY
       call f90_expect_near(discharge(), 0.0_dp, TOLERANCE, "Salt below the crest cannot drive flow.")
@@ -95,7 +95,7 @@ contains
 
       real(kind=dp) :: q3d
 
-      call setup_gate()
+      call setup_two_columns_and_gate()
 
       rho(LEFT_BOTTOM_LAYER:LEFT_TOP_LAYER) = SALT_WATER_DENSITY
       q3d = discharge()
@@ -162,7 +162,7 @@ contains
       q = au(1) * ru(1)
    end function discharge
 
-   subroutine setup_gate()
+   subroutine setup_two_columns_and_gate()
       use m_1d_structures, only: initialize_structure_links
       use m_alloc, only: realloc
       use m_flow, only: kbot, ktop, lbot, ltop, s1, zws, hu, u1, v, q1, frcu, ifrcutp, rhomean, potential_density, kmx, rho, au, fu, ru
@@ -252,5 +252,5 @@ contains
          gate%cwd_neg = 1.0_dp
          gate%mugf_neg = 1.0_dp
       end associate
-   end subroutine setup_gate
+   end subroutine setup_two_columns_and_gate
 end module test_furu_structures
