@@ -83,11 +83,6 @@ object LinuxBuild : BuildType({
                 #!/usr/bin/env bash
                 source /etc/bashrc
                 set -eo pipefail
-                export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:${'$'}PKG_CONFIG_PATH
-                export LD_LIBRARY_PATH=/usr/local/lib:${'$'}LD_LIBRARY_PATH
-                export CMAKE_PREFIX_PATH=/usr/local:${'$'}CMAKE_PREFIX_PATH
-                export CMAKE_INCLUDE_PATH=/usr/local/include:${'$'}CMAKE_INCLUDE_PATH
-                export CMAKE_LIBRARY_PATH=/usr/local/lib:${'$'}CMAKE_LIBRARY_PATH
 
                 # Initialize Conan and install pre-built dependencies from Nexus
                 python run_conan.py initialize deltares --ci
@@ -108,11 +103,6 @@ object LinuxBuild : BuildType({
                 #!/usr/bin/env bash
                 source /etc/bashrc
                 set -eo pipefail
-                export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:${'$'}PKG_CONFIG_PATH
-                export LD_LIBRARY_PATH=/usr/local/lib:${'$'}LD_LIBRARY_PATH
-                export CMAKE_PREFIX_PATH=/usr/local:${'$'}CMAKE_PREFIX_PATH
-                export CMAKE_INCLUDE_PATH=/usr/local/include:${'$'}CMAKE_INCLUDE_PATH
-                export CMAKE_LIBRARY_PATH=/usr/local/lib:${'$'}CMAKE_LIBRARY_PATH
 
                 python run_conan.py initialize deltares --ci
                 python build.py --config flow2d3d-sp --build --build-type %build_type% --ci --build-dir build_flow2d3d_sp --install-dir build_flow2d3d_sp/install
