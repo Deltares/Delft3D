@@ -56,9 +56,10 @@ contains
 
       logical :: inside_polyline
       integer :: n
+      real(kind=dp) :: unused_z
 
       do N = 1, NPL
-         call interpolateOnPolyline(XHO, YHO, YHO, DPL, NO, XH(N), YH(N), YH(N), DPLA(N), inside_polyline)
+         call interpolateOnPolyline(XHO, YHO, YHO, DPL, NO, XH(N), YH(N), unused_z, DPLA(N), inside_polyline)
       end do
 
    end subroutine mapToPolyline

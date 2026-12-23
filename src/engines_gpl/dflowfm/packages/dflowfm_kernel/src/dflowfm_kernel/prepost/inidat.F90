@@ -184,7 +184,7 @@ contains
 
       KMAX = 1
       LMAX = 1
-      call INCREASENETW(KMAX, LMAX)
+      call INCREASENETW(K0=1, L0=1)
 
       call INCREASEPOL(MAXPOL, 0)
 !write (*,*) 'increased pols'

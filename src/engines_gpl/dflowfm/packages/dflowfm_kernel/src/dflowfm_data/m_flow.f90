@@ -643,6 +643,8 @@ contains
       samerr = 0.0_dp !< vol1tot - vol0tot - vinbnd + voutbnd - vincel + voutcel   (m3)
 
       voltot(:) = 0.0_dp
+      volcur(:) = 0.0_dp
+      cumvolcur(:) = 0.0_dp
       voltotname(IDX_VOLTOT) = 'total_volume'
       voltotname(IDX_STOR) = 'storage'
       voltotname(IDX_VOLERR) = 'volume_error'

@@ -43,7 +43,7 @@ contains
    subroutine Triangulatesamplestonetwork(JADOORLADEN)
       use precision, only: dp
       use m_checktriangle, only: checktriangle
-      use m_netw, only: numk, numl, kn, xk, yk, zk, nb, LMAX, KMAX
+      use m_netw, only: numk, numl, kn, xk, yk, zk, nb, LMAX
       use M_SAMPLES
       use m_ec_triangle
       use M_ALLOC
@@ -240,7 +240,7 @@ contains
 
          if (L > LMAX) then
             write (*, *) 'INCREASENETW(KMAX, INT(1.2_dp*NUML) )', NUML
-            call INCREASENETW(KMAX, int(1.2_dp * NUML))
+            call INCREASENETW(L0=int(1.2_dp * NUML))
          end if
 
       end do

@@ -125,7 +125,7 @@ module m_general_structure
 contains
 
    !> compute FU, RU and AU for a single flow link in a general structure.
-   subroutine compute_general_structure(genstr, direction, L0, maxWidth, bob0, fuL, ruL, auL, as1, as2, structwidth, s1m1, s1m2, &
+   subroutine compute_general_structure(genstr, direction, L0, link_width, bob0, fuL, ruL, auL, as1, as2, s1m1, s1m2, &
                                         qtotal, Cz, dxL, dt, SkipDimensionChecks)
       ! modules
       use precision, only: compareReal
@@ -134,14 +134,13 @@ contains
       type(t_GeneralStructure), pointer, intent(inout) :: genstr !< Derived type containing general structure information.
       integer, intent(in) :: direction !< Orientation of flow link w.r.t. the structure. (1 for same direction, -1 for reverse.)
       integer, intent(in) :: L0 !< Local link index.
-      real(kind=dp), intent(inout) :: maxWidth !< Maximal width of the structure. Normally the the width of the flow link.
+      real(kind=dp), intent(in) :: link_width !< Width of the flow link at the structure.
       real(kind=dp), dimension(2), intent(in) :: bob0 !< Bed level of channel upstream and downstream of the structure.
       real(kind=dp), intent(out) :: fuL !< fu component of momentum equation.
       real(kind=dp), intent(out) :: ruL !< Right hand side component of momentum equation.
       real(kind=dp), intent(inout) :: auL !< Flow area of structure opening.
       real(kind=dp), intent(in) :: as1 !< (Geometrical) upstream flow area.
       real(kind=dp), intent(in) :: as2 !< (Geometrical) downstream flow area.
-      real(kind=dp), intent(out) :: structwidth !< Flow width of structure.
       real(kind=dp), intent(in) :: s1m1 !< (Geometrical) upstream water level.
       real(kind=dp), intent(in) :: s1m2 !< (Geometrical) downstream water level.
       real(kind=dp), intent(in) :: qtotal !< Total discharge (in case of a compound structure this is not equal to
@@ -199,6 +198,8 @@ contains
       real(kind=dp), dimension(3) :: ru
       real(kind=dp), dimension(3) :: au
       real(kind=dp) :: width_correction_factor
+      real(kind=dp) :: structure_width
+      real(kind=dp) :: max_width ! link_width, or the structure width when dimension checks are skipped
 
       !
       !
@@ -210,9 +211,10 @@ contains
 
       if (.not. SkipDimensionChecks) then
          crest = max(bob0(1), bob0(2), genstr%zs)
+         max_width = link_width
       else
          crest = genstr%zs
-         maxwidth = genstr%ws
+         max_width = genstr%ws
       end if
 
       gle = max(crest, genstr%gateLowerEdgeLevel)
@@ -257,7 +259,7 @@ contains
       end if
 
       
-      call flgtar(genstr, L0, maxWidth, bobstru, direction * flowDir, zs, wstr, w2, wsd, zb2, ds1, ds2, cgf, cgd, cwf, cwd, mugf, lambda)
+      call flgtar(genstr, L0, max_width, bobstru, direction * flowDir, zs, wstr, w2, wsd, zb2, ds1, ds2, cgf, cgd, cwf, cwd, mugf, lambda)
       !
       rhoast = rhoright / rholeft
       if (flowDir < 0.0_dp) rhoast = 1.0_dp / rhoast
@@ -280,7 +282,7 @@ contains
          dg = gle - zs
 
          u1L = ru(1) - fu(1) * dsL
-         call flqhgs(fu(1), ru(1), u1L, dxL, dt, structwidth, au(1), flowDir, &
+         call flqhgs(fu(1), ru(1), u1L, dxL, dt, structure_width, au(1), flowDir, &
                      hu, hd, uu, zs, wstr, w2, wsd, zb2, ds1, ds2, dg, &
                      rhoast, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(1, L0), velheight)
          ! The flow area is now based ont the corrected structure width. Set au now to the correct value:
@@ -316,7 +318,7 @@ contains
          zgate = gle + genstr%gatedoorheight
          u1L = ru(2) - fu(2) * dsL
 
-         call flqhgs(fu(2), ru(2), u1L, dxL, dt, structwidth, au(2), flowDir, &
+         call flqhgs(fu(2), ru(2), u1L, dxL, dt, structure_width, au(2), flowDir, &
                      hu, hd, uu, zgate, wstr, w2, wsd, zb2, ds1, ds2, dg, &
                      rhoast, cgf, cgd, cwf, cwd, mugf, 0.0_dp, 0.0_dp, dx_struc, ds, genstr%state(2, L0), velheight)
          ! The flow area is now based ont the corrected structure width. Set au now to the correct value:
@@ -335,7 +337,7 @@ contains
          dg = huge(1.0_dp)
          u1L = ru(3) - fu(3) * dsL
          
-         call flqhgs(fu(3), ru(3), u1L, dxL, dt, structwidth, au(3), flowDir, &
+         call flqhgs(fu(3), ru(3), u1L, dxL, dt, structure_width, au(3), flowDir, &
                      hu, hd, uu, zs, width_correction_factor * wstr, w2, wsd, zb2, ds1, ds2, dg, &
                      rhoast, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(3, L0), velheight)
          ! The flow area is now based ont the corrected structure width. Set au now to the correct value:

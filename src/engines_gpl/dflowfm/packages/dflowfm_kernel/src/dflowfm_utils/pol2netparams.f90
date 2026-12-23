@@ -68,9 +68,10 @@ contains
       ierror = 1
 
 !  get reference point: first non-missing
-      i = 1
-      do while (i <= NPL .and. (xpl(i) == DMISS .or. ypl(i) == DMISS))
-         i = i + 1
+      do i = 1, NPL
+         if (xpl(i) /= DMISS .and. ypl(i) /= DMISS) then
+            exit
+         end if
       end do
 
 !  check if point was found
