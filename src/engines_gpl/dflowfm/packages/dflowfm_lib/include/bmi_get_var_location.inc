@@ -36,6 +36,8 @@ select case(var_name)
     location_name = "face"
   case("twav")
     location_name = "face"
+  case("twavcom")
+    location_name = "face"
   case("uorb")
     location_name = "face"
   case("bodsed")
@@ -170,15 +172,45 @@ select case(var_name)
     location_name = "face"
   case("Qsunmap")
     location_name = "face"
+  case("spatial_secchi_depth")
+    location_name = "face"
   case("zbndz")
     location_name = "edge"
   case("zbndu")
     location_name = "edge"
   case("zbndq")
     location_name = "edge"
+  case("turbulent_kinetic_energy_wu_old")
+    location_name = ""
+  case("turbulent_kinetic_energy_wu")
+    location_name = "edge"
   case("turkin1")
     location_name = "edge"
+  case("turbulent_kinetic_energy_dissipation_rate_wu_old")
+    location_name = ""
+  case("turbulent_kinetic_energy_dissipation_rate_wu")
+    location_name = ""
+  case("turbulent_kinetic_energy_ws_old")
+    location_name = "face"
+  case("turbulent_kinetic_energy_ws")
+    location_name = "face"
+  case("turbulent_kinetic_energy_dissipation_rate_ws_old")
+    location_name = "face"
+  case("turbulent_kinetic_energy_dissipation_rate_ws")
+    location_name = "face"
   case("vicwws")
+    location_name = "face"
+  case("vicwws_total")
+    location_name = "face"
+  case("difwws")
+    location_name = "face"
+  case("difwws_total")
+    location_name = "face"
+  case("sum_of_discharge_times_turbulent_kinetic_energy_ws")
+    location_name = "face"
+  case("sum_of_discharge_times_turbulent_dissipation_ws")
+    location_name = "face"
+  case("sum_of_inflowing_discharges_ws")
     location_name = "face"
   case("rnveg")
     location_name = "face"
@@ -206,6 +238,32 @@ select case(var_name)
     location_name = "edge"
   case("Ltop")
     location_name = "edge"
+  case("laydefnr")
+    location_name = ""
+  case("laytyp")
+    location_name = ""
+  case("laymx")
+    location_name = ""
+  case("nrlayn")
+    location_name = ""
+  case("nlaybn")
+    location_name = ""
+  case("zslay")
+    location_name = ""
+  case("wflaynod")
+    location_name = ""
+  case("indlaynod")
+    location_name = ""
+  case("dkx")
+    location_name = ""
+  case("sdkx")
+    location_name = ""
+  case("ustb")
+    location_name = ""
+  case("ustw")
+    location_name = ""
+  case("ustbc")
+    location_name = ""
   case("s0")
     location_name = "face"
   case("s1")
@@ -221,6 +279,8 @@ select case(var_name)
   case("vol0")
     location_name = "face"
   case("vol1_f")
+    location_name = "face"
+  case("vol0_f")
     location_name = "face"
   case("hs")
     location_name = "face"
@@ -252,7 +312,35 @@ select case(var_name)
     location_name = "edge"
   case("q1_main")
     location_name = "edge"
+  case("q1_floodplain1")
+    location_name = "edge"
+  case("q1_floodplain2")
+    location_name = "edge"
+  case("map_fixed_weir_energy_loss")
+    location_name = "edge"
   case("au")
+    location_name = "edge"
+  case("au_main")
+    location_name = "edge"
+  case("au_floodplain1")
+    location_name = "edge"
+  case("au_floodplain2")
+    location_name = "edge"
+  case("hydraulic_radius")
+    location_name = "edge"
+  case("hydraulic_radius_main")
+    location_name = "edge"
+  case("hydraulic_radius_floodplain1")
+    location_name = "edge"
+  case("hydraulic_radius_floodplain2")
+    location_name = "edge"
+  case("flow_width")
+    location_name = "edge"
+  case("flow_width_main")
+    location_name = "edge"
+  case("flow_width_floodplain1")
+    location_name = "edge"
+  case("flow_width_floodplain2")
     location_name = "edge"
   case("au_nostrucs")
     location_name = "edge"
@@ -260,10 +348,28 @@ select case(var_name)
     location_name = "edge"
   case("frcu")
     location_name = "edge"
+  case("frcu_mor")
+    location_name = "edge"
+  case("czu_main")
+    location_name = "edge"
+  case("czu_floodplain1")
+    location_name = "edge"
+  case("czu_floodplain2")
+    location_name = "edge"
+  case("dynveg")
+    location_name = "edge"
   case("viusp")
     location_name = "edge"
   case("diusp")
     location_name = "edge"
+  case("fu")
+    location_name = ""
+  case("ru")
+    location_name = ""
+  case("bb")
+    location_name = ""
+  case("dd")
+    location_name = ""
   case("ndxi")
     location_name = ""
   case("ndx1db")

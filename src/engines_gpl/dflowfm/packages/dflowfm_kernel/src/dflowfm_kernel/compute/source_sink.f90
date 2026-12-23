@@ -79,8 +79,6 @@ module m_source_sink
       ! Source/sink miscellaneous variables.
       integer, dimension(:), allocatable :: max_xy_points !< [-] Maximum number of points per source/sink in x, y. Used for array dimensions.
       logical, dimension(:), allocatable :: is_normal !< [-] Logical array indicating if a source/sink is normal (excluding bubblescreens).
-      logical :: add_k_to_turkin = .false. !< [-] Add k of source/sink to turkin.
-
       ! Cumulative volume and discharge variables. Used in output and for waq coupling.
       real(kind=dp), dimension(:), allocatable :: cumulative_volume !< [m3] Cumulative volume at each source/sink from Tstart to now. {size=(self%num_total)}
       real(kind=dp), dimension(:), allocatable :: cumulative_volume_previous !< [m3] Cumulative volume at each source/sink from Tstart to the previous His-output time. {size=(self%num_total)}
