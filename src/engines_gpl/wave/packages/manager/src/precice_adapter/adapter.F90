@@ -192,8 +192,8 @@ contains
       if (self%quantities%height_from%is_active) then
          call realloc(self%buffer, self%mesh_2d_size * 2, fill=0.0_dp, keepExisting=.false.)
          vertex = 0
-         do j = 1, size(swan_output_fields%period, dim=2)
-            do i = 1, size(swan_output_fields%period, dim=1)
+         do j = 1, size(swan_output_fields%dirc, dim=2)
+            do i = 1, size(swan_output_fields%dirc, dim=1)
                if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%dirc(i, j), kind=c_double)
@@ -210,8 +210,8 @@ contains
       if (self%quantities%period%is_active) then
          call realloc(self%buffer, self%mesh_2d_size, fill=0.0_dp, keepExisting=.false.)
          vertex = 0
-         do i = 1, size(swan_output_fields%period, dim=1)
-            do j = 1, size(swan_output_fields%period, dim=2)
+         do j = 1, size(swan_output_fields%period, dim=2)
+            do i = 1, size(swan_output_fields%period, dim=1)
                if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%period(i, j), kind=c_double)
@@ -226,8 +226,8 @@ contains
       if (self%quantities%force%is_active) then
          call realloc(self%buffer, self%mesh_2d_size * 2, fill=0.0_dp, keepExisting=.false.)
          vertex = 0
-         do i = 1, size(swan_output_fields%period, dim=1)
-            do j = 1, size(swan_output_fields%period, dim=2)
+         do j = 1, size(swan_output_fields%fx, dim=2)
+            do i = 1, size(swan_output_fields%fx, dim=1)
                if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%fx(i, j), kind=c_double)
@@ -244,8 +244,8 @@ contains
       if (self%quantities%body_force%is_active) then
          call realloc(self%buffer, self%mesh_2d_size * 2, fill=0.0_dp, keepExisting=.false.)
          vertex = 0
-         do i = 1, size(swan_output_fields%period, dim=1)
-            do j = 1, size(swan_output_fields%period, dim=2)
+         do j = 1, size(swan_output_fields%wsbodyu, dim=2)
+            do i = 1, size(swan_output_fields%wsbodyu, dim=1)
                if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%wsbodyu(i, j), kind=c_double)
@@ -262,8 +262,8 @@ contains
       if (self%quantities%mass_flux%is_active) then
          call realloc(self%buffer, self%mesh_2d_size * 2, fill=0.0_dp, keepExisting=.false.)
          vertex = 0
-         do i = 1, size(swan_output_fields%period, dim=1)
-            do j = 1, size(swan_output_fields%period, dim=2)
+         do j = 1, size(swan_output_fields%mx, dim=2)
+            do i = 1, size(swan_output_fields%mx, dim=1)
                if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%mx(i, j), kind=c_double)
@@ -280,8 +280,8 @@ contains
       if (self%quantities%orbital_velocity%is_active) then
          call realloc(self%buffer, self%mesh_2d_size, fill=0.0_dp, keepExisting=.false.)
          vertex = 0
-         do i = 1, size(swan_output_fields%period, dim=1)
-            do j = 1, size(swan_output_fields%period, dim=2)
+         do j = 1, size(swan_output_fields%ubot, dim=2)
+            do i = 1, size(swan_output_fields%ubot, dim=1)
                if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%ubot(i, j), kind=c_double)
@@ -296,8 +296,8 @@ contains
       if (self%quantities%diss_breaking%is_active) then
          call realloc(self%buffer, self%mesh_2d_size, fill=0.0_dp, keepExisting=.false.)
          vertex = 0
-         do i = 1, size(swan_output_fields%period, dim=1)
-            do j = 1, size(swan_output_fields%period, dim=2)
+         do j = 1, size(swan_output_fields%dissip, dim=2)
+            do i = 1, size(swan_output_fields%dissip, dim=1)
                if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%dissip(i, j, 2), kind=c_double)
@@ -312,8 +312,8 @@ contains
       if (self%quantities%diss_whitecapping%is_active) then
          call realloc(self%buffer, self%mesh_2d_size, fill=0.0_dp, keepExisting=.false.)
          vertex = 0
-         do i = 1, size(swan_output_fields%period, dim=1)
-            do j = 1, size(swan_output_fields%period, dim=2)
+         do j = 1, size(swan_output_fields%dissip, dim=2)
+            do i = 1, size(swan_output_fields%dissip, dim=1)
                if (swan_grids(1)%kcs(i, j) == 0) cycle ! Skip points that are not part of the computational domain.
                vertex = vertex + 1
                self%buffer(vertex) = real(swan_output_fields%dissip(i, j, 3), kind=c_double)
