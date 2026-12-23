@@ -54,7 +54,7 @@ module m_heatfluxes
    integer :: rho_water_in_wind_stress !< Use rhomean or local (surface) density of model in windstress: 0,1
    integer, parameter :: RHO_MEAN = 0 !< Use rhomean in windstress
 
-   real(kind=dp), dimension(:), allocatable, target :: qsunmap !< [W/m2] solar radiation reaching water surface {"location": "face", "shape": ["ndx"]}
+   real(kind=dp), dimension(:), allocatable, target :: qsunmap !< [W/m2] solar radiation reaching water surface {"name": "Qsunmap", "location": "face", "shape": ["ndx"]}
    real(kind=dp), dimension(:), allocatable :: qevamap
    real(kind=dp), dimension(:), allocatable :: qconmap
    real(kind=dp), dimension(:), allocatable :: qlongmap

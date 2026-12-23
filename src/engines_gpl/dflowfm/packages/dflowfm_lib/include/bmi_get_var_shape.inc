@@ -38,6 +38,8 @@
        shape(1) = ndx
     case("twav")
        shape(1) = ndx
+    case("twavcom")
+       shape(1) = ndx
     case("uorb")
        shape(1) = ndx
     case("bodsed")
@@ -187,15 +189,45 @@
        shape(1) = ndx
     case("Qsunmap")
        shape(1) = ndx
+    case("spatial_secchi_depth")
+       shape(1) = ndx
     case("zbndz")
        shape(1) = nbndz
     case("zbndu")
        shape(1) = nbndu
     case("zbndq")
        shape(1) = nbndu
+    case("turbulent_kinetic_energy_wu_old")
+       shape(1) = lnkx
+    case("turbulent_kinetic_energy_wu")
+       shape(1) = lnkx
     case("turkin1")
        shape(1) = lnkx
+    case("turbulent_kinetic_energy_dissipation_rate_wu_old")
+       shape(1) = lnkx
+    case("turbulent_kinetic_energy_dissipation_rate_wu")
+       shape(1) = lnkx
+    case("turbulent_kinetic_energy_ws_old")
+       shape(1) = ndkx
+    case("turbulent_kinetic_energy_ws")
+       shape(1) = ndkx
+    case("turbulent_kinetic_energy_dissipation_rate_ws_old")
+       shape(1) = ndkx
+    case("turbulent_kinetic_energy_dissipation_rate_ws")
+       shape(1) = ndkx
     case("vicwws")
+       shape(1) = ndkx
+    case("vicwws_total")
+       shape(1) = ndkx
+    case("difwws")
+       shape(1) = ndkx
+    case("difwws_total")
+       shape(1) = ndkx
+    case("sum_of_discharge_times_turbulent_kinetic_energy_ws")
+       shape(1) = ndkx
+    case("sum_of_discharge_times_turbulent_dissipation_ws")
+       shape(1) = ndkx
+    case("sum_of_inflowing_discharges_ws")
        shape(1) = ndkx
     case("rnveg")
        shape(1) = ndkx
@@ -223,6 +255,35 @@
        shape(1) = lnx
     case("Ltop")
        shape(1) = lnx
+    case("laydefnr")
+       shape(1) = lnx
+    case("laytyp")
+       shape(1) = mxlaydefs
+    case("laymx")
+       shape(1) = mxlaydefs
+    case("nrlayn")
+       shape(1) = ndx
+    case("nlaybn")
+       shape(1) = ndx
+    case("zslay")
+       shape(2) = size(zslay, 1)
+       shape(1) = mxlaydefs
+    case("wflaynod")
+       shape(2) = 3
+       shape(1) = ndx
+    case("indlaynod")
+       shape(2) = 3
+       shape(1) = ndx
+    case("dkx")
+       shape(1) = ndx
+    case("sdkx")
+       shape(1) = ndx
+    case("ustb")
+       shape(1) = lnx
+    case("ustw")
+       shape(1) = lnx
+    case("ustbc")
+       shape(1) = numk
     case("s0")
        shape(1) = ndx
     case("s1")
@@ -234,11 +295,13 @@
     case("a1")
        shape(1) = ndx
     case("vol1")
-       shape(1) = ndx
+       shape(1) = ndkx
     case("vol0")
-       shape(1) = ndx
+       shape(1) = ndkx
     case("vol1_f")
-       shape(1) = ndx
+       shape(1) = ndkx
+    case("vol0_f")
+       shape(1) = ndkx
     case("hs")
        shape(1) = ndx
     case("ucx")
@@ -269,7 +332,35 @@
        shape(1) = lnkx
     case("q1_main")
        shape(1) = lnkx
+    case("q1_floodplain1")
+       shape(1) = lnkx
+    case("q1_floodplain2")
+       shape(1) = lnkx
+    case("map_fixed_weir_energy_loss")
+       shape(1) = lnkx
     case("au")
+       shape(1) = lnkx
+    case("au_main")
+       shape(1) = lnkx
+    case("au_floodplain1")
+       shape(1) = lnkx
+    case("au_floodplain2")
+       shape(1) = lnkx
+    case("hydraulic_radius")
+       shape(1) = lnkx
+    case("hydraulic_radius_main")
+       shape(1) = lnkx
+    case("hydraulic_radius_floodplain1")
+       shape(1) = lnkx
+    case("hydraulic_radius_floodplain2")
+       shape(1) = lnkx
+    case("flow_width")
+       shape(1) = lnkx
+    case("flow_width_main")
+       shape(1) = lnkx
+    case("flow_width_floodplain1")
+       shape(1) = lnkx
+    case("flow_width_floodplain2")
        shape(1) = lnkx
     case("au_nostrucs")
        shape(1) = lnkx
@@ -277,10 +368,28 @@
        shape(1) = lnx
     case("frcu")
        shape(1) = lnx
+    case("frcu_mor")
+       shape(1) = lnx
+    case("czu_main")
+       shape(1) = lnkx
+    case("czu_floodplain1")
+       shape(1) = lnkx
+    case("czu_floodplain2")
+       shape(1) = lnkx
+    case("dynveg")
+       shape(1) = lnx
     case("viusp")
        shape(1) = lnx
     case("diusp")
        shape(1) = lnx
+    case("fu")
+       shape(1) = lnx
+    case("ru")
+       shape(1) = lnx
+    case("bb")
+       shape(1) = ndx
+    case("dd")
+       shape(1) = ndx
     case("ndxi")
        shape(1) = 0
     case("ndx1db")
