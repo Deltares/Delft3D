@@ -40,6 +40,7 @@ module m_flow
    use m_ship
    use m_turbulence
    use m_vegetation
+   use iso_c_binding, only: c_bool
 
    implicit none(type, external)
 
@@ -74,12 +75,13 @@ module m_flow
    integer, parameter :: STRETCH_UNDEFINED = -999 !< [-] Undefined stretching type.
    integer :: stretch_type = STRETCH_UNDEFINED !< [-] Stretching type for layers.
 
-   integer :: iturbulencemodel !< [-] Turbulence model to be used (0 = none, 1 = constant, 2 = algebraic, 3 = k-eps, 4 = k-tau).
+   integer :: iturbulencemodel !< [-] Turbulence model (0=none, 1=constant, 2=algebraic, 3=k-eps, 4=k-tau, 5=cell-centered k-eps).
    integer, parameter :: TURBULENCE_MODEL_NONE = 0 !< [-] No turbulence model.
    integer, parameter :: TURBULENCE_MODEL_CONSTANT = 1 !< [-] Constant turbulence model.
    integer, parameter :: TURBULENCE_MODEL_ALGEBRAIC = 2 !< [-] Algebraic turbulence model.
-   integer, parameter :: TURBULENCE_MODEL_KEPS = 3 !< [-] k-epsilon turbulence model, computed on flow links.
+   integer, parameter :: TURBULENCE_MODEL_KEPS_FLOW_LINKS = 3 !< [-] k-epsilon turbulence model, computed on flow links.
    integer, parameter :: TURBULENCE_MODEL_KTAU = 4 !< [-] k-tau turbulence model.
+   integer, parameter :: TURBULENCE_MODEL_KEPS_CELL_CENTERS = 5 !< [-] k-epsilon turbulence model, computed at cell centers.
 
    real(kind=dp) :: tur_time_int_factor = 0 !< [-] Turbulence time integration factor for using LAX-based-scheme (0.0 - 1.0) for turbulent quantities (0.0: flow links, 0.5: fifty-fifty, 1.0: flow nodes).
    integer :: tur_time_int_method = TURB_LAX_CONNECTED !< [-] Where to apply tur_time_int_factor (1: apply to all cells, 2: only when vertical layers are horizontally connected).
@@ -128,20 +130,20 @@ module m_flow
    integer, allocatable, dimension(:) :: kmxc !< [-] As kmxn, for cornerpoints.
 
    integer :: mxlaydefs = 4 !< [-] Maximum number of layering definitions.
-   integer, allocatable, dimension(:) :: laydefnr !< [-] Pointer to laydef, if positive to unique laydef, otherwise interpolate in 1, 2, and 3. {"shape": ["lnx"]}
-   integer, allocatable, dimension(:) :: laytyp !< [-] 1 = sigma, 2 = z. {"shape": ["mxlaydefs"]}
-   integer, allocatable, dimension(:) :: laymx !< [-] Maximum number of layers. {"shape": ["mxlaydefs"]}
-   integer, allocatable, dimension(:) :: nrlayn !< [-] Maximum number of layers. {"shape": ["ndx"]}
-   integer, allocatable, dimension(:) :: nlaybn !< [-] Bed layer number. {"shape": ["ndx"]}
-   real(kind=dp), allocatable, dimension(:, :) :: zslay !< [-] Z or S coordinate. {"shape": [":","mxlaydefs"]}
-   real(kind=dp), allocatable, dimension(:, :) :: wflaynod !< [-] Weight factors for flow nodes in indlaynod. {"shape": ["3","ndx"]}
-   integer, allocatable, dimension(:, :) :: indlaynod !< [-] For each flow node: indices of nearest flownodes that have a layer definition. {"shape": ["3","ndx"]}
-   real(kind=dp), allocatable, dimension(:) :: dkx !< [-] Sigma level of interface height; only used in density controlled sigma-layers (layertype == LAYTP_DENS_SIGMA). {"shape": ["ndx"]}
-   real(kind=dp), allocatable, dimension(:) :: sdkx !< [-] Sum of ..; only used in density controlled sigma-layers (layertype == LAYTP_DENS_SIGMA). {"shape": ["ndx"]}
+   integer, allocatable, dimension(:), target :: laydefnr !< [-] Pointer to laydef, if positive to unique laydef, otherwise interpolate in 1, 2, and 3. {"shape": ["lnx"]}
+   integer, allocatable, dimension(:), target :: laytyp !< [-] 1 = sigma, 2 = z. {"shape": ["mxlaydefs"]}
+   integer, allocatable, dimension(:), target :: laymx !< [-] Maximum number of layers. {"shape": ["mxlaydefs"]}
+   integer, allocatable, dimension(:), target :: nrlayn !< [-] Maximum number of layers. {"shape": ["ndx"]}
+   integer, allocatable, dimension(:), target :: nlaybn !< [-] Bed layer number. {"shape": ["ndx"]}
+   real(kind=dp), allocatable, dimension(:, :), target :: zslay !< [-] Z or S coordinate. {"shape": ["size(zslay, 1)", "mxlaydefs"]}
+   real(kind=dp), allocatable, dimension(:, :), target :: wflaynod !< [-] Weight factors for flow nodes in indlaynod. {"shape": ["3","ndx"]}
+   integer, allocatable, dimension(:, :), target :: indlaynod !< [-] For each flow node: indices of nearest flownodes that have a layer definition. {"shape": ["3","ndx"]}
+   real(kind=dp), allocatable, dimension(:), target :: dkx !< [-] Sigma level of interface height; only used in density controlled sigma-layers (layertype == LAYTP_DENS_SIGMA). {"shape": ["ndx"]}
+   real(kind=dp), allocatable, dimension(:), target :: sdkx !< [-] Sum of ..; only used in density controlled sigma-layers (layertype == LAYTP_DENS_SIGMA). {"shape": ["ndx"]}
 
-   real(kind=dp), allocatable, dimension(:) :: ustb !< [m/s] Ustar at Lbot. {"shape": ["lnx"]}
-   real(kind=dp), allocatable, dimension(:) :: ustw !< [m/s] Ustar at Ltop. {"shape": ["lnx"]}
-   real(kind=dp), allocatable, dimension(:) :: ustbc !< [m/s] Ustar at bed at netnodes. {"shape": ["numk"]}
+   real(kind=dp), allocatable, dimension(:), target :: ustb !< [m/s] Ustar at Lbot. {"shape": ["lnx"]}
+   real(kind=dp), allocatable, dimension(:), target :: ustw !< [m/s] Ustar at Ltop. {"shape": ["lnx"]}
+   real(kind=dp), allocatable, dimension(:), target :: ustbc !< [m/s] Ustar at bed at netnodes. {"shape": ["numk"]}
 
    integer :: nsigma
 
@@ -152,12 +154,12 @@ module m_flow
    real(kind=dp), allocatable, target, dimension(:) :: s1 !< [m] Waterlevel at end of timestep. {"location": "face", "shape": ["ndx"]}
    real(kind=dp), allocatable, target, dimension(:) :: s1max !< [m] Maximum waterlevel at end of timestep for Fourier output. {"location": "face", "shape": ["ndx"]}
    real(kind=dp), allocatable, dimension(:) :: s00 !< [m] Waterlevel for checking iteration in nonlinear solver.
-   real(kind=dp), allocatable, target, dimension(:) :: a0 !< [m2] Storage area at start of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
-   real(kind=dp), allocatable, target, dimension(:) :: a1 !< [m2] Storage area at end of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
-   real(kind=dp), allocatable, target, dimension(:) :: vol1 !< [m3] total volume at end of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
-   real(kind=dp), allocatable, target, dimension(:) :: vol0 !< [m3] total volume at start of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
-   real(kind=dp), allocatable, target, dimension(:) :: vol1_f !< [m3] Flow volume at end of timestep. {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
-   real(kind=dp), allocatable, target, dimension(:) :: vol0_f !< [m3] flow volume volume at end of timestep {"location": "face", "shape": ["ndkx"]}; in 2D models ndkx=ndx
+   real(kind=dp), allocatable, target, dimension(:) :: a0 !< [m2] Storage area at start of timestep. {"location": "face", "shape": ["ndx"]}
+   real(kind=dp), allocatable, target, dimension(:) :: a1 !< [m2] Storage area at end of timestep. {"location": "face", "shape": ["ndx"]}
+   real(kind=dp), allocatable, target, dimension(:) :: vol1 !< [m3] total volume at end of timestep; in 2D models ndkx=ndx. {"location": "face", "shape": ["ndkx"]}
+   real(kind=dp), allocatable, target, dimension(:) :: vol0 !< [m3] total volume at start of timestep; in 2D models ndkx=ndx. {"location": "face", "shape": ["ndkx"]}
+   real(kind=dp), allocatable, target, dimension(:) :: vol1_f !< [m3] Flow volume at end of timestep; in 2D models ndkx=ndx. {"location": "face", "shape": ["ndkx"]}
+   real(kind=dp), allocatable, target, dimension(:) :: vol0_f !< [m3] flow volume volume at end of timestep; in 2D models ndkx=ndx. {"location": "face", "shape": ["ndkx"]}
    real(kind=dp), allocatable, target, dimension(:) :: volume_change !< flow volume change during last timestep at nodes, dim=ndx
    real(kind=dp), allocatable, target, dimension(:) :: lateral_correction !< [m3] Flow volume change due to lateral inflow during last timestep at nodes, dim=ndx
    real(kind=dp), allocatable, dimension(:) :: sq !< [m3/s] Total influx at water level point.
@@ -273,7 +275,7 @@ module m_flow
    real(kind=dp), allocatable, target, dimension(:) :: q1_floodplain2 !< [m3/s] Discharge in second floodplain, computed with q1_main. {"location": "edge", "shape": ["lnkx"]}
 
    real(kind=dp), allocatable, dimension(:) :: qa !< [m3/s] Discharge used in advection, qa=au(n)*u1(n+1) instead of u1(n+1) alone.
-   real(kind=dp), allocatable, dimension(:) :: map_fixed_weir_energy_loss !< [m2/s2] Fixed weir energy loss at end of timestep. {"location": "edge", "shape": ["lnkx"]}
+   real(kind=dp), allocatable, dimension(:), target :: map_fixed_weir_energy_loss !< [m2/s2] Fixed weir energy loss at end of timestep. {"location": "edge", "shape": ["lnkx"]}
    real(kind=dp), allocatable, target, dimension(:) :: au !< [m2] Flow area at u point. {"location": "edge", "shape": ["lnkx"]}
    real(kind=dp), allocatable, target, dimension(:) :: au_main !< [m2] Main channel flow area from cross-section geometry. {"location": "edge", "shape": ["lnkx"]}
    real(kind=dp), allocatable, target, dimension(:) :: au_floodplain1 !< [m2] First floodplain flow area from cross-section geometry. {"location": "edge", "shape": ["lnkx"]}
@@ -305,8 +307,8 @@ module m_flow
    real(kind=dp), allocatable, dimension(:) :: v !< [m/s] Tangential velocity in u point.
    real(kind=dp), allocatable, dimension(:) :: suu !< [m/s2] Stress u dir.
    real(kind=dp), allocatable, dimension(:) :: cfuhi !< [1/m] g/(hCC) u point.
-   real(kind=dp), allocatable, target, dimension(:) :: frcu !< [?] Friction coefficient set by initial fields. {"location": "edge", "shape": ["lnx"]}
-   real(kind=dp), allocatable, dimension(:) :: frcu_mor !< [?] Friction coefficient in morphologically active region set by initial fields. {"location": "edge", "shape": ["lnx"]}
+   real(kind=dp), allocatable, target, dimension(:) :: frcu !< [various] Friction coefficient set by initial fields; unit depends on friction type. {"location": "edge", "shape": ["lnx"]}
+   real(kind=dp), allocatable, dimension(:), target :: frcu_mor !< [various] Friction coefficient in morphologically active region set by initial fields; unit depends on friction type. {"location": "edge", "shape": ["lnx"]}
    real(kind=dp), allocatable, dimension(:) :: frcu_bkp !< [?] Backup of friction coefficient set by initial fields. {"location": "edge", "shape": ["lnx"]}
    real(kind=dp), allocatable, dimension(:) :: cfclval !< [?] Array for calibration factor for friction coefficients.
    real(kind=dp), allocatable, dimension(:, :) :: cftrt !< [?] Array for friction coefficients due to trachytopes.
@@ -319,7 +321,7 @@ module m_flow
    real(kind=dp), allocatable, target, dimension(:) :: czu_floodplain1 !< [m0.5/s] First floodplain Chezy value on flow links. {"location": "edge", "shape": ["lnkx"]}
    real(kind=dp), allocatable, target, dimension(:) :: czu_floodplain2 !< [m0.5/s] Second floodplain Chezy value on flow links. {"location": "edge", "shape": ["lnkx"]}
    real(kind=dp), allocatable :: frcu0(:) !< [?] Array for Manning friction at flow links at start of the run. {"location": "edge", "shape": ["lnx"]}
-   logical, allocatable :: dynveg(:) !< [-] Vegetation present or not. {"location": "edge", "shape": ["lnx"]}
+   logical(kind=c_bool), allocatable, target :: dynveg(:) !< [-] Vegetation present or not. {"location": "edge", "shape": ["lnx"]}
    real(kind=dp), allocatable, target, dimension(:) :: frculin !< [?] Friction coefficient set by initial fields.
    integer, allocatable, dimension(:) :: ifrcutp !< [-] Friction coefficient type initial fields.
    real(kind=dp), allocatable, target, dimension(:) :: Cdwusp !< [-] Wind friction coefficient at u point set by initial fields.
@@ -368,10 +370,10 @@ module m_flow
    real(kind=dp), allocatable, dimension(:) :: qwwaq !< [m3/s] Cumulative qw within current waq-timestep.
 
    ! solving related, dim = ndx for 2D, otherwise ndx*kmxd
-   real(kind=dp), allocatable, dimension(:) :: fu !< [1/s] Main diagonal. {"shape": ["lnx"]}
-   real(kind=dp), allocatable, dimension(:) :: ru !< [m/s] rhs. {"shape": ["lnx"]}
-   real(kind=dp), allocatable, dimension(:) :: bb !< [m2/s] Main diagonal. {"shape": ["ndx"]}
-   real(kind=dp), allocatable, dimension(:) :: dd !< [m3/s] rhs. {"shape": ["ndx"]}
+   real(kind=dp), allocatable, dimension(:), target :: fu !< [1/s] Main diagonal. {"shape": ["lnx"]}
+   real(kind=dp), allocatable, dimension(:), target :: ru !< [m/s] rhs. {"shape": ["lnx"]}
+   real(kind=dp), allocatable, dimension(:), target :: bb !< [m2/s] Main diagonal. {"shape": ["ndx"]}
+   real(kind=dp), allocatable, dimension(:), target :: dd !< [m3/s] rhs. {"shape": ["ndx"]}
 
    integer, allocatable, dimension(:) :: struclink
 
@@ -541,7 +543,7 @@ contains
       kplot = 1 ! layer nr to be plotted
       nplot = 1 ! vertical profile to be plotted at node nr
       layertype = LAYTP_SIGMA !< 1 = sigma-layers, 2 = z- or z-sigma-layers, 3 = polygon defined mixed layers, 4 = density controlled sigma-layers
-      iturbulencemodel = TURBULENCE_MODEL_KEPS !< 0 = none, 1 = constant, 2 = algebraic, 3 = k-eps, 4 = k-tau
+      iturbulencemodel = TURBULENCE_MODEL_KEPS_FLOW_LINKS !< 0 = none, 1 = constant, 2 = algebraic, 3 = k-eps, 4 = k-tau
       z_layer_growth_factor = 1.0_dp
 
       ! Remaining of variables is handled in reset_flow()

@@ -27,22 +27,10 @@
 !                                                                               
 !-------------------------------------------------------------------------------
 
-module m_bmi_get_var
-
-implicit none
-
-private
-
-public :: bmi_get_var
-
-contains
-
   select case(var_name)
 % for var in variables:
-  case("${var["name"]}") !< ${variable['altname'] if variable['altname'] is not None else ''} [${var["unit"]}] ${var["description"]} ${var["json"]}
+  case("${var["name"]}") !< [${var["unit"]}] ${var["description"]} ${var["json"]}
      x = c_loc(${var.get("internal", var["name"])})
 % endfor
   end select
 
-
-end module m_bmi_get_var

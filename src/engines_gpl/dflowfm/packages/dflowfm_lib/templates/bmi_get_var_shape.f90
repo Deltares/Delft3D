@@ -27,21 +27,11 @@
 !                                                                               
 !-------------------------------------------------------------------------------
 
-module m_bmi_get_var_shape
-
-implicit none
-
-private
-
-public :: bmi_get_var_shape
-
-contains
-
   ! return in c memory order
   select case(var_name)
 
 %for variable in variables:
-    case("${variable['altname'] or variable['name']}")
+    case("${variable['name']}")
 %if variable['rank'] == 0:
        shape(1) = 0
 %else:
@@ -49,11 +39,9 @@ contains
 %if "shape" in variable:
        shape(${variable['rank'] - dim}) = ${variable["shape"][dim]}
 %else:
-       shape(${variable['rank'] - dim}) = size(${variable['name']}, ${dim+1})
+       shape(${variable['rank'] - dim}) = size(${variable.get('internal', variable['name'])}, ${dim+1})
 %endif
 %endfor
 %endif
 %endfor
   end select
-
-end module m_bmi_get_var_shape

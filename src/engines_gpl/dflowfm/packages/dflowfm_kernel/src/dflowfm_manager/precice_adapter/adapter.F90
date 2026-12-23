@@ -68,9 +68,23 @@ module fm_precice_adapter
                                          mesh_name=CELL_CENTER_MESH_3D%name, direction=DIRECTION_WRITE)
       type(quantity_t) :: flow_velocity_3d = quantity_t(standard_name="flow_velocity_3d", &
                                                       mesh_name=CELL_CENTER_MESH_3D%name, direction=DIRECTION_WRITE)
+      ! Writing (2D mesh)
+      type(quantity_t) :: flow_velocity_2d = quantity_t(standard_name="sea_water_surface_velocity", &
+                                                       mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: depth_averaged_flow_velocity_2d = quantity_t(standard_name="sea_water_depth_averaged_velocity", &
+                                                                      mesh_name=CELL_CENTER_MESH_2D%name, &
+                                                                      direction=DIRECTION_WRITE)
+      type(quantity_t) :: wind_velocity_2d = quantity_t(standard_name="wind_velocity", &
+                                                        mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: vegetation_density = quantity_t(standard_name="vegetation_stem_density", &
+                                                          mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: vegetation_diameter = quantity_t(standard_name="vegetation_stem_diameter", &
+                                                           mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: vegetation_height = quantity_t(standard_name="vegetation_stem_height", &
+                                                         mesh_name=CELL_CENTER_MESH_2D%name, direction=DIRECTION_WRITE)
+      ! Constituents (reading and writing)
       type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituent_writes = CONSTITUENT_WRITES !< 3D writes.
-      type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituent_reads = CONSTITUENT_READS !< Source/sink reads.
-      ! Reading (sources/sinks)
+      type(quantity_t), dimension(NUM_COUPLED_CONSTITUENTS) :: constituent_reads = CONSTITUENT_READS !< Source/sink reads.      ! Reading (sources/sinks)
       type(quantity_t) :: sinks_x = quantity_t(standard_name="sinks_x", &
                                                mesh_name=SOURCES_SINKS_MESH%name, direction=DIRECTION_READ)
       type(quantity_t) :: sinks_y = quantity_t(standard_name="sinks_y", &
@@ -180,6 +194,8 @@ contains
 
       meshes = [CELL_CENTER_MESH_2D, CELL_CENTER_MESH_3D, SOURCES_SINKS_MESH]
       quantities = [declarations%bl, declarations%s1, declarations%rho, declarations%flow_velocity_3d, &
+         declarations%flow_velocity_2d, declarations%depth_averaged_flow_velocity_2d, declarations%wind_velocity_2d, &
+         declarations%vegetation_density, declarations%vegetation_diameter, declarations%vegetation_height, &
          declarations%constituent_writes, declarations%constituent_reads, declarations%sinks_x, declarations%sinks_y, &
          declarations%sinks_z_min, declarations%sinks_z_max, declarations%sources_x, declarations%sources_y, &
          declarations%sources_z_min, declarations%sources_z_max, declarations%sources_sinks_discharge, &
@@ -272,8 +288,14 @@ contains
 
       integer :: constituent_index
 
-      self%quantities%bl%is_active = self%settings%write_2d_flow
-      self%quantities%s1%is_active = self%settings%write_2d_flow
+      self%quantities%bl%is_active = self%settings%write_2d_flow .or. self%settings%write_wave_2d_flow
+      self%quantities%s1%is_active = self%settings%write_2d_flow .or. self%settings%write_wave_2d_flow
+      self%quantities%flow_velocity_2d%is_active = self%settings%write_wave_2d_flow
+      self%quantities%depth_averaged_flow_velocity_2d%is_active = self%settings%write_wave_2d_flow
+      self%quantities%wind_velocity_2d%is_active = self%settings%write_wave_2d_flow
+      self%quantities%vegetation_density%is_active = self%settings%write_wave_2d_flow
+      self%quantities%vegetation_diameter%is_active = self%settings%write_wave_2d_flow
+      self%quantities%vegetation_height%is_active = self%settings%write_wave_2d_flow
       self%quantities%rho%is_active = self%settings%write_3d_flow
       self%quantities%flow_velocity_3d%is_active = self%settings%write_3d_flow
       do constituent_index = 1, NUM_COUPLED_CONSTITUENTS
@@ -363,7 +385,8 @@ contains
 
       call precicef_requires_initial_data(is_initial_data_required)
       if (is_initial_data_required /= 0) then
-         if (.not. (self%settings%write_2d_flow .or. self%settings%write_3d_flow)) then
+         if (.not. (self%settings%write_2d_flow .or. self%settings%write_wave_2d_flow .or. &
+                    self%settings%write_3d_flow)) then
             call mess(LEVEL_ERROR, 'Initial preCICE field data requires at least one enabled field-writing capability.')
             call precice_adapter_finalize(self)
             deallocate (self%vertex_ids_2d)
@@ -500,8 +523,8 @@ contains
       if (allocated(self%sources_z_min)) deallocate (self%sources_z_min)
       if (allocated(self%sources_z_max)) deallocate (self%sources_z_max)
       if (allocated(self%sources_sinks_discharge)) deallocate (self%sources_sinks_discharge)
-      if (allocated(self%sources_velocity_magnitude)) deallocate(self%sources_velocity_magnitude)
-      if (allocated(self%sources_velocity_direction)) deallocate(self%sources_velocity_direction)
+      if (allocated(self%sources_velocity_magnitude)) deallocate (self%sources_velocity_magnitude)
+      if (allocated(self%sources_velocity_direction)) deallocate (self%sources_velocity_direction)
       if (allocated(self%sources_sinks_constituents)) deallocate (self%sources_sinks_constituents)
    end subroutine precice_adapter_deallocate_read_arrays
 
@@ -538,23 +561,32 @@ contains
    !! - `s1` (sea_surface_height) written to 2D mesh when active.
    !! - `bl` (sea_floor_depth_below_geoid) written to 2D mesh when active (note the sign inversion).
    !! - `rho` (sea_water_potential_density) written to 3D mesh when active.
+   !! - `flow_velocity_2d` (top-layer ucx/ucy per 2D cell) written to 2D mesh when active.
+   !! - `depth_averaged_flow_velocity_2d` (ucxq/ucyq per 2D cell) written to 2D mesh when active.
    !! All 3D fields are packed using the mesh's active cell/layer indices.
    subroutine precice_adapter_write_data(self)
       use precice, only: precicef_write_data
       use precision, only: dp
       use MessageHandling, only: mess, LEVEL_ERROR
-      use m_flow, only: s1, ucx, ucy, ucz, kmx
-      use m_flowgeom, only: bl, ndx2d
+      use m_flow, only: s1, ucx, ucy, ucz, ucxq, ucyq, kmx
+      use m_flowgeom, only: bl, ndx2d, ndx
+      use m_links_to_centers, only: links_to_centers
       use m_turbulence, only: potential_density
       use m_transport, only: numconst, constituents
-      use fm_precice_adapter_utils, only: pack_cell_center_mesh_data
+      use m_vegetation, only: stemdens, stemdiam, stemheight
+      use m_wind, only: wx, wy, jawind
+      use fm_precice_adapter_utils, only: pack_cell_center_mesh_data, pack_top_layer_mesh_data
 
       implicit none(type, external)
       class(precice_adapter_t), intent(in) :: self
 
       integer :: constituent_index
       real(kind=c_double), dimension(:), allocatable :: flow_velocity_3d_buffer
+      real(kind=c_double), dimension(:), allocatable :: velocity_2d_buffer
+      real(kind=c_double), dimension(:), allocatable :: depth_avg_velocity_2d_buffer
+      real(kind=c_double), dimension(:), allocatable :: wind_2d_buffer
       real(kind=c_double), dimension(:), allocatable :: scalar_3d_buffer
+      real(kind=dp), dimension(:), allocatable :: wind_x_cell, wind_y_cell
 
       if (self%quantities%s1%is_active) then
          call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%s1%standard_name, &
@@ -565,6 +597,68 @@ contains
          call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%bl%standard_name, &
                                   size(self%vertex_ids_2d), self%vertex_ids_2d, &
                                   -1 * bl(1:ndx2d), len(self%cell_center_mesh_2d_name), len_trim(self%quantities%bl%standard_name))
+      end if
+      if (self%quantities%flow_velocity_2d%is_active) then
+         ! Top-layer (ucx, ucy) per 2D cell, interleaved as (x1,y1,x2,y2,...). For kmx == 0 the top layer is the 2D cell itself.
+         allocate (velocity_2d_buffer(self%mesh_2d_size * 2))
+         call pack_top_layer_mesh_data(self%mesh_2d_size, ucx, velocity_2d_buffer(1 :: 2))
+         call pack_top_layer_mesh_data(self%mesh_2d_size, ucy, velocity_2d_buffer(2 :: 2))
+         call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%flow_velocity_2d%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  velocity_2d_buffer, len(self%cell_center_mesh_2d_name), &
+                                  len_trim(self%quantities%flow_velocity_2d%standard_name))
+      end if
+      if (self%quantities%depth_averaged_flow_velocity_2d%is_active) then
+         ! Depth-averaged (ucxq, ucyq) per 2D cell, interleaved as (x1,y1,x2,y2,...).
+         allocate (depth_avg_velocity_2d_buffer(self%mesh_2d_size * 2))
+         depth_avg_velocity_2d_buffer(1 :: 2) = ucxq(1:self%mesh_2d_size)
+         depth_avg_velocity_2d_buffer(2 :: 2) = ucyq(1:self%mesh_2d_size)
+         call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%depth_averaged_flow_velocity_2d%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  depth_avg_velocity_2d_buffer, len(self%cell_center_mesh_2d_name), &
+                                  len_trim(self%quantities%depth_averaged_flow_velocity_2d%standard_name))
+      end if
+      if (self%quantities%wind_velocity_2d%is_active .and. jawind > 0) then
+         ! wx/wy live on edges (lnx); average them to cell centres with the link weights.
+         ! links_to_centers assumes the 2D link layout (lnkx == lnx), so only 2D models are supported.
+         if (kmx > 0) then
+            call mess(LEVEL_ERROR, "wind_velocity is only supported for 2D models (kmx == 0)")
+            return
+         end if
+         allocate (wind_x_cell(ndx), wind_y_cell(ndx))
+         call links_to_centers(wind_x_cell, wx)
+         call links_to_centers(wind_y_cell, wy)
+         allocate (wind_2d_buffer(self%mesh_2d_size * 2))
+         wind_2d_buffer(1 :: 2) = wind_x_cell(1:self%mesh_2d_size)
+         wind_2d_buffer(2 :: 2) = wind_y_cell(1:self%mesh_2d_size)
+         call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%wind_velocity_2d%standard_name, &
+                                  size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                  wind_2d_buffer, len(self%cell_center_mesh_2d_name), &
+                                  len_trim(self%quantities%wind_velocity_2d%standard_name))
+      end if
+      if (allocated(stemdens)) then
+         if (self%quantities%vegetation_density%is_active) then
+            call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%vegetation_density%standard_name, &
+                                     size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                     stemdens(1:self%mesh_2d_size), len(self%cell_center_mesh_2d_name), &
+                                     len_trim(self%quantities%vegetation_density%standard_name))
+         end if
+      endif
+      if (allocated(stemdiam)) then
+         if (self%quantities%vegetation_diameter%is_active) then
+            call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%vegetation_diameter%standard_name, &
+                                     size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                     stemdiam(1:self%mesh_2d_size), len(self%cell_center_mesh_2d_name), &
+                                     len_trim(self%quantities%vegetation_diameter%standard_name))
+         end if
+      endif
+      if (allocated(stemheight)) then
+         if (self%quantities%vegetation_height%is_active) then
+            call precicef_write_data(self%cell_center_mesh_2d_name, self%quantities%vegetation_height%standard_name, &
+                                     size(self%vertex_ids_2d), self%vertex_ids_2d, &
+                                     stemheight(1:self%mesh_2d_size), len(self%cell_center_mesh_2d_name), &
+                                     len_trim(self%quantities%vegetation_height%standard_name))
+         end if
       end if
       if (self%mesh_3d_size < 1) then
          return ! 2D model: there are no 3D data to write.
@@ -828,7 +922,7 @@ contains
          source_sinks%z_bottom(source_sinks%num_total, SOURCE_SIDE) = self%sources_z_min(i)
          source_sinks%z_top(source_sinks%num_total, SOURCE_SIDE) = self%sources_z_max(i)
 
-         source_sink_all_discharges(1, source_sinks%num_total) = ABS(self%sources_sinks_discharge(i))
+         source_sink_all_discharges(1, source_sinks%num_total) = abs(self%sources_sinks_discharge(i))
          if (comparereal(self%sources_velocity_magnitude(i), 0.0_dp) == 0) then
             source_sinks%discharge_cosine(source_sinks%num_total, SOURCE_SIDE) = 0.0_dp
             source_sinks%discharge_sine(source_sinks%num_total, SOURCE_SIDE) = 0.0_dp
@@ -836,7 +930,7 @@ contains
          else
             source_sinks%discharge_cosine(source_sinks%num_total, SOURCE_SIDE) = cos(degrad * (90.0_dp - self%sources_velocity_direction(i)))
             source_sinks%discharge_sine(source_sinks%num_total, SOURCE_SIDE) = sin(degrad * (90.0_dp - self%sources_velocity_direction(i)))
-            source_sinks%area(source_sinks%num_total) = ABS(self%sources_sinks_discharge(i)) / self%sources_velocity_magnitude(i)
+            source_sinks%area(source_sinks%num_total) = abs(self%sources_sinks_discharge(i)) / self%sources_velocity_magnitude(i)
          end if
          do constituent_index = 1, min(NUM_COUPLED_CONSTITUENTS, numconst)
             source_sink_all_discharges(constituent_index + 1, source_sinks%num_total) = self%sources_sinks_constituents(constituent_index, i)

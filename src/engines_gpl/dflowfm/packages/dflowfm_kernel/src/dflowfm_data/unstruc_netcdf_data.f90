@@ -316,12 +316,14 @@ module m_unstruc_netcdf_data
       integer :: id_windstressx(MAX_ID_VAR) = -1 !< Variable ID for wind stress, on cell center, x-component
       integer :: id_windstressy(MAX_ID_VAR) = -1 !< Variable ID for wind stress, on cell center, y-component
       integer :: id_air_density(MAX_ID_VAR) = -1 !< Variable ID for air density
-      integer :: id_turkin1(MAX_ID_VAR) = -1 !< Variable ID for turbulent kinetic energy
+      integer :: id_turbulent_kinetic_energy_wu(MAX_ID_VAR) = -1 !< Variable ID for turbulent kinetic energy
+      integer :: id_turbulent_kinetic_energy_ws(MAX_ID_VAR) = -1 !< Variable ID for turbulent kinetic energy at cell centres
+      integer :: id_turbulent_dissipation_ws(MAX_ID_VAR) = -1 !< Variable ID for turbulent dissipation at cell centres
       integer :: id_vicwwu(MAX_ID_VAR) = -1 !< Variable ID for turbulent vertical eddy viscosity at velocity points
       integer :: id_vicwws(MAX_ID_VAR) = -1 !< Variable ID for turbulent vertical eddy viscosity at pressure points
       integer :: id_vicwws_total(MAX_ID_VAR) = -1 !< Variable ID for total vertical eddy viscosity at pressure points
       integer :: id_difwws_total(MAX_ID_VAR) = -1 !< Variable ID for total vertical eddy diffusivity of salinity at pressure points
-      integer :: id_tureps1(MAX_ID_VAR) = -1 !< Variable ID for turbulent kinetic energy dissipation
+      integer :: id_turbulent_dissipation_wu(MAX_ID_VAR) = -1 !< Variable ID for turbulent kinetic energy dissipation (k-eps model) or the turbulent time scale at velocity points (k-tau model)
       integer :: id_sbcx(MAX_ID_VAR) = -1 !< Variable ID for current related bedload sediment transport at cell centre before upwinding, secondary flow and bed slope effect (x-component)
       integer :: id_sbcy(MAX_ID_VAR) = -1 !< Variable ID for current related bedload sediment transport at cell centre before upwinding, secondary flow and bed slope effect (y-component)
       integer :: id_sbcx_reconstructed(MAX_ID_VAR) = -1 !< Variable ID for reconstructed bedload sediment transport at cell centre after upwinding, secondary flow and bed slope effect (x-component)

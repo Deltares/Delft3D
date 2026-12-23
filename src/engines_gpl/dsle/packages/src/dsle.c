@@ -744,13 +744,11 @@ int DSLE_CALLCONV dsle_step_phase_2(const dsle_param_t *p, double t_open_lake,
   if (err) {
     return err;
   }
-  if (fabs(state->head_lock - p->head_lake) > p->allowed_head_difference) {
-    return DSLE_ERR_REMAINING_HEAD_DIFF;
-  }
-
+  int head_difference_warning =
+      fabs(state->head_lock - p->head_lake) > p->allowed_head_difference;
   step_phase_2(p, &o, t_open_lake, state, results);
 
-  return DSLE_SUCCESS;
+  return head_difference_warning ? DSLE_ERR_REMAINING_HEAD_DIFF : DSLE_SUCCESS;
 }
 
 int DSLE_CALLCONV dsle_step_flush_doors_closed(const dsle_param_t *p, double t_flushing,
@@ -796,13 +794,11 @@ int DSLE_CALLCONV dsle_step_phase_4(const dsle_param_t *p, double t_open_sea,
   if (err) {
     return err;
   }
-  if (fabs(state->head_lock - p->head_sea) > p->allowed_head_difference) {
-    return DSLE_ERR_REMAINING_HEAD_DIFF;
-  }
-
+  int head_difference_warning =
+      fabs(state->head_lock - p->head_sea) > p->allowed_head_difference;
   step_phase_4(p, &o, t_open_sea, state, results);
 
-  return DSLE_SUCCESS;
+  return head_difference_warning ? DSLE_ERR_REMAINING_HEAD_DIFF : DSLE_SUCCESS;
 }
 
 int DSLE_CALLCONV dsle_calc_steady(const dsle_param_t *p, dsle_results_t *results,
