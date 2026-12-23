@@ -35,6 +35,7 @@ module m_flowparameters
    use messagehandling, only: idlen
    use m_array_or_scalar, only: t_array_or_scalar
    use string_module, only: str_tolower
+   use m_pillars, only: pillar_type, PILLAR_NONE
 
    implicit none(type, external)
 
@@ -59,7 +60,7 @@ module m_flowparameters
    !< bed level of the channel.
    integer :: lincontin !< 0 = no, 1 = yes linear continuity
 
-   integer :: Perot_type !< Perot weigthing type of cell center velocities ucx, ucy
+   integer :: Perot_type !< Perot weighting type of cell center velocities ucx, ucy
                         !! in vectors:
                         !! 0 : uc*sum(w) = sum (u W)
                         !! 1 : uc*A      = sum(u dxa W)
@@ -188,12 +189,6 @@ module m_flowparameters
    integer :: jacreep !< Include anti-creep calculation, (0=no, 1=yes)
 
    integer :: jasecflow !< 0: no, 1: yes
-
-   integer :: pillar_method !< Switch for methods for computing bridge pillars
-   integer, parameter :: PILLAR_NONE = 0 !< pillar_method not active
-   integer, parameter :: PILLAR_DELFT3D_FLOWNODE = 1 !< pillar_method based on reduced surface area (top view)
-   integer, parameter :: PILLAR_VEGETATION_BAPTIST = 2 !< pillar_method using vegetation approach of
-   integer, parameter :: PILLAR_DELFT3D_FLOWLINK = 3 !< pillar_method based on reduced cross-sectional area (side view)
 
    integer :: jaequili !< secondary flow intensity gets calculated as equilibrium (0=no, 1=yes)
 
@@ -327,7 +322,7 @@ module m_flowparameters
 
    integer :: ifixedweirscheme !< 0 = no, 1 = compact stencil, 2 = whole tile lifted, full subgrid weir + factor
    integer :: ifixedweirscheme1D2D !< 0 = use regular fixedweirscheme also on 1D2D links, 1 = iterative 1d2d lateral coupling on 1D2D links
-   integer :: ifxedweirfrictscheme !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
+   integer :: ifixedweirfrictscheme !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
    integer :: jasetadjacentbobs = 0 !< also lift adjacent bobs and bl of kadecel
    real(kind=dp) :: fixedweircontraction !< flow width = flow width*fixedweircontraction
    real(kind=dp) :: fixedweirtopwidth !< , e.g. 4.00 (m)
@@ -419,10 +414,24 @@ module m_flowparameters
 
    integer :: jaZerozbndinflowadvection = 0 !< set zero advection velocity on inflow at z boundaries 0=no, 1=yes
 
-   integer :: flow_solver !< 1=stepreduce, 2=1d implicit
+   integer :: flow_solver !< 1=stepreduce, 2=1d implicit, 3=frozen 1d/2d, 4=sequence
    character(len=28) :: md_flow_solver = 'generic1d2d3d'
+   character(len=255) :: sequence_file = ' '
    integer, parameter :: FLOW_SOLVER_FM = 1
    integer, parameter :: FLOW_SOLVER_SRE = 2
+   integer, parameter :: FLOW_SOLVER_FROZEN_1D2D = 3
+   integer, parameter :: FLOW_SOLVER_SEQUENCE = 4
+   type :: solver_period
+      real(kind=dp) :: tstart
+      integer :: solver = FLOW_SOLVER_FROZEN_1D2D
+      character(len=255) :: restart_file = ' '
+      character(len=20) :: restart_date_time = ' '
+      logical :: use_restart_bedlevel = .false.
+      logical :: use_restart_bedcomp = .false.
+      logical :: use_restart_timestep = .false.
+   end type solver_period
+   type(solver_period), allocatable :: solver_sequence(:)
+   integer :: solver_period_index
 
    integer :: jatransportautotimestepdiff = 0 ! Auto Timestep in Transport module, 0 = limitation of diffusion, but no limitation of time-step due to diffusion, 1 = no limitation of diffusion, but limitation of time step due to diffusion, 2: no limitation of diffusion and no limitation of time step due to diffusion
 
@@ -484,7 +493,7 @@ module m_flowparameters
    integer :: jaupwindsrc !< 1st-order upwind advection (1) or higher-order (0)
 
    integer :: jadiffusiononbnd = 1 !< 0 switches off diffusion on open boundaries
-   
+
    integer :: jasedtrails !< sedtrails custom averaged output - 0: no (default) ; 1: yes
 
    integer :: jasourcesink !< 1: source+sink 2:source 3:sink for sediment
@@ -630,7 +639,9 @@ module m_flowparameters
    logical :: write_surface_data_to_map_file
 
    ! read from restart
-   integer :: jarstignorebl !< Flag indicating if bed level on restart file should be ignored (0/1, default: 0)
+    logical :: use_restart_bedlevel !< Use bed level from restart file (default: true).
+    logical :: use_restart_bedcomp !< Use bed composition from restart file (default: true).
+    logical :: use_restart_timestep !< Use timestep from restart file (default: true).
 
    ! Write partition domain file
    integer :: japartdomain !< Write a separate netcdf file for partition domain info., 0: no, 1: yes
@@ -762,7 +773,7 @@ contains
 
       jasecflow = 0 ! include secondary flow (0=no, 1=yes)
 
-      pillar_method = PILLAR_NONE ! Switch for methods for computing bridge pillars
+      pillar_type = PILLAR_NONE ! Switch for methods for computing bridge pillars
 
       jaequili = 0 ! equilibrium secondary flow (0=no, 1=yes)
 
@@ -906,7 +917,7 @@ contains
       fixedweirtopfrictcoef = dmiss !< if .ne. dmiss, use this friction coefficient on top width
       fixedweirtalud = 4.0_dp !< e.g. 1 to 4 talud
       isimplefixedweirs = 1
-      ifxedweirfrictscheme = 0 !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
+      ifixedweirfrictscheme = 0 !< 0 = friction based on hu, 1 = friction based on subgrid weirfriction scheme
 
       iNormalMethod = 0
       jaimplicit = 0
@@ -972,6 +983,8 @@ contains
       jastructurelayersactive = 1
       JaZerozbndinflowadvection = 0
       md_flow_solver = 'generic1d2d3d'
+      sequence_file = ''
+      solver_period_index = 0
 
       jaanalytic = 0 !< analytic solution available in black sideview => do not also show computed surface in black
       jaustarint = 1 !< 1=integral bed layer velocity,  0=velocity at half bed layer
@@ -1002,7 +1015,9 @@ contains
 
       write_surface_data_to_map_file = .false.
 
-      jarstignorebl = 0
+      use_restart_bedlevel = .true.
+      use_restart_bedcomp = .true.
+      use_restart_timestep = .true.
 
       epswetout = epshs ! the same as numerical threshold to counts as 'wet'.
       jatekcd = 1 ! wind cd coeffs on tek

@@ -95,6 +95,7 @@ contains
       use m_wind, only: jarain, jaevap, jaqext, ja_computed_airdensity, cloudiness, rain, evap, air_temperature, heatsrc, &
                         heatsrc0, air_pressure, dew_point_temperature, relative_humidity, solar_radiation, net_solar_radiation, tbed, qext, &
                         qextreal, vextcum, cdwcof
+      use m_hydrology_data, only: interceptionmodel, DFM_HYD_NOINTERCEPT
       use m_nudge, only: nudge_temperature, nudge_salinity, nudge_time, nudge_rate
       use m_polygonlayering, only: polygonlayering
       use m_turbulence, only: potential_density, in_situ_density, difwws, difwws_total, vicwwu_total, vicwws_total, rich, richs, drhodz, &
@@ -1255,7 +1256,7 @@ contains
 
       end if
 
-      if (jarain > 0) then
+      if (jarain > 0 .or. interceptionmodel /= DFM_HYD_NOINTERCEPT) then
          call realloc(rain, ndx, stat=ierr, fill=0.0_dp, keepExisting=.false.)
          call aerr('rain(ndx)', ierr, ndx)
       end if

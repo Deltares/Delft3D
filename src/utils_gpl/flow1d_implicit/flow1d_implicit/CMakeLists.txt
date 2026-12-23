@@ -12,7 +12,8 @@ add_library(${library_name} ${source_files}
 
 # Specify dependencies
 set(oss_dependencies    deltares_common
-                        flow1d_core)
+                        flow1d_core
+                        MKL::MKL)
 
 target_link_libraries(${library_name} ${oss_dependencies})
 

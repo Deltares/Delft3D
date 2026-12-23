@@ -38,23 +38,31 @@ module m_velocities_explicit
    private
 
    public :: velocities_explicit
+   public :: update_discharge_variables
 
 contains
 
    subroutine velocities_explicit()
-      use m_flowgeom, only: lnx, ln
-      use m_flow, only: itstep, u1, u0, adve, advi, nbndu, kbndu, zbndu, q1, au, squ, sqi, kmx, lbot, ltop
+      use m_flow, only: u1, u0, adve, advi, nbndu, kbndu, zbndu
       use m_flowtimes, only: dts
       implicit none
-      integer :: n, L, LL, k1, k2
 
-      if (itstep == 1) then
-         u1 = (u0 - dts * adve) / (1.0_dp + dts * advi)
-         do n = 1, nbndu !       boundaries at u points
-            L = kbndu(3, n)
-            u1(L) = zbndu(n)
-         end do
-      end if
+      integer :: n, L
+
+      u1 = (u0 - dts * adve) / (1.0_dp + dts * advi)
+      do n = 1, nbndu !       boundaries at u points
+         L = kbndu(3, n)
+         u1(L) = zbndu(n)
+      end do
+   end subroutine velocities_explicit
+
+   subroutine update_discharge_variables()
+      use m_flowgeom, only: lnx, ln
+      use m_flow, only: u1, q1, au, squ, sqi, kmx, lbot, ltop
+      implicit none
+
+      integer :: L, LL, k1, k2
+
       q1 = u1 * au
 
       squ = 0.0_dp
@@ -90,6 +98,6 @@ contains
             end do
          end do
       end if
-   end subroutine velocities_explicit
+   end subroutine update_discharge_variables
 
 end module m_velocities_explicit

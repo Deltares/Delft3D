@@ -60,16 +60,15 @@ module m_horton
       !! Typical timestep used in application is 1 minute (i.e. much smaller than 1 hour),
       !! otherwise computation of infiltration volume (in mm) should be more refined
       !! (using integral of capacity function, depending on state recovery or decrease).
-      function compute_horton_infiltration(config, n, include_rain, timestep, inf_cap, waterdepth, rainfall, inf_cap_state, infiltration_mm) result(ierr)
+      function compute_horton_infiltration(config, n, timestep, inf_cap, waterdepth, inf_cap_state, rainfall, infiltration_mm) result(ierr)
 
          type(t_HortonInfiltrationConfig), intent(in) :: config !< Horton infiltration configuration containing min/max infiltration capacity and decrease/recovery rates
          integer, intent(in) :: n !< Number of grid cells
-         integer, intent(in) :: include_rain !< Indicates whether or not (1/0) rainfall array is available
          real(kind=dp), intent(in) :: timestep !< [s] Timestep size
          real(kind=dp), dimension(:), intent(inout) :: inf_cap !< [m/s] Infiltration capacity
          real(kind=dp), dimension(:), intent(in) :: waterdepth !< [m] Waterdepth in current timestep
-         real(kind=dp), dimension(:), intent(in) :: rainfall !< [mm/day] Rainfall in current timestep
          integer, dimension(:), intent(inout) :: inf_cap_state !< Infiltration capacity state; (one of HORTON_CAPSTAT_(NOCHANGE|RECOVERY|INCREASE))
+         real(kind=dp), dimension(:), optional, intent(in) :: rainfall !< [mm/day] Rainfall in current timestep, if available
          real(kind=dp), optional, intent(out) :: infiltration_mm(:) !< [mm] Infiltration amount
          integer :: ierr !< Result status, DHYD_NOERR if successful.
          
@@ -80,22 +79,26 @@ module m_horton
          real(kind=dp), parameter :: MPS_TO_MMPHR = METER_TO_MILLIMETER / SECOND_TO_HOUR !< Conversion factor from m/s to mm/hr
          integer :: i
          real(kind=dp) :: timestep_hr
-         real(kind=dp), dimension(:), allocatable :: rainfall_local !< Local rainfall array in mm/hr
+         logical :: include_rain, rainfall_exceeds_min
          
          ! Set error status to no error and do unit conversions
          ierr = DHYD_NOERR
          timestep_hr = timestep * SECOND_TO_HOUR ! Convert timestep to hours
          inf_cap = inf_cap * MPS_TO_MMPHR ! Convert infiltration capacity to mm/hr
-         rainfall_local = rainfall / DAY_TO_HOUR ! Convert rainfall to mm/hr
+         include_rain = present(rainfall)
 
          do i = 1, n
+            rainfall_exceeds_min = .false.
+            if (include_rain) then
+               rainfall_exceeds_min = rainfall(i) / DAY_TO_HOUR > config%min_inf_cap(i)
+            end if
 
             if (config%max_inf_cap(i) <= config%min_inf_cap(i)) then
                
                ! No valid band width between min and max infiltration capacity
                inf_cap_state(i) = HORTON_CAPSTAT_NOCHANGE
 
-            else if ((include_rain == 1 .and. (rainfall_local(i) > config%min_inf_cap(i))) .or. comparereal(waterdepth(i), 0.0_dp) == 1) then
+            else if (rainfall_exceeds_min .or. comparereal(waterdepth(i), 0.0_dp) == 1) then
                
                ! Wet situation, infiltration capacity is decreasing
                inf_cap_state(i) = HORTON_CAPSTAT_DECREASE

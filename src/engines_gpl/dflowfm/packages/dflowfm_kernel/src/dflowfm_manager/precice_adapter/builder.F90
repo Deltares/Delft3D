@@ -1,6 +1,7 @@
 module fm_precice_adapter_builder
    use precice_adapter_interface, only: precice_adapter_interface_t
    use fm_precice_adapter, only: precice_adapter_t
+   use m_precice_coupling_settings, only: precice_coupling_settings_t
    use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 
    implicit none(type, external)
@@ -18,6 +19,7 @@ module fm_precice_adapter_builder
       character(kind=c_char, len=:), allocatable :: cell_center_mesh_name ! mesh name
       character(kind=c_char, len=:), allocatable :: cell_center_mesh_3d_name ! mesh name
       character(kind=c_char, len=:), allocatable :: sources_sinks_mesh_name ! mesh name
+      type(precice_coupling_settings_t) :: settings !< Resolved coupling capabilities.
       integer(kind=c_int) :: cell_center_mesh_size = 0_c_int ! mesh size (number of points): N
       integer(kind=c_int) :: cell_center_mesh_3d_size = 0_c_int ! mesh size (number of points): N*kmax
       real(kind=c_double), dimension(:), allocatable :: cell_center_mesh_coordinates_2d ! mesh coordinates: x1,y1,x2,y2,...,xN,yN
@@ -30,6 +32,7 @@ module fm_precice_adapter_builder
       procedure :: set_cell_center_mesh_2d => builder_set_cell_center_mesh_2d
       procedure :: set_cell_center_mesh_3d => builder_set_cell_center_mesh_3d
       procedure :: set_sources_sinks_mesh_name => builder_set_sources_sinks_mesh_name
+      procedure :: set_settings => builder_set_settings
       procedure :: build => builder_build
    end type
 
@@ -143,6 +146,14 @@ contains
 
    end subroutine builder_set_sources_sinks_mesh_name
 
+   !> Apply capabilities already resolved at the configuration boundary.
+   subroutine builder_set_settings(self, settings)
+      class(precice_adapter_builder_t), intent(inout) :: self !< Builder to configure.
+      type(precice_coupling_settings_t), intent(in) :: settings !< Coupling capabilities.
+
+      self%settings = settings
+   end subroutine builder_set_settings
+
    function builder_build(self) result(adapter_instance)
       class(precice_adapter_builder_t), intent(inout) :: self
       type(precice_adapter_t), pointer :: adapter_instance
@@ -150,7 +161,8 @@ contains
       adapter_instance => precice_adapter_t(self%config_file, self%name, self%is_communicator_set, self%communicator, &
                                             self%my_rank, self%number_of_ranks, self%cell_center_mesh_name, self%cell_center_mesh_3d_name, &
                                             self%cell_center_mesh_size, self%cell_center_mesh_3d_size, self%cell_center_mesh_coordinates_2d, &
-                                            self%cell_center_mesh_coordinates_3d, self%sources_sinks_mesh_name)
+                                            self%cell_center_mesh_coordinates_3d, self%sources_sinks_mesh_name, &
+                                            self%settings)
    end function builder_build
 
 end module fm_precice_adapter_builder

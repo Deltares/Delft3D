@@ -97,7 +97,13 @@ contains
       call set_kbot_ktop(jazws0=0) ! bottom and top layer indices and new sigma distribution
 
       if (flow_solver == FLOW_SOLVER_FM) then
-         call u1q1() ! the vertical flux qw depends on new sigma => after set_kbot_ktop
+         call u1q1(keep_discharge = .false.) ! the vertical flux qw depends on new sigma => after set_kbot_ktop
+         call compute_q_total_1d2d()
+         if (itstep == 4) then ! explicit time-step
+            call update_s_explicit()
+         end if
+      else if (flow_solver == FLOW_SOLVER_FROZEN_1D2D) then
+         call u1q1(keep_discharge = .true.)
          call compute_q_total_1d2d()
       end if
 
@@ -105,9 +111,6 @@ contains
       !   call comp_checkmonitor()
       !end if
 
-      if (itstep == 4) then ! explicit time-step
-         call update_s_explicit()
-      end if
       hs = s1 - bl
       hs = max(hs, 0.0_dp)
 
@@ -163,7 +166,7 @@ contains
 
       if ((jased > 0 .and. stm_included) .or. (jasubsupl > 0)) then
          call setbobs() ! adjust administration - This option only works for ibedlevtyp = 1, otherwise original bed level [bl] is overwritten to original value
-         if (jasubsupl > 0) then
+          if (jasubsupl > 0) then
             call subsupl_update_s1()
          end if
          call volsur() ! update volumes 2d
