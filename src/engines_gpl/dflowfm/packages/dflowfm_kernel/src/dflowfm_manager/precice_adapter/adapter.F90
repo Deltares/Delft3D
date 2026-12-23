@@ -204,14 +204,14 @@ contains
 
       integer :: constituent_index
 
-      self%quantities%bl%is_active = self%settings%write_2d_flow
-      self%quantities%s1%is_active = self%settings%write_2d_flow
-      self%quantities%flow_velocity_2d%is_active = self%settings%write_2d_flow
-      self%quantities%depth_averaged_flow_velocity_2d%is_active = self%settings%write_2d_flow
-      self%quantities%wind_velocity_2d%is_active = self%settings%write_2d_flow
-      self%quantities%vegetation_density%is_active = self%settings%write_2d_flow
-      self%quantities%vegetation_diameter%is_active = self%settings%write_2d_flow
-      self%quantities%vegetation_height%is_active = self%settings%write_2d_flow
+      self%quantities%bl%is_active = self%settings%write_2d_flow .or. self%settings%write_wave_2d_flow
+      self%quantities%s1%is_active = self%settings%write_2d_flow .or. self%settings%write_wave_2d_flow
+      self%quantities%flow_velocity_2d%is_active = self%settings%write_wave_2d_flow
+      self%quantities%depth_averaged_flow_velocity_2d%is_active = self%settings%write_wave_2d_flow
+      self%quantities%wind_velocity_2d%is_active = self%settings%write_wave_2d_flow
+      self%quantities%vegetation_density%is_active = self%settings%write_wave_2d_flow
+      self%quantities%vegetation_diameter%is_active = self%settings%write_wave_2d_flow
+      self%quantities%vegetation_height%is_active = self%settings%write_wave_2d_flow
       self%quantities%rho%is_active = self%settings%write_3d_flow
       self%quantities%flow_velocity_3d%is_active = self%settings%write_3d_flow
       do constituent_index = 1, NUM_COUPLED_CONSTITUENTS
@@ -300,7 +300,8 @@ contains
 
       call precicef_requires_initial_data(is_initial_data_required)
       if (is_initial_data_required /= 0) then
-         if (.not. (self%settings%write_2d_flow .or. self%settings%write_3d_flow)) then
+         if (.not. (self%settings%write_2d_flow .or. self%settings%write_wave_2d_flow .or. &
+                    self%settings%write_3d_flow)) then
             call mess(LEVEL_ERROR, 'Initial preCICE field data requires at least one enabled field-writing capability.')
             call precice_adapter_finalize(self)
             deallocate (self%vertex_ids_2d)

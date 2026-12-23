@@ -58,11 +58,13 @@ contains
       character(len=7), dimension(5), parameter :: couplings = &
          [character(len=7) :: 'c-sumo', 'd-waves', 'none', 'd-waves', 'c-sumo']
       logical, dimension(5), parameter :: exchange_flow = [.true., .false., .false., .false., .true.]
+      logical, dimension(5), parameter :: exchange_wave_flow = [.false., .true., .false., .true., .false.]
       logical, dimension(5), parameter :: skip_com_file = [.false., .true., .false., .true., .false.]
       integer :: i
       logical :: success
 
       call f90_expect_false(settings%write_2d_flow, "Default does not write 2D fields")
+      call f90_expect_false(settings%write_wave_2d_flow, "Default does not write wave 2D fields")
       call f90_expect_false(settings%write_3d_flow, "Default does not write 3D fields")
       call f90_expect_false(settings%read_sources_sinks, "Default does not read source/sink forcing")
       call f90_expect_false(settings%skip_wave_com_file, "Default preserves wave COM-file input")
@@ -71,6 +73,7 @@ contains
          call resolve_precice_coupling(trim(couplings(i)), settings, success)
          call f90_expect_true(success, "Supported coupling")
          call f90_expect_eq(settings%write_2d_flow, exchange_flow(i), "Coupling selects 2D writing")
+         call f90_expect_eq(settings%write_wave_2d_flow, exchange_wave_flow(i), "Coupling selects wave 2D writing")
          call f90_expect_eq(settings%write_3d_flow, exchange_flow(i), "Coupling selects 3D writing")
          call f90_expect_eq(settings%read_sources_sinks, exchange_flow(i), "Coupling selects source/sink reading")
          call f90_expect_eq(settings%skip_wave_com_file, skip_com_file(i), "Coupling selects COM-file handling")
@@ -94,6 +97,7 @@ contains
       call f90_expect_false(success, "Unknown coupling value must fail")
       call f90_expect_eq(mess_level_count(LEVEL_ERROR), 2, "Both invalid selections must report an error")
       call f90_expect_true(settings%write_2d_flow, "Invalid selection preserves 2D writing")
+      call f90_expect_false(settings%write_wave_2d_flow, "Invalid selection preserves wave 2D writing")
       call f90_expect_true(settings%write_3d_flow, "Invalid selection preserves 3D writing")
       call f90_expect_true(settings%read_sources_sinks, "Invalid selection preserves source/sink reading")
       call f90_expect_false(settings%skip_wave_com_file, "Invalid selection preserves COM-file handling")
@@ -112,6 +116,7 @@ contains
       class(precice_adapter_interface_t), pointer :: built_adapter
       integer :: flags
       logical :: write_2d_flow
+      logical :: write_wave_2d_flow
       logical :: write_3d_flow
       logical :: read_sources_sinks
       integer :: saved_num_total
@@ -123,12 +128,14 @@ contains
       saved_num_total = source_sinks%num_total
       saved_num_nearfield = source_sinks%num_nearfield
 
-      do flags = 0, 7
+      do flags = 0, 15
          write_2d_flow = btest(flags, 0)
          write_3d_flow = btest(flags, 1)
          read_sources_sinks = btest(flags, 2)
+         write_wave_2d_flow = btest(flags, 3)
          if (flags /= 0) then
             call builder%set_settings(precice_coupling_settings_t(write_2d_flow=write_2d_flow, &
+                                                                write_wave_2d_flow=write_wave_2d_flow, &
                                                                 write_3d_flow=write_3d_flow, &
                                                                 read_sources_sinks=read_sources_sinks))
          end if
@@ -141,14 +148,22 @@ contains
          built_adapter => builder%build()
          select type (built_adapter)
          type is (precice_adapter_t)
-            call f90_expect_eq(built_adapter%quantities%s1%is_active, write_2d_flow, "Water level exchange")
-            call f90_expect_eq(built_adapter%quantities%bl%is_active, write_2d_flow, "Bed level exchange")
-            call f90_expect_eq(built_adapter%quantities%flow_velocity_2d%is_active, write_2d_flow, "2D velocity exchange")
-            call f90_expect_eq(built_adapter%quantities%depth_averaged_flow_velocity_2d%is_active, write_2d_flow, "Depth-averaged velocity exchange")
-            call f90_expect_eq(built_adapter%quantities%wind_velocity_2d%is_active, write_2d_flow, "Wind velocity exchange")
-            call f90_expect_eq(built_adapter%quantities%vegetation_density%is_active, write_2d_flow, "Vegetation density exchange")
-            call f90_expect_eq(built_adapter%quantities%vegetation_diameter%is_active, write_2d_flow, "Vegetation diameter exchange")
-            call f90_expect_eq(built_adapter%quantities%vegetation_height%is_active, write_2d_flow, "Vegetation height exchange")
+            call f90_expect_eq(built_adapter%quantities%s1%is_active, &
+                               write_2d_flow .or. write_wave_2d_flow, "Water level exchange")
+            call f90_expect_eq(built_adapter%quantities%bl%is_active, &
+                               write_2d_flow .or. write_wave_2d_flow, "Bed level exchange")
+            call f90_expect_eq(built_adapter%quantities%flow_velocity_2d%is_active, &
+                               write_wave_2d_flow, "2D velocity exchange")
+            call f90_expect_eq(built_adapter%quantities%depth_averaged_flow_velocity_2d%is_active, &
+                               write_wave_2d_flow, "Depth-averaged velocity exchange")
+            call f90_expect_eq(built_adapter%quantities%wind_velocity_2d%is_active, &
+                               write_wave_2d_flow, "Wind velocity exchange")
+            call f90_expect_eq(built_adapter%quantities%vegetation_density%is_active, &
+                               write_wave_2d_flow, "Vegetation density exchange")
+            call f90_expect_eq(built_adapter%quantities%vegetation_diameter%is_active, &
+                               write_wave_2d_flow, "Vegetation diameter exchange")
+            call f90_expect_eq(built_adapter%quantities%vegetation_height%is_active, &
+                               write_wave_2d_flow, "Vegetation height exchange")
             call f90_expect_eq(built_adapter%quantities%rho%is_active, write_3d_flow, "Density exchange")
             call f90_expect_eq(built_adapter%quantities%flow_velocity_3d%is_active, write_3d_flow, "Velocity exchange")
             call f90_expect_true(all(built_adapter%quantities%constituents%is_active .eqv. write_3d_flow), "Constituent exchange")

@@ -8,6 +8,7 @@ module m_precice_coupling_settings
    !> Capabilities selected at configuration time; no field exchange is enabled by default.
    type :: precice_coupling_settings_t
       logical :: write_2d_flow = .false. !< Publish water level and bed level.
+      logical :: write_wave_2d_flow = .false. !< Publish 2D flow and environmental fields for wave coupling.
       logical :: write_3d_flow = .false. !< Publish 3D flow fields and constituents.
       logical :: read_sources_sinks = .false. !< Receive and install source/sink forcing.
       logical :: skip_wave_com_file = .false. !< Bypass COM-file input for API-based wave coupling.
@@ -35,7 +36,7 @@ contains
          resolved%write_3d_flow = .true.
          resolved%read_sources_sinks = .true.
       case ('d-waves')
-         ! Wave field I/O is not implemented yet.
+         resolved%write_wave_2d_flow = .false. !< Needs read calls on D-Waves before it can be set true
          resolved%skip_wave_com_file = .true.
       case default
          call mess(LEVEL_ERROR, 'Unsupported preCICE coupling: "'//trim(coupling)//'". Expected none, c-sumo or d-waves.')
