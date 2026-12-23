@@ -22,6 +22,8 @@ module fm_precice_adapter
    public :: precice_adapter_add_to_fm_administration !> Needs to be public for unittesting
    public :: precice_adapter_deallocate_read_arrays !> Needs to be public for unittesting
    public :: precice_adapter_allocate_read_arrays !> Needs to be public for unittesting
+   public :: precice_adapter_read_quantity !> Needs to be public for unittesting
+   public :: quantities_t !> Needs to be public for unittesting
    public :: get_capabilities, export_capabilities
    public :: DEFAULT_PARTICIPANT_NAME, CELL_CENTER_MESH_2D, CELL_CENTER_MESH_3D, SOURCES_SINKS_MESH
 
@@ -615,10 +617,10 @@ contains
    !! - `sinks_x, sinks_y, sinks_z_min, sinks_z_max`         might be zero if this is a source-only coupling
    !! - `sources_x, sources_y, sources_z_min, sources_z_max` might be zero if this is a sink-only coupling
    !! - `discharge`
+   !! Each quantity is read only if it is active.
    subroutine precice_adapter_read_source_sink_data(self, current_time_in_window)
       use precice, only: precicef_get_mesh_vertex_size, &
-                         precicef_get_mesh_vertex_ids_and_coordinates, &
-                         precicef_read_data
+                         precicef_get_mesh_vertex_ids_and_coordinates
       use precision, only: dp
       use MessageHandling, only: mess, LEVEL_ERROR
       use m_transport, only: numconst
@@ -636,106 +638,59 @@ contains
                                                         self%vertex_ids_sources_sinks, &
                                                         self%sources_sinks_mesh_coordinates, &
                                                         len(self%sources_sinks_mesh_name))
-      ! Read sinks_x
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sinks_x%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sinks_x, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sinks_x%standard_name))
-      ! Read sinks_y
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sinks_y%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sinks_y, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sinks_y%standard_name))
-      ! Read sinks_z_min
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sinks_z_min%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sinks_z_min, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sinks_z_min%standard_name))
-      ! Read sinks_z_max
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sinks_z_max%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sinks_z_max, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sinks_z_max%standard_name))
-      ! Read sources_x
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sources_x%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sources_x, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_x%standard_name))
-      ! Read sources_y
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sources_y%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sources_y, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_y%standard_name))
-      ! Read sources_z_min
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sources_z_min%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sources_z_min, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_z_min%standard_name))
-      ! Read sources_z_max
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sources_z_max%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sources_z_max, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_z_max%standard_name))
-      ! Read discharge
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sources_sinks_discharge%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sources_sinks_discharge, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_sinks_discharge%standard_name))
-      ! Read sources_velocity_magnitude
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sources_velocity_magnitude%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sources_velocity_magnitude, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_velocity_magnitude%standard_name))
-      ! Read sources_velocity_direction
-      call precicef_read_data(self%sources_sinks_mesh_name, &
-                              self%quantities%sources_velocity_direction%standard_name, &
-                              self%mesh_sources_sinks_size, &
-                              self%vertex_ids_sources_sinks, &
-                              current_time_in_window, &
-                              self%sources_velocity_direction, &
-                              len(self%sources_sinks_mesh_name), len_trim(self%quantities%sources_velocity_direction%standard_name))
-      ! Read constituents
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sinks_x, current_time_in_window, self%sinks_x)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sinks_y, current_time_in_window, self%sinks_y)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sinks_z_min, current_time_in_window, self%sinks_z_min)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sinks_z_max, current_time_in_window, self%sinks_z_max)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sources_x, current_time_in_window, self%sources_x)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sources_y, current_time_in_window, self%sources_y)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sources_z_min, current_time_in_window, self%sources_z_min)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sources_z_max, current_time_in_window, self%sources_z_max)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sources_sinks_discharge, current_time_in_window, &
+                                         self%sources_sinks_discharge)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sources_velocity_magnitude, current_time_in_window, &
+                                         self%sources_velocity_magnitude)
+      call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                         self%quantities%sources_velocity_direction, current_time_in_window, &
+                                         self%sources_velocity_direction)
       do constituent_index = 1, min(NUM_COUPLED_CONSTITUENTS, numconst)
-         call precicef_read_data(self%sources_sinks_mesh_name, &
-                                 self%quantities%constituent_reads(constituent_index)%standard_name, &
-                                 self%mesh_sources_sinks_size, &
-                                 self%vertex_ids_sources_sinks, &
-                                 current_time_in_window, &
-                                 self%sources_sinks_constituents(constituent_index, :), &
-                                 len(self%sources_sinks_mesh_name), &
-                                 len_trim(self%quantities%constituent_reads(constituent_index)%standard_name))
+         call precice_adapter_read_quantity(self%sources_sinks_mesh_name, self%vertex_ids_sources_sinks, &
+                                            self%quantities%constituent_reads(constituent_index), &
+                                            current_time_in_window, &
+                                            self%sources_sinks_constituents(constituent_index, :))
       end do
    end subroutine precice_adapter_read_source_sink_data
+
+   !===========================================================================
+   !> Read one received quantity from preCICE into `values`, but only if the quantity is active.
+   !! An inactive quantity is not requested from preCICE and `values` is left unchanged.
+   subroutine precice_adapter_read_quantity(mesh_name, vertex_ids, quantity, current_time_in_window, values)
+      use precice, only: precicef_read_data
+      use precision, only: dp
+
+      implicit none(type, external)
+      character(kind=c_char, len=*), intent(in) :: mesh_name !< Mesh to read from.
+      integer(kind=c_int), dimension(:), intent(in) :: vertex_ids !< Vertex ids of the mesh, as assigned by preCICE.
+      type(quantity_t), intent(in) :: quantity !< Quantity to read, when active.
+      real(kind=dp), intent(in) :: current_time_in_window !< Relative time in the preCICE time window.
+      real(kind=c_double), dimension(:), intent(inout) :: values !< Receives one value per vertex.
+
+      if (.not. quantity%is_active) then
+         return
+      end if
+      call precicef_read_data(mesh_name, quantity%standard_name, size(vertex_ids), vertex_ids, &
+                              current_time_in_window, values, len(mesh_name), len_trim(quantity%standard_name))
+   end subroutine precice_adapter_read_quantity
 
    !===========================================================================
    !> Read the wave quantities from preCICE on the 2D cell-center mesh and

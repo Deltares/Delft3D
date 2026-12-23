@@ -39,6 +39,54 @@ contains
    end subroutine test_precice_capability_declarations
 
    !$gtest
+   !> Every quantity in the adapter's declaration container must be part of the capability export.
+   !! The container holds only `quantity_t` components, so its storage can be viewed as an array of them.
+   !! A quantity added to `quantities_t` but missing in `get_capabilities` fails this test.
+   subroutine test_precice_capabilities_cover_all_declared_quantities() bind(C)
+      use fm_precice_adapter, only: get_capabilities, quantities_t
+      use precice_adapter_capabilities, only: mesh_t, quantity_t
+      type(quantities_t) :: container
+      type(quantity_t) :: element
+      type(quantity_t), dimension(:), allocatable :: declared
+      type(quantity_t), dimension(:), allocatable :: exported
+      type(mesh_t), dimension(:), allocatable :: meshes
+      integer :: i
+
+      call f90_expect_eq(modulo(storage_size(container), storage_size(element)), 0, &
+                         'The container must hold only quantity_t components')
+      declared = transfer(container, [element])
+      call get_capabilities(meshes, exported)
+
+      call f90_expect_eq(size(exported), size(declared), 'Every declared quantity is exported')
+      do i = 1, size(declared)
+         call f90_expect_eq(count(exported%standard_name == declared(i)%standard_name .and. &
+                                  exported%mesh_name == declared(i)%mesh_name .and. &
+                                  exported%direction == declared(i)%direction), 1, &
+                            'Declared quantity is exported exactly once')
+      end do
+   end subroutine test_precice_capabilities_cover_all_declared_quantities
+
+   !$gtest
+   !> An inactive quantity is not requested from preCICE: the buffer is untouched and no participant is needed.
+   subroutine test_inactive_quantity_is_not_read() bind(C)
+      use fm_precice_adapter, only: precice_adapter_read_quantity
+      use precice_adapter_capabilities, only: quantity_t, DIRECTION_READ
+      use, intrinsic :: iso_c_binding, only: c_int
+      type(quantity_t) :: quantity
+      integer(kind=c_int), dimension(2) :: vertex_ids
+      real(kind=dp), dimension(2) :: values
+
+      quantity = quantity_t(standard_name='sinks_x', mesh_name='sources_sinks_nodes', direction=DIRECTION_READ)
+      call f90_expect_false(quantity%is_active, 'Quantities are inactive by default')
+      vertex_ids = [0_c_int, 1_c_int]
+      values = [1.0_dp, 2.0_dp]
+
+      call precice_adapter_read_quantity('sources_sinks_nodes', vertex_ids, quantity, 0.0_dp, values)
+
+      call f90_expect_near(values, [1.0_dp, 2.0_dp], 1.0e-12_dp, 'Inactive quantity leaves its buffer untouched')
+   end subroutine test_inactive_quantity_is_not_read
+
+   !$gtest
    !> The received constituent buffer is resized with the source/sink mesh and released at finalization.
    subroutine test_constituent_read_buffer_lifecycle() bind(C)
       use fm_precice_adapter, only: precice_adapter_t, precice_adapter_allocate_read_arrays
