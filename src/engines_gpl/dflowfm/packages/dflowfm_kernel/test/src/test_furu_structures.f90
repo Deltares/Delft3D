@@ -59,6 +59,43 @@ contains
       call f90_expect_near(discharge(), q3d, TOLERANCE, "Uniform 3D and 2D discharges must agree.")
    end subroutine test_furu_structures__uniform_gate_2d_3d
 
+   !$gtest
+   !> Only the wet part of each layer above the hydraulic crest contributes to pressure.
+   subroutine test_furu_structures__effective_structure_density() bind(C)
+      use m_flow, only: kbot, ktop, rho, rhomean, s1, zws
+      use m_furu_structures, only: compute_effective_structure_density
+      use m_general_structure, only: effective_crest_level
+
+      real(kind=dp), dimension(4), target :: densities
+      real(kind=dp), parameter, dimension(2) :: BED_LEVELS = [-3.0_dp, -1.0_dp]
+      real(kind=dp) :: crest
+
+      kbot = [2]
+      ktop = [4]
+      zws = [-5.0_dp, -2.0_dp, 0.0_dp, 3.0_dp]
+      s1 = [2.0_dp]
+      densities = [0.0_dp, 1025.0_dp, 1015.0_dp, 1000.0_dp]
+      rho => densities
+      rhomean = 1001.0_dp
+
+      crest = effective_crest_level(-2.0_dp, BED_LEVELS, .false.)
+      call f90_expect_near(compute_effective_structure_density(1, crest), 1005.0_dp, TOLERANCE, &
+                           "The higher bed leaves one metre of brackish and two metres of fresh water.")
+      crest = effective_crest_level(-2.0_dp, BED_LEVELS, .true.)
+      call f90_expect_near(compute_effective_structure_density(1, crest), 1007.5_dp, TOLERANCE, &
+                           "The saline layer below the specified crest must not contribute.")
+      call f90_expect_near(compute_effective_structure_density(1, 2.0_dp), rhomean, TOLERANCE, &
+                           "A crest at the water surface must give ambient density.")
+
+      densities = 1020.0_dp
+      call f90_expect_near(compute_effective_structure_density(1, -4.0_dp), 1020.0_dp, TOLERANCE, &
+                           "A uniform column must retain its 2D density.")
+      ktop(1) = kbot(1) - 1
+      call f90_expect_near(compute_effective_structure_density(1, -4.0_dp), rhomean, TOLERANCE, &
+                           "A column without active layers must give ambient density.")
+      nullify (rho)
+   end subroutine test_furu_structures__effective_structure_density
+
    function discharge() result(q)
       real(kind=dp) :: q
 
