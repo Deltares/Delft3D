@@ -273,7 +273,7 @@ contains
             Cz = cz, &
             dxL = dxl, &
             dt = dt, &
-            SkipDimensionChecks = skip_dimension_checks, &
+            ignore_bed_levels = skip_dimension_checks, &
             density_left_side = density_left_side, &
             density_right_side = density_right_side &
          )
