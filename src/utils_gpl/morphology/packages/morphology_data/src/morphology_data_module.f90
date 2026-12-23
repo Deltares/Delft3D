@@ -1443,6 +1443,7 @@ subroutine nullsedpar(sedpar)
     sedpar%anymud    = .false.
     sedpar%bsskin    = .false.
     sedpar%spatial_d50 = .false.
+    sedpar%stressStrainRelation = .false.
     sedpar%rheologymodel = RHEOLOGY_DEFAULT
     sedpar%Shearsettle_w_opt = 0
     !
