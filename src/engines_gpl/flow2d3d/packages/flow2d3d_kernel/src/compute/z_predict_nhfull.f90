@@ -25,7 +25,7 @@ subroutine z_predict_nhfull(j         ,nmmaxj    ,nmmax     ,kmax      , &
                           & wrkb12    ,wrkb13    ,wrkb14    , &
                           & zk        ,p0        ,crbc      , &
                           & pship     ,diapl     ,rnpl      ,cfurou    ,cfvrou    , &
-                          & precip    ,gdp       )
+                          & precip    ,vicmud    ,kfushr    ,kfvshr    ,gdp       )
 
 !----- GPL ---------------------------------------------------------------------
 !                                                                               
@@ -167,7 +167,10 @@ subroutine z_predict_nhfull(j         ,nmmaxj    ,nmmax     ,kmax      , &
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)            :: wsv     !  Description and declaration in esm_alloc_real.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)            :: wsbodyu !  Description and declaration in esm_alloc_real.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)            :: wsbodyv !  Description and declaration in esm_alloc_real.f90
-    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)    :: vicww   !  Description and declaration in esm_alloc_real.f90
+    integer, dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)     :: kfushr  !  Description and declaration in esm_alloc_int.f90
+    integer, dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)     :: kfvshr  !  Description and declaration in esm_alloc_int.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)    :: vicmud  !  Description and declaration in esm_alloc_real.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)    :: vicww   !
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)    :: w0      !  Description and declaration in esm_alloc_real.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax + 2)  :: vicuv   !  Description and declaration in esm_alloc_real.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)      :: diapl   !  Description and declaration in esm_alloc_real.f90
@@ -270,7 +273,7 @@ subroutine z_predict_nhfull(j         ,nmmaxj    ,nmmax     ,kmax      , &
              & icy       ,nsrc      ,kcs       ,kcu45     ,kcscut    , &
              & kcu       ,kfu       ,kfuz0     ,kfumn0    ,kfumx0    , &
              & kfv       ,kfvz0     ,kfvmn0    ,kfvmx0    ,dzv0      , &
-             & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    , &
+             & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    ,kfushr    ,kfvshr    , &
              & u0        ,v0        ,w0        ,hu        ,hv        ,dzu0      ,dzs0      , &
              & guu       ,gvv       ,gvu       ,guv       ,gsqs      , &
              & gud       ,gvd       ,guz       ,gvz       ,gsqiu     , &
@@ -280,6 +283,7 @@ subroutine z_predict_nhfull(j         ,nmmaxj    ,nmmax     ,kmax      , &
              & wrkb11    ,wrkb12    ,wrkb13    ,wrkb14    ,circ2d(1, 1) , circ3d(1, 1, 1) , &
              & vicuv     ,vnu2d     ,vicww     ,tgfsep    ,dps       , &
              & dfu       ,deltau    ,tp        ,rlabda    ,fxw       ,wsbodyu   , &
+             & vicmud    , &
              & drhodx    ,wsu       ,taubpu    ,taubsu    ,rxx       , &
              & rxy       ,windu     ,patm      ,fcorio    ,p0        , &
              & ubrlsu    ,pship     ,diapl     ,rnpl      ,cfurou    , &
@@ -299,7 +303,7 @@ subroutine z_predict_nhfull(j         ,nmmaxj    ,nmmax     ,kmax      , &
              & icy       ,nsrc      ,kcs       ,kcv45     ,kcscut    , &
              & kcv       ,kfv       ,kfvz0     ,kfvmn0    ,kfvmx0    , &
              & kfu       ,kfuz0     ,kfumn0    ,kfumx0    ,dzu0      , &
-             & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    , &
+             & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    ,kfvshr    ,kfushr    , &
              & v0        ,u0        ,w0        ,hv        ,hu        ,dzv0      ,dzs0      , &
              & gvv       ,guu       ,guv       ,gvu       ,gsqs      , &
              & gvd       ,gud       ,gvz       ,guz       ,gsqiv     , &
@@ -309,6 +313,7 @@ subroutine z_predict_nhfull(j         ,nmmaxj    ,nmmax     ,kmax      , &
              & wrkb11    ,wrkb12    ,wrkb13    ,wrkb14    ,circ2d(1, norow+1) , circ3d(1, 1, norow+1) , &
              & vicuv     ,vnu2d     ,vicww     ,tgfsep    ,dps       , &
              & dfv       ,deltav    ,tp        ,rlabda    ,fyw       ,wsbodyv   , &
+             & vicmud    , &
              & drhody    ,wsv       ,taubpv    ,taubsv    ,ryy       , &
              & rxy       ,windv     ,patm      ,fcorio    ,p0        , &
              & ubrlsv    ,pship     ,diapl     ,rnpl      ,cfvrou    , &

@@ -36,9 +36,9 @@ module morphology_data_module
    use precision
    use sediment_basics_module, only: SEDTYP_SILT, SEDTYP_SAND
    use flocculation, only: FLOC_NONE
-   use handles, only: handletype
-   use properties, only: tree_data
-   use m_tables, only: t_table
+   use handles, only:handletype
+   use properties, only:tree_data
+   use m_tables, only:t_table
 
    implicit none
 
@@ -84,8 +84,8 @@ module morphology_data_module
    integer, parameter, public :: CHARLEN = 40
 
    integer, parameter, public :: PARSOURCE_UNKNOWN = 0
-   integer, parameter, public :: PARSOURCE_FIELD = 1
-   integer, parameter, public :: PARSOURCE_TIME = 2
+   integer, parameter, public :: PARSOURCE_FIELD   = 1
+   integer, parameter, public :: PARSOURCE_TIME    = 2
 
    integer, parameter, public :: RP_TIME = 1 ! time since reference date [s]
    integer, parameter, public :: RP_EFUMN = 2 ! U component of effective depth averaged velocity [m/s]
@@ -152,9 +152,9 @@ module morphology_data_module
    integer, parameter, public :: IP_NST = 5 ! time step number -- only for fixed time step models
    integer, parameter, public :: MAX_IP = 5 ! maximum number of integer parameters
 !
-   integer, parameter, public :: SP_RUNID = 1 ! ID of simulation
-   integer, parameter, public :: SP_USRFL = 2 ! name of user specified input file
-   integer, parameter, public :: MAX_SP = 2 ! maximum number of strings
+    integer, parameter, public :: SP_RUNID = 1 ! ID of simulation
+    integer, parameter, public :: SP_USRFL = 2 ! name of user specified input file
+    integer, parameter, public :: MAX_SP = 2 ! maximum number of strings
 
    integer, parameter, public :: NPARDEF = 20 ! default number of parameters for transport formulae, can be used for allocation in transport formulae and transport formula tests
 
@@ -192,7 +192,20 @@ module morphology_data_module
    integer, parameter, public :: WS_RP_CHEZY = 21 ! Chezy roughness
    integer, parameter, public :: WS_RP_SHTUR = 22 ! Turbulent shear stress [N/m2]
    integer, parameter, public :: WS_RP_CCLAY = 23 ! Clay concenrtration [kg/m3]
-   integer, parameter, public :: WS_MAX_RP = 23
+   integer, parameter, public :: WS_RP_CTOTA = 24 ! CTOT in cell Above
+   integer, parameter, public :: WS_RP_SILIN = 25
+   integer, parameter, public :: WS_RP_RHOCF = 26
+   integer, parameter, public :: WS_RP_CFVIC = 27
+   integer, parameter, public :: WS_RP_PHICL = 28
+   integer, parameter, public :: WS_RP_PHISI = 29
+   integer, parameter, public :: WS_RP_PHISA = 30
+   integer, parameter, public :: WS_RP_SHR = 31
+   integer, parameter, public :: WS_RP_CLYINT= 32
+   integer, parameter, public :: WS_RP_SLTINT= 33
+   integer, parameter, public :: WS_RP_SNDINT= 34
+   integer, parameter, public :: WS_RP_FOROPT= 35
+   integer, parameter, public :: WS_RP_PHISIM= 36 
+   integer, parameter, public :: WS_MAX_RP = 36
 !
    integer, parameter, public :: WS_IP_NM = 1
    integer, parameter, public :: WS_IP_N = 2
@@ -214,22 +227,27 @@ module morphology_data_module
 
    integer, parameter, public :: MOR_STAT_MIN = 1
    integer, parameter, public :: MOR_STAT_MAX = 2
-   integer, parameter, public :: MOR_STAT_MEAN = 4
+   integer, parameter, public :: MOR_STAT_MEAN= 4
    integer, parameter, public :: MOR_STAT_STD = 8
    integer, parameter, public :: MOR_STAT_CUM = 16
 
-   integer, parameter, public :: MOR_STAT_TIME = 1
-   integer, parameter, public :: MOR_STAT_BODS = 2
+   integer, parameter,public :: MOR_STAT_TIME= 1
+   integer, parameter,public :: MOR_STAT_BODS= 2
+
+   integer, parameter, public :: RHEOLOGY_DEFAULT = -1
+   integer, parameter, public :: RHEOLOGY_WINTERWERP_KRANENBURG = 0
+   integer, parameter, public :: RHEOLOGY_JACOBS_VANKESTEREN = 1
+   integer, parameter, public :: RHEOLOGY_THOMAS = 2
 !
 ! Soulsby & Clarke skin friction options
 !
-   integer, parameter, public :: SC_MUDTHC = 1
-   integer, parameter, public :: SC_MUDFRAC = 2
+   integer, parameter,public :: SC_MUDTHC = 1
+   integer, parameter,public :: SC_MUDFRAC = 2
 !
 ! Threshold options for FIXFAC calculation
 !
    integer, parameter, public :: THRESH_CONSTANT = 1 ! constant value specified using Thresh
-   integer, parameter, public :: THRESH_BASED_ON_THICKNESS = 2 ! value based on thickness of alluvial transport layer
+   integer, parameter, public :: THRESH_BASED_ON_THICKNESS = 2 !value based on thickness of alluvial transport layer
 !
 ! Hiding and exposure options
 !
@@ -255,7 +273,7 @@ module morphology_data_module
       character(len=30), dimension(4) :: statqnt = (/"H1  ", "UV  ", "SBUV", "SSUV"/)
       character(len=30), dimension(4) :: statnam = (/"water depth              ", &
                                                      "velocity                 ", &
-                                                     "total bedload transport  ", &
+                                                     "total bedload transport  ",  &
                                                      "total suspended transport"/)
       character(len=30), dimension(4) :: statunt = (/"m  ", "m/s", "   ", "   "/)
       !integer, dimension(5,4)         :: statflg  ! 1 = waterdepth, 2 = velocity, 3 = bedload, 4 = suspload
@@ -263,7 +281,7 @@ module morphology_data_module
       integer :: nstatqnt ! number of quantities for morphology statistics output
       integer :: weightflg ! weighting by time or dbodsd
       real(fp), dimension(3) :: avgintv ! interval, start, stop for writing statistics (FM only)
-      real(fp), allocatable , dimension(:) :: unit_transport_conversion_factor !  Factor for converting the unit of sediment transport quantities in the his/map writers
+      real(fp), allocatable, dimension(:) :: unit_transport_conversion_factor !  Factor for converting the unit of sediment transport quantities in the his/map writers
       !
       logical :: aks
       logical :: cumavg
@@ -335,9 +353,9 @@ module morphology_data_module
       logical :: pure1d ! temporary switch for 1D treatment in FM
       logical :: upwindbedload ! switch for upwind bedload in UPWBED
       logical :: laterallyaveragedbedload ! bedload transport laterally averaged in UPWBED
-      logical :: maximumwaterdepth ! limit minimum water depth at zeta point for morphodynamics
+      logical :: maximumwaterdepth ! limit minimum water depth at zeta point for morphodynamics 
       double precision :: maximumwaterdepthfrac ! if `maximumwaterdepth=.true.`, the minimum water depth
-      ! at zeta point is `maximumwaterdepthfrac` times the
+      ! at zeta point is `maximumwaterdepthfrac` times the 
       ! maximum water depth at active velocity points.
       integer :: fluxlim ! flux limiter choice
    end type mornumericstype
@@ -388,9 +406,9 @@ module morphology_data_module
       !
       ! single / doubles (fp)
       !
-      real(fp) :: cmfluff   ! fluffy layer dry density, near gelling density
-      real(fp) :: kkfluff   ! permeability of fluffy layer
-      real(fp) :: acalbur0  ! calibration parameter
+      real(fp) :: cmfluff ! fluffy layer dry density, near gelling density
+      real(fp) :: kkfluff ! permeability of fluffy layer
+      real(fp) :: acalbur0 ! calibration parameter
       !
       ! singles (sp)
       !
@@ -400,8 +418,8 @@ module morphology_data_module
       integer :: iflufflyr !  switch for fluff layer concept
       !  0: no fluff layer
       !  1: all mud to fluff layer, burial to bed layers
-      !  2: part mud to fluff layer, other part to bed layers (no burial)
-      integer :: iburtype  !  switch for burial type
+      !  2: part mud to fluff layer, other part to bed layers (no burial) 
+      integer :: iburtype !  switch for burial type
       !  1: based on parameter bfluff0
       !  2: based on parameters cmfluff, kkfluff, acalbur0
       !
@@ -413,12 +431,12 @@ module morphology_data_module
       real(fp), dimension(:, :), pointer :: bfluff1 ! burial parameter fluff layer (only when FluffLayer=1) [1/s]
       real(fp), dimension(:, :), pointer :: depfac ! Deposition factor to fluff layer (only when FluffLayer=2) [-]
       real(fp), dimension(:, :), pointer :: sinkf ! Settling to fluff layer []
-      real(fp), dimension(:, :), pointer :: sourf ! Source from fluff layer []
+      real(fp), dimension(:, :), pointer :: sourf ! Source from fluff layer [] 
       real(fp), dimension(:, :), pointer :: burflxf ! burial flux from fluff layer [kg/m2/s] 
       real(fp), dimension(:, :), pointer :: depflxf ! deposition flux in fluff layer [kg/m2/s]
       real(fp), dimension(:, :), pointer :: eroflxf ! erosion flux from fluff layer [kg/m2/s] 
       character(256), dimension(:), pointer :: mflfil ! fluff mass file
-      !
+      ! 
       ! logicals
       !
       !
@@ -434,60 +452,60 @@ module morphology_data_module
       !
       ! doubles (hp)
       !
-      real(hp) :: hydrt !  hydraulic time (only used to compute the average morphological factor)
-      real(hp) :: hydrt0 !  initial hydraulic time (only used to compute the average morphological factor)
-      real(hp) :: morft !  morphological time
-      real(hp) :: morft0 !  initial morphological time
+      real(hp):: hydrt !  hydraulic time (only used to compute the average morphological factor)
+      real(hp):: hydrt0 !  initial hydraulic time (only used to compute the average morphological factor)
+      real(hp):: morft !  morphological time
+      real(hp):: morft0 !  initial morphological time
       !
       ! single / doubles (fp)
       !
-      real(fp) :: morfac !  morphological timescale factor
-      real(fp) :: thresh !  threshold value for slowing erosion near a fixed layer (m)
-      real(fp) :: aksfac !  factor for setting aks height
-      real(fp) :: rwave !  factor for calculating wave-related roughness from ripple dimensions
-      real(fp) :: alfabs !  factor for longitudinal bed load transport
-      real(fp) :: alfabn !  factor for transverse bed load transport
-      real(fp) :: camax !  Maximum volumetric reference concentration
-      real(fp) :: dzmax !  factor for limiting source and sink term in EROSED (percentage of water depth)
-      real(fp) :: sus !  calibration factor for suspended load transport
-      real(fp) :: suscorfac !  calibration factor for near-bed suspended load transport correction
-      real(fp) :: bed !  calibration factor for bed load transport
-      real(fp) :: pangle !  phase lead angle acc. to Nielsen (1992) for TR2004 expression
-      real(fp) :: fpco !  coefficient for phase llag effects
-      real(fp) :: factcr !  calibration factor on Shields' critical shear stress
-      real(fp) :: ti_sedtrans !  time where calculation for sediment transport computation start (tunit relative to ITDATE,00:00:00)
-      real(fp) :: tmor !  time where calculation for morphological changes start (tunit relative to ITDATE,00:00:00)
-      real(fp) :: tcmp !  time where calculation for bed composition changes start (tunit relative to ITDATE,00:00:00)
-      real(fp) :: thetsduni !  uniform value for dry cell erosion factor
-      real(fp) :: susw !  calibration factor for wave-related suspended sand transport (included in bed-load)
-      real(fp) :: sedthr !  minimum depth for sediment calculations
-      real(fp) :: hmaxth !  maximum depth for setting theta for erosion of dry bank
-      real(fp) :: bedw !  calibration factor for wave-related bed-load sand transport (included in bed-load)
-      real(fp) :: factsd !  calibration factor for 2D suspended load relaxation time
-      real(fp) :: rdw
-      real(fp) :: rdc
-      real(fp) :: espir !  factor for weighing the effect of the spiral flow intensity in 2D simulations
-      real(fp) :: ashld !  bed slope direction effect Shields' parameter
-      real(fp) :: bshld !  bed slope direction effect Shields' parameter (power of theta_i)
-      real(fp) :: cshld !  bed slope direction effect Shields' parameter (power of d_i/depth)
-      real(fp) :: dshld !  bed slope direction effect Shields' parameter (power of d_i/d_m)
-      real(fp) :: coulfri !  Coulomb friction coef. in formula of Parker and Andrews
-      real(fp) :: flfdrat !  ratio of lift and drag forces (Fl/Fd) in formula of Parker and Andrews
-      real(fp) :: alfpa !  coulfri/(1+coulfri*flfdrat)
-      real(fp) :: thcrpa !  bed slope theta_cr in formula of Parker and Andrews
-      real(fp) :: asklhe !  exponent alpha in hiding & exposure according Soehngen, Kellermann, Loy
-      real(fp) :: mwwjhe !  exponent m factor in hiding & exposure according Wu, Wang, Jia
-      real(fp) :: ttlalpha !  transport layer thickness: proportionality factor
-      real(fp) :: ttlmin !  transport layer thickness: minimum thickness
-      real(fp) :: wetslope !  maximum wet bed slope (used for avalanching)
-      real(fp) :: dryslope !  maximum dry bed slope (used for avalanching)
-      real(fp) :: avaltime !  time scale in seconds (used for avalanching)
-      real(fp) :: hswitch !  depth to switch dryslope and wetslope
-      real(fp) :: dzmaxdune !  Maximum bed level change per hydrodynamic time step
-      real(fp) :: bermslope !  Swash zone slope for (semi-) reflective beaches
-      real(fp) :: bermslopefac !  Bed slope transport factor for bermslope model
-      real(fp) :: bermslopegamma !  Wave height - water depth ratio to turn on bermslope swash transport
-      real(fp) :: bermslopedepth !  Depth to turm on berm slope swash transport
+      real(fp):: morfac !  morphological timescale factor
+      real(fp):: thresh !  threshold value for slowing erosion near a fixed layer (m)
+      real(fp):: aksfac !  factor for setting aks height
+      real(fp):: rwave !  factor for calculating wave-related roughness from ripple dimensions
+      real(fp):: alfabs !  factor for longitudinal bed load transport
+      real(fp):: alfabn !  factor for transverse bed load transport
+      real(fp):: camax !  Maximum volumetric reference concentration
+      real(fp):: dzmax !  factor for limiting source and sink term in EROSED (percentage of water depth)
+      real(fp):: sus !  calibration factor for suspended load transport
+      real(fp):: suscorfac !  calibration factor for near-bed suspended load transport correction
+      real(fp):: bed !  calibration factor for bed load transport
+      real(fp):: pangle !  phase lead angle acc. to Nielsen (1992) for TR2004 expression
+      real(fp):: fpco !  coefficient for phase llag effects
+      real(fp):: factcr !  calibration factor on Shields' critical shear stress   
+      real(fp):: ti_sedtrans!  time where calculation for sediment transport computation start (tunit relative to ITDATE,00:00:00)
+      real(fp):: tmor !  time where calculation for morphological changes start (tunit relative to ITDATE,00:00:00)
+      real(fp):: tcmp !  time where calculation for bed composition changes start (tunit relative to ITDATE,00:00:00)
+      real(fp):: thetsduni !  uniform value for dry cell erosion factor
+      real(fp):: susw !  calibration factor for wave-related suspended sand transport (included in bed-load)
+      real(fp):: sedthr !  minimum depth for sediment calculations
+      real(fp):: hmaxth !  maximum depth for setting theta for erosion of dry bank
+      real(fp):: bedw !  calibration factor for wave-related bed-load sand transport (included in bed-load)
+      real(fp):: factsd !  calibration factor for 2D suspended load relaxation time
+      real(fp):: rdw
+      real(fp):: rdc
+      real(fp):: espir !  factor for weighing the effect of the spiral flow intensity in 2D simulations
+      real(fp):: ashld !  bed slope direction effect Shields' parameter
+      real(fp):: bshld !  bed slope direction effect Shields' parameter (power of theta_i)
+      real(fp):: cshld !  bed slope direction effect Shields' parameter (power of d_i/depth)
+      real(fp):: dshld !  bed slope direction effect Shields' parameter (power of d_i/d_m)
+      real(fp):: coulfri !  Coulomb friction coef. in formula of Parker and Andrews
+      real(fp):: flfdrat !  ratio of lift and drag forces (Fl/Fd) in formula of Parker and Andrews
+      real(fp):: alfpa !  coulfri/(1+coulfri*flfdrat)
+      real(fp):: thcrpa !  bed slope theta_cr in formula of Parker and Andrews
+      real(fp):: asklhe !  exponent alpha in hiding & exposure according Soehngen, Kellermann, Loy
+      real(fp):: mwwjhe !  exponent m factor in hiding & exposure according Wu, Wang, Jia
+      real(fp):: ttlalpha !  transport layer thickness: proportionality factor
+      real(fp):: ttlmin !  transport layer thickness: minimum thickness
+      real(fp):: wetslope !  maximum wet bed slope (used for avalanching)
+      real(fp):: dryslope !  maximum dry bed slope (used for avalanching)
+      real(fp):: avaltime !  time scale in seconds (used for avalanching)
+      real(fp):: hswitch !  depth to switch dryslope and wetslope
+      real(fp):: dzmaxdune !  Maximum bed level change per hydrodynamic time step
+      real(fp):: bermslope !  Swash zone slope for (semi-) reflective beaches
+      real(fp):: bermslopefac !  Bed slope transport factor for bermslope model
+      real(fp):: bermslopegamma !  Wave height - water depth ratio to turn on bermslope swash transport
+      real(fp):: bermslopedepth !  Depth to turm on berm slope swash transport
       !
       !  (sp)
       !
@@ -522,28 +540,28 @@ module morphology_data_module
       integer :: morfactable ! table index of morfac in table structure
       ! only used when varyingmorfac=true
       integer :: nxx !  number of percentiles in xx
-      integer :: subiw ! wave period subdivision in TR2004
+      integer :: subiw ! wave period subdivision in TR2004    
       integer :: ttlform !  switch for thickness of transport layer
       !  1: fixed (user-spec.) thickness
-      !  2:
-      !  3:
+      !  2: 
+      !  3: 
       integer :: telform !  switch for thickness of exchange layer
       !  1: fixed (user-spec.) thickness
 
       !
       ! pointers
       !
-      type(fluffy_type), pointer :: flufflyr ! data for optional fluff layer
-      type(handletype) :: bcmfile ! tables containing morphological boundary conditions
-      type(handletype) :: morfacfile ! table  containing morphological factor
-      type(moroutputtype), pointer :: moroutput ! structure containing morphology output options
-      type(mornumericstype), pointer :: mornum ! structure containing numerical settings
-      type(bedbndtype), dimension(:), pointer :: morbnd ! transport / bed level boundary parameters
-      type(cmpbndtype), dimension(:), pointer :: cmpbnd ! bed composition boundary parameters
+      type (fluffy_type), pointer :: flufflyr ! data for optional fluff layer
+      type (handletype) :: bcmfile ! tables containing morphological boundary conditions
+      type (handletype) :: morfacfile ! table  containing morphological factor
+      type (moroutputtype), pointer :: moroutput ! structure containing morphology output options
+      type (mornumericstype), pointer :: mornum ! structure containing numerical settings
+      type (bedbndtype), dimension(:), pointer :: morbnd ! transport / bed level boundary parameters
+      type (cmpbndtype), dimension(:), pointer :: cmpbnd ! bed composition boundary parameters
       real(hp), dimension(:), pointer :: mergebuf ! buffer array for communcation with mormerge
       real(fp), dimension(:), pointer :: xx ! percentile xx (dxx stored in erosed.ig*)
       real(fp), dimension(:), pointer :: thetsd ! global dry bank erosion factor
-      !
+      ! 
       ! logicals
       !
       logical :: bedupd !  flag for doing bed level updates
@@ -553,8 +571,8 @@ module morphology_data_module
       logical :: densin !  Flag=TRUE when sediment is included in fluid density calculations flag for including sediment in fluid density calculations
       logical :: rouse !  flag for setting equilibrium concentrations to standard Rouse profiles
       logical :: epspar
-      logical :: eulerisoglm !  Flag for using eulerian velocities for suspended transports
-      logical :: glmisoeuler !  Flag for using GLM velocities for bedload transports and reference concentrations
+      logical :: eulerisoglm !  Flag for using eulerian velocities for suspended transports    
+      logical :: glmisoeuler !  Flag for using GLM velocities for bedload transports and reference concentrations   
       logical :: updinf !  Flag for updating bottom at inflow openboundaries
       logical :: neglectentrainment !  flag for neglecting entrainment and suspension in the mass balance (mass balance based on suspended load fluxes)
       logical :: oldmudfrac !  true: use the old method for the mud source term calculation (without Frac multiplication)
@@ -581,13 +599,13 @@ module morphology_data_module
 
    type t_noderelation
       character(len=CHARLEN) :: Node = ' '
-      integer :: NodeIdx = 0 !< Cell centre index
-      character(len=CHARLEN) :: BranchIn = ' '
-      integer :: BranchInLn = 0 !< Link index
+      integer :: NodeIdx    = 0 !< Cell centre index 
+      character(len=CHARLEN) :: BranchIn   = ' '
+      integer :: BranchInLn = 0 !< Link index 
       character(len=CHARLEN) :: BranchOut1 = ' '
-      integer :: BranchOut1Ln = 0 !< Link index
+      integer :: BranchOut1Ln = 0 !< Link index 
       character(len=CHARLEN) :: BranchOut2 = ' '
-      integer :: BranchOut2Ln = 0 !< Link index
+      integer :: BranchOut2Ln = 0 !< Link index 
       character(len=CHARLEN) :: tableName = ' '
       character(len=CHARLEN) :: Method = ' '
       real(fp) :: expQ = -999.0_fp ! initialized in `ini_noderel`
@@ -630,6 +648,66 @@ module morphology_data_module
       real(fp) :: seddif_cal ! calibration factor for susp. sed. diffusion, only applied if strictly positive
       real(fp) :: difparam ! scaling factor for near-bed susp. sed. diffusion, only applied if strictly positive
       !
+      ! Slurry:
+      real(fp) :: pow_bng_mix !  power in yield stress Bingham viscosity mixture, Uittenbogaard and Talmon (2014)
+      real(fp) :: pow_bng_silt !  power in yield stress Bingham viscosity fines,   Uittenbogaard and Talmon (2014)
+      real(fp) :: pow_rich_zaki !  power in fall velocity sand (hindered settling)
+      real(fp) :: flcnf
+      real(fp) :: flcnf_floc
+      real(fp) :: flck2 !  k2    parameter winterwerp 2004
+      real(fp) :: flck3 !  k3    parameter winterwerp 2004
+      real(fp) :: flck4 !  k4    parameter winterwerp 2004
+      real(fp) :: flcd0 !  d0    parameter winterwerp 2004
+      real(fp) :: flcr !  r     parameter winterwerp 2004
+      real(fp) :: flwsmin !  wsmin parameter winterwerp 2004
+      real(fp) :: erosk1 !  k1 proportionality coefficient for BED erosion coefficient M formulation
+      real(fp) :: erosk2 !  k2 proportionality coefficient for crtical shear stress for erosion of the bed.
+      real(fp) :: erosns !  sand content             Schelde critical shear stress formulation
+      real(fp) :: eroscv !  consolidation coeficient Schelde critical shear stress formulation
+      real(fp) :: eroscu !  undrained schear trength Schelde critical shear stress formulation
+      real(fp) :: erosd50 !  mean diameter            Schelde critical shear stress formulation
+      real(fp) :: cons_kk !  coefficient for permeability used in consolidation model
+      real(fp) :: cons_ksig !  coefficient for diffusion used in consolidation model
+      real(fp) :: cons_eta !  coefficient for transition between settling velocity and consolidation velocity
+      real(fp) :: flcnf_cons !  fractal dimension for consolidationmodel
+      real(fp) :: bin_cvisco !  proportionality coefficient for Bingham stress depending on Volume concentration
+      real(fp) :: bin_cnvisco !  power of volume concentration yielding particle-particle viscosity
+      real(fp) :: bin_cyield !  Bingham yield stress
+      real(fp) :: bin_abingh !  relaxation coefficient for equivalent viscosity in Bingham model
+      real(fp) :: nstress_intfc !  vertical normal stress criterion for internal erosion
+      real(fp) :: erosk1_int !  k1 proportionality coefficient for INTERNAL erosion coefficient M formulation
+      real(fp) :: erosk2_int !  k2 proportionality coefficient for crtical shear stress for INTERNAL erosion.
+      real(fp) :: xme_int !  Erosion coefficient for INTERNAL erosion.
+      real(fp) :: shbotmin !  minimum height for the bottom layers (sum of all bottom layers)
+      real(fp) :: sdzbot !  layer thickness at bed for sediment transport routine
+      real(fp) :: sdzintfc !  layer thickness ot the interface
+      real(fp) :: sedcint !  Sediment concentration at the interface (around which the vertical grid is constructed)
+      real(fp) :: power !  power dependent on fractal dimension floc
+      real(fp) :: vicThresh !  Threshold value for vicmud at the bed to switch on no slip condition
+      !
+      ! Rheology
+      ! M1: Winterwerp_Kranenburg
+      ! M2: Jacobs_vanKesteren
+      ! M3: Thomas
+      !
+      real(fp) :: rheo_phisim ! M1, M2, M3
+      real(fp) :: rheo_ayield ! M1, M2, M3
+      real(fp) :: rheo_powyie !     M2, M3
+      real(fp) :: rheo_yieldk !         M3
+      real(fp) :: rheo_frcdim ! M1
+      real(fp) :: rheo_bety ! M1, M2
+      real(fp) :: rheo_watmu ! M1, M2, M3
+      real(fp) :: rheo_avic ! M1, M2
+      real(fp) :: rheo_bvic !         M3
+      real(fp) :: rheo_visck !         M3
+      real(fp) :: rheo_powvic !     M2
+      real(fp) :: rheo_powa ! M1
+      real(fp) :: rheo_betv ! M1, M2
+      real(fp) :: rheo_shrco ! M1, M2, M3
+      !
+      real(fp) :: SluSettParam1 !  coefficient used to compute hindered settling in slurry
+      real(fp) :: SluSettParam2 !  coefficient used to compute hindered settling in slurry
+      !
       ! reals
       !
       !
@@ -642,6 +720,8 @@ module morphology_data_module
       integer :: sc_mudfac !  formulation used for determining bed roughness length for Soulsby & Clarke (2005): SC_MUDFRAC, or SC_MUDTHC
       integer :: max_mud_sedtyp !  largest sediment type associated with mud
       integer :: min_dxx_sedtyp !  smallest sediment type included in computation of characteristic sediment diameters
+      integer :: rheologymodel ! Enumerated values: Winterwerp_Kranenburg, Jacobs_vanKesteren, Thomas
+      integer :: Shearsettle_w_opt !  coefficient used to choose the correct option
       !
       ! pointers
       !
@@ -663,8 +743,8 @@ module morphology_data_module
       !
       real(fp), dimension(:), pointer :: cdryb !  Dry bed concentration for determining
       !  sediment depths
-      real(fp), dimension(:), pointer :: dstar !  Dimensionless grain size
-      real(fp), dimension(:), pointer :: taucr !  Critical shear stress
+      real(fp), dimension(:), pointer :: dstar !  Dimensionless grain size 
+      real(fp), dimension(:), pointer :: taucr !  Critical shear stress 
       real(fp), dimension(:), pointer :: tetacr !  Dimensionless critical shear stress (Shields parameter)
       !
       real(fp), dimension(:, :), pointer :: dss !  Characteristic suspended sediment diameter
@@ -676,6 +756,16 @@ module morphology_data_module
       real(fp), dimension(:), pointer :: mudcnt !  mud content / mud fraction field (non-zero only if mud
       !  is not included simulation)
       real(fp), dimension(:), pointer :: pmcrit !  Critical mud fraction for non-cohesive behaviour
+      real(fp), dimension(:, :), pointer :: rhocf !  Density(nm,k)   of carrier fluid (only when carrier fluid /= water)
+      real(fp), dimension(:, :), pointer :: cfvic !  Apparent viscosity(nm,k) of carrier fluid (only when carrier fluid /= water)
+      real(fp), dimension(:, :), pointer :: cfmu !  Viscosity(nm,k) of carrier fluid (only when carrier fluid /= water)
+      real(fp), dimension(:, :), pointer :: xmu !  Viscosity(nm,k) of mixture
+      real(fp), dimension(:, :), pointer :: cfty !  Yield stress(nm,k) carrierfluid
+      real(fp), dimension(:, :), pointer :: cftau !  Shear stress(nm,k) carrierfluid
+      real(fp), dimension(:, :), pointer :: tyield !  Yield stress(nm,k) mixture
+      real(fp), dimension(:, :), pointer :: taubh !  Shear stress(nm,k) mixture
+      real(fp), dimension(:, :), pointer :: phiclay !  Volume concentration(nm,k) of all summed cohesive           fractions
+      real(fp), dimension(:, :), pointer :: phisand !  Volume concentration(nm,k) of all summed non-cohesive huge  fractions
       integer, dimension(:), pointer :: nseddia !  Number of characteristic sediment diameters
       integer, dimension(:), pointer :: sedtyp !  Sediment type: SEDTYP_CLAY, SEDTYP_SILT, SEDTYP_SAND, SEDTYP_GRAVEL
       integer, dimension(:), pointer :: tratyp !  Transport method type: TRA_BEDLOAD, TRA_ADVDIFF, TRA_COMBINE
@@ -688,12 +778,19 @@ module morphology_data_module
       character(256), dimension(:), pointer :: flsdbd !  File name containing initial sediment mass at bed
       character(256), dimension(:), pointer :: flstcg !  File name calibration factor on critical shear stress in Van Rijn (2004) uniform values
       character(256), dimension(:), pointer :: flnrd !  File names of Node Relation Data (NRD-Files) for bifurcation points in 1D morphology
-      !
+      ! 
       ! logicals
       !
       logical :: anymud ! Flag to indicate whether a mud fraction is included in the simulation.
       logical :: bsskin ! Flag to indicate whether a bed stress should be computed according to Soulsby 2004
       logical :: spatial_d50 ! Flag to indicate whether the model uses spatially varying D50
+      logical :: falflc ! Flag to indicate whether the fall velocity is computed according to winterwerp 2004 or not
+      logical :: eroschel ! Flag to indicate whether the erosion parameters are computed following Winterwerp and van Kesteren 2004 or not
+      logical :: cons_mud ! Flag to indicate whether consolidation of mud should be taken following Winterwerp and van Kesteren 2004 or not
+      logical :: stressStrainRelation ! Flag to indicate whether a non-Newtonina rheological model should be used. This flag replaces the bingham flag
+      logical :: ero_intfc ! Flag to indicate whether erosion should occur at the interface defined by conc_intfc
+      logical :: shearSettling ! Flag to indicate whether the fall velocity of sand is computed according to the shear settling formulation (dependent on mud concentration)
+      logical :: vmudToVicuv ! True: Add min(vicmud,cellsize) to vicuv, only when stressStrainRelation = true
       !
       ! characters
       !
@@ -725,16 +822,16 @@ module morphology_data_module
       !
       ! integers
       !
-      integer :: max_integers_settle !  Maximum number of integers which can be delivered to shared library
-      integer :: max_reals_settle !  Maximum number of reals which can be delivered to shared library
-      integer :: max_strings_settle !  Maximum number of character strings which can be delivered to shared library
+      integer:: max_integers_settle !  Maximum number of integers which can be delivered to shared library
+      integer:: max_reals_settle !  Maximum number of reals which can be delivered to shared library
+      integer:: max_strings_settle !  Maximum number of character strings which can be delivered to shared library
       !
-      integer :: max_integers !  Maximum number of integers which can be delivered to shared library
-      integer :: max_reals !  Maximum number of reals which can be delivered to shared library
-      integer :: max_strings !  Maximum number of character strings which can be delivered to shared library
-      integer :: npar !  Maximum number of sediment transport formula parameters
-      integer :: nparfile !  Number of sediment transport formula parameters specified by file
-      integer :: nouttot !  Total number of output parameters (sum of noutpar)
+      integer:: max_integers !  Maximum number of integers which can be delivered to shared library
+      integer:: max_reals !  Maximum number of reals which can be delivered to shared library
+      integer:: max_strings !  Maximum number of character strings which can be delivered to shared library
+      integer:: npar !  Maximum number of sediment transport formula parameters
+      integer:: nparfile !  Number of sediment transport formula parameters specified by file
+      integer:: nouttot !  Total number of output parameters (sum of noutpar)
       !
       ! pointers
       !
@@ -769,7 +866,7 @@ module morphology_data_module
       character(256), dimension(:, :), pointer :: parfilename !< Sediment transport formula file names
       integer, dimension(:, :), pointer :: iparfile !< Index of parameter in parfile array (0 if parameter is a constant)
       type(parfile_type), dimension(:), pointer :: parfile(:) !< Sediment transport parameter read from file - time- or space-varying data
-      !
+      ! 
       ! logicals
       !
       !
@@ -810,7 +907,7 @@ module morphology_data_module
       real(fp), dimension(:, :), pointer :: e_ssnc !(nu1:nu2,lsed)    ssuuc in structured Delft3D-FLOW
       real(fp), dimension(:, :), pointer :: e_sstc !(nu1:nu2,lsed)    ssvvc in structured Delft3D-FLOW
       !
-      real(fp), dimension(:), pointer :: poros    !< effective porosity in the part of the bed exposed to transport (nc1:nc2)
+      real(fp), dimension(:), pointer :: poros !< effective porosity in the part of the bed exposed to transport (nc1:nc2)
       real(fp), dimension(:, :), pointer :: frac_he !(nu1:nu2,lsedtot) effective fraction of sediment for computing hiding exposure (transport)
       real(fp), dimension(:), pointer :: dm_he !(nu1:nu2)         arithmetic mean sediment diameter for computing hiding exposure (transport)
       real(fp), dimension(:), pointer :: dg_he !(nu1:nu2)         geometric mean sediment diameter for computing hiding exposure (transport) (dummy, not used)
@@ -856,7 +953,7 @@ module morphology_data_module
       real(fp), dimension(:, :), pointer :: sbxcum !(nc1:nc2,lsedtot) Cumulative transports in FM in zeta
       real(fp), dimension(:, :), pointer :: sbycum !(nc1:nc2,lsedtot) Cumulative transports in FM in zeta
       real(fp), dimension(:, :), pointer :: ssxcum !(nc1:nc2,lsedtot) Cumulative transports in FM in zeta
-      real(fp), dimension(:, :), pointer :: ssycum !(nc1:nc2,lsedtot) Cumulative transports in FM in zeta
+      real(fp), dimension(:, :), pointer :: ssycum !(nc1:nc2,lsedtot) Cumulative transports in FM in zeta    
       !
       real(fp), dimension(:, :), pointer :: srcmax !(nc1:nc2,lsedtot)
       real(fp), dimension(:, :), pointer :: fixfac !(nc1:nc2,lsedtot)
@@ -918,14 +1015,14 @@ contains
       nullify (sedtra%frac)
       nullify (sedtra%mudfrac)
       nullify (sedtra%sandfrac)
-      nullify(sedtra%poros)
+      nullify (sedtra%poros)
       nullify (sedtra%dm)
       nullify (sedtra%dg)
       nullify (sedtra%dgsd)
       nullify (sedtra%dxx)
       nullify (sedtra%hidexp)
-      nullify(sedtra%tcrero_bed)
-      nullify(sedtra%eropar_bed)
+      nullify (sedtra%tcrero_bed)
+      nullify (sedtra%eropar_bed)
       !
       nullify (sedtra%frac_he)
       nullify (sedtra%mudfrac_he)
@@ -989,122 +1086,122 @@ contains
       integer, intent(in) :: nu2
       integer, intent(in) :: nxx
       integer, intent(in) :: nstatqnt
-      integer, optional, intent(in) :: iopt
+      integer, optional , intent(in) :: iopt
       !
       ! Local variables
       !
       integer :: iq
       integer :: istat
       integer :: ioptloc
-!
+!    
 !! executable statements -------------------------------------------------------
-!
+!    
       ioptloc = CODE_DEFAULT
       if (present(iopt)) ioptloc = iopt
       !
-      allocate (sedtra%kfsed(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%kmxsed(nc1:nc2, lsed), STAT=istat)
+      allocate (sedtra%kfsed(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%kmxsed(nc1:nc2,lsed), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%bc_mor_array(lsedtot * 2), STAT=istat)
+      if (istat == 0) allocate (sedtra%bc_mor_array (lsedtot*2), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%dcwwlc(0:num_layers_grid), STAT=istat)
-      if (istat == 0) allocate (sedtra%epsclc(0:num_layers_grid), STAT=istat)
-      if (istat == 0) allocate (sedtra%epswlc(0:num_layers_grid), STAT=istat)
-      if (istat == 0) allocate (sedtra%rsdqlc(1:num_layers_grid), STAT=istat)
-      if (istat == 0) allocate (sedtra%sddflc(0:num_layers_grid), STAT=istat)
-      if (istat == 0) allocate (sedtra%wslc(0:num_layers_grid), STAT=istat)
+      if (istat == 0) allocate (sedtra%dcwwlc(0:num_layers_grid), STAT = istat)
+      if (istat == 0) allocate (sedtra%epsclc(0:num_layers_grid), STAT = istat)
+      if (istat == 0) allocate (sedtra%epswlc(0:num_layers_grid), STAT = istat)
+      if (istat == 0) allocate (sedtra%rsdqlc(1:num_layers_grid), STAT = istat)
+      if (istat == 0) allocate (sedtra%sddflc(0:num_layers_grid), STAT = istat)
+      if (istat == 0) allocate (sedtra%wslc(0:num_layers_grid), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%e_dzdn(nu1:nu2), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_dzdt(nu1:nu2), STAT=istat)
+      if (istat == 0) allocate (sedtra%e_dzdn(nu1:nu2), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_dzdt(nu1:nu2), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%e_sbcn(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_sbct(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_sbwn(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_sbwt(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_sswn(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_sswt(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_scrn(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_scrt(nu1:nu2, lsedtot), STAT=istat)
+      if (istat == 0) allocate (sedtra%e_sbcn(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_sbct(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_sbwn(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_sbwt(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_sswn(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_sswt(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_scrn(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_scrt(nu1:nu2,lsedtot), STAT = istat)
       !
-      if (ioptloc == CODE_DEFAULT) then
-         if (istat == 0) allocate (sedtra%e_sbn(nu1:nu2, lsedtot), STAT=istat)
-         if (istat == 0) allocate (sedtra%e_sbt(nu1:nu2, lsedtot), STAT=istat)
+      if (ioptloc==CODE_DEFAULT) then
+         if (istat == 0) allocate (sedtra%e_sbn(nu1:nu2,lsedtot), STAT = istat)
+         if (istat == 0) allocate (sedtra%e_sbt(nu1:nu2,lsedtot), STAT = istat)
       else
-         if (istat == 0) allocate (sedtra%e_sbn(1, 1), STAT=istat) ! not used in structured Delft3D-FLOW
-         if (istat == 0) allocate (sedtra%e_sbt(1, 1), STAT=istat) ! not used in structured Delft3D-FLOW
-      end if
-      if (istat == 0) allocate (sedtra%e_sbnc(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_sbtc(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_ssn(nu1:nu2, lsed), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_sst(nu1:nu2, lsed), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_ssnc(nu1:nu2, lsed), STAT=istat)
-      if (istat == 0) allocate (sedtra%e_sstc(nu1:nu2, lsed), STAT=istat)
+         if (istat == 0) allocate (sedtra%e_sbn(1,1), STAT = istat) ! not used in structured Delft3D-FLOW
+         if (istat == 0) allocate (sedtra%e_sbt(1,1), STAT = istat) ! not used in structured Delft3D-FLOW
+      endif
+      if (istat == 0) allocate (sedtra%e_sbnc(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_sbtc(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_ssn(nu1:nu2,lsed), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_sst(nu1:nu2,lsed), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_ssnc(nu1:nu2,lsed), STAT = istat)
+      if (istat == 0) allocate (sedtra%e_sstc(nu1:nu2,lsed), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%frac(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%mudfrac(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%sandfrac(nc1:nc2), STAT=istat)
+      if (istat == 0) allocate (sedtra%frac(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%mudfrac(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%sandfrac(nc1:nc2), STAT = istat)
       if (istat == 0) allocate (sedtra%poros(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%dm(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%dg(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%dgsd(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%dxx(nc1:nc2, nxx), STAT=istat)
-      if (istat == 0) allocate (sedtra%hidexp(nc1:nc2, lsedtot), STAT=istat)
+      if (istat == 0) allocate (sedtra%dm(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%dg(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%dgsd(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%dxx(nc1:nc2,nxx), STAT = istat)
+      if (istat == 0) allocate (sedtra%hidexp(nc1:nc2,lsedtot), STAT = istat)
       if (istat == 0) allocate (sedtra%tcrero_bed(nc1:nc2), STAT=istat)
       if (istat == 0) allocate (sedtra%eropar_bed(nc1:nc2), STAT=istat)
       !
       ! hiding exposure computed on the basis of transport and coarse layer
-      if (istat == 0) allocate (sedtra%frac_he(nu1:nu2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%mudfrac_he(nu1:nu2), STAT=istat)
-      if (istat == 0) allocate (sedtra%dm_he(nu1:nu2), STAT=istat)
-      if (istat == 0) allocate (sedtra%dg_he(nu1:nu2), STAT=istat)
-      if (istat == 0) allocate (sedtra%dgsd_he(nu1:nu2), STAT=istat)
-      if (istat == 0) allocate (sedtra%dxx_he(nu1:nu2, nxx), STAT=istat)
+      if (istat == 0) allocate (sedtra%frac_he(nu1:nu2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%mudfrac_he(nu1:nu2), STAT = istat)
+      if (istat == 0) allocate (sedtra%dm_he(nu1:nu2), STAT = istat)
+      if (istat == 0) allocate (sedtra%dg_he(nu1:nu2), STAT = istat)
+      if (istat == 0) allocate (sedtra%dgsd_he(nu1:nu2), STAT = istat)
+      if (istat == 0) allocate (sedtra%dxx_he(nu1:nu2,nxx), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%uuu(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%vvv(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%umod(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%zumod(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%ust2(nc1:nc2), STAT=istat)
+      if (istat == 0) allocate (sedtra%uuu(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%vvv(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%umod(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%zumod(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%ust2(nc1:nc2), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%aks(nc1:nc2, lsed), STAT=istat)
-      if (istat == 0) allocate (sedtra%rca(nc1:nc2, lsed), STAT=istat)
-      if (istat == 0) allocate (sedtra%rsedeq(nc1:nc2, lsed), STAT=istat)
-      if (istat == 0) allocate (sedtra%sinkse(nc1:nc2, lsed), STAT=istat)
-      if (istat == 0) allocate (sedtra%sourse(nc1:nc2, lsed), STAT=istat)
-      if (istat == 0) allocate (sedtra%sour_im(nc1:nc2, lsed), STAT=istat)
+      if (istat == 0) allocate (sedtra%aks(nc1:nc2,lsed), STAT = istat)
+      if (istat == 0) allocate (sedtra%rca(nc1:nc2,lsed), STAT = istat)
+      if (istat == 0) allocate (sedtra%rsedeq(nc1:nc2,lsed), STAT = istat)
+      if (istat == 0) allocate (sedtra%sinkse(nc1:nc2,lsed), STAT = istat)
+      if (istat == 0) allocate (sedtra%sourse(nc1:nc2,lsed), STAT = istat)
+      if (istat == 0) allocate (sedtra%sour_im(nc1:nc2,lsed), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%dbodsd(lsedtot, nc1:nc2), STAT=istat)
+      if (istat == 0) allocate (sedtra%dbodsd(lsedtot,nc1:nc2), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%sbcx(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%sbcy(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%sbwx(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%sbwy(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%sswx(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%sswy(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%sxtot(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%sytot(nc1:nc2, lsedtot), STAT=istat)
+      if (istat == 0) allocate (sedtra%sbcx(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%sbcy(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%sbwx(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%sbwy(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%sswx(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%sswy(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%sxtot(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%sytot(nc1:nc2,lsedtot), STAT = istat)
       if (ioptloc == CODE_DEFAULT) then
-         if (istat == 0) allocate (sedtra%sscx(nc1:nc2, lsedtot), STAT=istat) ! to have ss output in FM in zeta points
-         if (istat == 0) allocate (sedtra%sscy(nc1:nc2, lsedtot), STAT=istat) ! dimensioned on sedtot on purpose, see reconstructsedtransports()
-         if (istat == 0) allocate (sedtra%sbxcum(nc1:nc2, lsedtot), STAT=istat) ! Cumulative transports in FM in zeta points
-         if (istat == 0) allocate (sedtra%sbycum(nc1:nc2, lsedtot), STAT=istat)
-         if (istat == 0) allocate (sedtra%ssxcum(nc1:nc2, lsedtot), STAT=istat)
-         if (istat == 0) allocate (sedtra%ssycum(nc1:nc2, lsedtot), STAT=istat)
+         if (istat == 0) allocate (sedtra%sscx(nc1:nc2,lsedtot), STAT = istat)  ! to have ss output in FM in zeta points
+         if (istat == 0) allocate (sedtra%sscy(nc1:nc2,lsedtot), STAT = istat)  ! dimensioned on sedtot on purpose, see reconstructsedtransports()
+         if (istat == 0) allocate (sedtra%sbxcum(nc1:nc2,lsedtot), STAT = istat)  ! Cumulative transports in FM in zeta points
+         if (istat == 0) allocate (sedtra%sbycum(nc1:nc2,lsedtot), STAT = istat)  
+         if (istat == 0) allocate (sedtra%ssxcum(nc1:nc2,lsedtot), STAT = istat)  
+         if (istat == 0) allocate (sedtra%ssycum(nc1:nc2,lsedtot), STAT = istat)         
       else
-         if (istat == 0) allocate (sedtra%sscx(1, 1), STAT=istat) ! not used in structured Delft3D-FLOW
-         if (istat == 0) allocate (sedtra%sscy(1, 1), STAT=istat) ! not used in structured Delft3D-FLOW
-         if (istat == 0) allocate (sedtra%sbxcum(1, 1), STAT=istat) ! Cumulative transports in FM, compare to e_sstc
-         if (istat == 0) allocate (sedtra%sbycum(1, 1), STAT=istat)
-         if (istat == 0) allocate (sedtra%ssxcum(1, 1), STAT=istat)
-         if (istat == 0) allocate (sedtra%ssycum(1, 1), STAT=istat)
-      end if
+         if (istat == 0) allocate (sedtra%sscx(1,1), STAT = istat)           ! not used in structured Delft3D-FLOW
+         if (istat == 0) allocate (sedtra%sscy(1,1), STAT = istat)           ! not used in structured Delft3D-FLOW
+         if (istat == 0) allocate (sedtra%sbxcum(1,1), STAT = istat)  ! Cumulative transports in FM, compare to e_sstc
+         if (istat == 0) allocate (sedtra%sbycum(1,1), STAT = istat)  
+         if (istat == 0) allocate (sedtra%ssxcum(1,1), STAT = istat)  
+         if (istat == 0) allocate (sedtra%ssycum(1,1), STAT = istat)       
+      endif
       !
-      if (istat == 0) allocate (sedtra%srcmax(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%fixfac(nc1:nc2, lsedtot), STAT=istat)
-      if (istat == 0) allocate (sedtra%taub(nc1:nc2), STAT=istat)
-      if (istat == 0) allocate (sedtra%taurat(nc1:nc2, lsedtot), STAT=istat)
+      if (istat == 0) allocate (sedtra%srcmax(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%fixfac(nc1:nc2,lsedtot), STAT = istat)
+      if (istat == 0) allocate (sedtra%taub(nc1:nc2), STAT = istat)
+      if (istat == 0) allocate (sedtra%taurat(nc1:nc2,lsedtot), STAT = istat)
       !
-      if (istat == 0) allocate (sedtra%statqnt(nc1:nc2, nstatqnt), STAT=istat)
+      if (istat == 0) allocate (sedtra%statqnt (nc1:nc2,nstatqnt), STAT = istat)
       !
       sedtra%kfsed = 0
       sedtra%kmxsed = 0
@@ -1188,16 +1285,16 @@ contains
       !
       sedtra%statqnt = 0.0_fp
       do iq = 1, 4
-         ! min
-         if (moroutput%statflg(2, iq) > 0) then
-            sedtra%statqnt(:, moroutput%statflg(2, iq)) = 1e10
-         end if
-         ! max
-         if (moroutput%statflg(3, iq) > 0) then
-            sedtra%statqnt(:, moroutput%statflg(3, iq)) = -1e10
-         end if
+          ! min
+          if (moroutput%statflg(2,iq) > 0) then
+             sedtra%statqnt(:,moroutput%statflg(2,iq)) = 1e10
+          end if
+          ! max
+          if (moroutput%statflg(3,iq) > 0) then
+             sedtra%statqnt(:,moroutput%statflg(3,iq)) = -1e10
+          end if
       end do
-end subroutine allocsedtra
+   end subroutine allocsedtra
 
 !> Clear the arrays of sedtra_type data structure.
    subroutine clrsedtra(istat, sedtra)
@@ -1205,7 +1302,7 @@ end subroutine allocsedtra
       !
       ! Function/routine arguments
       !
-      type(sedtra_type), intent(inout) :: sedtra
+      type (sedtra_type), intent(inout) :: sedtra
       integer, intent(out) :: istat
       !
       ! Local variables
@@ -1214,96 +1311,96 @@ end subroutine allocsedtra
 !
 !! executable statements -------------------------------------------------------
 !
-      if (associated(sedtra%kfsed)) deallocate (sedtra%kfsed, STAT=istat)
-      if (associated(sedtra%kmxsed)) deallocate (sedtra%kmxsed, STAT=istat)
+      if (associated(sedtra%kfsed)) deallocate (sedtra%kfsed, STAT = istat)
+      if (associated(sedtra%kmxsed)) deallocate (sedtra%kmxsed, STAT = istat)
       !
-      if (associated(sedtra%bc_mor_array)) deallocate (sedtra%bc_mor_array, STAT=istat)
+      if (associated(sedtra%bc_mor_array)) deallocate (sedtra%bc_mor_array, STAT = istat)
       !
-      if (associated(sedtra%dcwwlc)) deallocate (sedtra%dcwwlc, STAT=istat)
-      if (associated(sedtra%epsclc)) deallocate (sedtra%epsclc, STAT=istat)
-      if (associated(sedtra%epswlc)) deallocate (sedtra%epswlc, STAT=istat)
-      if (associated(sedtra%rsdqlc)) deallocate (sedtra%rsdqlc, STAT=istat)
-      if (associated(sedtra%sddflc)) deallocate (sedtra%sddflc, STAT=istat)
-      if (associated(sedtra%wslc)) deallocate (sedtra%wslc, STAT=istat)
+      if (associated(sedtra%dcwwlc)) deallocate (sedtra%dcwwlc, STAT = istat)
+      if (associated(sedtra%epsclc)) deallocate (sedtra%epsclc, STAT = istat)
+      if (associated(sedtra%epswlc)) deallocate (sedtra%epswlc, STAT = istat)
+      if (associated(sedtra%rsdqlc)) deallocate (sedtra%rsdqlc, STAT = istat)
+      if (associated(sedtra%sddflc)) deallocate (sedtra%sddflc, STAT = istat)
+      if (associated(sedtra%wslc)) deallocate (sedtra%wslc, STAT = istat)
       !
-      if (associated(sedtra%e_dzdn)) deallocate (sedtra%e_dzdn, STAT=istat)
-      if (associated(sedtra%e_dzdt)) deallocate (sedtra%e_dzdt, STAT=istat)
+      if (associated(sedtra%e_dzdn)) deallocate (sedtra%e_dzdn, STAT = istat)
+      if (associated(sedtra%e_dzdt)) deallocate (sedtra%e_dzdt, STAT = istat)
       !
-      if (associated(sedtra%e_sbcn)) deallocate (sedtra%e_sbcn, STAT=istat)
-      if (associated(sedtra%e_sbct)) deallocate (sedtra%e_sbct, STAT=istat)
-      if (associated(sedtra%e_sbwn)) deallocate (sedtra%e_sbwn, STAT=istat)
-      if (associated(sedtra%e_sbwt)) deallocate (sedtra%e_sbwt, STAT=istat)
-      if (associated(sedtra%e_sswn)) deallocate (sedtra%e_sswn, STAT=istat)
-      if (associated(sedtra%e_sswt)) deallocate (sedtra%e_sswt, STAT=istat)
-      if (associated(sedtra%e_scrn)) deallocate (sedtra%e_scrn, STAT=istat)
-      if (associated(sedtra%e_scrt)) deallocate (sedtra%e_scrt, STAT=istat)
+      if (associated(sedtra%e_sbcn)) deallocate (sedtra%e_sbcn, STAT = istat)
+      if (associated(sedtra%e_sbct)) deallocate (sedtra%e_sbct, STAT = istat)
+      if (associated(sedtra%e_sbwn)) deallocate (sedtra%e_sbwn, STAT = istat)
+      if (associated(sedtra%e_sbwt)) deallocate (sedtra%e_sbwt, STAT = istat)
+      if (associated(sedtra%e_sswn)) deallocate (sedtra%e_sswn, STAT = istat)
+      if (associated(sedtra%e_sswt)) deallocate (sedtra%e_sswt, STAT = istat)
+      if (associated(sedtra%e_scrn)) deallocate (sedtra%e_scrn, STAT = istat)
+      if (associated(sedtra%e_scrt)) deallocate (sedtra%e_scrt, STAT = istat)
       !
-      if (associated(sedtra%e_sbn)) deallocate (sedtra%e_sbn, STAT=istat)
-      if (associated(sedtra%e_sbt)) deallocate (sedtra%e_sbt, STAT=istat)
-      if (associated(sedtra%e_sbnc)) deallocate (sedtra%e_sbnc, STAT=istat)
-      if (associated(sedtra%e_sbtc)) deallocate (sedtra%e_sbtc, STAT=istat)
-      if (associated(sedtra%e_ssn)) deallocate (sedtra%e_ssn, STAT=istat)
-      if (associated(sedtra%e_sst)) deallocate (sedtra%e_sst, STAT=istat)
-      if (associated(sedtra%e_ssnc)) deallocate (sedtra%e_ssnc, STAT=istat)
-      if (associated(sedtra%e_sstc)) deallocate (sedtra%e_sstc, STAT=istat)
+      if (associated(sedtra%e_sbn)) deallocate (sedtra%e_sbn, STAT = istat)
+      if (associated(sedtra%e_sbt)) deallocate (sedtra%e_sbt, STAT = istat)
+      if (associated(sedtra%e_sbnc)) deallocate (sedtra%e_sbnc, STAT = istat)
+      if (associated(sedtra%e_sbtc)) deallocate (sedtra%e_sbtc, STAT = istat)
+      if (associated(sedtra%e_ssn)) deallocate (sedtra%e_ssn, STAT = istat)
+      if (associated(sedtra%e_sst)) deallocate (sedtra%e_sst, STAT = istat)
+      if (associated(sedtra%e_ssnc)) deallocate (sedtra%e_ssnc, STAT = istat)
+      if (associated(sedtra%e_sstc)) deallocate (sedtra%e_sstc, STAT = istat)
       !
-      if (associated(sedtra%frac)) deallocate (sedtra%frac, STAT=istat)
-      if (associated(sedtra%mudfrac)) deallocate (sedtra%mudfrac, STAT=istat)
-      if (associated(sedtra%sandfrac)) deallocate (sedtra%sandfrac, STAT=istat)
-      if (associated(sedtra%poros)) deallocate(sedtra%poros, STAT=istat)
-      if (associated(sedtra%dm)) deallocate (sedtra%dm, STAT=istat)
-      if (associated(sedtra%dg)) deallocate (sedtra%dg, STAT=istat)
-      if (associated(sedtra%dgsd)) deallocate (sedtra%dgsd, STAT=istat)
-      if (associated(sedtra%dxx)) deallocate (sedtra%dxx, STAT=istat)
-      if (associated(sedtra%hidexp)) deallocate (sedtra%hidexp, STAT=istat)
-      if (associated(sedtra%tcrero_bed)) deallocate(sedtra%tcrero_bed, STAT=istat)
-      if (associated(sedtra%eropar_bed)) deallocate(sedtra%eropar_bed, STAT=istat)
+      if (associated(sedtra%frac)) deallocate (sedtra%frac, STAT = istat)
+      if (associated(sedtra%mudfrac)) deallocate (sedtra%mudfrac, STAT = istat)
+      if (associated(sedtra%sandfrac)) deallocate (sedtra%sandfrac, STAT = istat)
+      if (associated(sedtra%poros)) deallocate (sedtra%poros, STAT=istat)
+      if (associated(sedtra%dm)) deallocate (sedtra%dm, STAT = istat)
+      if (associated(sedtra%dg)) deallocate (sedtra%dg, STAT = istat)
+      if (associated(sedtra%dgsd)) deallocate (sedtra%dgsd, STAT = istat)
+      if (associated(sedtra%dxx)) deallocate (sedtra%dxx, STAT = istat)
+      if (associated(sedtra%hidexp)) deallocate (sedtra%hidexp, STAT = istat)
+      if (associated(sedtra%tcrero_bed)) deallocate (sedtra%tcrero_bed, STAT=istat)
+      if (associated(sedtra%eropar_bed)) deallocate (sedtra%eropar_bed, STAT=istat)
       !
       ! hiding exposure on the basis of transport and coarse layer
-      if (associated(sedtra%frac_he)) deallocate (sedtra%frac_he, STAT=istat)
-      if (associated(sedtra%mudfrac_he)) deallocate (sedtra%mudfrac_he, STAT=istat)
-      if (associated(sedtra%dm_he)) deallocate (sedtra%dm_he, STAT=istat)
-      if (associated(sedtra%dg_he)) deallocate (sedtra%dg_he, STAT=istat)
-      if (associated(sedtra%dgsd_he)) deallocate (sedtra%dgsd_he, STAT=istat)
-      if (associated(sedtra%dxx_he)) deallocate (sedtra%dxx_he, STAT=istat)
-      !
-      if (associated(sedtra%uuu)) deallocate (sedtra%uuu, STAT=istat)
-      if (associated(sedtra%vvv)) deallocate (sedtra%vvv, STAT=istat)
-      if (associated(sedtra%umod)) deallocate (sedtra%umod, STAT=istat)
-      if (associated(sedtra%zumod)) deallocate (sedtra%zumod, STAT=istat)
-      if (associated(sedtra%ust2)) deallocate (sedtra%ust2, STAT=istat)
-      !
-      if (associated(sedtra%aks)) deallocate (sedtra%aks, STAT=istat)
-      if (associated(sedtra%rca)) deallocate (sedtra%rca, STAT=istat)
-      if (associated(sedtra%rsedeq)) deallocate (sedtra%rsedeq, STAT=istat)
-      if (associated(sedtra%sinkse)) deallocate (sedtra%sinkse, STAT=istat)
-      if (associated(sedtra%sourse)) deallocate (sedtra%sourse, STAT=istat)
-      if (associated(sedtra%sour_im)) deallocate (sedtra%sour_im, STAT=istat)
-      !
-      if (associated(sedtra%dbodsd)) deallocate (sedtra%dbodsd, STAT=istat)
-      !
-      if (associated(sedtra%sbcx)) deallocate (sedtra%sbcx, STAT=istat)
-      if (associated(sedtra%sbcy)) deallocate (sedtra%sbcy, STAT=istat)
-      if (associated(sedtra%sbwx)) deallocate (sedtra%sbwx, STAT=istat)
-      if (associated(sedtra%sbwy)) deallocate (sedtra%sbwy, STAT=istat)
-      if (associated(sedtra%sswx)) deallocate (sedtra%sswx, STAT=istat)
-      if (associated(sedtra%sswy)) deallocate (sedtra%sswy, STAT=istat)
-      if (associated(sedtra%sxtot)) deallocate (sedtra%sxtot, STAT=istat)
-      if (associated(sedtra%sytot)) deallocate (sedtra%sytot, STAT=istat)
-      if (associated(sedtra%sscx)) deallocate (sedtra%sscx, STAT=istat)
-      if (associated(sedtra%sscy)) deallocate (sedtra%sscy, STAT=istat)
-      if (associated(sedtra%sbxcum)) deallocate (sedtra%sbxcum, STAT=istat)
-      if (associated(sedtra%sbycum)) deallocate (sedtra%sbycum, STAT=istat)
-      if (associated(sedtra%ssxcum)) deallocate (sedtra%ssxcum, STAT=istat)
-      if (associated(sedtra%ssycum)) deallocate (sedtra%ssycum, STAT=istat)
-      !
-      if (associated(sedtra%srcmax)) deallocate (sedtra%srcmax, STAT=istat)
-      if (associated(sedtra%fixfac)) deallocate (sedtra%fixfac, STAT=istat)
-      if (associated(sedtra%taub)) deallocate (sedtra%taub, STAT=istat)
-      if (associated(sedtra%taurat)) deallocate (sedtra%taurat, STAT=istat)
-      !
-      if (associated(sedtra%statqnt)) deallocate (sedtra%statqnt, STAT=istat)
-end subroutine clrsedtra
+      if (associated(sedtra%frac_he)) deallocate (sedtra%frac_he, STAT = istat)
+      if (associated(sedtra%mudfrac_he)) deallocate (sedtra%mudfrac_he , STAT = istat)
+      if (associated(sedtra%dm_he)) deallocate (sedtra%dm_he, STAT = istat)
+      if (associated(sedtra%dg_he)) deallocate (sedtra%dg_he, STAT = istat)
+      if (associated(sedtra%dgsd_he)) deallocate (sedtra%dgsd_he, STAT = istat)
+      if (associated(sedtra%dxx_he)) deallocate (sedtra%dxx_he, STAT = istat)
+      !                                
+      if (associated(sedtra%uuu)) deallocate (sedtra%uuu, STAT = istat)
+      if (associated(sedtra%vvv)) deallocate (sedtra%vvv, STAT = istat)
+      if (associated(sedtra%umod)) deallocate (sedtra%umod, STAT = istat)
+      if (associated(sedtra%zumod)) deallocate (sedtra%zumod, STAT = istat)
+      if (associated(sedtra%ust2)) deallocate (sedtra%ust2, STAT = istat)
+      !                                
+      if (associated(sedtra%aks)) deallocate (sedtra%aks, STAT = istat)
+      if (associated(sedtra%rca)) deallocate (sedtra%rca, STAT = istat)
+      if (associated(sedtra%rsedeq)) deallocate (sedtra%rsedeq, STAT = istat)
+      if (associated(sedtra%sinkse)) deallocate (sedtra%sinkse, STAT = istat)
+      if (associated(sedtra%sourse)) deallocate (sedtra%sourse, STAT = istat)
+      if (associated(sedtra%sour_im)) deallocate (sedtra%sour_im, STAT = istat)
+      !                                
+      if (associated(sedtra%dbodsd)) deallocate (sedtra%dbodsd, STAT = istat)
+      !                                
+      if (associated(sedtra%sbcx)) deallocate (sedtra%sbcx, STAT = istat)
+      if (associated(sedtra%sbcy)) deallocate (sedtra%sbcy, STAT = istat)
+      if (associated(sedtra%sbwx)) deallocate (sedtra%sbwx, STAT = istat)
+      if (associated(sedtra%sbwy)) deallocate (sedtra%sbwy, STAT = istat)
+      if (associated(sedtra%sswx)) deallocate (sedtra%sswx, STAT = istat)
+      if (associated(sedtra%sswy)) deallocate (sedtra%sswy, STAT = istat)
+      if (associated(sedtra%sxtot)) deallocate (sedtra%sxtot, STAT = istat)
+      if (associated(sedtra%sytot)) deallocate (sedtra%sytot, STAT = istat)
+      if (associated(sedtra%sscx)) deallocate (sedtra%sscx, STAT = istat)
+      if (associated(sedtra%sscy)) deallocate (sedtra%sscy, STAT = istat)
+      if (associated(sedtra%sbxcum)) deallocate (sedtra%sbxcum, STAT = istat)
+      if (associated(sedtra%sbycum)) deallocate (sedtra%sbycum, STAT = istat)
+      if (associated(sedtra%ssxcum)) deallocate (sedtra%ssxcum, STAT = istat)
+      if (associated(sedtra%ssycum)) deallocate (sedtra%ssycum, STAT = istat)
+      !                                
+      if (associated(sedtra%srcmax)) deallocate (sedtra%srcmax, STAT = istat)
+      if (associated(sedtra%fixfac)) deallocate (sedtra%fixfac, STAT = istat)
+      if (associated(sedtra%taub)) deallocate (sedtra%taub, STAT = istat)
+      if (associated(sedtra%taurat)) deallocate (sedtra%taurat, STAT = istat)
+      !                                
+      if (associated(sedtra%statqnt)) deallocate (sedtra%statqnt , STAT = istat)
+   end subroutine clrsedtra
 
 !> Nullify/initialize a sedpar_type data structure.
    subroutine nullsedpar(sedpar)
@@ -1311,7 +1408,7 @@ end subroutine clrsedtra
       !
       ! Function/routine arguments
       !
-      type(sedpar_type) :: sedpar
+      type (sedpar_type) :: sedpar
       !
       ! Local variables
       !
@@ -1319,37 +1416,92 @@ end subroutine clrsedtra
 !
 !! executable statements -------------------------------------------------------
 !
-      sedpar%csoil = 1.0e4_fp
-      sedpar%mdcuni = 0.0_fp
-      sedpar%kssilt = 0.0_fp
-      sedpar%kssand = 0.0_fp
-      sedpar%sc_cmf1 = 0.01_fp
-      sedpar%sc_cmf2 = 0.01_fp
-      sedpar%sc_flcf = 0.5_fp
-      sedpar%kssand = 0.0_fp
-      sedpar%version = 2.0_fp
+      sedpar%csoil    = 1.0e4_fp
+      sedpar%mdcuni   = 0.0_fp
+      sedpar%kssilt   = 0.0_fp
+      sedpar%kssand   = 0.0_fp
+      sedpar%sc_cmf1  = 0.01_fp
+      sedpar%sc_cmf2  = 0.01_fp
+      sedpar%sc_flcf  = 0.5_fp
+      sedpar%kssand   = 0.0_fp
+      sedpar%version  = 2.0_fp
       sedpar%tbreakup = 1e-10_fp
-      sedpar%tfloc = 1e-10_fp
-      sedpar%d_micro = 1e-4_fp
+      sedpar%tfloc    = 1e-10_fp
+      sedpar%d_micro  = 1e-4_fp
       sedpar%ustar_macro = 0.067_fp
       sedpar%seddif_cal = 0.0_fp
       sedpar%difparam = 10.0_fp
       !
-      sedpar%flocmod = FLOC_NONE
-      sedpar%nflocpop = 1
-      sedpar%nflocsizes = 1
-      sedpar%nmudfrac = 0
-      sedpar%sc_mudfac = SC_MUDTHC
+      sedpar%flocmod        = FLOC_NONE
+      sedpar%nflocpop       = 1
+      sedpar%nflocsizes     = 1
+      sedpar%nmudfrac       = 0
+      sedpar%sc_mudfac      = SC_MUDTHC
       sedpar%max_mud_sedtyp = SEDTYP_SILT
       sedpar%min_dxx_sedtyp = SEDTYP_SAND
       !
-      sedpar%anymud = .false.
-      sedpar%bsskin = .false.
+      sedpar%anymud    = .false.
+      sedpar%bsskin    = .false.
       sedpar%spatial_d50 = .false.
+      sedpar%stressStrainRelation = .false.
+      sedpar%rheologymodel = RHEOLOGY_DEFAULT
+      sedpar%Shearsettle_w_opt = 0
       !
       sedpar%flsdia = ' '
       sedpar%flsmdc = ' '
       sedpar%flspmc = ' '
+      sedpar%flcnf = 0.0_fp
+      sedpar%pow_bng_mix = 0.0_fp
+      sedpar%pow_bng_silt = 0.0_fp
+      sedpar%pow_rich_zaki = 0.0_fp
+      sedpar%flcnf_floc = 0.0_fp
+      sedpar%flck2 = 0.0_fp
+      sedpar%flck3 = 0.0_fp
+      sedpar%flck4 = 0.0_fp
+      sedpar%flcd0 = 0.0_fp
+      sedpar%flcr = 0.0_fp
+      sedpar%flwsmin = 0.0_fp
+      sedpar%erosk1 = 0.0_fp
+      sedpar%erosk2 = 0.0_fp
+      sedpar%erosns = 0.0_fp
+      sedpar%eroscv = 0.0_fp
+      sedpar%eroscu = 0.0_fp
+      sedpar%erosd50 = 0.0_fp
+      sedpar%cons_kk = 0.0_fp
+      sedpar%cons_ksig = 0.0_fp
+      sedpar%cons_eta  = 0.0_fp
+      sedpar%flcnf_cons = 0.0_fp
+      sedpar%bin_cvisco = 0.0_fp
+      sedpar%bin_cnvisco = 0.0_fp
+      sedpar%bin_cyield = 0.0_fp
+      sedpar%bin_abingh = 0.0_fp
+      sedpar%nstress_intfc = 0.0_fp
+      sedpar%erosk1_int = 0.0_fp
+      sedpar%erosk2_int = 0.0_fp
+      sedpar%xme_int = 0.0_fp
+      sedpar%shbotmin = 0.0_fp
+      sedpar%sdzbot = 0.0_fp
+      sedpar%sdzintfc = 0.0_fp
+      sedpar%sedcint = 0.0_fp
+      sedpar%power = 0.0_fp
+      sedpar%vicThresh = 0.0_fp
+      sedpar%SluSettParam1 = 0.0_fp
+      sedpar%SluSettParam2 = 0.0_fp
+      !
+      sedpar%rheo_phisim = 0.0_fp
+      sedpar%rheo_ayield = 0.0_fp
+      sedpar%rheo_powyie = 0.0_fp
+      sedpar%rheo_yieldk = 0.0_fp
+      sedpar%rheo_frcdim = 0.0_fp
+      sedpar%rheo_bety = 0.0_fp
+      sedpar%rheo_watmu = 0.0_fp
+      sedpar%rheo_avic = 0.0_fp
+      sedpar%rheo_bvic = 0.0_fp
+      sedpar%rheo_visck = 0.0_fp
+      sedpar%rheo_powvic = 0.0_fp
+      sedpar%rheo_powa = 0.0_fp
+      sedpar%rheo_betv = 0.0_fp
+      sedpar%rheo_shrco = 0.0_fp
       !
       nullify (sedpar%sedblock)
       !
@@ -1376,6 +1528,16 @@ end subroutine clrsedtra
       nullify (sedpar%mudcnt)
       nullify (sedpar%pmcrit)
       nullify (sedpar%sedtrcfac)
+      nullify (sedpar%rhocf)
+      nullify (sedpar%cfvic)
+      nullify (sedpar%cfmu)
+      nullify (sedpar%xmu)
+      nullify (sedpar%cfty)
+      nullify (sedpar%cftau)
+      nullify (sedpar%tyield)
+      nullify (sedpar%taubh)
+      nullify (sedpar%phiclay)
+      nullify (sedpar%phisand)
       !
       nullify (sedpar%nseddia)
       nullify (sedpar%sedtyp)
@@ -1390,7 +1552,7 @@ end subroutine clrsedtra
       nullify (sedpar%namsed)
       nullify (sedpar%flsdbd)
       nullify (sedpar%flstcg)
-end subroutine nullsedpar
+   end subroutine nullsedpar
 
 !> Clean up a sedpar_type data structure.
    subroutine clrsedpar(istat, sedpar)
@@ -1398,50 +1560,60 @@ end subroutine nullsedpar
       !
       ! Function/routine arguments
       !
-      type(sedpar_type), pointer :: sedpar
+      type (sedpar_type), pointer :: sedpar
       integer, intent(out) :: istat
 !
 !! executable statements -------------------------------------------------------
 !
-      if (associated(sedpar%sedblock)) deallocate (sedpar%sedblock, STAT=istat) ! the actual data tree should be deleted as part of the whole sed_ptr tree.
+      if (associated(sedpar%sedblock)) deallocate (sedpar%sedblock, STAT = istat) ! the actual data tree should be deleted as part of the whole sed_ptr tree.
       !
-      if (associated(sedpar%cmpupdfrac)) deallocate (sedpar%cmpupdfrac, STAT=istat)
-      if (associated(sedpar%tpsnumber)) deallocate (sedpar%tpsnumber, STAT=istat)
-      if (associated(sedpar%rhosol)) deallocate (sedpar%rhosol, STAT=istat)
+      if (associated(sedpar%cmpupdfrac)) deallocate (sedpar%cmpupdfrac, STAT = istat)
+      if (associated(sedpar%tpsnumber)) deallocate (sedpar%tpsnumber, STAT = istat)
+      if (associated(sedpar%rhosol)) deallocate (sedpar%rhosol, STAT = istat)
       !
-      if (associated(sedpar%logseddia)) deallocate (sedpar%logseddia, STAT=istat)
-      if (associated(sedpar%logsedsig)) deallocate (sedpar%logsedsig, STAT=istat)
-      if (associated(sedpar%sedd10)) deallocate (sedpar%sedd10, STAT=istat)
-      if (associated(sedpar%sedd50)) deallocate (sedpar%sedd50, STAT=istat)
-      if (associated(sedpar%sedd50fld)) deallocate (sedpar%sedd50fld, STAT=istat)
-      if (associated(sedpar%sedd90)) deallocate (sedpar%sedd90, STAT=istat)
+      if (associated(sedpar%logseddia)) deallocate (sedpar%logseddia, STAT = istat)
+      if (associated(sedpar%logsedsig)) deallocate (sedpar%logsedsig, STAT = istat)
+      if (associated(sedpar%sedd10)) deallocate (sedpar%sedd10, STAT = istat)
+      if (associated(sedpar%sedd50)) deallocate (sedpar%sedd50, STAT = istat)
+      if (associated(sedpar%sedd50fld)) deallocate (sedpar%sedd50fld, STAT = istat)
+      if (associated(sedpar%sedd90)) deallocate (sedpar%sedd90, STAT = istat)
       !
-      if (associated(sedpar%cdryb)) deallocate (sedpar%cdryb, STAT=istat)
-      if (associated(sedpar%dstar)) deallocate (sedpar%dstar, STAT=istat)
-      if (associated(sedpar%taucr)) deallocate (sedpar%taucr, STAT=istat)
-      if (associated(sedpar%tetacr)) deallocate (sedpar%tetacr, STAT=istat)
+      if (associated(sedpar%cdryb)) deallocate (sedpar%cdryb, STAT = istat)
+      if (associated(sedpar%dstar)) deallocate (sedpar%dstar, STAT = istat)
+      if (associated(sedpar%taucr)) deallocate (sedpar%taucr, STAT = istat)
+      if (associated(sedpar%tetacr)) deallocate (sedpar%tetacr, STAT = istat)
       !
-      if (associated(sedpar%dss)) deallocate (sedpar%dss, STAT=istat)
-      if (associated(sedpar%facdss)) deallocate (sedpar%facdss, STAT=istat)
-      if (associated(sedpar%sdbuni)) deallocate (sedpar%sdbuni, STAT=istat)
-      if (associated(sedpar%tcguni)) deallocate (sedpar%tcguni, STAT=istat)
-      if (associated(sedpar%mudcnt)) deallocate (sedpar%mudcnt, STAT=istat)
-      if (associated(sedpar%pmcrit)) deallocate (sedpar%pmcrit, STAT=istat)
+      if (associated(sedpar%dss)) deallocate (sedpar%dss, STAT = istat)
+      if (associated(sedpar%facdss)) deallocate (sedpar%facdss, STAT = istat)
+      if (associated(sedpar%sdbuni)) deallocate (sedpar%sdbuni, STAT = istat)
+      if (associated(sedpar%tcguni)) deallocate (sedpar%tcguni, STAT = istat)
+      if (associated(sedpar%mudcnt)) deallocate (sedpar%mudcnt, STAT = istat)
+      if (associated(sedpar%pmcrit)) deallocate (sedpar%pmcrit, STAT = istat)
+      if (associated(sedpar%rhocf)) deallocate (sedpar%rhocf, STAT = istat)
+      if (associated(sedpar%cfvic)) deallocate (sedpar%cfvic, STAT = istat)
+      if (associated(sedpar%cfmu)) deallocate (sedpar%cfmu, STAT = istat)
+      if (associated(sedpar%xmu)) deallocate (sedpar%xmu, STAT = istat)
+      if (associated(sedpar%cfty)) deallocate (sedpar%cfty, STAT = istat)
+      if (associated(sedpar%cftau)) deallocate (sedpar%cftau, STAT = istat)
+      if (associated(sedpar%tyield)) deallocate (sedpar%tyield, STAT = istat)
+      if (associated(sedpar%taubh)) deallocate (sedpar%taubh, STAT = istat)
+      if (associated(sedpar%phiclay)) deallocate (sedpar%phiclay, STAT = istat)
+      if (associated(sedpar%phisand)) deallocate (sedpar%phisand, STAT = istat)
       !
-      if (associated(sedpar%nseddia)) deallocate (sedpar%nseddia, STAT=istat)
-      if (associated(sedpar%sedtyp)) deallocate (sedpar%sedtyp, STAT=istat)
-      if (associated(sedpar%tratyp)) deallocate (sedpar%tratyp, STAT=istat)
+      if (associated(sedpar%nseddia)) deallocate (sedpar%nseddia, STAT = istat)
+      if (associated(sedpar%sedtyp)) deallocate (sedpar%sedtyp, STAT = istat)
+      if (associated(sedpar%tratyp)) deallocate (sedpar%tratyp, STAT = istat)
       !
-      if (associated(sedpar%namclay)) deallocate (sedpar%namclay, STAT=istat)
-      if (associated(sedpar%namflocpop)) deallocate (sedpar%namflocpop, STAT=istat)
-      if (associated(sedpar%flocsize)) deallocate (sedpar%flocsize, STAT=istat)
-      if (associated(sedpar%floclist)) deallocate (sedpar%floclist, STAT=istat)
+      if (associated(sedpar%namclay)) deallocate (sedpar%namclay, STAT = istat)
+      if (associated(sedpar%namflocpop)) deallocate (sedpar%namflocpop, STAT = istat)
+      if (associated(sedpar%flocsize)) deallocate (sedpar%flocsize, STAT = istat)
+      if (associated(sedpar%floclist)) deallocate (sedpar%floclist, STAT = istat)
       !
-      if (associated(sedpar%inisedunit)) deallocate (sedpar%inisedunit, STAT=istat)
-      if (associated(sedpar%namsed)) deallocate (sedpar%namsed, STAT=istat)
-      if (associated(sedpar%flsdbd)) deallocate (sedpar%flsdbd, STAT=istat)
-      if (associated(sedpar%flstcg)) deallocate (sedpar%flstcg, STAT=istat)
-end subroutine clrsedpar
+      if (associated(sedpar%inisedunit)) deallocate (sedpar%inisedunit, STAT = istat)
+      if (associated(sedpar%namsed)) deallocate (sedpar%namsed, STAT = istat)
+      if (associated(sedpar%flsdbd)) deallocate (sedpar%flsdbd, STAT = istat)
+      if (associated(sedpar%flstcg)) deallocate (sedpar%flstcg, STAT = istat)
+   end subroutine clrsedpar
 
 !> Nullify/initialize a morpar_type data structure.
    subroutine nullmorpar(morpar)
@@ -1449,7 +1621,7 @@ end subroutine clrsedpar
       !
       ! Function/routine arguments
       !
-      type(morpar_type), target :: morpar
+      type (morpar_type), target :: morpar
       !
       ! Local variables
       !
@@ -1548,12 +1720,12 @@ end subroutine clrsedpar
       character(256), pointer :: ttlfil
       character(256), pointer :: telfil
       character(256), pointer :: aldifffil
-      type(bedbndtype), dimension(:), pointer :: morbnd
-      type(cmpbndtype), dimension(:), pointer :: cmpbnd
+      type (bedbndtype), dimension(:), pointer :: morbnd
+      type (cmpbndtype), dimension(:), pointer :: cmpbnd
       !
       real(fp) :: rmissval
-      integer :: imissval
-      integer :: istat
+      integer  :: imissval
+      integer  :: istat
 !
 !! executable statements -------------------------------------------------------
 !
@@ -1651,9 +1823,9 @@ end subroutine clrsedpar
       aldifffil => morpar%aldifffil
       !
       istat = 0
-      allocate (morpar%moroutput, STAT=istat)
-      allocate (morpar%mornum, STAT=istat)
-      allocate (morpar%flufflyr, STAT=istat)
+      allocate (morpar%moroutput, STAT = istat)
+      allocate (morpar%mornum, STAT = istat)
+      allocate (morpar%flufflyr, STAT = istat)
       !
       pangle => morpar%pangle
       fpco => morpar%fpco
@@ -1669,7 +1841,7 @@ end subroutine clrsedpar
       morpar%mornum%upwindbedload = .true.
       morpar%mornum%laterallyaveragedbedload = .false.
       morpar%mornum%maximumwaterdepth = .false.
-      morpar%mornum%maximumwaterdepthfrac = 1.0d0 !by default, if `maximumwaterdepth=.true.`, `hs_mor=max(hs,hu)`, which is the old functionality.
+      morpar%mornum%maximumwaterdepthfrac = 1.0d0 !by default, if `maximumwaterdepth=.true.`, `hs_mor=max(hs,hu)`, which is the old functionality. 
       !
       rmissval = -999.0_fp
       imissval = -999
@@ -1791,12 +1963,12 @@ end subroutine clrsedpar
       if (present(def)) then
          ! if default value is  specified, use it for all flags
          yes = def
-         no = def
+         no  = def
       else
          ! if default value is not specified, use .true. and .false.
          yes = .true.
-         no = .false.
-      end if
+         no  = .false.
+      endif
       !
       moroutput%transptype = 2
       moroutput%unit_sediment_amount = 'm3'
@@ -1869,7 +2041,7 @@ end subroutine clrsedpar
       moroutput%burflxf = no
       moroutput%depflxf = no
       moroutput%eroflxf = no
-end subroutine initmoroutput
+   end subroutine initmoroutput
 
 !> Initialize a fluff layer data structure
    subroutine initfluffy(flufflyr)
@@ -1877,7 +2049,7 @@ end subroutine initmoroutput
       !
       ! Function/routine arguments
       !
-      type(fluffy_type), target :: flufflyr
+      type (fluffy_type), target :: flufflyr
       !
       ! Local variables
       !
@@ -1885,9 +2057,9 @@ end subroutine initmoroutput
 !! executable statements -------------------------------------------------------
 !
       flufflyr%iflufflyr = 0
-      flufflyr%iburtype  = BURFLUFF0_BY_USER ! set to BURFLUFF0_COMPUTED in case of consolidation
-      flufflyr%cmfluff  = 40.0_fp
-      flufflyr%kkfluff  = 8.0E-12_fp
+      flufflyr%iburtype = BURFLUFF0_BY_USER ! set to BURFLUFF0_COMPUTED in case of consolidation
+      flufflyr%cmfluff = 40.0_fp
+      flufflyr%kkfluff = 8.0E-12_fp
       flufflyr%acalbur0 = 1.0_fp
       !
       nullify (flufflyr%mfluni)
@@ -1897,15 +2069,15 @@ end subroutine initmoroutput
       nullify (flufflyr%depfac)
       nullify (flufflyr%sinkf)
       nullify (flufflyr%sourf)
-      nullify(flufflyr%burflxf)
-      nullify(flufflyr%depflxf)
-      nullify(flufflyr%eroflxf)
+      nullify (flufflyr%burflxf)
+      nullify (flufflyr%depflxf)
+      nullify (flufflyr%eroflxf)
       nullify (flufflyr%mflfil)
       !
       flufflyr%bfluff0_fil = ' '
       flufflyr%bfluff1_fil = ' '
       flufflyr%depfac_fil = ' '
-end subroutine initfluffy
+   end subroutine initfluffy
 
 !> Allocate a fluff layer data structure.
    function allocfluffy(flufflyr, lsed, nmlb, nmub) result(istat)
@@ -1913,7 +2085,7 @@ end subroutine initfluffy
       !
       ! Function/routine arguments
       !
-      type(fluffy_type), pointer :: flufflyr
+      type (fluffy_type), pointer :: flufflyr
       integer :: istat
       integer, intent(in) :: lsed
       integer, intent(in) :: nmlb
@@ -1924,22 +2096,22 @@ end subroutine initfluffy
 !
 !! executable statements -------------------------------------------------------
 !
-      allocate (flufflyr%mfluni(lsed), STAT=istat)
-      if (istat == 0) allocate (flufflyr%mfluff(lsed, nmlb:nmub), STAT=istat)
-      if (istat == 0) allocate (flufflyr%sinkf(lsed, nmlb:nmub), STAT=istat)
-      if (istat == 0) allocate (flufflyr%sourf(lsed, nmlb:nmub), STAT=istat)
-      if (istat == 0) allocate(flufflyr%burflxf(lsed,nmlb:nmub), STAT=istat)
-      if (istat == 0) allocate(flufflyr%depflxf(lsed,nmlb:nmub), STAT=istat)
-      if (istat == 0) allocate(flufflyr%eroflxf(lsed,nmlb:nmub), STAT=istat)
-      if (istat == 0) allocate (flufflyr%mflfil(lsed), STAT=istat)
+      allocate (flufflyr%mfluni(lsed), STAT = istat)
+      if (istat == 0) allocate (flufflyr%mfluff(lsed, nmlb:nmub), STAT = istat)
+      if (istat == 0) allocate (flufflyr%sinkf(lsed, nmlb:nmub), STAT = istat)
+      if (istat == 0) allocate (flufflyr%sourf(lsed, nmlb:nmub), STAT = istat)
+      if (istat == 0) allocate (flufflyr%burflxf(lsed, nmlb:nmub), STAT = istat)
+      if (istat == 0) allocate (flufflyr%depflxf(lsed, nmlb:nmub), STAT = istat)
+      if (istat == 0) allocate (flufflyr%eroflxf(lsed, nmlb:nmub), STAT = istat)
+      if (istat == 0) allocate (flufflyr%mflfil(lsed), STAT = istat)
       !
       select case (flufflyr%iflufflyr)
       case (1)
-         if (istat == 0) allocate (flufflyr%bfluff0(lsed, nmlb:nmub), STAT=istat)
-         if (istat == 0) allocate (flufflyr%bfluff1(lsed, nmlb:nmub), STAT=istat)
+         if (istat == 0) allocate (flufflyr%bfluff0(lsed, nmlb:nmub), STAT = istat)
+         if (istat == 0) allocate (flufflyr%bfluff1(lsed, nmlb:nmub), STAT = istat)
       case (2)
-         if (istat == 0) allocate (flufflyr%depfac(lsed, nmlb:nmub), STAT=istat)
-      end select
+         if (istat == 0) allocate (flufflyr%depfac(lsed, nmlb:nmub), STAT = istat)
+      endselect
 end function allocfluffy
 
 !> Clean up a fluff layer data structure.
@@ -1948,7 +2120,7 @@ end function allocfluffy
       !
       ! Function/routine arguments
       !
-      type(fluffy_type), pointer :: flufflyr
+      type (fluffy_type), pointer :: flufflyr
       integer, intent(out) :: istat
       !
       ! Local variables
@@ -1958,17 +2130,17 @@ end function allocfluffy
 !
       flufflyr%iflufflyr = 0
       !
-      if (associated(flufflyr%mfluni)) deallocate (flufflyr%mfluni, STAT=istat)
-      if (associated(flufflyr%mfluff)) deallocate (flufflyr%mfluff, STAT=istat)
-      if (associated(flufflyr%bfluff0)) deallocate (flufflyr%bfluff0, STAT=istat)
-      if (associated(flufflyr%bfluff1)) deallocate (flufflyr%bfluff1, STAT=istat)
-      if (associated(flufflyr%depfac)) deallocate (flufflyr%depfac, STAT=istat)
-      if (associated(flufflyr%sinkf)) deallocate (flufflyr%sinkf, STAT=istat)
-      if (associated(flufflyr%sourf)) deallocate (flufflyr%sourf, STAT=istat)
-      if (associated(flufflyr%burflxf)) deallocate(flufflyr%burflxf, STAT=istat)
-      if (associated(flufflyr%depflxf)) deallocate(flufflyr%depflxf, STAT=istat)
-      if (associated(flufflyr%eroflxf)) deallocate(flufflyr%eroflxf, STAT=istat)
-      if (associated(flufflyr%mflfil)) deallocate (flufflyr%mflfil, STAT=istat)
+      if (associated(flufflyr%mfluni)) deallocate (flufflyr%mfluni, STAT = istat)
+      if (associated(flufflyr%mfluff)) deallocate (flufflyr%mfluff, STAT = istat)
+      if (associated(flufflyr%bfluff0)) deallocate (flufflyr%bfluff0, STAT = istat)
+      if (associated(flufflyr%bfluff1)) deallocate (flufflyr%bfluff1, STAT = istat)
+      if (associated(flufflyr%depfac)) deallocate (flufflyr%depfac, STAT = istat)
+      if (associated(flufflyr%sinkf)) deallocate (flufflyr%sinkf, STAT = istat)
+      if (associated(flufflyr%sourf)) deallocate (flufflyr%sourf, STAT = istat)
+      if (associated(flufflyr%burflxf)) deallocate (flufflyr%burflxf, STAT = istat)
+      if (associated(flufflyr%depflxf)) deallocate (flufflyr%depflxf, STAT = istat)
+      if (associated(flufflyr%eroflxf)) deallocate (flufflyr%eroflxf, STAT = istat)
+      if (associated(flufflyr%mflfil)) deallocate (flufflyr%mflfil, STAT = istat)
 end subroutine clrfluffy
 
 !> Clean up a morpar_type data structure.
@@ -1978,51 +2150,51 @@ end subroutine clrfluffy
       !
       ! Function/routine arguments
       !
-      type(morpar_type), pointer :: morpar
-      integer, intent(out) :: istat
+      type (morpar_type), pointer :: morpar
+      integer , intent(out) :: istat
       !
       ! Local variables
       !
       integer :: i
-      type(bedbndtype), dimension(:), pointer :: morbnd
+      type (bedbndtype), dimension(:), pointer :: morbnd
 !
 !! executable statements -------------------------------------------------------
 !
-      morbnd => morpar%morbnd
+      morbnd              => morpar%morbnd
       !
       if (associated(morpar%morbnd)) then
          do i = 1, size(morpar%morbnd)
-            if (associated(morbnd(i)%idir)) deallocate (morbnd(i)%idir, STAT=istat)
-            if (associated(morbnd(i)%nm)) deallocate (morbnd(i)%nm, STAT=istat)
-            if (associated(morbnd(i)%nxmx)) deallocate (morbnd(i)%nxmx, STAT=istat)
-            if (associated(morbnd(i)%lm)) deallocate (morbnd(i)%lm, STAT=istat)
-            if (associated(morbnd(i)%alfa_dist)) deallocate (morbnd(i)%alfa_dist, STAT=istat)
-            if (associated(morbnd(i)%alfa_mag)) deallocate (morbnd(i)%alfa_mag, STAT=istat)
+            if (associated(morbnd(i)%idir)) deallocate (morbnd(i)%idir, STAT = istat)
+            if (associated(morbnd(i)%nm)) deallocate (morbnd(i)%nm, STAT = istat)
+            if (associated(morbnd(i)%nxmx)) deallocate (morbnd(i)%nxmx, STAT = istat)
+            if (associated(morbnd(i)%lm)) deallocate (morbnd(i)%lm, STAT = istat)
+            if (associated(morbnd(i)%alfa_dist)) deallocate (morbnd(i)%alfa_dist, STAT = istat)
+            if (associated(morbnd(i)%alfa_mag)) deallocate (morbnd(i)%alfa_mag, STAT = istat)
          end do
-         deallocate (morpar%morbnd, STAT=istat)
+         deallocate (morpar%morbnd, STAT = istat)
       end if
-      if (associated(morpar%cmpbnd)) deallocate (morpar%cmpbnd, STAT=istat)
-      if (associated(morpar%xx)) deallocate (morpar%xx, STAT=istat)
-      if (associated(morpar%mergebuf)) deallocate (morpar%mergebuf, STAT=istat)
-      if (associated(morpar%moroutput)) deallocate (morpar%moroutput, STAT=istat)
-      if (associated(morpar%mornum)) deallocate (morpar%mornum, STAT=istat)
+      if (associated(morpar%cmpbnd)) deallocate (morpar%cmpbnd, STAT = istat)
+      if (associated(morpar%xx)) deallocate (morpar%xx, STAT = istat)
+      if (associated(morpar%mergebuf)) deallocate (morpar%mergebuf, STAT = istat)
+      if (associated(morpar%moroutput)) deallocate (morpar%moroutput, STAT = istat)
+      if (associated(morpar%mornum)) deallocate (morpar%mornum, STAT = istat)
       call cleartable(morpar%bcmfile)
       call cleartable(morpar%morfacfile)
       if (associated(morpar%flufflyr)) then
          call clrfluffy(istat, morpar%flufflyr)
-         deallocate (morpar%flufflyr, STAT=istat)
+         deallocate (morpar%flufflyr, STAT = istat)
       end if
-      if (associated(morpar%thetsd)) deallocate (morpar%thetsd, STAT=istat)
+      if (associated(morpar%thetsd)) deallocate (morpar%thetsd, STAT = istat)
       !
-   end subroutine clrmorpar
+end subroutine clrmorpar
 
 !> Nullify/initialize a trapar_type data structure.
-   subroutine nulltrapar(trapar)
+   subroutine nulltrapar(trapar  )
 !!--declarations----------------------------------------------------------------
       !
       ! Function/routine arguments
       !
-      type(trapar_type), target :: trapar
+      type (trapar_type), target :: trapar
       !
       ! Local variables
       !
@@ -2060,7 +2232,7 @@ end subroutine clrfluffy
       nullify (trapar%parname)
       nullify (trapar%parfilename)
       nullify (trapar%iparfile)
-end subroutine nulltrapar
+   end subroutine nulltrapar
 
 !> Clean up a trapar_type data structure.
    subroutine clrtrapar(istat, trapar)
@@ -2068,7 +2240,7 @@ end subroutine nulltrapar
       !
       ! Function/routine arguments
       !
-      type(trapar_type), pointer :: trapar
+      type (trapar_type), pointer :: trapar
       integer, intent(out) :: istat
       !
       ! Local variables
@@ -2080,50 +2252,50 @@ end subroutine nulltrapar
 !! executable statements -------------------------------------------------------
 !
       if (associated(trapar%dll_handle)) then
-         do i = 1, size(trapar%dll_handle)
+         do i = 1,size(trapar%dll_handle)
             if (trapar%dll_handle_settle(i) /= 0) then
                error = close_shared_library(trapar%dll_handle_settle(i))
             end if
             if (trapar%dll_handle(i) /= 0) then
                error = close_shared_library(trapar%dll_handle(i))
             end if
-         end do
-      end if
+         enddo
+      endif
       !
-      if (associated(trapar%dll_function_settle)) deallocate (trapar%dll_function_settle, STAT=istat)
-      if (associated(trapar%dll_name_settle)) deallocate (trapar%dll_name_settle, STAT=istat)
-      if (associated(trapar%dll_handle_settle)) deallocate (trapar%dll_handle_settle, STAT=istat)
-      if (associated(trapar%dll_integers_settle)) deallocate (trapar%dll_integers_settle, STAT=istat)
-      if (associated(trapar%dll_reals_settle)) deallocate (trapar%dll_reals_settle, STAT=istat)
-      if (associated(trapar%dll_strings_settle)) deallocate (trapar%dll_strings_settle, STAT=istat)
-      if (associated(trapar%dll_usrfil_settle)) deallocate (trapar%dll_usrfil_settle, STAT=istat)
-      if (associated(trapar%iform_settle)) deallocate (trapar%iform_settle, STAT=istat)
-      if (associated(trapar%par_settle)) deallocate (trapar%par_settle, STAT=istat)
+      if (associated(trapar%dll_function_settle)) deallocate (trapar%dll_function_settle, STAT = istat)
+      if (associated(trapar%dll_name_settle)) deallocate (trapar%dll_name_settle, STAT = istat)
+      if (associated(trapar%dll_handle_settle)) deallocate (trapar%dll_handle_settle, STAT = istat)
+      if (associated(trapar%dll_integers_settle)) deallocate (trapar%dll_integers_settle, STAT = istat)
+      if (associated(trapar%dll_reals_settle)) deallocate (trapar%dll_reals_settle, STAT = istat)
+      if (associated(trapar%dll_strings_settle)) deallocate (trapar%dll_strings_settle, STAT = istat)
+      if (associated(trapar%dll_usrfil_settle)) deallocate (trapar%dll_usrfil_settle, STAT = istat)
+      if (associated(trapar%iform_settle)) deallocate (trapar%iform_settle, STAT = istat)
+      if (associated(trapar%par_settle)) deallocate (trapar%par_settle, STAT = istat)
       !
-      if (associated(trapar%dll_function)) deallocate (trapar%dll_function, STAT=istat)
-      if (associated(trapar%dll_name)) deallocate (trapar%dll_name, STAT=istat)
-      if (associated(trapar%dll_handle)) deallocate (trapar%dll_handle, STAT=istat)
-      if (associated(trapar%dll_integers)) deallocate (trapar%dll_integers, STAT=istat)
-      if (associated(trapar%dll_reals)) deallocate (trapar%dll_reals, STAT=istat)
-      if (associated(trapar%dll_strings)) deallocate (trapar%dll_strings, STAT=istat)
-      if (associated(trapar%dll_usrfil)) deallocate (trapar%dll_usrfil, STAT=istat)
-      if (associated(trapar%flstrn)) deallocate (trapar%flstrn, STAT=istat)
-      if (associated(trapar%iform)) deallocate (trapar%iform, STAT=istat)
-      if (associated(trapar%name)) deallocate (trapar%name, STAT=istat)
-      if (associated(trapar%par)) deallocate (trapar%par, STAT=istat)
-      if (associated(trapar%parname)) deallocate (trapar%parname, STAT=istat)
-      if (associated(trapar%parfilename)) deallocate (trapar%parfilename, STAT=istat)
-      if (associated(trapar%iparfile)) deallocate (trapar%iparfile, STAT=istat)
+      if (associated(trapar%dll_function)) deallocate (trapar%dll_function, STAT = istat)
+      if (associated(trapar%dll_name)) deallocate (trapar%dll_name, STAT = istat)
+      if (associated(trapar%dll_handle)) deallocate (trapar%dll_handle, STAT = istat)
+      if (associated(trapar%dll_integers)) deallocate (trapar%dll_integers, STAT = istat)
+      if (associated(trapar%dll_reals)) deallocate (trapar%dll_reals, STAT = istat)
+      if (associated(trapar%dll_strings)) deallocate (trapar%dll_strings, STAT = istat)
+      if (associated(trapar%dll_usrfil)) deallocate (trapar%dll_usrfil, STAT = istat)
+      if (associated(trapar%flstrn)) deallocate (trapar%flstrn, STAT = istat)
+      if (associated(trapar%iform)) deallocate (trapar%iform, STAT = istat)
+      if (associated(trapar%name)) deallocate (trapar%name, STAT = istat)
+      if (associated(trapar%par)) deallocate (trapar%par, STAT = istat)
+      if (associated(trapar%parname)) deallocate (trapar%parname, STAT = istat)
+      if (associated(trapar%parfilename)) deallocate (trapar%parfilename, STAT = istat)
+      if (associated(trapar%iparfile)) deallocate (trapar%iparfile, STAT = istat)
    end subroutine clrtrapar
 
 !> return values for all transport formula parameters
    subroutine get_transport_parameters(trapar, l, nm, timhr, localpar)
       use table_handles, only: gettabledata
       !
-      type(trapar_type), intent(in) :: trapar !< transport settings
-      integer, intent(in) :: l !< sediment fraction
-      integer, intent(in) :: nm !< cell index
-      real(fp), intent(in) :: timhr !< time since reference date [h]
+      type(trapar_type), intent(in)  :: trapar !< transport settings
+      integer, intent(in)  :: l !< sediment fraction
+      integer, intent(in)  :: nm !< cell index
+      real(fp), intent(in)  :: timhr !< time since reference date [h]
       real(fp), intent(out) :: localpar(:) !< collection of sediment parameters
 
       integer :: i !< parameter index
@@ -2143,39 +2315,39 @@ end subroutine nulltrapar
       integer, intent(in) :: i !< parameter index
       real(fp), optional, intent(in) :: timhr !< time since reference date [h]
       integer, optional, intent(in) :: nm !< spatial index for which value is requested
-
+      
       integer :: j !< sediment parameter source file index
       real(fp) :: parvec(1) !< array to receive the value
       character(256) :: message !< error message
       type(parfile_type), pointer :: parfile !< temporary to one trapar%parfile field
 
-      j = trapar%iparfile(i, l)
+      j = trapar%iparfile(i,l)
       if (j == 0) then
-         val(:) = trapar%par(i, l)
+          val(:) = trapar%par(i,l)
 
       else
-         select case (trapar%parfile(j)%source)
-         case (PARSOURCE_FIELD)
-            if (present(nm)) then
-               val(:) = trapar%parfile(j)%parfld(nm)
-            else
-               val(:) = trapar%parfile(j)%parfld(:)
-            end if
+          select case (trapar%parfile(j)%source)
+          case (PARSOURCE_FIELD)
+              if (present(nm)) then
+                  val(:) = trapar%parfile(j)%parfld(nm)
+              else
+                  val(:) = trapar%parfile(j)%parfld(:)
+              endif
 
-         case (PARSOURCE_TIME)
-            parfile => trapar%parfile(j)
-            if (present(timhr)) then
-               if (timhr > parfile%timhr) then
-                  message = ' '
-                  call gettabledata(parfile%ts, parfile%itable_ts, parfile%ipar_ts, parfile%npar_ts, parfile%irec_ts, parvec, timhr, parfile%refjulday, message)
-                  if (message /= ' ') return ! TODO
-                  parfile%par = parvec(1)
-                  parfile%timhr = timhr
-               end if
-            end if
-            val(:) = parfile%par
+          case (PARSOURCE_TIME)
+              parfile => trapar%parfile(j)
+              if (present(timhr)) then
+                  if (timhr > parfile%timhr) then
+                      message = ' '
+                      call gettabledata(parfile%ts, parfile%itable_ts, parfile%ipar_ts, parfile%npar_ts, parfile%irec_ts, parvec, timhr, parfile%refjulday, message)
+                      if (message /= ' ') return ! TODO
+                      parfile%par = parvec(1)
+                      parfile%timhr = timhr
+                  end if
+              end if
+              val(:) = parfile%par
 
-         end select
+          end select
       end if
    end subroutine get_one_transport_parameter
 
