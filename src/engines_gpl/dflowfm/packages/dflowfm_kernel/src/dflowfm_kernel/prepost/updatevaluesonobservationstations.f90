@@ -37,9 +37,19 @@ module m_updatevaluesonobservationstations
 
    private
 
-   public :: updatevaluesonobservationstations
+   public :: updatevaluesonobservationstations, invalidate_observation_cache
 
 contains
+
+   !> Invalidates the cached observation-station values, so that they are recalculated on the next
+   !! call to updateValuesOnObservationStations(), even when the model time has not changed.
+   !! Needed when the model state is modified outside the time loop, for example through BMI.
+   subroutine invalidate_observation_cache()
+      use m_missing, only: dmiss
+      use m_observations_data, only: valobs_last_update_time
+
+      valobs_last_update_time = dmiss
+   end subroutine invalidate_observation_cache
 
    subroutine updateValuesOnObservationStations()
       use m_fill_valobs, only: fill_valobs
