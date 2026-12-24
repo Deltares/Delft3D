@@ -2,7 +2,7 @@
 
 namespace System.Runtime.CompilerServices
 {
-    /// <summary>Shim enabling <c>init</c>-only setters on netstandard2.0.</summary>
+    /// <summary>Shim enabling records and <c>init</c>-only setters on netstandard2.0.</summary>
     internal static class IsExternalInit;
 
     /// <summary>Shim enabling the <c>required</c> modifier on netstandard2.0.</summary>

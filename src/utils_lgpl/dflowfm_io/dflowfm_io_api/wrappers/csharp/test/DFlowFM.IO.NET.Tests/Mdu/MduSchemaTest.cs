@@ -1,4 +1,6 @@
-﻿using DFlowFM.IO.Mdu;
+﻿using System.Globalization;
+
+using DFlowFM.IO.Mdu;
 
 using NUnit.Framework;
 
@@ -120,6 +122,36 @@ public sealed class MduSchemaTest
                 .Where(p => p.ValueType is not MduValueType.StringEnum and not MduValueType.IntEnum)
                 .Select(p => p.EnumValues),
             Has.All.Empty);
+    }
+
+    [Test]
+    public void EveryIntEnumProperty_HasIntValuesMatchingStringValues()
+    {
+        IReadOnlyList<MduEnumValue> enumValues =
+        [
+            .. MduSchema.AllProperties
+                .Where(p => p.ValueType is MduValueType.IntEnum)
+                .SelectMany(p => p.EnumValues)
+        ];
+
+        Assert.That(
+            enumValues.Select(v => v.IntValue.ToString(CultureInfo.InvariantCulture)),
+            Is.EqualTo(enumValues.Select(v => v.StringValue)));
+    }
+
+    [Test]
+    public void EveryStringEnumProperty_HasSequentialIntValues()
+    {
+        IReadOnlyList<IReadOnlyList<MduEnumValue>> enumValueLists =
+        [
+            .. MduSchema.AllProperties
+                .Where(p => p.ValueType is MduValueType.StringEnum)
+                .Select(p => p.EnumValues)
+        ];
+
+        Assert.That(
+            enumValueLists.Select(values => values.Select(v => v.IntValue)),
+            Is.EqualTo(enumValueLists.Select(values => Enumerable.Range(0, values.Count))));
     }
 
     [Test]

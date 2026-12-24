@@ -1,7 +1,5 @@
+using System.Globalization;
 using System.Text;
-using System.Text.Json;
-
-using DFlowFM.IO.NET.Generators.Mdu.Schema;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
@@ -19,7 +17,7 @@ internal sealed class MduSourceGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(mduJson, static (ctx, file) =>
         {
             string json = file.GetText(ctx.CancellationToken)?.ToString()!;
-            MduSchema schema = JsonSerializer.Deserialize<MduSchema>(json)!;
+            MduSchema schema = MduSchemaReader.Read(json);
 
             WriteSchema(ctx, schema);
         });
@@ -47,7 +45,7 @@ internal sealed class MduSourceGenerator : IIncrementalGenerator
         sb.AppendLine("    private static readonly MduSectionSchema[] _sections =");
         sb.AppendLine("    {");
 
-        foreach (MduSection section in schema.Sections)
+        foreach (MduSection section in schema.Sections.Where(IsIncluded))
         {
             WriteSectionSchema(sb, section);
         }
@@ -67,7 +65,7 @@ internal sealed class MduSourceGenerator : IIncrementalGenerator
         sb.AppendLine("            Properties = new MduPropertySchema[]");
         sb.AppendLine("            {");
 
-        foreach (MduProperty property in section.Properties)
+        foreach (MduProperty property in section.Properties.Where(IsIncluded))
         {
             WritePropertySchema(sb, section, property);
         }
@@ -78,13 +76,7 @@ internal sealed class MduSourceGenerator : IIncrementalGenerator
 
     private static void WritePropertySchema(StringBuilder sb, MduSection section, MduProperty property)
     {
-        if (IsExcludedStatus(property.Status))
-        {
-            return;
-        }
-
         string fullyQualifiedKey = ToFullyQualifiedKey(section.Name, property.Key);
-        string valueType = ToMduValueType(property.ValueType);
 
         sb.AppendLine("                new MduPropertySchema");
         sb.AppendLine("                {");
@@ -92,7 +84,7 @@ internal sealed class MduSourceGenerator : IIncrementalGenerator
         sb.AppendLine($"                    Section = \"{section.Name}\",");
         sb.AppendLine($"                    FullyQualifiedKey = \"{fullyQualifiedKey}\",");
         sb.AppendLine($"                    Description = \"{EscapeString(property.Description)}\",");
-        sb.AppendLine($"                    ValueType = MduValueType.{valueType},");
+        sb.AppendLine($"                    ValueType = MduValueType.{property.ValueType},");
 
         if (!string.IsNullOrEmpty(property.Unit))
         {
@@ -104,48 +96,35 @@ internal sealed class MduSourceGenerator : IIncrementalGenerator
             sb.AppendLine($"                    DefaultValue = \"{EscapeString(property.DefaultValue!)}\",");
         }
 
-        MduRange? range = property.Validation?.Range;
-        if (range != null)
+        if (property.Min is { } min)
         {
-            string? minValue = range.MinInclusive ?? range.MinExclusive;
-            string? maxValue = range.MaxInclusive ?? range.MaxExclusive;
-
-            if (!string.IsNullOrEmpty(minValue))
-            {
-                sb.AppendLine($"                    MinValue = \"{minValue}\",");
-            }
-
-            if (!string.IsNullOrEmpty(maxValue))
-            {
-                sb.AppendLine($"                    MaxValue = \"{maxValue}\",");
-            }
+            sb.AppendLine($"                    MinValue = \"{min.Value}\",");
         }
 
-        if (property.EnumValues.Any())
+        if (property.Max is { } max)
+        {
+            sb.AppendLine($"                    MaxValue = \"{max.Value}\",");
+        }
+
+        MduEnumValue[] enumValues = [.. property.EnumValues.Where(IsIncluded)];
+        if (enumValues.Length > 0)
         {
             sb.AppendLine("                    EnumValues =");
             sb.AppendLine("                    [");
 
-            bool isIntEnum = property.ValueType == "intenum";
-            int index = 0;
-            foreach (KeyValuePair<string, MduEnumValue> pair in property.EnumValues)
+            bool isIntEnum = property.ValueType == MduValueType.IntEnum;
+            for (int index = 0; index < enumValues.Length; index++)
             {
-                if (IsExcludedStatus(pair.Value.Status))
-                {
-                    continue;
-                }
-
-                int intValue = isIntEnum ? int.Parse(pair.Key) : index;
-                string stringValue = isIntEnum ? pair.Key : EscapeString(pair.Key);
+                MduEnumValue enumValue = enumValues[index];
+                string intValue = isIntEnum ? enumValue.Value : index.ToString(CultureInfo.InvariantCulture);
+                string stringValue = isIntEnum ? enumValue.Value : EscapeString(enumValue.Value);
 
                 sb.AppendLine("                        new MduEnumValue");
                 sb.AppendLine("                        {");
                 sb.AppendLine($"                            IntValue = {intValue},");
                 sb.AppendLine($"                            StringValue = \"{stringValue}\",");
-                sb.AppendLine($"                            Description = \"{EscapeString(pair.Value.Description)}\",");
+                sb.AppendLine($"                            Description = \"{EscapeString(enumValue.Description)}\",");
                 sb.AppendLine("                        },");
-
-                index++;
             }
 
             sb.AppendLine("                    ],");
@@ -167,28 +146,24 @@ internal sealed class MduSourceGenerator : IIncrementalGenerator
         return $"{name.ToLowerInvariant()}.{key.ToLowerInvariant()}";
     }
 
-    private static string ToMduValueType(string valueType)
+    private static bool IsIncluded(MduSection section)
     {
-        return valueType switch
-        {
-            "string" => "String",
-            "int" => "Int",
-            "float" => "Double",
-            "intbool" => "Bool",
-            "path" => "Path",
-            "enum" => "StringEnum",
-            "intenum" => "IntEnum",
-            "double_list" or "list[float]" => "DoubleList",
-            "list[string]" => "StringList",
-            "list[path]" => "PathList",
-            "datetime" => "DateTime",
-            _ => "String"
-        };
+        return IsIncluded(section.Status) && section.Properties.Any(IsIncluded);
     }
 
-    private static bool IsExcludedStatus(string? status)
+    private static bool IsIncluded(MduProperty property)
     {
-        return status is "obsolete" or "research";
+        return IsIncluded(property.Status);
+    }
+
+    private static bool IsIncluded(MduEnumValue enumValue)
+    {
+        return IsIncluded(enumValue.Status);
+    }
+
+    private static bool IsIncluded(MduStatus status)
+    {
+        return status is not MduStatus.Obsolete;
     }
 
     private static string EscapeString(string text)
