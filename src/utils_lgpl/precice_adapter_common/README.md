@@ -87,8 +87,10 @@ FM exports three meshes and 49 exchange entries, including `C01` through `C10`
 on both the 3D and source/sink meshes, and six 2D fields written for D-Waves
 (surface and depth-averaged velocity, wind velocity and three vegetation fields).
 D-Flow FM also declares eight wave-read exchanges whose runtime dispatch is not
-connected yet. D-Waves currently exports its first-grid mesh and an empty
-quantity list: its data exchange routines are placeholders. A declaration does
+connected yet. D-Waves exports its first-grid mesh and eight wave-write exchanges,
+using the same shared quantity declarations as its runtime adapter. The export
+leaves these exchanges inactive; constructing the runtime D-Waves adapter enables
+all eight existing writes. Reading flow data in D-Waves is not implemented yet. A declaration does
 not guarantee availability in a particular model (for example, 3D fields require
 layers).
 

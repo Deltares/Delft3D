@@ -4,11 +4,10 @@
 !! This module implements a concrete adapter that extends the
 !! `precice_adapter_interface_t` and provides routines to construct,
 !! initialize, read, write (which also advances) and finalize a preCICE coupling instance.
-!! It is a stripped down copy of the D-Flow FM adapter: it only sets the mesh
-!! and contains no reading or writing of model data yet.
+!! It registers the first SWAN grid and writes wave quantities; reading flow data is not implemented yet.
 module wave_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
-   use precice_adapter_capabilities, only: mesh_t, quantity_t, write_capabilities
+   use precice_adapter_capabilities, only: mesh_t, quantity_t, write_capabilities, DIRECTION_WRITE
    use precision, only: dp
    use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 
@@ -23,26 +22,25 @@ module wave_precice_adapter
    !> Declared mesh for the active points of the first SWAN grid.
    type(mesh_t), parameter :: WAVE_MESH_2D = mesh_t(name='dwaves_2d_nodes', dimensions=2)
 
-   !> Maximum length for preCICE standard name strings stored in quantity_t.
-   integer, parameter :: MAX_STANDARD_NAME_LENGTH = 50
-
-   !> A single quantity that can be exchanged with preCICE.
-   type :: quantity_t
-      character(kind=c_char, len=MAX_STANDARD_NAME_LENGTH) :: standard_name = ''
-      logical :: is_active = .false. !> Flag indicating if this quantity should be exchanged with preCICE
-   end type quantity_t
-
    !> Container with all quantities used by the adapter.
    type :: quantities_t
       ! Writing
-      type(quantity_t) :: height_from = quantity_t(standard_name="wave_significant_height_vector_from_direction", is_active=.true.)
-      type(quantity_t) :: period = quantity_t(standard_name="wave_estimated_peak_period", is_active=.true.)
-      type(quantity_t) :: force = quantity_t(standard_name="wave_force", is_active=.true.)
-      type(quantity_t) :: body_force = quantity_t(standard_name="wave_forcing_term_in_water_body", is_active=.true.)
-      type(quantity_t) :: mass_flux = quantity_t(standard_name="wave_mass_flux", is_active=.true.)
-      type(quantity_t) :: orbital_velocity = quantity_t(standard_name="wave_orbital_velocity", is_active=.true.)
-      type(quantity_t) :: diss_breaking = quantity_t(standard_name="wave_dissipation_surface_breaking", is_active=.true.)
-      type(quantity_t) :: diss_whitecapping = quantity_t(standard_name="wave_dissipation_whitecapping", is_active=.true.)
+      type(quantity_t) :: height_from = quantity_t(standard_name="wave_significant_height_vector_from_direction", &
+                                                 mesh_name=WAVE_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: period = quantity_t(standard_name="wave_estimated_peak_period", &
+                                            mesh_name=WAVE_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: force = quantity_t(standard_name="wave_force", &
+                                           mesh_name=WAVE_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: body_force = quantity_t(standard_name="wave_forcing_term_in_water_body", &
+                                                mesh_name=WAVE_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: mass_flux = quantity_t(standard_name="wave_mass_flux", &
+                                               mesh_name=WAVE_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: orbital_velocity = quantity_t(standard_name="wave_orbital_velocity", &
+                                                      mesh_name=WAVE_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: diss_breaking = quantity_t(standard_name="wave_dissipation_surface_breaking", &
+                                                   mesh_name=WAVE_MESH_2D%name, direction=DIRECTION_WRITE)
+      type(quantity_t) :: diss_whitecapping = quantity_t(standard_name="wave_dissipation_whitecapping", &
+                                                       mesh_name=WAVE_MESH_2D%name, direction=DIRECTION_WRITE)
    end type quantities_t
 
    !> Concrete preCICE adapter implementation.
@@ -76,13 +74,16 @@ module wave_precice_adapter
 
 contains
 
-   !> Describe declarations without loading a SWAN grid; no quantity exchange is implemented yet.
+   !> Collect declared wave writes without loading a SWAN grid or starting preCICE.
    subroutine get_capabilities(meshes, quantities)
       type(mesh_t), dimension(:), allocatable, intent(out) :: meshes !< Declared meshes.
-      type(quantity_t), dimension(:), allocatable, intent(out) :: quantities !< Empty until data exchange is implemented.
+      type(quantity_t), dimension(:), allocatable, intent(out) :: quantities !< Declared mesh/direction exchanges.
+      type(quantities_t) :: declarations
 
       meshes = [WAVE_MESH_2D]
-      allocate (quantities(0))
+      quantities = [declarations%height_from, declarations%period, declarations%force, declarations%body_force, &
+                    declarations%mass_flux, declarations%orbital_velocity, declarations%diss_breaking, &
+                    declarations%diss_whitecapping]
    end subroutine get_capabilities
 
    !> Export declarations without loading a model or starting preCICE.
@@ -132,6 +133,14 @@ contains
       adapter_instance%my_rank = my_rank
       adapter_instance%number_of_ranks = number_of_ranks
       adapter_instance%communicator = communicator
+      adapter_instance%quantities%height_from%is_active = .true.
+      adapter_instance%quantities%period%is_active = .true.
+      adapter_instance%quantities%force%is_active = .true.
+      adapter_instance%quantities%body_force%is_active = .true.
+      adapter_instance%quantities%mass_flux%is_active = .true.
+      adapter_instance%quantities%orbital_velocity%is_active = .true.
+      adapter_instance%quantities%diss_breaking%is_active = .true.
+      adapter_instance%quantities%diss_whitecapping%is_active = .true.
       if (allocated(mesh_2d_name) .and. allocated(mesh_2d_coordinates)) then
          adapter_instance%mesh_2d_name = mesh_2d_name
          adapter_instance%mesh_2d_size = mesh_2d_size
