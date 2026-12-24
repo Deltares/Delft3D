@@ -12,9 +12,11 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
-  <Target Name="ValidateNativeLibrary" BeforeTargets="Build;Pack">
+  <Target Name="ValidateCMakeInputs" BeforeTargets="BeforeBuild;GenerateNuspec">
+    <Error Condition="'$(NoBuild)' != 'true' and !Exists('$(DFlowFM_IO_MduJson)')"
+           Text="MDU schema not found. Configure dflowfm_io with CMake first, or pass -p:DFlowFM_IO_MduJson=&lt;path&gt;."/>
     <Message Text="DFlowFM_IO_NativeLibrary: $(DFlowFM_IO_NativeLibrary)"/>
-    <Error Condition="'$(DFlowFM_IO_NativeLibrary)' == '' or !Exists('$(DFlowFM_IO_NativeLibrary)')"
+    <Error Condition="'$(DesignTimeBuild)' != 'true' and !Exists('$(DFlowFM_IO_NativeLibrary)')"
            Text="Native library not found. Build dflowfm_io_api with CMake first, or pass -p:DFlowFM_IO_NativeLibrary=&lt;path&gt;."/>
   </Target>
 
@@ -36,7 +38,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AdditionalFiles Include="..\..\..\..\..\json\mdu.json" Visible="false"/>
+    <AdditionalFiles Include="$(DFlowFM_IO_MduJson)" Visible="false"/>
   </ItemGroup>
 
   <ItemGroup>
