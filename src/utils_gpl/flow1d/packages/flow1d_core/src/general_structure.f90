@@ -49,6 +49,7 @@ module m_general_structure
    public t_GeneralStructure
 
    public compute_general_structure
+   public effective_crest_level
    public dealloc
    public update_widths
 
@@ -116,6 +117,7 @@ module m_general_structure
       logical :: uselimitFlowPos !< flag for limiting the maximum discharge through an orifice for positive flow
       real(kind=dp) :: limitFlowNeg !< maximal discharge in positive direction (in case useLimitFLowPos is true)
       real(kind=dp) :: limitFlowpos !< maximal discharge in negative direction (in case useLimitFLowNeg is true
+      logical :: useDensity = .false. !< Use side densities, averaged above the effective crest in 3D.
    end type
 
    interface dealloc
@@ -124,9 +126,22 @@ module m_general_structure
 
 contains
 
+   !> Return the crest used for the hydraulic head on this flow link.
+   pure function effective_crest_level(zs, bob0, ignore_bed_levels) result(crest)
+      real(kind=dp), intent(in) :: zs !< [m] Specified crest level.
+      real(kind=dp), dimension(2), intent(in) :: bob0 !< [m] Bed levels on both sides.
+      logical, intent(in) :: ignore_bed_levels !< Ignore the bed levels when true.
+      real(kind=dp) :: crest !< [m] Effective crest level.
+
+      crest = zs
+      if (.not. ignore_bed_levels) then
+         crest = max(bob0(1), bob0(2), zs)
+      end if
+   end function effective_crest_level
+
    !> compute FU, RU and AU for a single flow link in a general structure.
    subroutine compute_general_structure(genstr, direction, L0, maxWidth, bob0, fuL, ruL, auL, as1, as2, structwidth, s1m1, s1m2, &
-                                        qtotal, Cz, dxL, dt, SkipDimensionChecks)
+                                        qtotal, Cz, dxL, dt, ignore_bed_levels, density_left_side, density_right_side)
       ! modules
       use precision, only: compareReal
 
@@ -149,12 +164,12 @@ contains
       real(kind=dp), intent(in) :: Cz !< Chezy value.
       real(kind=dp), intent(in) :: dxL !< Length of the flow link.
       real(kind=dp), intent(in) :: dt !< Time step (s).
-      logical, intent(in) :: SkipDimensionChecks !< Flag indicating whether the dimensions of the structure is to be limited
-      !< by the cross sectional dimensions of the channel and correct, or not.
-      !
-      !
+      logical, intent(in) :: ignore_bed_levels !< Flag indicating whether the dimensions of the structure is to be limited
+                                                 !< by the cross sectional dimensions of the channel and correct, or not.
+      real(kind=dp), intent(in) :: density_left_side !< Density on the left side of the structure.
+      real(kind=dp), intent(in) :: density_right_side !< Density on the right side of the structure.
+
       ! Local variables
-      !
       real(kind=dp) :: alm
       real(kind=dp) :: arm
       real(kind=dp) :: s1ml
@@ -177,9 +192,7 @@ contains
       real(kind=dp) :: hu
       real(kind=dp) :: lambda
       real(kind=dp) :: mugf
-      real(kind=dp) :: rhoast
-      real(kind=dp) :: rholeft
-      real(kind=dp) :: rhoright
+      real(kind=dp) :: density_ratio
       real(kind=dp) :: flowDir
       real(kind=dp) :: ud
       real(kind=dp) :: uu
@@ -200,18 +213,11 @@ contains
       real(kind=dp), dimension(3) :: au
       real(kind=dp) :: width_correction_factor
 
-      !
-      !
-      !! executable statements -------------------------------------------------------
-      !
-
       genstr%zs_actual = genstr%zs
       genstr%gateLowerEdgeLevel_actual = genstr%gateLowerEdgeLevel
 
-      if (.not. SkipDimensionChecks) then
-         crest = max(bob0(1), bob0(2), genstr%zs)
-      else
-         crest = genstr%zs
+      crest = effective_crest_level(genstr%zs, bob0, ignore_bed_levels)
+      if (ignore_bed_levels) then
          maxwidth = genstr%ws
       end if
 
@@ -227,13 +233,12 @@ contains
       dx_struc = genstr%crestlength
 
       velheight = genstr%velheight
-      !
+      
       call computeUpAndDownStreamParameters(s1ml, s1mr, alm, arm, qtotal, velheight, &
-                                     rholeft, rhoright, crest, hu, hd, uu, ud, flowDir)
-      !
+                                     density_left_side, density_right_side, crest, hu, hd, uu, ud, flowDir)
+      
       ! apply orientation of the flow link to the direction dependend parameters
-
-      if (SkipDimensionChecks) then
+      if (ignore_bed_levels) then
          bobstru = -1.0e5_dp
       else if (direction > 0) then
          bobstru(1) = bob0(1)
@@ -258,10 +263,12 @@ contains
 
       
       call flgtar(genstr, L0, maxWidth, bobstru, direction * flowDir, zs, wstr, w2, wsd, zb2, ds1, ds2, cgf, cgd, cwf, cwd, mugf, lambda)
-      !
-      rhoast = rhoright / rholeft
-      if (flowDir < 0.0_dp) rhoast = 1.0_dp / rhoast
-      !
+      
+      if (flowDir > 0.0_dp) then
+         density_ratio = density_right_side / density_left_side
+      else
+         density_ratio = density_left_side / density_right_side
+      end if
       
       gatefraction = genstr%gateclosedfractiononlink(L0)
       
@@ -282,7 +289,7 @@ contains
          u1L = ru(1) - fu(1) * dsL
          call flqhgs(fu(1), ru(1), u1L, dxL, dt, structwidth, au(1), flowDir, &
                      hu, hd, uu, zs, wstr, w2, wsd, zb2, ds1, ds2, dg, &
-                     rhoast, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(1, L0), velheight)
+                     density_ratio, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(1, L0), velheight)
          ! The flow area is now based ont the corrected structure width. Set au now to the correct value:
          au(1) = au(1)*gatefraction
          
@@ -318,7 +325,7 @@ contains
 
          call flqhgs(fu(2), ru(2), u1L, dxL, dt, structwidth, au(2), flowDir, &
                      hu, hd, uu, zgate, wstr, w2, wsd, zb2, ds1, ds2, dg, &
-                     rhoast, cgf, cgd, cwf, cwd, mugf, 0.0_dp, 0.0_dp, dx_struc, ds, genstr%state(2, L0), velheight)
+                     density_ratio, cgf, cgd, cwf, cwd, mugf, 0.0_dp, 0.0_dp, dx_struc, ds, genstr%state(2, L0), velheight)
          ! The flow area is now based ont the corrected structure width. Set au now to the correct value:
          au(2) = au(2)*gatefraction
       else
@@ -337,7 +344,7 @@ contains
          
          call flqhgs(fu(3), ru(3), u1L, dxL, dt, structwidth, au(3), flowDir, &
                      hu, hd, uu, zs, width_correction_factor * wstr, w2, wsd, zb2, ds1, ds2, dg, &
-                     rhoast, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(3, L0), velheight)
+                     density_ratio, cgf, cgd, cwf, cwd, mugf, lambda, Cz, dx_struc, ds, genstr%state(3, L0), velheight)
          ! The flow area is now based ont the corrected structure width. Set au now to the correct value:
          au(3) = au(3)*(1_dp - gatefraction)/width_correction_factor
          genstr%sOnCrest(L0) = ds + crest ! waterlevel on crest
@@ -967,13 +974,13 @@ contains
    !! flow across the sill. \n
    !! NOTE: The implementation for gates coming in from left or right is not corrrect.
    !! The total crest width becomes incorrect, when the gatedooropening is less than half the totalwidth.
-   subroutine update_widths(genstru, numlinks, links, wu, SkipDimensionChecks)
+   subroutine update_widths(genstru, numlinks, links, wu, ignore_bed_levels)
       ! Parameters
       type(t_generalStructure), intent(inout) :: genstru !< general structure data
       integer, intent(in) :: numlinks !< number of links
       integer, dimension(:), intent(in) :: links !< array containing linknumbers
       real(kind=dp), dimension(:), intent(in) :: wu !< flow widths
-      logical, intent(in) :: SkipDimensionChecks !< Flag indicating if the dimension checks have to be performed
+      logical, intent(in) :: ignore_bed_levels !< Flag indicating if the dimension checks have to be performed
 
       ! Local variables
       real(kind=dp) :: crestwidth, totalWidth, closedWidth, closedGateWidthL, closedGateWidthR, help
@@ -991,7 +998,7 @@ contains
          totalWidth = totalWidth + wu(Lf)
       end do
 
-      if (SkipDimensionChecks) then
+      if (ignore_bed_levels) then
          genstru%ws_actual = genstru%ws
       else
          genstru%ws_actual = max(0.0_dp, min(totalWidth, genstru%ws))
