@@ -451,7 +451,8 @@ subroutine swan_tot(n_swan_grids, n_flow_grids, wavedata, selectedtime)
          end if
 
          call dealloc_input_fields(swan_input_fields, swan_run%mudfile_deprecated)
-         call dealloc_output_fields(swan_output_fields)
+         ! alloc/dealloc output_fields is replaced by a realloc
+         ! dealloc_output_fields is now only called at finalize
          !
          if (deletehotfile(wavedata)) then
             !

@@ -11,6 +11,10 @@ if (NOT TARGET precice_adapter_common)
     add_subdirectory(${checkout_src_root}/${precice_adapter_common_module} precice_adapter_common)
 endif()
 
+if(WIN32 AND NOT TARGET intelredist)
+    add_subdirectory(${checkout_src_root}/${intelredist_module} intelredist)
+endif()
+
 # Wave modules
 # ============
 add_subdirectory(${checkout_src_root}/${wave_data_module} wave_data)
