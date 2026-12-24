@@ -108,48 +108,49 @@ module swan_flow_grid_maps
       real, dimension(:, :), pointer :: veg_stemheight ! vegetation map - stem height of plants [m]
    end type input_fields
    !
+   !> Wave output pointers start disassociated so reallocP is safe on first use.
    type output_fields
       integer :: mmax ! number of columns
       integer :: nmax ! number of rows
       integer :: npts ! number of points
       integer :: n_outpars ! number of additional output parameters
-      real, dimension(:, :), pointer :: hs !
-      real, dimension(:, :), pointer :: dir !
-      real, dimension(:, :), pointer :: dirc !
-      real, dimension(:, :), pointer :: dirs !
-      real, dimension(:, :), pointer :: period !
-      real, dimension(:, :), pointer :: depth !
-      real, dimension(:, :), pointer :: fx !
-      real, dimension(:, :), pointer :: fy !
-      real, dimension(:, :), pointer :: wsbodyu !
-      real, dimension(:, :), pointer :: wsbodyv !
-      real, dimension(:, :), pointer :: mx !
-      real, dimension(:, :), pointer :: my !
-      real, dimension(:, :, :), pointer :: dissip !
-      real, dimension(:, :), pointer :: ubot !
-      real, dimension(:, :), pointer :: steep !
-      real, dimension(:, :), pointer :: wlen !
-      real, dimension(:, :), pointer :: u !
-      real, dimension(:, :), pointer :: v !
-      real, dimension(:, :), pointer :: dspr !
-      real, dimension(:, :), pointer :: rleak !
-      real, dimension(:, :), pointer :: qb !
-      real, dimension(:, :), pointer :: x !
-      real, dimension(:, :), pointer :: y !
-      real, dimension(:, :), pointer :: rtp !
-      real, dimension(:, :), pointer :: hrms !
-      real, dimension(:, :), pointer :: tp !
-      real, dimension(:, :), pointer :: pdir !
-      real, dimension(:, :), pointer :: windu !
-      real, dimension(:, :), pointer :: windv !
-      real, dimension(:, :), pointer :: tps !
-      real, dimension(:, :), pointer :: tm02 !
-      real, dimension(:, :), pointer :: tmm10 !
-      real, dimension(:, :), pointer :: dhsign !
-      real, dimension(:, :), pointer :: drtm01 !
-      real, dimension(:, :), pointer :: setup !
-      real, dimension(:, :, :), pointer :: add_out_vals !
-      character(7), dimension(:), pointer :: add_out_names !
+      real, dimension(:, :), pointer :: hs => null() !
+      real, dimension(:, :), pointer :: dir => null() !
+      real, dimension(:, :), pointer :: dirc => null() !
+      real, dimension(:, :), pointer :: dirs => null() !
+      real, dimension(:, :), pointer :: period => null() !
+      real, dimension(:, :), pointer :: depth => null() !
+      real, dimension(:, :), pointer :: fx => null() !
+      real, dimension(:, :), pointer :: fy => null() !
+      real, dimension(:, :), pointer :: wsbodyu => null() !
+      real, dimension(:, :), pointer :: wsbodyv => null() !
+      real, dimension(:, :), pointer :: mx => null() !
+      real, dimension(:, :), pointer :: my => null() !
+      real, dimension(:, :, :), pointer :: dissip => null() !
+      real, dimension(:, :), pointer :: ubot => null() !
+      real, dimension(:, :), pointer :: steep => null() !
+      real, dimension(:, :), pointer :: wlen => null() !
+      real, dimension(:, :), pointer :: u => null() !
+      real, dimension(:, :), pointer :: v => null() !
+      real, dimension(:, :), pointer :: dspr => null() !
+      real, dimension(:, :), pointer :: rleak => null() !
+      real, dimension(:, :), pointer :: qb => null() !
+      real, dimension(:, :), pointer :: x => null() !
+      real, dimension(:, :), pointer :: y => null() !
+      real, dimension(:, :), pointer :: rtp => null() !
+      real, dimension(:, :), pointer :: hrms => null() !
+      real, dimension(:, :), pointer :: tp => null() !
+      real, dimension(:, :), pointer :: pdir => null() !
+      real, dimension(:, :), pointer :: windu => null() !
+      real, dimension(:, :), pointer :: windv => null() !
+      real, dimension(:, :), pointer :: tps => null() !
+      real, dimension(:, :), pointer :: tm02 => null() !
+      real, dimension(:, :), pointer :: tmm10 => null() !
+      real, dimension(:, :), pointer :: dhsign => null() !
+      real, dimension(:, :), pointer :: drtm01 => null() !
+      real, dimension(:, :), pointer :: setup => null() !
+      real, dimension(:, :, :), pointer :: add_out_vals => null() !
+      character(7), dimension(:), pointer :: add_out_names => null() !
    end type output_fields
    !
    type(grid), dimension(:), pointer, save :: swan_grids ! pointer array swan grids
