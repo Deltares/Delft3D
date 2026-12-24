@@ -56,8 +56,8 @@ contains
       real(kind=dp), intent(in) :: total_discharge_through_flow_link !< [m3/s] Total discharge through flow link
          !<(in case of compound structures this might be larger than the discharge through the actual structure).
       logical, intent(in) :: include_velocity_height !< Indicates whether the velocity height is taken into account or if the water level is used.
-      real(kind=dp), intent(out) :: density_left_side !< [kg/m3] Water density at flow link's left side of structure (unimplemented).
-      real(kind=dp), intent(out) :: density_right_side !< [kg/m3] Water density at flow link's right side of structure (unimplemented).
+      real(kind=dp), intent(in) :: density_left_side !< [kg/m3] Water density at flow link's left side of structure.
+      real(kind=dp), intent(in) :: density_right_side !< [kg/m3] Water density at flow link's right side of structure.
       real(kind=dp), intent(in) :: crest_level !< [m] Crest level.
       real(kind=dp), intent(out) :: upstream_water_level !< [m] Upstream water level.
       real(kind=dp), intent(out) :: downstream_water_level !< [m] Downstream water level.
@@ -69,9 +69,6 @@ contains
       real(kind=dp) :: downstream_energy_level !< [m] Downstream energy level.
       real(kind=dp) :: upstream_energy_level !< [m] Upstream energy level.
       real(kind=dp) :: temp !< Temporary variable.
-
-      density_left_side = 1000.0_dp
-      density_right_side = 1000.0_dp
 
       upstream_water_level = water_level_left_side
       downstream_water_level = water_level_right_side
@@ -162,7 +159,7 @@ contains
          end if
       end if
       
-      momentum_denominator = flow_link_length_over_time_step + (1 + chezy_resistance_factor) * structure_velocity
+      momentum_denominator = flow_link_length_over_time_step + (1.0_dp + chezy_resistance_factor) * structure_velocity
       momentum_right_hand_side = flow_velocity_on_flow_link * flow_link_length_over_time_step + structure_right_hand_side_correction
       fu_component = water_level_forcing_coef / momentum_denominator
       ru_component = momentum_right_hand_side / momentum_denominator

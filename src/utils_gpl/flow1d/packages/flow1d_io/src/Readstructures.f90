@@ -1480,6 +1480,8 @@ contains
       generalst%velheight = .true.
       call prop_get(md_ptr, '', 'useVelocityHeight', generalst%velheight)
 
+      call prop_get(md_ptr, '', 'useDensity', generalst%useDensity)
+
    end subroutine readGeneralStructure
 
    !> Warns about unknown or unused settings in a structure property block.

@@ -27,21 +27,47 @@
 !
 !-------------------------------------------------------------------------------
 
-!
-!
-
 module m_furu_structures
+   use precision, only: dp
 
-   implicit none
+   implicit none(type, external)
 
 contains
 
+   !> Compute the equivalent uniform density for the hydrostatic pressure at the crest.
+   pure function compute_effective_structure_density(node, crest_level) result(density)
+      use m_flow, only: kbot, ktop, rho, rhomean, s1, zws
+
+      integer, intent(in) :: node !< Horizontal flow node on one side of the structure.
+      real(kind=dp), intent(in) :: crest_level !< [m] Effective crest level.
+      real(kind=dp) :: density !< [kg/m3] Mean density above the crest, or ambient density if dry.
+      integer :: k
+      real(kind=dp) :: thickness
+      real(kind=dp) :: depth
+      real(kind=dp) :: mass_per_area
+
+      depth = 0.0_dp
+      mass_per_area = 0.0_dp
+      do k = kbot(node), ktop(node)
+         thickness = min(zws(k), s1(node)) - max(zws(k - 1), crest_level)
+         if (thickness > 0.0_dp) then
+            depth = depth + thickness
+            mass_per_area = mass_per_area + rho(k) * thickness
+         end if
+      end do
+
+      if (depth > 0.0_dp) then
+         density = mass_per_area / depth
+      else
+         density = rhomean
+      end if
+   end function compute_effective_structure_density
+
    subroutine furu_structures()
-      use precision, only: dp
-      use m_flow, only: changestructuredimensions, hu, epshu, s1, frcu, u1, v, ifrcutp, au, fu, ru, q1, kmx, u0
+      use m_flow, only: changestructuredimensions, hu, epshu, s1, frcu, u1, v, ifrcutp, au, fu, ru, q1, kmx, u0, use_density, rho, rhomean
       use m_flowgeom, only: lnx1d, wu, ln, kcu, bob0, bl, dx, teta
       use m_flowtimes, only: dts
-      use m_general_structure, only: update_widths, compute_general_structure
+      use m_general_structure, only: update_widths, compute_general_structure, effective_crest_level
       use m_1d_structures, only: set_fu_ru_structure, check_for_changes_on_structures, t_structure
       use m_compound, only: computecompound, t_compound
       use m_Universal_Weir, only: computeuniversalweir
@@ -53,8 +79,6 @@ contains
       use m_get_chezy, only: get_chezy
       use m_distribute_linearized_3d_structure_coefficients, only: distribute_linearized_3d_structure_coefficients
       use network_data, only: LINK_1D
-
-      implicit none
 
       integer :: direction
       integer :: istru
@@ -76,6 +100,9 @@ contains
       real(kind=dp) :: perimeter
       real(kind=dp) :: wetdown
       real(kind=dp) :: width
+      real(kind=dp) :: density_left_side
+      real(kind=dp) :: density_right_side
+      real(kind=dp) :: crest_level
 
       logical :: firstiter
       logical :: SkipDimensionChecks
@@ -108,8 +135,21 @@ contains
                if (hu(l) > 0) then
                   k1 = ln(1, L)
                   k2 = ln(2, L)
+
                   select case (network%sts%struct(istru)%type)
                   case (ST_GENERAL_ST)
+                     if (.not. pstru%generalst%useDensity .or. .not. use_density()) then
+                        density_left_side = rhomean
+                        density_right_side = rhomean
+                     else if (kmx == 0) then
+                        density_left_side = rho(k1)
+                        density_right_side = rho(k2)
+                     else
+                        crest_level = effective_crest_level(pstru%generalst%zs, bob0(:, L), SkipDimensionChecks)
+                        density_left_side = compute_effective_structure_density(k1, crest_level)
+                        density_right_side = compute_effective_structure_density(k2, crest_level)
+                     end if
+
                      firstiter = .true.
                      ! The upstream flow area is necessary for computing the upstream velocity height
                      ! For 1d the flow area is computed, using the upstream water depth
@@ -129,7 +169,8 @@ contains
                      Cz = get_chezy(hu(L), frcu(L), u1(L), v(L), ifrcutp(L))
                      au(L) = pstru%au(L0)
                      call compute_general_structure(pstru%generalst, direction, L0, width, bob0(:, L), fu(L), ru(L), &
-                                                  au(L), as1, as2, width, s1(k1), s1(k2), q1(L), Cz, dx(L), dts, SkipDimensionChecks)
+                                                  au(L), as1, as2, width, s1(k1), s1(k2), q1(L), Cz, dx(L), dts, SkipDimensionChecks, &
+                                                  density_left_side, density_right_side)
                      
                   case (ST_DAMBREAK)
                      continue

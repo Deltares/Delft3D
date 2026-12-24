@@ -64,3 +64,45 @@ pain.
 ## What NOT to comment on
 
 - Do not request docstring or comment additions on code that was not changed by the author.
+
+## Naming conventions
+
+For all new code that is added to the project, follow these naming conventions:
+- Names should be descriptive and follow a consistent style.
+- Module names should be in `lower_snake_case`. They do not have a `m_`/`_m` prefix or suffix.
+- Derived type names should be in `PascalCase` (each word capitalized without underscores). They do not have a `t_`/`_t` prefix or suffix.
+- Variable names should be in `lower_snake_case`.
+- Procedure names should be in `lower_snake_case` and start with a verb in imperative form.
+- Constant (parameter attribute) names should be in `UPPER_SNAKE_CASE`.
+- Variable doxygen strings should use the `!<` syntax immediately after the variable declaration. If the variable has a unit, include it at the start of the doxygen string in square brackets ([unit]).
+- To emphasize that a variable has no meaningful unit (e.g., an integer counter), use `[-]` at the start of the doxygen string. For dimensionless (physical) variables (such as the Reynolds and Prandtl numbers), use `[1]`.
+- We want to limit the use of abbreviations in names, except for well-known acronyms. The following abbreviations have a code-base wide acceptance:
+
+| Abbreviation | Full name |
+| --- | --- |
+| `avg`   | `average` |
+| `coef`  | `coefficient` |
+| `const` | `constant` |
+| `cumul` | `cumulative` |
+| `diff`  | `difference` |
+| `frac`  | `fraction` |
+| `id`    | `identifier` |
+| `idx`   | `index` |
+| `inv`   | `inverse` |
+| `max`   | `maximum` |
+| `min`   | `minimum` |
+| `num`   | `number`, `number of` |
+| `tol`   | `tolerance` |
+
+- More abbreviations may be sparsely added as needed, however new abbreviations cannot be confused with other names in the scope and their meaning should be clear and unambiguous.
+- The following prefixes and suffixes have a code-base wide accepted meaning:
+
+| Prefix/suffix | Meaning |
+| --- | --- |
+| `test_` | Unit test prefix. Can only be used in unit tests. |
+| `_0` | Previous time step or iteration. |
+| `_1` | Current time step or iteration. |
+| `_s` | Horizontal location specifier: quantity is located on the water level points (cell center). |
+| `_u` | Horizontal location specifier: quantity is located on the velocity points (flow links). |
+| `_w` | Vertical location specifier: quantity is located on vertical cell interfaces. |
+| `_ws`, `_wu` | Location specifiers can be combined. Quantity is located on vertical cell interfaces and horizontal cell centers (`_ws`) or on vertical cell interfaces and horizontal flow links (`_wu`). |
