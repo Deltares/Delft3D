@@ -80,6 +80,14 @@ variable. DIMR's `"online with DflowFM"` value maps to `dimr`/NetCDF, while
 `"stand-alone"` maps to standalone. These BMI values are not the executable's
 numeric modes.
 
+To export the adapter's declared preCICE capabilities without loading a model
+or initializing preCICE, run `wave --export-precice-capabilities
+dwaves-capabilities.json` (on Windows, use `wave.exe`). The option must be the
+first argument, followed by one output filename. The export currently lists the
+first-grid mesh and no quantity exchanges. Its `is_active` flag is reported as
+given, which is `false` because the export selects no coupling; editing the JSON
+does not currently change model execution.
+
 ### D-Flow FM online through DIMR/BMI
 
 DIMR controls the component lifecycle and the update schedule. In the usual

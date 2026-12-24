@@ -40,6 +40,8 @@ subroutine usage ( )
 !
     write(*,*)
     write(*,'(a)') 'Usage: waves.exe <mdw-file> [mode]'
+    write(*,'(a)') '       waves.exe --export-precice-capabilities FILE.json'
+    write(*,'(a)') '       Export declared meshes and quantities without loading a model.'
     write(*,'(a)') '       <mdw-file>: Name of the (input) mdw-file'
     write(*,'(a)') '       [mode]    : 0  Run alone'
     write(*,'(a)') '                   default mode = 0, other modes not supported by this version'

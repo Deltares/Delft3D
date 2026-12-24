@@ -8,6 +8,7 @@
 !! and contains no reading or writing of model data yet.
 module wave_precice_adapter
    use precice_adapter_interface, only: precice_adapter_interface_t
+   use precice_adapter_capabilities, only: mesh_t, quantity_t, write_capabilities
    use precision, only: dp
    use, intrinsic :: iso_c_binding, only: c_int, c_char, c_double
 
@@ -15,6 +16,12 @@ module wave_precice_adapter
 
    private
    public :: precice_adapter_t
+   public :: get_capabilities, export_capabilities, DEFAULT_PARTICIPANT_NAME, WAVE_MESH_2D
+
+   !> Default participant name used by runtime construction and capability export.
+   character(len=*), parameter :: DEFAULT_PARTICIPANT_NAME = 'dwaves'
+   !> Declared mesh for the active points of the first SWAN grid.
+   type(mesh_t), parameter :: WAVE_MESH_2D = mesh_t(name='dwaves_2d_nodes', dimensions=2)
 
    !> Concrete preCICE adapter implementation.
    !! Extends `precice_adapter_interface_t`.
@@ -44,6 +51,34 @@ module wave_precice_adapter
    end interface
 
 contains
+
+   !> Describe declarations without loading a SWAN grid; no quantity exchange is implemented yet.
+   subroutine get_capabilities(meshes, quantities)
+      type(mesh_t), dimension(:), allocatable, intent(out) :: meshes !< Declared meshes.
+      type(quantity_t), dimension(:), allocatable, intent(out) :: quantities !< Empty until data exchange is implemented.
+
+      meshes = [WAVE_MESH_2D]
+      allocate (quantities(0))
+   end subroutine get_capabilities
+
+   !> Export declarations without loading a model or starting preCICE.
+   subroutine export_capabilities(filename, success)
+      use, intrinsic :: iso_fortran_env, only: error_unit
+      use dwaves_version_module, only: dwaves_version_id, getfullversionstring_dwaves
+      character(len=*), intent(in) :: filename !< Output JSON path.
+      logical, intent(out) :: success !< Whether the snapshot was written.
+      type(mesh_t), dimension(:), allocatable :: meshes
+      type(quantity_t), dimension(:), allocatable :: quantities
+      character(len=len(dwaves_version_id)) :: version
+      character(len=:), allocatable :: error_message
+
+      call get_capabilities(meshes, quantities)
+      call getfullversionstring_dwaves(version)
+      call write_capabilities(filename, DEFAULT_PARTICIPANT_NAME, trim(version), meshes, quantities, success, error_message)
+      if (.not. success) then
+         write (error_unit, '(a)') 'Cannot export preCICE capabilities to "'//filename//'": '//error_message
+      end if
+   end subroutine export_capabilities
 
    !===========================================================================
    !> Constructor for `precice_adapter_t`.

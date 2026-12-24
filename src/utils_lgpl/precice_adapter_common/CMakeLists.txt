@@ -10,3 +10,9 @@ target_link_libraries(${library_name} ${oss_dependencies})
 # Create the folder structure in vfproj
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})
 set_target_properties (${library_name} PROPERTIES FOLDER utils_lgpl/precice_adapter_common)
+
+add_fortran_gtest(test_precice_capabilities_gtest
+    SOURCES test/test_capabilities.f90
+    LIBRARIES ${library_name}
+    VISUAL_STUDIO_PATH utils_lgpl/precice_adapter_common/test
+)

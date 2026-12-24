@@ -413,6 +413,7 @@ subroutine wave_init_precice()
    use precice_adapter_facade, only: precice_adapter_enable, precice_adapter_register, &
                                      precice_adapter_initialize, precice_adapter_interface_t
    use wave_precice_adapter_builder, only: precice_adapter_builder_t
+   use wave_precice_adapter, only: DEFAULT_PARTICIPANT_NAME, WAVE_MESH_2D
 !
 ! Local variables
 !
@@ -427,13 +428,13 @@ subroutine wave_init_precice()
 !
    call precice_adapter_enable()
    ! TODO: Move name and config file to more appropriate places
-   call precice_adapter_builder%set_name("dwaves")
+   call precice_adapter_builder%set_name(DEFAULT_PARTICIPANT_NAME)
    call precice_adapter_builder%set_config_file("../precice_config.xml")
    ! The mesh consists of the active points of the first SWAN grid. Nested grids are not coupled yet.
    is_active = swan_grids(1)%kcs /= 0
    x_active = pack(swan_grids(1)%x, is_active)
    y_active = pack(swan_grids(1)%y, is_active)
-   call precice_adapter_builder%set_mesh_2d("dwaves_2d_nodes", x_active, y_active)
+   call precice_adapter_builder%set_mesh_2d(trim(WAVE_MESH_2D%name), x_active, y_active)
    precice_adapter => precice_adapter_builder%build()
    call precice_adapter_register(precice_adapter) ! The facade takes ownership of the precice_adapter.
    precice_status = 0

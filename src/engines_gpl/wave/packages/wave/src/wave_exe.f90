@@ -37,6 +37,8 @@ program waves_main
        ONLINE_NONE, ONLINE_DELFTIO, ONLINE_DIMR, ONLINE_PRECICE, &
        COM_NONE, COM_NEFIS, COM_NETCDF
    use precision
+   use wave_precice_adapter, only: export_capabilities
+   use, intrinsic :: iso_fortran_env, only: error_unit
    !
    ! To raise floating-point invalid, divide-by-zero, and overflow exceptions:
    ! Activate the following line
@@ -62,6 +64,7 @@ program waves_main
    real(hp)                                     :: stepsize
    logical                                      :: mode_read
    logical                                      :: mdw_file_read
+   logical                                      :: export_success
    character(256)                               :: tmpchar
    character(256)                               :: mdw_file     ! filename mdw file
 
@@ -85,6 +88,26 @@ program waves_main
    ! INIT
    ! ====================================================================================
    !
+   if (command_argument_count() > 0) then
+       call get_command_argument(1, tmpchar)
+       if (trim(tmpchar) == '--export-precice-capabilities') then
+           if (command_argument_count() /= 2) then
+               write(error_unit, '(a)') 'Usage: wave --export-precice-capabilities FILE.json'
+               stop 1
+           end if
+           call get_command_argument(2, tmpchar, status=ierr)
+           if (ierr /= 0) then
+               write(error_unit, '(a)') 'Output filename is too long or could not be read.'
+               stop 1
+           end if
+           call export_capabilities(trim(tmpchar), export_success)
+           if (.not. export_success) then
+               stop 1
+           end if
+           stop
+       end if
+   end if
+
    mode_in = stand_alone
    online_in = ONLINE_NONE
    com_file_type_in = COM_NONE
