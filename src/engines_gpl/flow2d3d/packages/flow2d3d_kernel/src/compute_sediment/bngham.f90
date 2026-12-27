@@ -112,8 +112,8 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: vicmud
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: dudz   !  Description and declaration in rjdim.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: dvdz   !  Description and declaration in rjdim.f90
-    integer , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: kfushr    !  Description and declaration in esm_alloc_int.f90
-    integer , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: kfvshr    !  Description and declaration in esm_alloc_int.f90
+    integer , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)      , intent(out) :: kfushr  !  U-point shear mask
+    integer , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)      , intent(out) :: kfvshr  !  V-point shear mask
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: u1     !  Description and declaration in rjdim.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: v1     !  Description and declaration in rjdim.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: rhowat !  Description and declaration in rjdim.f90
@@ -273,8 +273,10 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     allocate(cfactv  (0:kmax), stat=istat)
     !
     lst = max(gdp%d%lsal,gdp%d%ltem)
+    kfushr = 1
+    kfvshr = 1
     !
-    ! Carrier fluid is based on water and non-cohesive sediments:
+    ! Carrier fluid is based on water and cohesive sediments:
     ! Use arrays rhocf and cfvic
     ! See Jill::unesco and Jill::cflvic
     !
@@ -295,13 +297,10 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
        powyie = gdp%gdsedpar%rheo_powyie
        powvic = gdp%gdsedpar%rheo_powvic
        cl1    = 1.0_fp/3.0_fp
-!jill  actcl  = 0.38_fp
     elseif (rheologymodel == RHEOLOGY_THOMAS) then
        powyie = gdp%gdsedpar%rheo_powyie
-!jill  powvic = gdp%gdsedpar%rheo_powvic       not used in this option
        !
        ! Is this correct? Yes, it seems correct: The carrierfluid does not contain sand
-       ! To do: simplify
        cfsafr = 0.0_fp
     endif
     !
@@ -328,7 +327,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
       num = nm + icy
       nmd = nm - icx
       ndm = nm - icy
-      !tyield = 0.0_fp
 
       if (kfs(nm)==1 .and. kcs(nm)<=2) then
         !
@@ -341,7 +339,7 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
         do k = 1,kmax
            zkw(k)  = zkw(k-1)-thick(k)*h1
         enddo
-        zkw(kmax) = -real(dps(nm),fp) ! for accuracy only      !
+        zkw(kmax) = -real(dps(nm),fp) ! for accuracy only
         !
         ! Define z-levels of concentration-points
         !
@@ -351,7 +349,7 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
         enddo
         !
         do k = 1, kmax
-           ! Stress following Bingham model for mud.,
+           ! Stress following Bingham model for mud
            !
            vicmud(nm,0)    = 0.0_fp
            !
@@ -373,7 +371,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
                     ! Contribution of this clay constituent to the density of the carrier fluid
                     !
                     rhocf(nm,k) = rhocf(nm,k) + r1(nm,kmax,lst+ised) * (1.0_fp - rhowat(nm,kmax)/rhosol(ised))
-                    !rhocf(nm,k) = rhocf(nm,k) + r1(nm,kmax,lst+ised) * (1.0_fp - rhowat(nm,kmax)/rhosol_clay)
                  endif
               enddo
               ! based on no slip condition at the bed
@@ -396,17 +393,12 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
                     ! Contribution of this clay constituent to the density of the carrier fluid
                     !
                     rhocf(nm,k) = rhocf(nm,k) + (wlo*r1(nm,k,lst+ised)+wup(k)*r1(nm,ku,lst+ised)) * (1.0_fp - rhowat(nm,k)/rhosol(ised))
-                    !rhocf(nm,k) = rhocf(nm,k) + (wlo*r1(nm,k,lst+ised)+wup(k)*r1(nm,ku,lst+ised)) * (1.0_fp - rhowat(nm,k)/rhosol_clay)
                  endif
               enddo
               !
               ! Linear interpolation of RHOWAT in Concentration points in the conventional U-Sigma system
               ! to w-point of the convential U-Sigma system:
-              !!
-              !kd          = max(k-1,1)
-              !ts          = thick(k)+thick(kd)
-              !wku         = thick(k )/ts
-              !wkk         = thick(kd)/ts
+              !
               rhoint(k)   = wlo*rho(nm,k) + wup(k)*rho(nm,ku)
            endif
            !
@@ -435,31 +427,13 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
            if (claycnt > 0) then
               phisol(k) = phisol(k) + phiclay(nm,k)
            endif
-           !
-           !if (rheologymodel /= RHEOLOGY_WINTERWERP_KRANENBURG) then
-           !   !
-           !   ! CHECK ON VOLCON 
-           !   !ss
-           !   volcon(k) = MIN( 0.67_fp , volcon(k) )
-           !   !
-           !   volk      = volcon(k) / (1.0_fp-volcon(k))
-           !   visbin    = bin_cvisco * volk**bin_cnvisco
-           !   taubin    = bin_cyield * volk**pow_bng_mix
-           !   !
-           !   ! CHECK ON Bingham stress
-           !   !
-           !   !   taubin = MIN( 1.0 , taubin )  ???? date 24 april 2014
-           !   !vicmud(nm,k) =   visbin + bin_abingh*taubin &
-           !   !            &             / (1.0+bin_abingh*sqrt(dudz(nm,k)**2+dvdz(nm,k)**2))
-           !   !vicmud(nm,k) = vicmud(nm,k) / rhoint(k)
-           !endif
         enddo !k-loop
         !
         do k = 1, kmax
            if (rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
               solfrac(k) = phiclay(nm,k) / (1.0_fp-volcon(k))
               !
-              ! Linear concentration sand        
+              ! Linear concentration sand
               !
               if (volcon(k) == 0) then
                   conlin = 0
@@ -476,7 +450,7 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
               ! next line differs from RHEOLOGY_WINTERWERP_KRANENBURG
               solfrac(k) = (1.0_fp-phisol(k)) / phiclay(nm,k)
               !
-              ! Linear concentration sand        
+              ! Linear concentration sand
               !
               if (volcon(k) == 0) then
                  conlin = 0
@@ -490,14 +464,10 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
               rhoclay   = phiclay(nm,k) / (phiclay(nm,k)+phisand(nm,k)) * rhosol_clay
               rhosand   = phisand(nm,k) / (phiclay(nm,k)+phisand(nm,k)) * rhosol_sand
               rhosolids = rhoclay + rhosand
-!jill         actyie(k) = (rhowat(nm,k)/(actcl*rhosolids))**powyie
-!jill         actvic(k) = (rhowat(nm,k)/(actcl*rhosolids))**powvic
               ! next line differs from RHEOLOGY_WINTERWERP_KRANENBURG
               cffrc(k)  = (1.0_fp-phiclay(nm,k)) / phiclay(nm,k)
               siinfy(k) = 1.0_fp
               siinfv(k) = 1.0_fp
-!jill         cfacty(k) = (rhowat(nm,k)/(actcl*rhosol_clay))**powyie
-!jill         cfactv(k) = (rhowat(nm,k)/(actcl*rhosol_clay))**powvic
            elseif (rheologymodel == RHEOLOGY_THOMAS) then
               safrc(k) = phisand(nm,k) / phisol(k)
            endif
@@ -530,15 +500,8 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
                  tyield(nm,k) = ayield*ssinyi*solfri**powyie  ! solfri is different
                  cfty(nm,k)   = ayield*siinyi*cffrci**powyie
               elseif (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
-!jill            actyiei      = actyie(kd)*wlo + actyie(ku)*wup(ku)
-!jill            tyield(nm,k) = ayield*ssinyi*actyiei*solfri**powyie
                  tyield(nm,k) = ayield*ssinyi*solfri**powyie   ! solfri is different 
-!jill            cfactyi      = cfacty(kd)*wlo + cfacty(ku)*wup(ku)
-!jill            cfty(nm,k)   = siinyi*ayield*cfactyi*cffrci**powyie
                  cfty(nm,k)   = ayield*siinyi*cffrci**powyie
-                 !write(11,*)tyield(nm,k),cfty(nm,k)
-!jill            cfactvi      = cfactv(kd)*wlo + cfactv(ku)*wup(ku)
-!jill            actvii       = actvic(kd)*wlo + actvic(ku)*wup(ku)
               endif
               siinvi = siinfv  (kd)*wlo + siinfv  (ku)*wup(ku)
            endif
@@ -578,7 +541,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
                  vicmud(nm,k) = vicmud(nm,k) / rhoint(k)
               elseif (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
                  xmuwat       = ssinvi * watmu
-!jill            xmusol       = ssinvi * avic * actvii * (solfri**powvic)
                  xmusol       = ssinvi * avic * (solfri**powvic)
                  xmu(nm,k)    = xmuwat + xmusol
                  taubh(nm,k)  = tyield(nm,k) * (1-exp(-shrco*shear)) + xmu(nm,k)*shear
@@ -599,7 +561,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
                  cfmu(nm,k) = cfmuwa + cfmuso
               elseif (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
                  cfmuwa     = siinvi * watmu  
-!jill            cfmuso     = siinvi * avic * cfactvi * (cffrci**powvic) * shear
                  cfmuso     = siinvi * avic * (cffrci**powvic) ! viscosity solid total sediment
                  cfmu(nm,k) = cfmuwa + cfmuso
               elseif (rheologymodel == RHEOLOGY_THOMAS) then
@@ -623,21 +584,14 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
            if (isnan(vicmud(nm,k))) then
               write (lundia,'(a,3i5,3f10.3)') '*** ERROR: vicmud NaN:',nm,k,nm+icx, &
               & vicmud(nm,k),h1,s1(nm) + dps(nm)
-              !write (lundia,*) visbin,bin_abingh,taubin,rhoint(k),dudz(nm,k),dvdz(nm,k)
-              !write (lundia,*) 'xxx',taubin,bin_cyield,volk,power
-              !write (lundia,*) 'yyy',volcon(k),silint,rhosol(1)
-              !write (lundia,*) 'yyy',rho(nm,k),rho(nm,k+1),rho(nm+icx,k),rho(nm+icx,k+1)
-              !write (lundia,*) 'zzz',rhocf(nm,k),phisand(nm,k),phiclay(nm,k)
-              !write (lundia,*) 'zzz2',r1(nm,k,lst+1),r1(nm,k,lst+2),r1(nm+icx,k,lst+1),r1(nm+icx,k,lst+2)
-              
               call d3stop(1, gdp)
            endif
         enddo !k-loop  
        endif ! KFS-check
     enddo  ! nm-loop
-        !
-        ! baroclinic term
-        !
+    !
+    ! baroclinic term
+    !
     do nm = 1,nmmax  
        nmu=nm+icx
        num=nm+icy  

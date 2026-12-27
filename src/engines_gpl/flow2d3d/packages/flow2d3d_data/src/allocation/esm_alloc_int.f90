@@ -356,22 +356,16 @@ subroutine esm_alloc_int(lundia, error, zmodel, gdp)
     ierr = mkipnt(pntnam, max(1, nmaxddb*mmaxddb*kmax*kfacz), gdp)
     if (ierr <= -9) goto 9999
     !
-    ! arrays for slurry branch, to turn off the baroclinic term.
+    ! Slurry shear masks at U- and V-point layer interfaces.
+    ! 0: yield strength exceeds the computed shear indicator; 1: otherwise.
+    ! Initialized to 1, including when slurry is inactive.
     !
-    pntnam = 'kfushr'     !  Mask array for baroclinic term
-                             !  upwind when special points are used for V points
-                             !  kfushr(NM,k) = 0 Discharge location
-                             !               = 1 Floating structure
-    ierr = mkipnt(pntnam, nmaxddb*mmaxddb*(kmax + 1), gdp)  ! (nmaxddb  ,mmaxddb,0:kmax)
+    pntnam = 'kfushr'
+    call esm_alloc(pntnam, nmaxddb*mmaxddb*(kmax + 1), 1, ierr, gdp)  ! (nmaxddb, mmaxddb, 0:kmax)
     if (ierr <= -9) goto 9999
     !
-    ! arrays for slurry branch, to turn off the baroclinic term.
-    !
-    pntnam = 'kfvshr'     !  Mask array for baroclinic term
-                             !  upwind when special points are used for V points
-                             !  kfvshr(NM,0) = 1 Discharge location
-                             !               = 2 Floating structure
-    ierr = mkipnt(pntnam, nmaxddb*mmaxddb*(kmax + 1), gdp)  ! (nmaxddb  ,mmaxddb,0:kmax)
+    pntnam = 'kfvshr'
+    call esm_alloc(pntnam, nmaxddb*mmaxddb*(kmax + 1), 1, ierr, gdp)  ! (nmaxddb, mmaxddb, 0:kmax)
     if (ierr <= -9) goto 9999
     !
     ! arrays for: diffusivity
@@ -680,4 +674,34 @@ subroutine esm_alloc_int(lundia, error, zmodel, gdp)
        error = .true.
        call prterr(lundia    ,'G920'    ,'esm_alloc_int'   )
     endif
+
+contains
+
+    !> Allocate an FSM integer array and initialize it when allocation succeeds.
+    subroutine esm_alloc(name, length, value, status, gdp)
+       use globaldata
+       include 'fsm.i'
+       !
+       character(*), intent(in) :: name !< FSM pointer name
+       integer, intent(in) :: length !< Number of integer elements
+       integer, intent(in) :: value !< Initial value for each element
+       integer, intent(out) :: status !< Return status from mkipnt
+       type(globdat),target :: gdp
+
+       integer(pntrsize), external :: gtipnt
+
+       status = mkipnt(name, length, gdp)
+       if (status > -9) then
+          call initialize_integer_array(ibuf(gtipnt(name, gdp)), length, value)
+       endif
+    end subroutine esm_alloc
+
+    !> Set every element of an integer array to the specified value.
+    subroutine initialize_integer_array(array, length, value)
+       integer, intent(in) :: length !< Number of elements
+       integer, intent(in) :: value !< Value assigned to each element
+       integer, dimension(length), intent(out) :: array !< Array to initialize
+
+       array = value
+    end subroutine initialize_integer_array
 end subroutine esm_alloc_int
