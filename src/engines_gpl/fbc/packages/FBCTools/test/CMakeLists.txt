@@ -6,8 +6,9 @@ set_target_properties(test_fbctools_bmi PROPERTIES FOLDER engines_gpl/fbc/test)
 
 if(WIN32)
     add_custom_command(TARGET test_fbctools_bmi POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different -t $<TARGET_FILE_DIR:test_fbctools_bmi>
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "$<REMOVE_DUPLICATES:$<TARGET_RUNTIME_DLLS:test_fbctools_bmi>;$<TARGET_RUNTIME_DLLS:FBCTools_BMI>>"
+            $<TARGET_FILE_DIR:test_fbctools_bmi>
         COMMAND_EXPAND_LISTS
     )
 endif()
