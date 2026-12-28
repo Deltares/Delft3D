@@ -1,4 +1,14 @@
 # Specify the modules to be included
+
+# dflowfm_io
+if(NOT TARGET dflowfm_io)
+    # Group the dflowfm_io targets in a subfolder to avoid cluttering up the VS solution
+    block()
+        set(CMAKE_FOLDER "dflowfm_io")
+        add_subdirectory(${checkout_src_root}/${dflowfm_io_module} dflowfm_io)
+    endblock()
+endif()
+
 if(NOT TARGET deltares_common)
     add_subdirectory(${checkout_src_root}/${deltares_common_module} deltares_common)
 endif()
