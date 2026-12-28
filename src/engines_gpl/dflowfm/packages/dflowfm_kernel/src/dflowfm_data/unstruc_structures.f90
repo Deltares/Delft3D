@@ -331,7 +331,7 @@ contains
       use m_flow, only: q1, s1, au, hu, hs
       use m_flowgeom, only: wu, ln, teta, bl
       use m_1d_structures, only: get_discharge_under_compound_struc
-      use m_GlobalParameters, only: st_longculvert, st_pump, st_general_st, st_weir, st_orifice, st_bridge
+      use m_GlobalParameters, only: st_longculvert, st_pump, st_general_st, st_weir, st_orifice, st_bridge, st_uni_weir
       use m_longculverts_data, only: longculverts
       use m_flowparameters, only: epshs, epshu
       use m_general_structure, only: t_generalstructure
@@ -443,6 +443,8 @@ contains
          if (any(istrtypein == [ST_GENERAL_ST, ST_WEIR, ST_ORIFICE])) then ! TODO: ST_GATE
             valstruct(IVAL_S1ONCREST) = valstruct(IVAL_S1ONCREST) + network%sts%struct(istru)%generalst%sOnCrest(L0)*wu(L)
             valstruct(IVAL_FORCEDIF) = valstruct(IVAL_FORCEDIF) + get_force_difference(istru, L)*wu(L)
+         else if (istrtypein == ST_UNI_WEIR) then
+            valstruct(IVAL_UW_FORCEDIF) = valstruct(IVAL_UW_FORCEDIF) + get_force_difference(istru, L)*wu(L)
          end if
 
          ! 2b. General structure-based structures with a (gate) door.
@@ -559,6 +561,8 @@ contains
             valstruct(IVAL_S1ONCREST) = dmiss ! water level on crest
             valstruct(IVAL_STATE) = dmiss ! state
             valstruct(IVAL_FORCEDIF) = dmiss ! force difference per unit width
+         else if (istrtypein == ST_UNI_WEIR) then
+            valstruct(IVAL_UW_FORCEDIF) = dmiss
          end if
       else
 
@@ -574,6 +578,8 @@ contains
             pstru => network%sts%struct(istru)
             valstruct(IVAL_S1ONCREST) = valstruct(IVAL_S1ONCREST)/valstruct(IVAL_WIDTHWET) ! water level on crest
             valstruct(IVAL_FORCEDIF) = valstruct(IVAL_FORCEDIF)/valstruct(IVAL_WIDTHWET) ! force difference per unit width
+         else if (istrtypein == ST_UNI_WEIR) then
+            valstruct(IVAL_UW_FORCEDIF) = valstruct(IVAL_UW_FORCEDIF)/valstruct(IVAL_WIDTHWET)
          end if
       end if
 

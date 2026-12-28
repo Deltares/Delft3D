@@ -103,9 +103,10 @@ module m_structures_indices
    integer, parameter :: NUMEXTVALS_CULVERT = 4 !< Number of extra variables for culvertt
    integer, parameter :: NUMVALS_CULVERT = NUMVALS_COMMON + NUMEXTVALS_CULVERT !< Total number of variables for culvert
 
-   ! Univeral weir, extra variables:
+   ! Universal weir, extra variables:
    integer, parameter :: IVAL_UW_CRESTL = NUMVALS_COMMON + 1 !< Index of universal weir crest level
-   integer, parameter :: NUMEXTVALS_UNIWEIR = 1 !< Number of extra variables for universal weir
+   integer, parameter :: IVAL_UW_FORCEDIF = NUMVALS_COMMON + 2 !< Index of universal weir force difference per unit width
+   integer, parameter :: NUMEXTVALS_UNIWEIR = 2 !< Number of extra variables for universal weir
    integer, parameter :: NUMVALS_UNIWEIR = NUMVALS_COMMON + NUMEXTVALS_UNIWEIR !< Total number of variables for universal weir
 
    ! gate (new),  extra variables:
