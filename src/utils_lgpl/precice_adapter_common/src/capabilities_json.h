@@ -27,6 +27,21 @@ typedef struct {
     int is_active;           /**< Nonzero if the exchange is active. */
 } precice_quantity_json;
 
+/** @brief Borrowed views into a parsed snapshot, valid until its handle is freed. */
+typedef struct {
+    const char *participant;                 /**< Participant bytes. */
+    size_t participant_length;               /**< Participant length in bytes. */
+    const char *version;                     /**< Version bytes. */
+    size_t version_length;                   /**< Version length in bytes. */
+    const precice_mesh_json *meshes;          /**< Mesh declarations. */
+    size_t mesh_count;                       /**< Number of meshes. */
+    const precice_quantity_json *quantities; /**< Exchange declarations. */
+    size_t quantity_count;                   /**< Number of exchanges. */
+} precice_capabilities_view;
+
+/** @brief Opaque owner of a parsed snapshot and its borrowed views. */
+typedef struct precice_capabilities_json precice_capabilities_json;
+
 /**
  * @brief Serialize a capability snapshot as UTF-8 JSON.
  *
@@ -59,6 +74,28 @@ int precice_capabilities_to_json(const char *participant, size_t participant_len
 
 /** @brief Release a buffer returned by precice_capabilities_to_json; null is allowed. */
 void precice_free_json(char *output);
+
+/**
+ * @brief Parse and validate a format-version-1 capability snapshot.
+ *
+ * Strings are length-delimited UTF-8. The input, output, view and error must
+ * be non-null and error_size must be positive. On success, view points into
+ * output and remains valid until precice_free_capabilities is called.
+ *
+ * @param[in] input JSON bytes.
+ * @param[in] input_length Number of JSON bytes.
+ * @param[out] output Owned snapshot handle.
+ * @param[out] view Borrowed snapshot data.
+ * @param[out] error NUL-terminated diagnostic on failure; may be truncated.
+ * @param[in] error_size Diagnostic buffer size in bytes.
+ * @return 0 on success; -1 on failure. With valid output arguments, failure
+ *         leaves output null and view empty.
+ */
+int precice_parse_capabilities(const char *input, size_t input_length, precice_capabilities_json **output,
+                               precice_capabilities_view *view, char *error, size_t error_size);
+
+/** @brief Release a parsed snapshot and invalidate its borrowed views; null is allowed. */
+void precice_free_capabilities(precice_capabilities_json *snapshot);
 
 #ifdef __cplusplus
 }

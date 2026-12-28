@@ -59,12 +59,12 @@ Run the export option by itself with one output filename. It replaces that file;
 missing arguments and IO failures produce a diagnostic and nonzero exit status.
 
 The shared `precice_adapter_capabilities` module defines `mesh_t`, `quantity_t`,
-the `DIRECTION_READ` and `DIRECTION_WRITE` constants, and the JSON writer. Each
+the `DIRECTION_READ` and `DIRECTION_WRITE` constants, and JSON reader and writer APIs. Each
 engine supplies declarations from its own adapter;
 there is no source-code parser, model inspection or separate tool-side catalogue.
 Default participant and mesh names are also used by runtime construction.
 
-### JSON writer implementation
+### JSON reader and writer
 
 The Fortran module converts the declarations to C-interoperable records and
 calls the C interface in `src/capabilities_json.h`. Its C++ implementation uses
@@ -73,6 +73,14 @@ copies the returned UTF-8 JSON and releases the C-allocated buffer before
 writing the file; the C interface does not perform file IO. Its length-delimited
 strings preserve embedded NUL characters, and invalid UTF-8 is rejected.
 The C and Fortran record layouts and fixed name lengths must remain consistent.
+
+`read_capabilities` reads a file, and `parse_capabilities_json` parses a JSON
+string. Both return the participant, version, mesh and quantity declarations,
+including their `is_active` flags. They require format version 1 and the fields
+and types emitted by the writer; malformed JSON, duplicate keys, missing fields
+and values too large for the Fortran records fail with a diagnostic. On failure
+the data outputs are unallocated. The reader does not check declarations against
+an engine's catalogue or apply the flags to an adapter.
 
 `write_capabilities` returns serialization and IO failures through `success` and
 `error_message`, and the CLI reports them with a nonzero exit status. It
@@ -114,5 +122,5 @@ layers).
 
 This snapshot is metadata for users and future coupling tools, **not yet** a runtime
 adapter configuration or preCICE XML. Editing `is_active` currently has no effect
-on model execution. Loading selections, aliasing, generic
+on model execution. Applying selections, aliasing, generic
 exchange loops and Meta-Configurator translation are not implemented here.

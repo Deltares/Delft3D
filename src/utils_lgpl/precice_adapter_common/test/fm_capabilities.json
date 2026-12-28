@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "participant": "fm",
+  "version": "test build",
+  "meshes": [
+    {
+      "name": "fm_flow_cells",
+      "dimensions": 2,
+      "provided": true,
+      "is_active": true
+    },
+    {
+      "name": "fm_flow_cells_3d",
+      "dimensions": 3,
+      "provided": true,
+      "is_active": true
+    },
+    {
+      "name": "sources_sinks_nodes",
+      "dimensions": 2,
+      "provided": false,
+      "is_active": true
+    }
+  ],
+  "quantities": [
+    {
+      "name": "sea_surface_height",
+      "mesh": "fm_flow_cells",
+      "direction": "write",
+      "is_active": true
+    },
+    {
+      "name": "C01",
+      "mesh": "fm_flow_cells_3d",
+      "direction": "write",
+      "is_active": true
+    },
+    {
+      "name": "C01",
+      "mesh": "sources_sinks_nodes",
+      "direction": "read",
+      "is_active": false
+    }
+  ]
+}

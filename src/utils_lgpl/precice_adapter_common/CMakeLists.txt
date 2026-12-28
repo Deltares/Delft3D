@@ -17,8 +17,10 @@ source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${source_files})
 set_target_properties (${library_name} PROPERTIES FOLDER utils_lgpl/precice_adapter_common)
 set_target_properties (precice_adapter_json_cpp PROPERTIES FOLDER utils_lgpl/precice_adapter_common)
 
+configure_file(test/fm_capabilities.json fm_capabilities.json COPYONLY)
 add_fortran_gtest(test_precice_capabilities_gtest
     SOURCES test/test_capabilities.f90
     LIBRARIES ${library_name}
     VISUAL_STUDIO_PATH utils_lgpl/precice_adapter_common/test
+    PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 )
