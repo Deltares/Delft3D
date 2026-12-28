@@ -24,6 +24,13 @@ set(oss_dependencies    wave_data
                         precicef
                         precice_adapter_common)
 
+if(WIN32)
+    if(NOT TARGET impi)
+        message(FATAL_ERROR "no valid intel MPI target found, please check your installation.")
+    endif()
+    list(APPEND oss_dependencies impi)
+endif()
+
 target_link_libraries(${library_name} ${oss_dependencies})
 
 include_directories(${mpi_module_path})

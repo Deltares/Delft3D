@@ -29,17 +29,32 @@ module m_test_wave_precice_adapter
 contains
 
    !$gtest
-   !> D-Waves declares its mesh without claiming that placeholder exchanges are implemented.
+   !> Wave-write declarations are available without constructing an adapter or loading a SWAN grid.
    subroutine test_wave_precice_capability_declarations() bind(C)
       use wave_precice_adapter, only: get_capabilities
-      use precice_adapter_capabilities, only: mesh_t, quantity_t
+      use precice_adapter_capabilities, only: mesh_t, quantity_t, DIRECTION_WRITE
       type(mesh_t), dimension(:), allocatable :: meshes
       type(quantity_t), dimension(:), allocatable :: quantities
+      character(len=50), dimension(8), parameter :: EXPECTED_NAMES = [character(len=50) :: &
+         'wave_significant_height_vector_from_direction', 'wave_estimated_peak_period', 'wave_force', &
+         'wave_forcing_term_in_water_body', 'wave_mass_flux', 'wave_orbital_velocity', &
+         'wave_dissipation_surface_breaking', 'wave_dissipation_whitecapping']
+      integer :: i
 
       call get_capabilities(meshes, quantities)
       call f90_expect_eq(size(meshes), 1, 'Mesh metadata is available without a SWAN grid')
       call f90_expect_streq(trim(meshes(1)%name), 'dwaves_2d_nodes', 'Declared first-grid mesh')
-      call f90_expect_eq(size(quantities), 0, 'No quantity exchange is implemented yet')
+      call f90_expect_eq(meshes(1)%dimensions, 2, 'The wave mesh is two-dimensional')
+      call f90_expect_true(meshes(1)%provided, 'D-Waves provides its mesh')
+      call f90_expect_false(any(meshes%is_active), 'Export does not activate the mesh')
+      call f90_expect_eq(size(quantities), size(EXPECTED_NAMES), 'All eight wave writes are exported')
+      call f90_expect_false(any(quantities%is_active), 'Export does not activate wave writes')
+      call f90_expect_true(all(quantities%mesh_name == meshes(1)%name), 'Every write references the wave mesh')
+      call f90_expect_true(all(quantities%direction == DIRECTION_WRITE), 'Only wave writes are declared')
+      do i = 1, size(EXPECTED_NAMES)
+         call f90_expect_eq(count(quantities%standard_name == EXPECTED_NAMES(i)), 1, &
+                            'Each implemented wave quantity is exported exactly once')
+      end do
    end subroutine test_wave_precice_capability_declarations
 
    subroutine test_adapter_initialize(self, success)
@@ -116,10 +131,13 @@ contains
    !> Check that the builder settings are passed to the adapter.
    subroutine test_wave_precice_builder_settings() bind(C)
       use wave_precice_adapter_builder, only: precice_adapter_builder_t
-      use wave_precice_adapter, only: precice_adapter_t
+      use wave_precice_adapter, only: precice_adapter_t, get_capabilities
+      use precice_adapter_capabilities, only: mesh_t, quantity_t
 
       type(precice_adapter_builder_t) :: builder
       class(precice_adapter_interface_t), pointer :: built_adapter
+      type(mesh_t), dimension(:), allocatable :: meshes
+      type(quantity_t), dimension(:), allocatable :: declarations, runtime_quantities
 
       call builder%set_name("D-Waves")
       call builder%set_config_file("precice_config.xml")
@@ -135,6 +153,19 @@ contains
          call f90_expect_eq(adapter%number_of_ranks, 4, "Adapter must get the number of ranks")
          call f90_expect_eq(adapter%communicator, 7, "Adapter must get the communicator")
          call f90_expect_true(adapter%is_communicator_set, "Adapter must get the communicator flag")
+         runtime_quantities = [adapter%quantities%height_from, adapter%quantities%period, adapter%quantities%force, &
+                               adapter%quantities%body_force, adapter%quantities%mass_flux, &
+                               adapter%quantities%orbital_velocity, adapter%quantities%diss_breaking, &
+                               adapter%quantities%diss_whitecapping]
+         call get_capabilities(meshes, declarations)
+         call f90_expect_true(all(runtime_quantities%is_active), 'Runtime construction enables all existing wave writes')
+         call f90_expect_false(any(declarations%is_active), 'Runtime activation does not change exported declarations')
+         call f90_expect_true(all(runtime_quantities%standard_name == declarations%standard_name), &
+                              'Runtime and exported quantities use the same names')
+         call f90_expect_true(all(runtime_quantities%mesh_name == declarations%mesh_name), &
+                              'Runtime and exported quantities declare the same mesh')
+         call f90_expect_true(all(runtime_quantities%direction == declarations%direction), &
+                              'Runtime and exported quantities declare the same direction')
       class default
          call f90_expect_true(.false., "Builder must build a precice_adapter_t")
       end select

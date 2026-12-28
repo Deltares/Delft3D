@@ -24,7 +24,7 @@ target_include_directories(wave_data_cpp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/inc
 target_link_libraries(wave_data_cpp pantor::inja)
 
 target_include_directories(wave_data PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(wave_data wave_data_cpp pantor::inja)
+target_link_libraries(wave_data wave_data_cpp pantor::inja deltares_common_c)
 
 set_source_files_properties(${fortran_version_files}
                             PROPERTIES COMPILE_OPTIONS "${file_preprocessor_flag}")

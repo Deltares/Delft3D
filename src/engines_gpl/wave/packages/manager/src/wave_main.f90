@@ -253,6 +253,14 @@ function wave_init(mode_in, online_in, com_file_type_in, mdw_file) result(retval
            write(*,'(a)') '*** ERROR: PreCICE online mode does not use a COM file'
            call wavestop(1, '*** ERROR: PreCICE online mode does not use a COM file')
        end if
+       if (n_swan_grids > 1) then
+           write(*,'(a)') '*** ERROR: PreCICE online mode does not support nested SWAN grids yet'
+           call wavestop(1, '*** ERROR: PreCICE online mode does not support nested SWAN grids yet')
+           !
+           ! Currently, only data from the last SWAN grid is exchanged.
+           ! TODO: Combine all grids into one mesh
+           !       In swan_tot: when swan_output_fields is available for a grid: copy data to the combined mesh
+       end if
    end if
    if (online_in == ONLINE_DELFTIO) then
        if (com_file_type_in /= COM_NEFIS .or. swan_run%comfile == ' ') then
@@ -763,6 +771,7 @@ end function wave_main_finish
 ! ====================================================================================
 function wave_master_finish() result(retval)
    use swan_input
+   use swan_flow_grid_maps
    use wave_mpi
    use precice_adapter_facade, only: precice_adapter_finalize
 !
@@ -782,6 +791,7 @@ function wave_master_finish() result(retval)
    !
    call precice_adapter_finalize()
    !
+   call dealloc_output_fields(swan_output_fields)
    call del_temp_files(n_swan_grids)
    !
    ! Deallocate memory used by external forcing module
