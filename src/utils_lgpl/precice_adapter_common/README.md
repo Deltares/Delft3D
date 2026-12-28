@@ -64,6 +64,26 @@ engine supplies declarations from its own adapter;
 there is no source-code parser, model inspection or separate tool-side catalogue.
 Default participant and mesh names are also used by runtime construction.
 
+### JSON writer implementation
+
+The Fortran module converts the declarations to C-interoperable records and
+calls the C interface in `src/capabilities_json.h`. Its C++ implementation uses
+the direct Conan dependency `nlohmann_json` to serialize the snapshot. Fortran
+copies the returned UTF-8 JSON and releases the C-allocated buffer before
+writing the file; the C interface does not perform file IO. Its length-delimited
+strings preserve embedded NUL characters, and invalid UTF-8 is rejected.
+The C and Fortran record layouts and fixed name lengths must remain consistent.
+
+`write_capabilities` returns serialization and IO failures through `success` and
+`error_message`, and the CLI reports them with a nonzero exit status. It
+serializes before opening the destination, so a serialization failure does not
+replace an existing file. Callers of `capabilities_to_json` can request the
+same status and diagnostic; without `success`, serialization failure is reported
+and terminates execution. The JSON contents retain format version 1, though
+whitespace may differ from earlier exports.
+
+### Snapshot format
+
 Format version 1 contains:
 
 | Field | Contents |

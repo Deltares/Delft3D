@@ -25,6 +25,7 @@ class Delft3DRecipe(ConanFile):
         self.requires("swan_mpi/41.51.10")
         self.requires("swan_omp/41.51.10")
         self.requires("inja/3.5.0")
+        self.requires("nlohmann_json/3.11.3")
         self.requires("pugixml/1.15")
         self.requires("metis/5.1.1")
         self.requires("gklib/5.1.1")

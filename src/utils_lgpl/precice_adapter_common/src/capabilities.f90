@@ -2,7 +2,7 @@
 !! The export lists every declared mesh and exchange and reports each `is_active` flag as given.
 !! The flags default to `.false.`; the exported JSON is not currently read back by the adapters.
 module precice_adapter_capabilities
-   use, intrinsic :: iso_c_binding, only: c_char
+   use, intrinsic :: iso_c_binding, only: c_char, c_int, c_size_t, c_ptr, c_null_char, c_f_pointer
 
    implicit none(type, external)
 
@@ -33,48 +33,122 @@ module precice_adapter_capabilities
       character(len=5) :: direction = '' !< `DIRECTION_READ` or `DIRECTION_WRITE`.
    end type quantity_t
 
+   type, bind(C) :: MeshJson
+      character(kind=c_char), dimension(MAX_NAME_LENGTH) :: name
+      integer(c_size_t) :: name_length
+      integer(c_int) :: dimensions, provided, is_active
+   end type MeshJson
+
+   type, bind(C) :: QuantityJson
+      character(kind=c_char), dimension(MAX_NAME_LENGTH) :: name, mesh
+      character(kind=c_char), dimension(5) :: direction
+      integer(c_size_t) :: name_length, mesh_length, direction_length
+      integer(c_int) :: is_active
+   end type QuantityJson
+
+   interface
+      function serialize_capabilities(participant, participant_length, version, version_length, meshes, mesh_count, &
+                                      quantities, quantity_count, output, output_length, error, error_size) &
+                                      bind(C, name="precice_capabilities_to_json") result(status)
+         import :: c_char, c_int, c_size_t, c_ptr, MeshJson, QuantityJson
+         character(kind=c_char), dimension(*), intent(in) :: participant
+         integer(c_size_t), value, intent(in) :: participant_length
+         character(kind=c_char), dimension(*), intent(in) :: version
+         integer(c_size_t), value, intent(in) :: version_length
+         type(MeshJson), dimension(*), intent(in) :: meshes
+         integer(c_size_t), value, intent(in) :: mesh_count
+         type(QuantityJson), dimension(*), intent(in) :: quantities
+         integer(c_size_t), value, intent(in) :: quantity_count
+         type(c_ptr), intent(out) :: output
+         integer(c_size_t), intent(out) :: output_length
+         character(kind=c_char), dimension(*), intent(out) :: error
+         integer(c_size_t), value, intent(in) :: error_size
+         integer(c_int) :: status
+      end function serialize_capabilities
+
+      subroutine free_json(output) bind(C, name="precice_free_json")
+         import :: c_ptr
+         type(c_ptr), value, intent(in) :: output
+      end subroutine free_json
+   end interface
+
 contains
 
    !> Serialize all declared meshes and exchanges, reporting each `is_active` flag as given.
+   !! When success is absent, a serialization failure is reported and terminates execution.
    !! @return JSON snapshot of the declared meshes and directional quantity exchanges.
-   function capabilities_to_json(participant, version, meshes, quantities) result(json)
+   function capabilities_to_json(participant, version, meshes, quantities, success, error_message) result(json)
+      use, intrinsic :: iso_fortran_env, only: error_unit
       character(len=*), intent(in) :: participant !< Default participant name.
       character(len=*), intent(in) :: version !< Engine build/version identification.
       type(mesh_t), dimension(:), intent(in) :: meshes !< Declared meshes, without vertices.
       type(quantity_t), dimension(:), intent(in) :: quantities !< All declared quantities.
+      logical, optional, intent(out) :: success !< Whether serialization succeeded.
+      character(len=:), allocatable, optional, intent(out) :: error_message !< Serialization diagnostic.
       character(len=:), allocatable :: json
 
-      character(len=16) :: dimensions
-      character(len=1), parameter :: LF = achar(10)
-      integer :: i
+      type(MeshJson), dimension(size(meshes)) :: mesh_entries
+      type(QuantityJson), dimension(size(quantities)) :: quantity_entries
+      character(kind=c_char), dimension(2048) :: error
+      character(kind=c_char), dimension(:), pointer :: output_chars
+      type(c_ptr) :: output
+      integer(c_size_t) :: output_length
+      integer(c_int) :: status
+      integer :: i, j
+      character(len=:), allocatable :: diagnostic
 
-      json = '{'//LF//'  "format_version": 1,'//LF// &
-             '  "participant": '//json_string(participant)//','//LF// &
-             '  "version": '//json_string(version)//','//LF//'  "meshes": ['
       do i = 1, size(meshes)
-         if (i > 1) then
-            json = json//','
-         end if
-         write (dimensions, '(i0)') meshes(i)%dimensions
-         json = json//LF//'    {"name": '//json_string(trim(meshes(i)%name))// &
-                ', "dimensions": '//trim(dimensions)// &
-                ', "provided": '//trim(merge('true ', 'false', meshes(i)%provided))// &
-                ', "is_active": '//trim(merge('true ', 'false', meshes(i)%is_active))//'}'
+         call pack_json_string(meshes(i)%name, mesh_entries(i)%name, mesh_entries(i)%name_length)
+         mesh_entries(i)%dimensions = int(meshes(i)%dimensions, c_int)
+         mesh_entries(i)%provided = merge(1_c_int, 0_c_int, meshes(i)%provided)
+         mesh_entries(i)%is_active = merge(1_c_int, 0_c_int, meshes(i)%is_active)
       end do
-      json = json//LF//'  ],'//LF//'  "quantities": ['
       do i = 1, size(quantities)
-         if (i > 1) then
-            json = json//','
-         end if
-         json = json//LF//'    {"name": '//json_string(trim(quantities(i)%standard_name))// &
-                ', "mesh": '//json_string(trim(quantities(i)%mesh_name))// &
-                ', "direction": '//json_string(trim(quantities(i)%direction))// &
-                ', "is_active": '//trim(merge('true ', 'false', quantities(i)%is_active))//'}'
+         call pack_json_string(quantities(i)%standard_name, quantity_entries(i)%name, quantity_entries(i)%name_length)
+         call pack_json_string(quantities(i)%mesh_name, quantity_entries(i)%mesh, quantity_entries(i)%mesh_length)
+         call pack_json_string(quantities(i)%direction, quantity_entries(i)%direction, quantity_entries(i)%direction_length)
+         quantity_entries(i)%is_active = merge(1_c_int, 0_c_int, quantities(i)%is_active)
       end do
-      json = json//LF//'  ]'//LF//'}'
+      status = serialize_capabilities(participant//c_null_char, int(len(participant), c_size_t), &
+                                      version//c_null_char, int(len(version), c_size_t), &
+                                      mesh_entries, int(size(meshes), c_size_t), quantity_entries, &
+                                      int(size(quantities), c_size_t), output, output_length, error, int(size(error), c_size_t))
+      diagnostic = ''
+      if (status /= 0) then
+         do i = 1, size(error)
+            if (error(i) == c_null_char) then
+               exit
+            end if
+            diagnostic = diagnostic//error(i)
+         end do
+      else if (output_length > int(huge(0), c_size_t)) then
+         call free_json(output)
+         diagnostic = 'Serialized capabilities are too large.'
+         status = -1_c_int
+      end if
+      if (present(success)) then
+         success = status == 0
+      end if
+      if (present(error_message)) then
+         error_message = diagnostic
+      end if
+      if (status /= 0) then
+         if (.not. present(success)) then
+            write (error_unit, '(a)') 'Cannot serialize preCICE capabilities: '//diagnostic
+            error stop 1
+         end if
+         json = ''
+         return
+      end if
+      call c_f_pointer(output, output_chars, [int(output_length)])
+      allocate (character(len=int(output_length)) :: json)
+      do j = 1, len(json)
+         json(j:j) = output_chars(j)
+      end do
+      call free_json(output)
    end function capabilities_to_json
 
-   !> Write a capability snapshot; the caller must report any returned IO error.
+   !> Write a capability snapshot; the caller must report any returned serialization or IO error.
    subroutine write_capabilities(filename, participant, version, meshes, quantities, success, error_message)
       character(len=*), intent(in) :: filename !< Output JSON path.
       character(len=*), intent(in) :: participant !< Default participant name.
@@ -82,10 +156,12 @@ contains
       type(mesh_t), dimension(:), intent(in) :: meshes !< Declared meshes.
       type(quantity_t), dimension(:), intent(in) :: quantities !< All declared quantities.
       logical, intent(out) :: success !< Whether writing and closing succeeded.
-      character(len=:), allocatable, intent(out) :: error_message !< IO diagnostic on failure.
+      character(len=:), allocatable, intent(out) :: error_message !< Diagnostic on failure.
 
       integer :: unit, status, close_status
       character(len=1024) :: io_message
+      character(len=:), allocatable :: json
+      logical :: serialized
 
       success = .false.
       error_message = ''
@@ -93,13 +169,16 @@ contains
          error_message = 'Output filename is empty.'
          return
       end if
+      json = capabilities_to_json(participant, version, meshes, quantities, serialized, error_message)
+      if (.not. serialized) then
+         return
+      end if
       open (newunit=unit, file=filename, status='replace', action='write', iostat=status, iomsg=io_message)
       if (status /= 0) then
          error_message = trim(io_message)
          return
       end if
-      write (unit, '(a)', iostat=status, iomsg=io_message) &
-         capabilities_to_json(participant, version, meshes, quantities)
+      write (unit, '(a)', iostat=status, iomsg=io_message) json
       if (status /= 0) then
          error_message = trim(io_message)
          close (unit, iostat=close_status)
@@ -113,28 +192,17 @@ contains
       success = .true.
    end subroutine write_capabilities
 
-   !> Quote a JSON string, including quotes, backslashes and control characters.
-   function json_string(value) result(quoted)
-      character(len=*), intent(in) :: value !< Unquoted string.
-      character(len=:), allocatable :: quoted
+   subroutine pack_json_string(value, buffer, length)
+      character(kind=c_char, len=*), intent(in) :: value
+      character(kind=c_char), dimension(:), intent(out) :: buffer
+      integer(c_size_t), intent(out) :: length
+      integer :: i
 
-      character(len=2) :: hex
-      integer :: i, code
-
-      quoted = '"'
-      do i = 1, len(value)
-         code = iachar(value(i:i))
-         select case (code)
-         case (34, 92)
-            quoted = quoted//achar(92)//value(i:i)
-         case (0:31)
-            write (hex, '(z2.2)') code
-            quoted = quoted//achar(92)//'u00'//hex
-         case default
-            quoted = quoted//value(i:i)
-         end select
+      buffer = c_null_char
+      length = int(len_trim(value), c_size_t)
+      do i = 1, int(length)
+         buffer(i) = value(i:i)
       end do
-      quoted = quoted//'"'
-   end function json_string
+   end subroutine pack_json_string
 
 end module precice_adapter_capabilities
