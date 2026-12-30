@@ -1442,7 +1442,6 @@ contains
       sedpar%flcd0 = 0.0_fp
       sedpar%flcr = 0.0_fp
       sedpar%flwsmin = 0.0_fp
-      sedpar%cons_ksig = 0.0_fp
       sedpar%bin_cvisco = 0.0_fp
       sedpar%bin_cnvisco = 0.0_fp
       sedpar%bin_abingh = 0.0_fp

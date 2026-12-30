@@ -734,7 +734,7 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           cfty  (:,:) = -999.0
           cftau (:,:) = -999.0
           !
-          ! shear_settling
+          ! Shear settling
           !
           sedpar%SluSettParam1 = 1.0_fp
           call prop_get(slu_ptr, 'Slurry', 'SluSettParam1', sedpar%SluSettParam1)
