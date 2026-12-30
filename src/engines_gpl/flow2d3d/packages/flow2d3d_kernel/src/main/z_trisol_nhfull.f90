@@ -524,7 +524,6 @@ subroutine z_trisol_nhfull(dischy    ,solver    ,icreep   ,ithisc    , &
     integer      :: nmaxddb
     integer      :: nreal       ! Pointer to real array RCOUSR for UDF particle wind factor parameters
     integer      :: ifirst_dens !  Flag to initialize the water density array
-    integer      :: ifirst_settle ! Flag to initialize what settling velocity has been used
     logical      :: sscomp    
     logical      :: success      
     character(8) :: stage       ! First or second half time step
@@ -969,7 +968,6 @@ subroutine z_trisol_nhfull(dischy    ,solver    ,icreep   ,ithisc    , &
     ! ********************** SET USER DEF FUNCT PARAMETERS ****************
     !
     call timer_start(timer_trisol_ini, gdp)
-    ifirst_settle = 0
     if (ifirst == 1) then
        !
        ! initialisation of user defined parameters and array pointers
@@ -1020,7 +1018,6 @@ subroutine z_trisol_nhfull(dischy    ,solver    ,icreep   ,ithisc    , &
        endif
        !
        ifirst = 0
-       ifirst_settle = 1
        !
     endif
     call timer_stop(timer_trisol_ini, gdp)
@@ -1745,7 +1742,7 @@ subroutine z_trisol_nhfull(dischy    ,solver    ,icreep   ,ithisc    , &
              call fallve(kmax    ,nmmax     ,lsal      ,ltem      ,lsed      , &
                      & i(kcs)    ,i(kfs)    ,r(u0)     ,r(v0)     , &
                      & r(wphy)   ,r(r0)     ,r(rtur0)  ,ltur      ,r(thick)  , &
-                     & saleqs    ,temeqs    ,r(rhowat) ,r(ws)     ,ifirst_settle    , &
+                     & saleqs    ,temeqs    ,r(rhowat) ,r(ws)     , &
                      & icx       ,icy       ,lundia    ,d(dps)    ,r(s0)     , &
                      & r(umean)  ,r(vmean)  ,r(z0urou) ,r(z0vrou) ,i(kfu)    , &
                      & i(kfv)    ,zmodel    ,i(kfsmx0) ,i(kfsmn0) ,r(dzs0)   , &

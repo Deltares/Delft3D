@@ -3,7 +3,7 @@ contains
 subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
                 & kcs       ,kfs       ,u0        ,v0        , &
                 & wphy      ,r0        ,rtur0     ,ltur      ,thick     , &
-                & saleqs    ,temeqs    ,rhowat    ,ws        ,ifirst_settle    , &
+                & saleqs    ,temeqs    ,rhowat    ,ws        , &
                 & icx       ,icy       ,lundia    ,dps       ,s0        , &
                 & umean     ,vmean     ,z0urou    ,z0vrou    ,kfu       , &
                 & kfv       ,zmodel    ,kfsmx0    ,kfsmn0    ,dzs0      , &
@@ -100,7 +100,6 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
 !
     integer                                                 , intent(in)  :: icx    !!  Increment in the X-dir., if ICX= NMAX then computation proceeds in the X-dir. If icx=1 then computation proceeds in the Y-dir.
     integer                                                 , intent(in)  :: icy    !!  Increment in the Y-dir. (see ICX)
-    integer                                                               :: ifirst_settle    !!  Flag to initialize what settling velocity has been used, defined in trisol.f90
     integer                                                 , intent(in)  :: kmax   !  Description and declaration in esm_alloc_int.f90
     integer                                                 , intent(in)  :: lsal   !  Description and declaration in dimens.igs
     integer                                                 , intent(in)  :: lsed   !  Description and declaration in esm_alloc_int.f90
@@ -448,7 +447,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              if (stress_strain_relation .and. shear_settling .and. sedtyp(l) /= SEDTYP_CLAY) then
                  call shearsettle(dll_function(l), dll_handle(l), max_integers, max_reals, max_strings    , &
                                 & dll_integers, dll_reals , dll_strings , lundia   , iform_settle(l), &
-                                & localpar    , gdp%gdtrapar%npar       , wsloc    , ifirst_settle  , error)
+                                & localpar    , gdp%gdtrapar%npar       , wsloc    , error)
              else
                 call eqsettle(dll_function(l), dll_handle(l), max_integers, max_reals, max_strings    , &
                             & dll_integers, dll_reals , dll_strings , lundia   , iform_settle(l), &

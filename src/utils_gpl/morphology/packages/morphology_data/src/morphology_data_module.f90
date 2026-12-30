@@ -756,7 +756,6 @@ module morphology_data_module
       logical :: spatial_d50 ! Flag to indicate whether the model uses spatially varying D50
       logical :: stress_strain_relation ! Flag to indicate whether a non-Newtonina rheological model should be used. This flag replaces the bingham flag
       logical :: shear_settling ! Flag to indicate whether the fall velocity of sand is computed according to the shear settling formulation (dependent on mud concentration)
-      logical :: vmudToVicuv ! True: Add min(vicmud,cellsize) to vicuv, only when stress_strain_relation = true
       !
       ! characters
       !

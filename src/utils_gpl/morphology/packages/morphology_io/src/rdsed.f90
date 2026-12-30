@@ -422,7 +422,6 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
     ! Slurry
     !
     sedpar%shear_settling = .false.
-    sedpar%vmudToVicuv   = .false.
     sedpar%vicThresh     = 1.0e10_fp
     !
     ! Check version number of sed input file
@@ -644,8 +643,7 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
              return
           endif
           !
-          ! Read flag stress_strain_relation first:
-          ! It influences the allocate statements
+          ! The stressStrainRelation flag can disable the slurry code path even when a slurry file is specified.
           !
           call prop_get(slu_ptr, 'Slurry', 'stressStrainRelation', sedpar%stress_strain_relation)
        endif
@@ -671,7 +669,6 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           !
           call prop_get(slu_ptr, 'Slurry', 'shearSettling', sedpar%shear_settling)
           call prop_get(slu_ptr, 'Slurry', 'vicThresh'    , sedpar%vicThresh)
-          call prop_get(slu_ptr, 'Slurry', 'vmudToVicuv'  , sedpar%vmudToVicuv)
           !
           ! Rheology (Jill Hanssen's work)
           !
@@ -685,11 +682,11 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           cfmu          => sedpar%cfmu
           cfty          => sedpar%cfty
           cftau         => sedpar%cftau
-          rhocf (:,:) = -999.0
-          cfvic (:,:) = -999.0
-          cfmu  (:,:) = -999.0
-          cfty  (:,:) = -999.0
-          cftau (:,:) = -999.0
+          rhocf (:,:) = -999.0_fp
+          cfvic (:,:) = -999.0_fp
+          cfmu  (:,:) = -999.0_fp
+          cfty  (:,:) = -999.0_fp
+          cftau (:,:) = -999.0_fp
           !
           ! Shear settling
           !
@@ -699,6 +696,16 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           call prop_get(slu_ptr, 'Slurry', 'SluSettParam2', sedpar%SluSettParam2)
           sedpar%Shearsettle_w_opt = 1  !% Arno's formula 1, Han's formula 2;
           call prop_get(slu_ptr, 'Slurry', 'Shearsettle_w_opt', sedpar%Shearsettle_w_opt)
+          select case (sedpar%Shearsettle_w_opt)
+          case (1)
+             call write_warning('Settling velocity formula of Talmon is used!', unit=lundia)
+          case (2)
+             call write_warning('Settling velocity formula of Winterwerp is used!', unit=lundia)
+          case default
+             call write_error('Value of keyword "Shearsettle_w_opt" must be equal to 1 or 2.', unit=lundia)
+             error = .true.
+             return
+          end select
           !
           ! Rheology
           !

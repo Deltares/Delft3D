@@ -1,6 +1,6 @@
 subroutine shearsettle(dll_function, dll_handle, max_integers, max_reals, max_strings , &
                      & dll_integers, dll_reals , dll_strings , lundia   , iform_settle, &
-                     & parloc      , npar      , wsloc       , ifirst_settle   , error  )
+                     & parloc      , npar      , wsloc       , error  )
 !----- GPL ---------------------------------------------------------------------
 !
 !  Copyright (C)  Stichting Deltares, 2011-2016.
@@ -82,7 +82,6 @@ subroutine shearsettle(dll_function, dll_handle, max_integers, max_reals, max_st
     integer                               :: Shearsettle_w_opt
     real(fp)                              :: phisim
     character(256)                        :: errmsg
-    integer                               :: ifirst_settle ! Flag to initialize the Shearsettle message
 !
 ! executable statements -------------------------------------------------------
 !
@@ -113,18 +112,8 @@ subroutine shearsettle(dll_function, dll_handle, max_integers, max_reals, max_st
     !
     if (Shearsettle_w_opt == 1) then
        wss = (SluSettParam1/18.0_fp)*((rhosol-rhoint) * ag * dss**2 / (cfvic*rhocf))  ! version 1. Arno's formula
-       if (ifirst_settle==1) then
-          errmsg = 'Settling velocity formula of Talmon is used!'
-          call write_warning(errmsg, unit=lundia)
-          ifirst_settle = 0
-       endif
     elseif (Shearsettle_w_opt == 2) then
        wss = (SluSettParam1/18.0_fp)*((rhosol-rhocf) * ag * dss**2 / (cfvic*rhocf))  ! version 2. Han's formula
-       if (ifirst_settle==1) then
-          errmsg = 'Settling velocity formula of Winterwerp is used!'
-          call write_warning(errmsg, unit=lundia)
-          ifirst_settle = 0
-       endif
     else
        errmsg = 'Settling velocity formula is not defined!'
        call write_error(errmsg, unit=lundia)
