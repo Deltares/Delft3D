@@ -93,7 +93,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     integer            , dimension(:)  , pointer :: dll_integers
     real(hp)           , dimension(:)  , pointer :: dll_reals
     character(256)     , dimension(:)  , pointer :: dll_strings
-    logical                            , pointer :: stressStrainRelation
+    logical                            , pointer :: stress_strain_relation
     logical                            , pointer :: shearSettling
 !
 ! Global variables
@@ -200,7 +200,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     vonkar              => gdp%gdphysco%vonkar
     !
     vicmol              => gdp%gdphysco%vicmol
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     shearSettling       => gdp%gdsedpar%shearSettling
     sedtyp              => gdp%gdsedpar%sedtyp
     csoil               => gdp%gdsedpar%csoil
@@ -290,7 +290,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
           !
           ! Input parameters are passed via dll_reals/integers/strings-arrays
           !
-          if (stressStrainRelation) then
+          if (stress_strain_relation) then
              dudzint  = 0.5_fp * (dudz(nm,kbe) + dudz(nm,kab))
              dvdzint  = 0.5_fp * (dvdz(nm,kbe) + dvdz(nm,kab))
              shearint = sqrt(dudzint**2 + dvdzint**2)
@@ -329,7 +329,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              tur_eps = -999.0_fp
           endif
           !
-          if (stressStrainRelation) then
+          if (stress_strain_relation) then
              ! Only use data from the cell below (downwind approach)
              rhocfint = rhocf(nm,kbe)
              cfvicint = cfvic(nm,kbe)
@@ -415,7 +415,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              dll_reals(WS_RP_PHISA) = real(phisandint ,hp)
              dll_reals(WS_RP_SHR  ) = real(shearint   ,hp)
              !
-             if (stressStrainRelation) then
+             if (stress_strain_relation) then
                 dll_reals(WS_RP_CLYINT) = real(clyint(nm) ,hp)
                 dll_reals(WS_RP_SLTINT) = real(sltint(nm) ,hp)
                 dll_reals(WS_RP_SNDINT) = real(sndint(nm) ,hp)
@@ -445,7 +445,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              dll_strings(WS_SP_RUNID) = gdp%runid
              dll_strings(WS_SP_USRFL) = dll_usrfil(l)
              !
-             if (stressStrainRelation .and. shearSettling .and. sedtyp(l) /= SEDTYP_CLAY) then
+             if (stress_strain_relation .and. shearSettling .and. sedtyp(l) /= SEDTYP_CLAY) then
                  call shearsettle(dll_function(l), dll_handle(l), max_integers, max_reals, max_strings    , &
                                 & dll_integers, dll_reals , dll_strings , lundia   , iform_settle(l), &
                                 & localpar    , gdp%gdtrapar%npar       , wsloc    , ifirst_settle  , error)

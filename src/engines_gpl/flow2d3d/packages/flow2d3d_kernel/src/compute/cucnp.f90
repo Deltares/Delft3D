@@ -96,7 +96,7 @@ subroutine cucnp(dischy    ,icreep    ,dpdksi    ,s0        ,u0        , &
     integer                      , pointer :: ibaroc
     logical                      , pointer :: cstbnd
     logical                      , pointer :: old_corio
-    logical                      , pointer :: stressStrainRelation
+    logical                      , pointer :: stress_strain_relation
     character(8)                 , pointer :: dpsopt
     character(6)                 , pointer :: momsol
     logical                      , pointer :: slplim
@@ -321,7 +321,7 @@ subroutine cucnp(dischy    ,icreep    ,dpdksi    ,s0        ,u0        , &
     ibaroc     => gdp%gdnumeco%ibaroc
     cstbnd     => gdp%gdnumeco%cstbnd
     old_corio  => gdp%gdnumeco%old_corio
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     dpsopt     => gdp%gdnumeco%dpsopt
     momsol     => gdp%gdnumeco%momsol
     slplim     => gdp%gdnumeco%slplim
@@ -631,7 +631,7 @@ subroutine cucnp(dischy    ,icreep    ,dpdksi    ,s0        ,u0        , &
           !
           ! Slurry
           !
-          if (stressStrainRelation) then
+          if (stress_strain_relation) then
              if (vicmud(nm,kmax) > victhresh) then
                 irobed = 0
              else

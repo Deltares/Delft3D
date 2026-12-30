@@ -303,7 +303,7 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
        if (istat==0) allocate (sedpar%namclay   (          max(1,lsed)), stat = istat)
        if (istat==0) allocate (sedpar%flocsize  (          max(1,lsed)), stat = istat)
        !
-       ! Allocation of arrays rhocf and cfvic is after reading the value of parameter stressStrainRelation
+       ! Allocation of arrays rhocf and cfvic is after reading the value of parameter stress_strain_relation
        !
        if (istat/=0) then
           errmsg = 'RDSED: memory alloc error'
@@ -715,7 +715,7 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           call prop_get(sed_ptr, 'SedimentOverall', 'FlcNf_cons'  , sedpar%flcnf_cons )
        endif
        !
-       if (sedpar%stressStrainRelation) then
+       if (sedpar%stress_strain_relation) then
           !
           ! Check version number of slurry input file
           !
@@ -728,19 +728,19 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
              return
           endif
           !
-          ! Read flag stressStrainRelation first:
+          ! Read flag stress_strain_relation first:
           ! It influences the allocate statements
           !
-          call prop_get(slu_ptr, 'Slurry', 'stressStrainRelation', sedpar%stressStrainRelation)
+          call prop_get(slu_ptr, 'Slurry', 'stress_strain_relation', sedpar%stress_strain_relation)
           !
-          if (sedpar%stressStrainRelation) then
+          if (sedpar%stress_strain_relation) then
              if (istat==0) allocate (sedpar%phiclay   (nmlb:nmub            ,kmax), stat = istat)
              if (istat==0) allocate (sedpar%phisand   (nmlb:nmub            ,kmax), stat = istat)
           endif
           !
           ! Bingham model parameters
           !
-          if (sedpar%stressStrainRelation) then
+          if (sedpar%stress_strain_relation) then
              call prop_get(sed_ptr, 'SedimentOverall', 'bin_cvisco'   , sedpar%bin_cvisco  )
              call prop_get(sed_ptr, 'SedimentOverall', 'bin_cnvisco'  , sedpar%bin_cnvisco )
              call prop_get(sed_ptr, 'SedimentOverall', 'bin_cyield'   , sedpar%bin_cyield  )
@@ -1838,7 +1838,7 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
        write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flcnf_cons
     endif
 
-    if (sedpar%stressStrainRelation) then
+    if (sedpar%stress_strain_relation) then
        txtput1 = 'Non-Newtonian rheological model used'
        write (lundia, '(a)') txtput1
        txtput1 = 'bin_cvisco'
@@ -2438,7 +2438,7 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
     if (sedpar%shearsettling) then
        write (lundia, '(a)') 'SLURRY: Fall velocity of sand is computed according to the shear settling formulation (dependent on mud concentration)'
     endif
-    if (sedpar%stressStrainRelation) then
+    if (sedpar%stress_strain_relation) then
        !
        ! Check on maximum Bingham stress
        !
@@ -2456,7 +2456,7 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
     !
     ! Rheology
     !
-    if (sedpar%stressStrainRelation) then
+    if (sedpar%stress_strain_relation) then
        txtput1 = 'rheology'
        txtput2 = 'not specified'
        if (sedpar%rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then

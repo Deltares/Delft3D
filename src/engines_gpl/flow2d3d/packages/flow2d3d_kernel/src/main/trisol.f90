@@ -208,7 +208,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     logical                              , pointer :: bubble
     logical                              , pointer :: lfsdu
     logical , dimension(:)               , pointer :: flbub
-    logical                              , pointer :: stressStrainRelation
+    logical                              , pointer :: stress_strain_relation
     integer                              , pointer :: rtcact
     integer(pntrsize)                    , pointer :: alfas
     integer(pntrsize)                    , pointer :: alpha
@@ -784,7 +784,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     bubble              => gdp%gdprocs%bubble
     lfsdu               => gdp%gdprocs%lfsdu
     flbub               => gdp%gdbubble%flbub
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     rtcact              => gdp%gdrtc%rtcact
     alfas               => gdp%gdr_i_ch%alfas
     alpha               => gdp%gdr_i_ch%alpha
@@ -1592,7 +1592,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
        !
        ! for mud layer, Bingham model for eddy viscosity
        !
-       if (stressStrainRelation) then
+       if (stress_strain_relation) then
          call timer_start(timer_trisol_rest, gdp)
          call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
                    & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
@@ -2002,7 +2002,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           icy = 1
           !
           if (lsed > 0) then
-             if (stressStrainRelation) then
+             if (stress_strain_relation) then
                 call timer_start(timer_trisol_rest, gdp)
                 call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
                           & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
@@ -2659,7 +2659,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
        !
        ! for mud layer, Bingham model for eddy viscosity
        !
-       if (stressStrainRelation) then
+       if (stress_strain_relation) then
          call timer_start(timer_trisol_rest, gdp)
          call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
                    & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
@@ -3149,7 +3149,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           icy = 1
           !
           if (lsed > 0) then
-             if (stressStrainRelation) then
+             if (stress_strain_relation) then
                 call timer_start(timer_trisol_rest, gdp)
                 call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
                    & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &

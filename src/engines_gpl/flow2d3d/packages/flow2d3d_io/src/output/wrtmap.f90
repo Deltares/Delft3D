@@ -117,7 +117,7 @@ subroutine wrtmap(lundia    ,error     ,filename  ,selmap    ,itmapc    , &
     logical                         , pointer :: clou_file
     logical                         , pointer :: prcp_file
     logical                         , pointer :: free_convec
-    logical                         , pointer :: stressStrainRelation
+    logical                         , pointer :: stress_strain_relation
     type (datagroup)                , pointer :: group1
     type (datagroup)                , pointer :: group3
     type (flwoutputtype)            , pointer :: flwoutput
@@ -315,7 +315,7 @@ subroutine wrtmap(lundia    ,error     ,filename  ,selmap    ,itmapc    , &
     clou_file      => gdp%gdheat%clou_file
     prcp_file      => gdp%gdheat%prcp_file
     free_convec    => gdp%gdheat%free_convec
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     !
     ! Initialize local variables
     !
@@ -471,7 +471,7 @@ subroutine wrtmap(lundia    ,error     ,filename  ,selmap    ,itmapc    , &
        if (index(selmap(2:2), 'Y')>0 .and. zmodel) then
           call addelm(gdp, lundia, FILOUT_MAP, grnam3, 'HYDPRES', ' ', io_prec          , 3, dimids=(/iddim_n, iddim_m, iddim_kmaxout_restr/), longname='Non-hydrostatic pressure at each layer in zeta point', unit='N/m2', acl='z')
        endif
-       if (stressStrainRelation) then
+       if (stress_strain_relation) then
           call addelm(gdp, lundia, FILOUT_MAP, grnam3, 'VICMUD', ' ', IO_REAL4         , 3, dimids=(/iddim_n, iddim_m, iddim_kmaxout/), longname='Apparent viscosity of mixture', unit='m2/s', acl='z')
           call addelm(gdp, lundia, FILOUT_MAP, grnam3, 'dudz', ' ', IO_REAL4         , 3, dimids=(/iddim_n, iddim_m, iddim_kmaxout/), longname='Vertical gradient of u comp. at layer interface dudz', unit='m/s/m', acl='z')
           call addelm(gdp, lundia, FILOUT_MAP, grnam3, 'dvdz', ' ', IO_REAL4         , 3, dimids=(/iddim_n, iddim_m, iddim_kmaxout/), longname='Vertical gradient of v comp. at layer interface dvdz', unit='m/s/m', acl='z')
@@ -1287,7 +1287,7 @@ subroutine wrtmap(lundia    ,error     ,filename  ,selmap    ,itmapc    , &
        !
        ! Carrier Fluid parameters
        !
-       if (stressStrainRelation) then
+       if (stress_strain_relation) then
           !
           ! element 'VICMUD'
           !

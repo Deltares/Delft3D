@@ -73,7 +73,7 @@ subroutine wrthis(lundia    ,error     ,filename  ,selhis    ,ithisc    , &
     integer                         , pointer :: io_prec
     integer       , dimension(:)    , pointer :: shlay
     logical                         , pointer :: temp
-    logical                         , pointer :: stressStrainRelation
+    logical                         , pointer :: stress_strain_relation
     real(fp) , dimension(:,:)       , pointer :: cfvic
     real(fp) , dimension(:,:)       , pointer :: cfmu
     real(fp) , dimension(:,:)       , pointer :: xmu
@@ -254,7 +254,7 @@ subroutine wrthis(lundia    ,error     ,filename  ,selhis    ,ithisc    , &
     zhlc_out    => gdp%gdheat%zhlc_out
     zhfree_out  => gdp%gdheat%zhfree_out
     zefree_out  => gdp%gdheat%zefree_out
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     cfvic       => gdp%gdsedpar%cfvic
     cfmu        => gdp%gdsedpar%cfmu
     xmu         => gdp%gdsedpar%xmu
@@ -390,7 +390,7 @@ subroutine wrthis(lundia    ,error     ,filename  ,selhis    ,ithisc    , &
                 call addelm(gdp, lundia, FILOUT_HIS, grnam3, 'HYDPRES', ' ', io_prec , 2, dimids=(/iddim_nostat, iddim_kmaxout_restr/), longname='Non-hydrostatic pressure at station (zeta point)', unit='N/m2', attribs=(/idatt_sta/))
              endif
           endif
-          if (stressStrainRelation) then
+          if (stress_strain_relation) then
              call addelm(gdp, lundia, FILOUT_HIS, grnam3, 'VICMUD', ' ', io_prec         , 2, dimids=(/iddim_nostat, iddim_kmaxout/), longname='Apparent viscosity of mixture', unit='m2/s',attribs=(/idatt_sta/))
              call addelm(gdp, lundia, FILOUT_HIS, grnam3, 'dudz',   ' ', io_prec         , 2, dimids=(/iddim_nostat, iddim_kmaxout/), longname='Vertical gradient of u comp. at layer interface dudz', unit='m/s/m', attribs=(/idatt_sta/))
              call addelm(gdp, lundia, FILOUT_HIS, grnam3, 'dvdz',   ' ', io_prec         , 2, dimids=(/iddim_nostat, iddim_kmaxout/), longname='Vertical gradient of v comp. at layer interface dvdz', unit='m/s/m', attribs=(/idatt_sta/))
@@ -660,7 +660,7 @@ subroutine wrthis(lundia    ,error     ,filename  ,selhis    ,ithisc    , &
           !
           ! Carrier Fluid parameters
           !
-          if (stressStrainRelation) then
+          if (stress_strain_relation) then
              !
              ! Store vicmud,dudz,dvdz in defined stations
              !

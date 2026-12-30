@@ -153,7 +153,7 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
     logical                              , pointer :: veg3d
     logical                              , pointer :: bubble
     logical                              , pointer :: lfsdu
-    logical                              , pointer :: stressStrainRelation
+    logical                              , pointer :: stress_strain_relation
     integer(pntrsize)                    , pointer :: alfas
     integer(pntrsize)                    , pointer :: areau
     integer(pntrsize)                    , pointer :: areav
@@ -555,7 +555,7 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
     veg3d               => gdp%gdprocs%veg3d
     bubble              => gdp%gdprocs%bubble
     lfsdu               => gdp%gdprocs%lfsdu
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     alfas               => gdp%gdr_i_ch%alfas
     areau               => gdp%gdr_i_ch%areau
     areav               => gdp%gdr_i_ch%areav
@@ -1139,7 +1139,7 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
             & densin    ,zmodel    ,r(thick)  ,r(r0)      ,r(rho)    , &
             & r(sumrho) ,r(rhowat) ,ifirst_dens,gdp       )
     !
-    if (stressStrainRelation) then
+    if (stress_strain_relation) then
        ! The slurry calculation needs the initial velocity gradients.
        icx = nmaxddb
        icy = 1

@@ -107,7 +107,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     integer                      , pointer :: ibaroc
     logical                      , pointer :: cstbnd
     logical                      , pointer :: old_corio
-    logical                      , pointer :: stressStrainRelation
+    logical                      , pointer :: stress_strain_relation
     character(6)                 , pointer :: momsol
     logical                      , pointer :: slplim
     real(fp)                     , pointer :: rhofrac
@@ -394,7 +394,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     nf_src_momu    => gdp%gdnfl%nf_src_momu
     nf_src_momv    => gdp%gdnfl%nf_src_momv
     momrelax       => gdp%gdnfl%momrelax
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     vicThresh     => gdp%gdsedpar%vicThresh
     !
     drytrsh      = drycrt
@@ -682,7 +682,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                 h0fac = (s0(nmu)+real(dps(nmu),fp)) / (2.0_fp*dryflc)
              endif          
              qwind          = h0fac*windsu(nm) / max(dzu0(nm, kkmax),drytrsh)
-             if (stressStrainRelation) then
+             if (stress_strain_relation) then
                 if (vicmud(nm,kmax) > vicThresh) then
                    irobed = 0
                 else
@@ -989,7 +989,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                       ! (2*VIH*(D2U/DX2 + D2U/DY2)
                       ! Vih multiplied by 1.0 (instead of 0.5) because it is included here for the whole time step
                       !
-                      if (stressStrainRelation) then
+                      if (stress_strain_relation) then
                          vicmax = 1.0_fp/(guv(nm)*guv(nm)) + 1.0_fp/(gvu(nm)*gvu(nm))
                          vicmax = 0.9_fp/(4.0_fp*hdt*vicmax)
                          vih    = vicuv(nm, k) + vicuv(nmu, k) + vnu2d(nm) + vnu2d(ndm) + 2.0_fp*max(vicmud(nm,k),vicmud(nmu,k))

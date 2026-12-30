@@ -108,7 +108,7 @@ subroutine sud(dischy    ,nst       ,icreep    ,betac     ,mmax      , &
     logical                , pointer :: nfl
     logical                , pointer :: zmodel
     logical                , pointer :: wavcmp
-    logical                , pointer :: stressStrainRelation
+    logical                , pointer :: stress_strain_relation
 
     integer                    , pointer :: no_dis
     integer , dimension(:)     , pointer :: m_intake
@@ -303,7 +303,7 @@ subroutine sud(dischy    ,nst       ,icreep    ,betac     ,mmax      , &
     nfl         => gdp%gdprocs%nfl
     zmodel      => gdp%gdprocs%zmodel
     wavcmp      => gdp%gdprocs%wavcmp
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     
     no_dis      => gdp%gdnfl%no_dis
     disnf       => gdp%gdnfl%disnf
@@ -393,7 +393,7 @@ subroutine sud(dischy    ,nst       ,icreep    ,betac     ,mmax      , &
     ! INITIALISATION OF ITERATION OVER CONTINUITY EQUATION
     !
     call timer_start(timer_sud_rest, gdp)
-    if (stressStrainRelation) then
+    if (stress_strain_relation) then
        d0k(:,:) = 0.0
     else
        do k = 1, kmax
@@ -544,7 +544,7 @@ subroutine sud(dischy    ,nst       ,icreep    ,betac     ,mmax      , &
     d0ksca = 0.0
     do k = 1, kmax
        do nm = 1, nmmax
-          if (stressStrainRelation) then
+          if (stress_strain_relation) then
              d0ksca = gsqs(nm)*thick(k)*s0(nm)*hdti - qyk(nm, k) + qyk(nm - icy, k)
           endif
           if (kcs(nm)==1) d0(nm) = d0(nm) + d0ksca + d0k(nm, k)
@@ -993,7 +993,7 @@ subroutine sud(dischy    ,nst       ,icreep    ,betac     ,mmax      , &
        do k = 1, kmax
           do nm = 1, nmmax
              if (kcs(nm)==1) then
-                if (stressStrainRelation) then
+                if (stress_strain_relation) then
                    d0ksca    = gsqs(nm)*thick(k)*s0(nm)*hdti - qyk(nm, k) &
                              & + qyk(nm - icy, k)
                 endif

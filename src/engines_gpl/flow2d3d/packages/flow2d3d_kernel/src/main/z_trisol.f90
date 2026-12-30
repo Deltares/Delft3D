@@ -203,7 +203,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     integer(pntrsize)                    , pointer :: entr
     integer(pntrsize)                    , pointer :: wstau
     logical                              , pointer :: flmd2l
-    logical                              , pointer :: stressStrainRelation
+    logical                              , pointer :: stress_strain_relation
     integer(pntrsize)                    , pointer :: depchg
     logical                              , pointer :: bedupd
     logical                              , pointer :: eqmbcsand
@@ -683,7 +683,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     nfl                 => gdp%gdprocs%nfl
     bubble              => gdp%gdprocs%bubble
     lfsdu               => gdp%gdprocs%lfsdu
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     alfas               => gdp%gdr_i_ch%alfas
     alpha               => gdp%gdr_i_ch%alpha
     areau               => gdp%gdr_i_ch%areau
@@ -1363,7 +1363,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
        !
        ! for mud layer, Bingham model for eddy viscosity
        !
-       if (stressStrainRelation) then
+       if (stress_strain_relation) then
           call timer_start(timer_trisol_rest, gdp)
           call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
                     & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
@@ -1679,7 +1679,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           icy = 1
           !
           if (lsed > 0) then
-             if (stressStrainRelation) then
+             if (stress_strain_relation) then
                 call timer_start(timer_trisol_rest, gdp)
                 call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
                           & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
@@ -2491,7 +2491,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
           icy = 1
           !
           if (lsed > 0) then
-             if (stressStrainRelation) then
+             if (stress_strain_relation) then
                 call timer_start(timer_trisol_rest, gdp)
                 call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
                           & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &

@@ -787,10 +787,10 @@ module morphology_data_module
       logical :: falflc ! Flag to indicate whether the fall velocity is computed according to winterwerp 2004 or not
       logical :: eroschel ! Flag to indicate whether the erosion parameters are computed following Winterwerp and van Kesteren 2004 or not
       logical :: cons_mud ! Flag to indicate whether consolidation of mud should be taken following Winterwerp and van Kesteren 2004 or not
-      logical :: stressStrainRelation ! Flag to indicate whether a non-Newtonina rheological model should be used. This flag replaces the bingham flag
+      logical :: stress_strain_relation ! Flag to indicate whether a non-Newtonina rheological model should be used. This flag replaces the bingham flag
       logical :: ero_intfc ! Flag to indicate whether erosion should occur at the interface defined by conc_intfc
       logical :: shearSettling ! Flag to indicate whether the fall velocity of sand is computed according to the shear settling formulation (dependent on mud concentration)
-      logical :: vmudToVicuv ! True: Add min(vicmud,cellsize) to vicuv, only when stressStrainRelation = true
+      logical :: vmudToVicuv ! True: Add min(vicmud,cellsize) to vicuv, only when stress_strain_relation = true
       !
       ! characters
       !
@@ -1443,7 +1443,7 @@ contains
       sedpar%anymud    = .false.
       sedpar%bsskin    = .false.
       sedpar%spatial_d50 = .false.
-      sedpar%stressStrainRelation = .false.
+      sedpar%stress_strain_relation = .false.
       sedpar%rheologymodel = RHEOLOGY_DEFAULT
       sedpar%Shearsettle_w_opt = 0
       !

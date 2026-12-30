@@ -90,7 +90,7 @@ subroutine z_cucnp(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     character(8)                 , pointer :: dpsopt
     character(6)                 , pointer :: momsol
     logical                      , pointer :: old_corio
-    logical                      , pointer :: stressStrainRelation
+    logical                      , pointer :: stress_strain_relation
     logical                      , pointer :: slplim
     real(fp)                     , pointer :: hdt
     real(fp)                     , pointer :: rhow
@@ -312,7 +312,7 @@ subroutine z_cucnp(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     dpsopt         => gdp%gdnumeco%dpsopt
     momsol         => gdp%gdnumeco%momsol
     old_corio      => gdp%gdnumeco%old_corio
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     slplim         => gdp%gdnumeco%slplim
     gammax         => gdp%gdnumeco%gammax
     rhow           => gdp%gdphysco%rhow
@@ -567,7 +567,7 @@ subroutine z_cucnp(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
              h0fac = (s0(nmu)+real(dps(nmu),fp)) / (2.0_fp*dryflc)
           endif          
           qwind          = h0fac*windsu(nm) / max(dzu0(nm, kkmax),drytrsh)
-          if (stressStrainRelation) then
+          if (stress_strain_relation) then
              if (vicmud(nm,kmax) > vicThresh) then
                 irobed = 0
              else
@@ -873,7 +873,7 @@ subroutine z_cucnp(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                       ! (2*VIH*(D2U/DX2 + D2U/DY2)
                       !
                       vih = 0.5_fp * (vicuv(nm, k) + vicuv(nmu, k) + vnu2d(nm) + vnu2d(ndm))
-                      if (stressStrainRelation) then
+                      if (stress_strain_relation) then
                          vicmax = 1.0_fp/(guv(nm)*guv(nm)) + 1.0_fp/(gvu(nm)*gvu(nm))
                          vicmax = 0.9_fp/(4.0_fp*hdt*vicmax)
                          vih    = vih + max(vicmud(nm,k),vicmud(nmu,k))

@@ -158,9 +158,9 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
          error = .true.
          return
       end if
-      gdp%gdsedpar%stressStrainRelation = .true.
+      gdp%gdsedpar%stress_strain_relation = .true.
    else
-      gdp%gdsedpar%stressStrainRelation = .false.
+      gdp%gdsedpar%stress_strain_relation = .false.
    end if
    !
    ! Read data from that file

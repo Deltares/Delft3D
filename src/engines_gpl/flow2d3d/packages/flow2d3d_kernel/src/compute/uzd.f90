@@ -101,7 +101,7 @@ recursive subroutine uzd(icreep    ,dpdksi    ,s0        ,u0        , &
     logical                 , pointer :: cstbnd
     character(6)            , pointer :: momsol
     logical                 , pointer :: old_corio
-    logical                 , pointer :: stressStrainRelation
+    logical                 , pointer :: stress_strain_relation
     logical                 , pointer :: slplim
     real(fp)                , pointer :: rhow
     real(fp)                , pointer :: rhofrac
@@ -363,7 +363,7 @@ recursive subroutine uzd(icreep    ,dpdksi    ,s0        ,u0        , &
     cstbnd     => gdp%gdnumeco%cstbnd
     momsol     => gdp%gdnumeco%momsol
     old_corio  => gdp%gdnumeco%old_corio
-    stressStrainRelation => gdp%gdsedpar%stressStrainRelation
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
     slplim     => gdp%gdnumeco%slplim
     rhow       => gdp%gdphysco%rhow
     rhofrac    => gdp%gdphysco%rhofrac
@@ -667,7 +667,7 @@ recursive subroutine uzd(icreep    ,dpdksi    ,s0        ,u0        , &
           !
           ! Slurry
           !
-          if (stressStrainRelation) then
+          if (stress_strain_relation) then
              if (vicmud(nm,kmax) > vicThresh) then
                 irobed = 0
              else
@@ -867,7 +867,7 @@ recursive subroutine uzd(icreep    ,dpdksi    ,s0        ,u0        , &
                 !     (2*VIH*(D2U/DX2 + D2U/DY2) - OPERATOR SPLITTING IS USED )
                 !     VISCOSITY TERM HERE IS APPLIED ONLY IN THIS HALF TIMESTEP
                 !
-                if (stressStrainRelation) then
+                if (stress_strain_relation) then
                     !
                     ! limit the addition of vicmud based on the horizontal size of the cell
                     ! compare with chkvic
