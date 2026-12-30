@@ -93,9 +93,7 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     real(fp)                          , pointer :: shrco
     real(fp)        , dimension(:,:)  , pointer :: phiclay
     real(fp)        , dimension(:,:)  , pointer :: phisand
-    real(fp)                          , pointer :: SluSettParam1
-    real(fp)                          , pointer :: SluSettParam2
-!
+    !
 ! Global variables
 !
     integer                                                 , intent(in)  :: j      !  Begin pointer for arrays which have been transformed into 1D arrays. Due to the shift in the 2nd (M-) index, J = -2*NMAX + 1
@@ -250,8 +248,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     shrco               => gdp%gdsedpar%rheo_shrco
     phiclay             => gdp%gdsedpar%phiclay
     phisand             => gdp%gdsedpar%phisand
-    SluSettParam1       => gdp%gdsedpar%SluSettParam1
-    SluSettParam2       => gdp%gdsedpar%SluSettParam2
     !
     allocate(rhoint  (0:kmax), stat=istat)
     allocate(zkcs    (1:kmax), stat=istat)

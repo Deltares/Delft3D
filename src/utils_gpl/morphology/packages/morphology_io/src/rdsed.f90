@@ -774,9 +774,9 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           xmu           => sedpar%xmu
           tyield        => sedpar%tyield
           taubh         => sedpar%taubh
-          xmu   (:,:) = -999.0
-          tyield(:,:) = -999.0
-          taubh (:,:) = -999.0
+          xmu   (:,:) = -999.0_fp
+          tyield(:,:) = -999.0_fp
+          taubh (:,:) = -999.0_fp
           !
           ! Slurry
           !

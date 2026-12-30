@@ -171,66 +171,66 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
             & slu_ptr, gdp%gdsedpar,gdp%gdtrapar, gdp%griddim)
    end if
    if (.not.error) then
-   !
-   ! Read name of morphology input file
-   !
-   filmor = ' '
-   call prop_get(gdp%mdfile_ptr, '*', 'Filmor', filmor)
-   !
-   ! Create Morphology branch in input tree
-   !
-   call tree_create_node(gdp%input_tree, 'Morphology Input', mor_ptr )
-   call tree_put_data(mor_ptr, transfer(trim(filmor),node_value), 'STRING' )
-   !
-   ! Read data from that file
-   !
-   call rdmor(lundia, error, filmor, lsec, lsedtot, &
-            & lsed, nmaxus, nto, lfbedfrm, &
-            & nambnd, gdp%gdinttim%julday, mor_ptr, gdp%gdsedpar, &
-              &gdp%gdmorpar, fwfacmor, gdp%gdmorlyr, gdp%griddim, ag)
-   end if
-   if (.not.error) then
-   !
-   ! FWFac is independent of sediment transport. Use the value historically
-   ! specified in mor file only if it hasn't been specified in the mdf file.
-   !
-   string = ' '
-   call prop_get(gdp%mdfile_ptr, '*', 'FWFac', string)
-   if (string == ' ') then
-      gdp%gdnumeco%fwfac = fwfacmor
-   end if
-   !
-   ! Some other parameters are transport formula specific. Use the value
-   ! historically specified in mor file as default.
-   !
-   ipardef = 0
-   rpardef = 0.0_fp
-   ! Van Rijn (1993)
-   call setpardef(ipardef, rpardef, NPARDEF, -1, 1, gdp%gdmorpar%iopsus)
-   call setpardef(ipardef, rpardef, NPARDEF, -1, 2, gdp%gdmorpar%aksfac)
-   call setpardef(ipardef, rpardef, NPARDEF, -1, 3, gdp%gdmorpar%rwave)
-   call setpardef(ipardef, rpardef, NPARDEF, -1, 4, gdp%gdmorpar%rdc)
-   call setpardef(ipardef, rpardef, NPARDEF, -1, 5, gdp%gdmorpar%rdw)
-   call setpardef(ipardef, rpardef, NPARDEF, -1, 6, gdp%gdmorpar%iopkcw)
-   ! for backward compatibility gdp%gdmorpar%epspar should NOT be copied to par 7 of Van Rijn 1993 (-1)
-   ! Van Rijn (2007)
-   call setpardef(ipardef, rpardef, NPARDEF, -2, 1, gdp%gdmorpar%iopsus)
-   call setpardef(ipardef, rpardef, NPARDEF, -2, 2, gdp%gdmorpar%pangle)
-   call setpardef(ipardef, rpardef, NPARDEF, -2, 3, gdp%gdmorpar%fpco)
-   call setpardef(ipardef, rpardef, NPARDEF, -2, 4, gdp%gdmorpar%subiw)
-   call setpardef(ipardef, rpardef, NPARDEF, -2, 5, gdp%gdmorpar%epspar)
-   ! SANTOSS copy of Van Rijn (2007)
-   call setpardef(ipardef, rpardef, NPARDEF, -4, 1, gdp%gdmorpar%iopsus)
-   call setpardef(ipardef, rpardef, NPARDEF, -4, 2, gdp%gdmorpar%pangle)
-   call setpardef(ipardef, rpardef, NPARDEF, -4, 3, gdp%gdmorpar%fpco)
-   call setpardef(ipardef, rpardef, NPARDEF, -4, 4, gdp%gdmorpar%subiw)
-   call setpardef(ipardef, rpardef, NPARDEF, -4, 5, gdp%gdmorpar%epspar)
-   !
-   call rdtrafrm(lundia, error, filtrn, lsedtot, &
-                 & ipardef, rpardef, gdp%gdtrapar, &
-               & gdp%gdmorpar%moroutput%sedpar, &
-               & gdp%gdsedpar%sedtyp, filsed, gdp%gdsedpar%sedblock, &
-               & gdp%griddim, gdp%gdinttim%julday, gdp%gdsedpar%max_mud_sedtyp)
+      !
+      ! Read name of morphology input file
+      !
+      filmor = ' '
+      call prop_get(gdp%mdfile_ptr, '*', 'Filmor', filmor)
+      !
+      ! Create Morphology branch in input tree
+      !
+      call tree_create_node(gdp%input_tree, 'Morphology Input', mor_ptr )
+      call tree_put_data(mor_ptr, transfer(trim(filmor),node_value), 'STRING' )
+      !
+      ! Read data from that file
+      !
+      call rdmor(lundia, error, filmor, lsec, lsedtot, &
+               & lsed, nmaxus, nto, lfbedfrm, &
+               & nambnd, gdp%gdinttim%julday, mor_ptr, gdp%gdsedpar, &
+                 &gdp%gdmorpar, fwfacmor, gdp%gdmorlyr, gdp%griddim, ag)
+      end if
+      if (.not.error) then
+      !
+      ! FWFac is independent of sediment transport. Use the value historically
+      ! specified in mor file only if it hasn't been specified in the mdf file.
+      !
+      string = ' '
+      call prop_get(gdp%mdfile_ptr, '*', 'FWFac', string)
+      if (string == ' ') then
+         gdp%gdnumeco%fwfac = fwfacmor
+      end if
+      !
+      ! Some other parameters are transport formula specific. Use the value
+      ! historically specified in mor file as default.
+      !
+      ipardef = 0
+      rpardef = 0.0_fp
+      ! Van Rijn (1993)
+      call setpardef(ipardef, rpardef, NPARDEF, -1, 1, gdp%gdmorpar%iopsus)
+      call setpardef(ipardef, rpardef, NPARDEF, -1, 2, gdp%gdmorpar%aksfac)
+      call setpardef(ipardef, rpardef, NPARDEF, -1, 3, gdp%gdmorpar%rwave)
+      call setpardef(ipardef, rpardef, NPARDEF, -1, 4, gdp%gdmorpar%rdc)
+      call setpardef(ipardef, rpardef, NPARDEF, -1, 5, gdp%gdmorpar%rdw)
+      call setpardef(ipardef, rpardef, NPARDEF, -1, 6, gdp%gdmorpar%iopkcw)
+      ! for backward compatibility gdp%gdmorpar%epspar should NOT be copied to par 7 of Van Rijn 1993 (-1)
+      ! Van Rijn (2007)
+      call setpardef(ipardef, rpardef, NPARDEF, -2, 1, gdp%gdmorpar%iopsus)
+      call setpardef(ipardef, rpardef, NPARDEF, -2, 2, gdp%gdmorpar%pangle)
+      call setpardef(ipardef, rpardef, NPARDEF, -2, 3, gdp%gdmorpar%fpco)
+      call setpardef(ipardef, rpardef, NPARDEF, -2, 4, gdp%gdmorpar%subiw)
+      call setpardef(ipardef, rpardef, NPARDEF, -2, 5, gdp%gdmorpar%epspar)
+      ! SANTOSS copy of Van Rijn (2007)
+      call setpardef(ipardef, rpardef, NPARDEF, -4, 1, gdp%gdmorpar%iopsus)
+      call setpardef(ipardef, rpardef, NPARDEF, -4, 2, gdp%gdmorpar%pangle)
+      call setpardef(ipardef, rpardef, NPARDEF, -4, 3, gdp%gdmorpar%fpco)
+      call setpardef(ipardef, rpardef, NPARDEF, -4, 4, gdp%gdmorpar%subiw)
+      call setpardef(ipardef, rpardef, NPARDEF, -4, 5, gdp%gdmorpar%epspar)
+      !
+      call rdtrafrm(lundia, error, filtrn, lsedtot, &
+                    & ipardef, rpardef, gdp%gdtrapar, &
+                  & gdp%gdmorpar%moroutput%sedpar, &
+                  & gdp%gdsedpar%sedtyp, filsed, gdp%gdsedpar%sedblock, &
+                  & gdp%griddim, gdp%gdinttim%julday, gdp%gdsedpar%max_mud_sedtyp)
    end if
    if (.not. error) then
       !
