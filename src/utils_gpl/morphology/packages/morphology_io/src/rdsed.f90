@@ -180,8 +180,6 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
     real(fp)                    :: rmissval
     real(fp)                    :: seddxx              !< Temporary storage for sediment diameter
     real(fp)                    :: sedsg               !< Temporary storage for geometric standard deviation
-    real(fp)                    :: nclay
-    real(fp)                    :: plasin
     real(fp)                    :: tpsmud, tpssand
     logical                     :: ex
     logical                     :: is_float
@@ -431,44 +429,18 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
     sedpar%flcnf    =  2.15_fp
     sedpar%flwsmin  =  0.3e-3
     !
-    ! Defaults Schelde erosion parameters formulation Winterwerp en
-    !          van Kesteren 2004
-    sedpar%eroschel = .false.
-    sedpar%erosk1   =   1.0
-    sedpar%erosk2   =   1.0
-    sedpar%erosns   =   0.0
-    sedpar%eroscv   =   3.0e-9
-    sedpar%eroscu   = 400.0
-    sedpar%erosd50  =  20.0e-6
-    !
-    ! Defaults consolidation
-    !
-    sedpar%cons_mud     = .false.
-    sedpar%cons_kk      = 2.0e-14
-    sedpar%cons_ksig    = 2.0e8
-    sedpar%cons_eta     = 1.0e5
-    sedpar%flcnf_cons   = 2.8
-    !
     ! Defaults Bingham
     !
     sedpar%bin_cvisco    = 1.0e-3
     sedpar%bin_cnvisco   = 4.0
-    sedpar%bin_cyield    = 5.0e8
     sedpar%bin_abingh    = 0.02
     sedpar%pow_bng_mix   = 2.35
     sedpar%pow_bng_silt  = 2.35
     sedpar%pow_rich_zaki = 3.1   
     !
-    ! Defaults erosion interface
-    !
-    sedpar%ero_intfc     = .false.
-    sedpar%nstress_intfc = 10.000
-    sedpar%erosk1_int    =  1.0
-    sedpar%erosk2_int    =  1.0
-    !
     ! Slurry
     !
-    sedpar%shearsettling = .false.
+    sedpar%shear_settling = .false.
     sedpar%vmudToVicuv   = .false.
     sedpar%vicThresh     = 1.0e10_fp
     !
@@ -691,30 +663,6 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           call prop_get(sed_ptr, 'SedimentOverall', 'FlWsmin'      , sedpar%flwsmin)
        endif
        !
-       ! Schelde Erosion formulation parameters
-       !
-       call prop_get(sed_ptr, 'SedimentOverall', 'EroSchel', sedpar%eroschel)
-       if (sedpar%eroschel) then
-          call prop_get(sed_ptr, 'SedimentOverall', 'EroSk1'    , sedpar%erosk1 )
-          call prop_get(sed_ptr, 'SedimentOverall', 'EroSk2'    , sedpar%erosk2 )
-          call prop_get(sed_ptr, 'SedimentOverall', 'EroSns'    , sedpar%erosns )
-          call prop_get(sed_ptr, 'SedimentOverall', 'EroScv'    , sedpar%eroscv )
-          call prop_get(sed_ptr, 'SedimentOverall', 'EroScu'    , sedpar%eroscu )
-          call prop_get(sed_ptr, 'SedimentOverall', 'EroSd50'   , sedpar%erosd50)
-          nclay     = (1.0 - sedpar%erosns) / 2.74
-          plasin    = 254.0 * (nclay - 0.101)
-       endif
-       !
-       ! Schelde consolidation parameters
-       !
-       call prop_get(sed_ptr, 'SedimentOverall', 'cons_mud', sedpar%cons_mud)
-       if (sedpar%cons_mud) then
-          call prop_get(sed_ptr, 'SedimentOverall', 'cons_kk   '  , sedpar%cons_kk  )
-          call prop_get(sed_ptr, 'SedimentOverall', 'cons_ksig '  , sedpar%cons_ksig)
-          call prop_get(sed_ptr, 'SedimentOverall', 'cons_eta  '  , sedpar%cons_eta )
-          call prop_get(sed_ptr, 'SedimentOverall', 'FlcNf_cons'  , sedpar%flcnf_cons )
-       endif
-       !
        if (sedpar%stress_strain_relation) then
           !
           ! Check version number of slurry input file
@@ -731,39 +679,23 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           ! Read flag stress_strain_relation first:
           ! It influences the allocate statements
           !
-          call prop_get(slu_ptr, 'Slurry', 'stress_strain_relation', sedpar%stress_strain_relation)
+          call prop_get(slu_ptr, 'Slurry', 'stressStrainRelation', sedpar%stress_strain_relation)
+       endif
+       !
+       if (sedpar%stress_strain_relation) then
           !
-          if (sedpar%stress_strain_relation) then
-             if (istat==0) allocate (sedpar%phiclay   (nmlb:nmub            ,kmax), stat = istat)
-             if (istat==0) allocate (sedpar%phisand   (nmlb:nmub            ,kmax), stat = istat)
-          endif
+          if (istat==0) allocate (sedpar%phiclay   (nmlb:nmub            ,kmax), stat = istat)
+          if (istat==0) allocate (sedpar%phisand   (nmlb:nmub            ,kmax), stat = istat)
           !
           ! Bingham model parameters
           !
           if (sedpar%stress_strain_relation) then
              call prop_get(sed_ptr, 'SedimentOverall', 'bin_cvisco'   , sedpar%bin_cvisco  )
              call prop_get(sed_ptr, 'SedimentOverall', 'bin_cnvisco'  , sedpar%bin_cnvisco )
-             call prop_get(sed_ptr, 'SedimentOverall', 'bin_cyield'   , sedpar%bin_cyield  )
              call prop_get(sed_ptr, 'SedimentOverall', 'bin_abingh'   , sedpar%bin_abingh  )
              call prop_get(sed_ptr, 'SedimentOverall', 'pow_bng_mix'  , sedpar%pow_bng_mix )
              call prop_get(sed_ptr, 'SedimentOverall', 'pow_bng_silt' , sedpar%pow_bng_silt) 
              call prop_get(sed_ptr, 'SedimentOverall', 'pow_rich_zaki' , sedpar%pow_rich_zaki)          
-             if (.not. sedpar%cons_mud) then
-                call prop_get(sed_ptr, 'SedimentOverall', 'FlcNf_cons'   , sedpar%flcnf_cons )
-             endif
-          endif
-          !
-          ! Erosion of interface?
-          !
-          call prop_get(sed_ptr, 'SedimentOverall', 'ero_intfc', sedpar%ero_intfc)
-          if (sedpar%ero_intfc) then
-             call prop_get(sed_ptr, 'SedimentOverall', 'nstress_intfc'   , sedpar%nstress_intfc  )
-             call prop_get(sed_ptr, 'SedimentOverall', 'erosk1_int'      , sedpar%erosk1_int     )
-             call prop_get(sed_ptr, 'SedimentOverall', 'erosk2_int'      , sedpar%erosk2_int     )
-             if (.not. sedpar%eroschel) then
-                call prop_get(sed_ptr, 'SedimentOverall', 'eroSns'       , sedpar%erosns         )
-                call prop_get(sed_ptr, 'SedimentOverall', 'eroSd50'      , sedpar%erosd50        )
-             endif
           endif
           !
           ! Some output parameters
@@ -780,7 +712,7 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           !
           ! Slurry
           !
-          call prop_get(slu_ptr, 'Slurry', 'shearSettling', sedpar%shearsettling)
+          call prop_get(slu_ptr, 'Slurry', 'shearSettling', sedpar%shear_settling)
           call prop_get(slu_ptr, 'Slurry', 'vicThresh'    , sedpar%vicThresh)
           call prop_get(slu_ptr, 'Slurry', 'vmudToVicuv'  , sedpar%vmudToVicuv)
           !
@@ -802,7 +734,7 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           cfty  (:,:) = -999.0
           cftau (:,:) = -999.0
           !
-          ! Shearsettling
+          ! shear_settling
           !
           sedpar%SluSettParam1 = 1.0_fp
           call prop_get(slu_ptr, 'Slurry', 'SluSettParam1', sedpar%SluSettParam1)
@@ -1619,14 +1551,8 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
     real(fp)                  :: logsedd50
     real(fp)                  :: rmissval
     real(fp)                  :: xxinv               !< Help var. [1/xx or 1/(1-xx) in log unif distrib.]
-    real(fp)                  :: a_cu        ! coefficient
-    real(fp)                  :: b_cu        ! exponent
     real(fp)                  :: taubin
-    real(fp)                  :: watcon      ! water content
-    real(fp)                  :: voidr       ! 1 + e/e with void ratio e
     real(fp)                  :: sedsg       ! Temporary storage for geometric standard deviation
-    real(fp)                  :: nclay       ! Clay content
-    real(fp)                  :: plasin      ! Plasticity index
     real(fp)                  :: xm
     logical                   :: cmpupdall           !< flag indicating whether bed composition is updated for all fractions
     character(45)             :: txtput1
@@ -1807,36 +1733,6 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
        txtput1 = 'FlWsmin '
        write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flwsmin
     endif
-    !
-    if (sedpar%eroschel) then
-       txtput1 = 'New erosion formulation Schelde'
-       write (lundia, '(a)') txtput1
-       txtput1 = 'EroSk1  '
-       write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%erosk1
-       txtput1 = 'EroSk2  '
-       write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%erosk2
-       txtput1 = 'EroSns  '
-       write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%erosns
-       txtput1 = 'EroScu  '
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%eroscu
-       txtput1 = 'EroScv  '
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%eroscv
-       txtput1 = 'EroSd50 '
-       write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%erosd50
-    endif
-
-    if (sedpar%cons_mud) then
-       txtput1 = 'Consolidation of mud included'
-       write (lundia, '(a)') txtput1
-       txtput1 = 'Cons_kk   '
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%cons_kk
-       txtput1 = 'Cons_ksig '
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%cons_ksig
-       txtput1 = 'Cons_eta  '
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%cons_eta
-       txtput1 = 'FlcNf_cons'
-       write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flcnf_cons
-    endif
 
     if (sedpar%stress_strain_relation) then
        txtput1 = 'Non-Newtonian rheological model used'
@@ -1845,8 +1741,6 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
        write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%bin_cvisco
        txtput1 = 'bin_cnvisco'
        write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%bin_cnvisco
-       txtput1 = 'bin_cyield'
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%bin_cyield
        txtput1 = 'bin_abingh'
        write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%bin_abingh
        txtput1 = 'pow_bng_mix'
@@ -1855,70 +1749,6 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
        write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%pow_bng_silt
        txtput1 = 'pow_rich_zaki'
        write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%pow_rich_zaki       
-       if (.not. sedpar%cons_mud) then
-          txtput1 = 'FlcNf_cons'
-          write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flcnf_cons
-       endif
-    endif
-    !
-    sedpar%power   = (3. - sedpar%flcnf_cons)/ 2.
-    if (sedpar%ero_intfc) then
-       !
-       !  Inversion of normal stress criterion for erosion
-       !
-       sedpar%sedcint = rhosol(1)*(sedpar%nstress_intfc/sedpar%cons_ksig)**sedpar%power ! mass concentration g/l
-       !
-       !  Undrained shear strength C_U related to water content
-       !
-       a_cu    = 15.468
-       b_cu    = -3.24
-       watcon  = rhow/sedpar%sedcint - rhow / rhosol(1)
-       nclay     = (1. - sedpar%erosns)/2.74
-       if (watcon <= 0.0 ) then
-         write(lundia,'(a)') 'Negative water content, check RHOSOL and CDRYB '
-       else
-         sedpar%eroscu  = a_cu * (watcon / nclay)**b_cu
-       endif
-       !
-       ! Critical shear stress from erosion formulations for the
-       ! Scheldt river
-       !
-       plasin    = 254.*(nclay - .101)
-       !sedpar%tcrint(1) = 0.163*sedpar%erosk2_int*plasin**0.84
-       !
-       ! Consolidation coefficient CV
-       !
-       voidr          = 1./(1 - sedpar%sedcint/rhosol(1)) ! volume concentration needed
-       sedpar%eroscv  = voidr * sedpar%cons_kk * sedpar%cons_ksig/(ag*rhow*sedpar%power)
-       ! Parameter for internal erosion
-       sedpar%xme_int = sedpar%erosk1_int*(sedpar%eroscv/sedpar%eroscu)* &
-                    (sedpar%sedcint*sedpar%sedcint/rhosol(1)/(10.*sedpar%erosd50))
-       !
-       txtput1 = 'Erosion of interface'
-       write (lundia, '(a)') txtput1
-       txtput1 = 'nstress_intfc'
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%nstress_intfc
-       txtput1 = 'erosk1_int   '
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%erosk1_int
-       txtput1 = 'erosk2_int   '
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%erosk2_int
-       if (.not.sedpar%eroschel) then
-          txtput1 = 'erosns       '
-          write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%erosns
-          txtput1 = 'erosd50      '
-          write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%erosd50
-       endif
-
-       txtput1 = 'sedcint'
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%sedcint
-       txtput1 = 'watcon'
-       write (lundia, '(a,a,e14.6)') txtput1,':',watcon
-       txtput1 = 'eroscu'
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%eroscu
-       txtput1 = 'eroscv'
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%eroscv
-       txtput1 = 'xme_int'
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%xme_int
     endif
     !
     if (sedpar%flnrd(0) /= ' ') then
@@ -2424,34 +2254,13 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
           end select
        endif
        !
-       if (sedpar%ero_intfc) then
-          txtput1 = '  tcrint'
-          write(lundia,'(A)') 'ERROR: SEDPAR%TCRINT not yet defined'
-          !write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%tcrint(l)
-       endif
-       !
        if (sedpar%flnrd(l) /= ' ') then
           txtput1 = '  1D nodal relations for bed/total load'
           write (lundia, '(3a)') txtput1, ':  ', trim(sedpar%flnrd(l))
        endif
     enddo
-    if (sedpar%shearsettling) then
+    if (sedpar%shear_settling) then
        write (lundia, '(a)') 'SLURRY: Fall velocity of sand is computed according to the shear settling formulation (dependent on mud concentration)'
-    endif
-    if (sedpar%stress_strain_relation) then
-       !
-       ! Check on maximum Bingham stress
-       !
-       taubin = sedpar%bin_cyield*2.0**(1.0/sedpar%power) / 1.e+3
-       write (lundia, *)
-       write (lundia, '(a,e12.4)') 'Indication of maximum Bingham stress : ', &
-       &  taubin
-       !
-       if ( taubin > 0.2) then 
-          write (lundia,'(a)') 'Is the Bingham stress possibly too large?'
-          write (lundia,'(a)') 'Maximum value for the Bingham stress is 1 Pascal'
-       endif
-       write (lundia, *)
     endif
     !
     ! Rheology

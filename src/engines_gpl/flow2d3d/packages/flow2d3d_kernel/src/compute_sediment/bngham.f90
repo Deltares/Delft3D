@@ -67,7 +67,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     real(fp)                          , pointer :: bin_abingh
     real(fp)                          , pointer :: bin_cnvisco
     real(fp)                          , pointer :: bin_cvisco
-    real(fp)                          , pointer :: bin_cyield
     real(fp)                          , pointer :: pow_bng_mix
     real(fp)                          , pointer :: power
     real(fp)        , dimension(:)    , pointer :: rhosol
@@ -222,9 +221,7 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     bin_abingh          => gdp%gdsedpar%bin_abingh
     bin_cnvisco         => gdp%gdsedpar%bin_cnvisco
     bin_cvisco          => gdp%gdsedpar%bin_cvisco
-    bin_cyield          => gdp%gdsedpar%bin_cyield
     pow_bng_mix         => gdp%gdsedpar%pow_bng_mix
-    power               => gdp%gdsedpar%power
     rhosol              => gdp%gdsedpar%rhosol
     rhocf               => gdp%gdsedpar%rhocf
     cfvic               => gdp%gdsedpar%cfvic

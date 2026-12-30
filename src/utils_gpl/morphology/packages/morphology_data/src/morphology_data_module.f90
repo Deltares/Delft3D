@@ -660,28 +660,12 @@ module morphology_data_module
       real(fp) :: flcd0 !  d0    parameter winterwerp 2004
       real(fp) :: flcr !  r     parameter winterwerp 2004
       real(fp) :: flwsmin !  wsmin parameter winterwerp 2004
-      real(fp) :: erosk1 !  k1 proportionality coefficient for BED erosion coefficient M formulation
-      real(fp) :: erosk2 !  k2 proportionality coefficient for crtical shear stress for erosion of the bed.
-      real(fp) :: erosns !  sand content             Schelde critical shear stress formulation
-      real(fp) :: eroscv !  consolidation coeficient Schelde critical shear stress formulation
-      real(fp) :: eroscu !  undrained schear trength Schelde critical shear stress formulation
-      real(fp) :: erosd50 !  mean diameter            Schelde critical shear stress formulation
-      real(fp) :: cons_kk !  coefficient for permeability used in consolidation model
-      real(fp) :: cons_ksig !  coefficient for diffusion used in consolidation model
-      real(fp) :: cons_eta !  coefficient for transition between settling velocity and consolidation velocity
-      real(fp) :: flcnf_cons !  fractal dimension for consolidationmodel
       real(fp) :: bin_cvisco !  proportionality coefficient for Bingham stress depending on Volume concentration
       real(fp) :: bin_cnvisco !  power of volume concentration yielding particle-particle viscosity
-      real(fp) :: bin_cyield !  Bingham yield stress
       real(fp) :: bin_abingh !  relaxation coefficient for equivalent viscosity in Bingham model
-      real(fp) :: nstress_intfc !  vertical normal stress criterion for internal erosion
-      real(fp) :: erosk1_int !  k1 proportionality coefficient for INTERNAL erosion coefficient M formulation
-      real(fp) :: erosk2_int !  k2 proportionality coefficient for crtical shear stress for INTERNAL erosion.
-      real(fp) :: xme_int !  Erosion coefficient for INTERNAL erosion.
       real(fp) :: shbotmin !  minimum height for the bottom layers (sum of all bottom layers)
       real(fp) :: sdzbot !  layer thickness at bed for sediment transport routine
       real(fp) :: sdzintfc !  layer thickness ot the interface
-      real(fp) :: sedcint !  Sediment concentration at the interface (around which the vertical grid is constructed)
       real(fp) :: power !  power dependent on fractal dimension floc
       real(fp) :: vicThresh !  Threshold value for vicmud at the bed to switch on no slip condition
       !
@@ -785,11 +769,8 @@ module morphology_data_module
       logical :: bsskin ! Flag to indicate whether a bed stress should be computed according to Soulsby 2004
       logical :: spatial_d50 ! Flag to indicate whether the model uses spatially varying D50
       logical :: falflc ! Flag to indicate whether the fall velocity is computed according to winterwerp 2004 or not
-      logical :: eroschel ! Flag to indicate whether the erosion parameters are computed following Winterwerp and van Kesteren 2004 or not
-      logical :: cons_mud ! Flag to indicate whether consolidation of mud should be taken following Winterwerp and van Kesteren 2004 or not
       logical :: stress_strain_relation ! Flag to indicate whether a non-Newtonina rheological model should be used. This flag replaces the bingham flag
-      logical :: ero_intfc ! Flag to indicate whether erosion should occur at the interface defined by conc_intfc
-      logical :: shearSettling ! Flag to indicate whether the fall velocity of sand is computed according to the shear settling formulation (dependent on mud concentration)
+      logical :: shear_settling ! Flag to indicate whether the fall velocity of sand is computed according to the shear settling formulation (dependent on mud concentration)
       logical :: vmudToVicuv ! True: Add min(vicmud,cellsize) to vicuv, only when stress_strain_relation = true
       !
       ! characters
@@ -1461,29 +1442,13 @@ contains
       sedpar%flcd0 = 0.0_fp
       sedpar%flcr = 0.0_fp
       sedpar%flwsmin = 0.0_fp
-      sedpar%erosk1 = 0.0_fp
-      sedpar%erosk2 = 0.0_fp
-      sedpar%erosns = 0.0_fp
-      sedpar%eroscv = 0.0_fp
-      sedpar%eroscu = 0.0_fp
-      sedpar%erosd50 = 0.0_fp
-      sedpar%cons_kk = 0.0_fp
       sedpar%cons_ksig = 0.0_fp
-      sedpar%cons_eta  = 0.0_fp
-      sedpar%flcnf_cons = 0.0_fp
       sedpar%bin_cvisco = 0.0_fp
       sedpar%bin_cnvisco = 0.0_fp
-      sedpar%bin_cyield = 0.0_fp
       sedpar%bin_abingh = 0.0_fp
-      sedpar%nstress_intfc = 0.0_fp
-      sedpar%erosk1_int = 0.0_fp
-      sedpar%erosk2_int = 0.0_fp
-      sedpar%xme_int = 0.0_fp
       sedpar%shbotmin = 0.0_fp
       sedpar%sdzbot = 0.0_fp
       sedpar%sdzintfc = 0.0_fp
-      sedpar%sedcint = 0.0_fp
-      sedpar%power = 0.0_fp
       sedpar%vicThresh = 0.0_fp
       sedpar%SluSettParam1 = 0.0_fp
       sedpar%SluSettParam2 = 0.0_fp

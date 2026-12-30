@@ -94,7 +94,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     real(hp)           , dimension(:)  , pointer :: dll_reals
     character(256)     , dimension(:)  , pointer :: dll_strings
     logical                            , pointer :: stress_strain_relation
-    logical                            , pointer :: shearSettling
+    logical                            , pointer :: shear_settling
 !
 ! Global variables
 !
@@ -201,7 +201,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     !
     vicmol              => gdp%gdphysco%vicmol
     stress_strain_relation => gdp%gdsedpar%stress_strain_relation
-    shearSettling       => gdp%gdsedpar%shearSettling
+    shear_settling       => gdp%gdsedpar%shear_settling
     sedtyp              => gdp%gdsedpar%sedtyp
     csoil               => gdp%gdsedpar%csoil
     rhosol              => gdp%gdsedpar%rhosol
@@ -445,7 +445,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              dll_strings(WS_SP_RUNID) = gdp%runid
              dll_strings(WS_SP_USRFL) = dll_usrfil(l)
              !
-             if (stress_strain_relation .and. shearSettling .and. sedtyp(l) /= SEDTYP_CLAY) then
+             if (stress_strain_relation .and. shear_settling .and. sedtyp(l) /= SEDTYP_CLAY) then
                  call shearsettle(dll_function(l), dll_handle(l), max_integers, max_reals, max_strings    , &
                                 & dll_integers, dll_reals , dll_strings , lundia   , iform_settle(l), &
                                 & localpar    , gdp%gdtrapar%npar       , wsloc    , ifirst_settle  , error)
