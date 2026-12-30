@@ -64,10 +64,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     integer                           , pointer :: lundia
     integer                           , pointer :: rheologymodel
     integer         , dimension(:)    , pointer :: sedtyp
-    real(fp)                          , pointer :: bin_abingh
-    real(fp)                          , pointer :: bin_cnvisco
-    real(fp)                          , pointer :: bin_cvisco
-    real(fp)                          , pointer :: pow_bng_mix
     real(fp)                          , pointer :: power
     real(fp)        , dimension(:)    , pointer :: rhosol
     real(fp)        , dimension(:,:)  , pointer :: rhocf
@@ -218,10 +214,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     lundia              => gdp%gdinout%lundia
     rheologymodel       => gdp%gdsedpar%rheologymodel
     sedtyp              => gdp%gdsedpar%sedtyp
-    bin_abingh          => gdp%gdsedpar%bin_abingh
-    bin_cnvisco         => gdp%gdsedpar%bin_cnvisco
-    bin_cvisco          => gdp%gdsedpar%bin_cvisco
-    pow_bng_mix         => gdp%gdsedpar%pow_bng_mix
     rhosol              => gdp%gdsedpar%rhosol
     rhocf               => gdp%gdsedpar%rhocf
     cfvic               => gdp%gdsedpar%cfvic

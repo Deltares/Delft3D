@@ -419,25 +419,6 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
        endif
     enddo
     !
-    ! Defaults fall velocity formulation of winterwerp 2004
-    !
-    sedpar%falflc   = .false.
-    sedpar%flck3    =  0.8
-    sedpar%flck4    =  0.0130
-    sedpar%flcd0    = 10.0e-06
-    sedpar%flcr     =  0.44
-    sedpar%flcnf    =  2.15_fp
-    sedpar%flwsmin  =  0.3e-3
-    !
-    ! Defaults Bingham
-    !
-    sedpar%bin_cvisco    = 1.0e-3
-    sedpar%bin_cnvisco   = 4.0
-    sedpar%bin_abingh    = 0.02
-    sedpar%pow_bng_mix   = 2.35
-    sedpar%pow_bng_silt  = 2.35
-    sedpar%pow_rich_zaki = 3.1   
-    !
     ! Slurry
     !
     sedpar%shear_settling = .false.
@@ -650,19 +631,6 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           call prop_get(sed_ptr, 'SedimentOverall', 'CritFluffFactor', sc_flcf)
        endif
        !
-       ! Get Fall velocity winterwerp parameters
-       !
-       call prop_get(sed_ptr, 'SedimentOverall', 'FalFlc', sedpar%falflc)
-       if (sedpar%falflc) then
-          call prop_get(sed_ptr, 'SedimentOverall', 'FlcNf_floc'   , sedpar%flcnf_floc )
-          call prop_get(sed_ptr, 'SedimentOverall', 'FlcK2'        , sedpar%flck2 )
-          call prop_get(sed_ptr, 'SedimentOverall', 'FlcK3'        , sedpar%flck3 )
-          call prop_get(sed_ptr, 'SedimentOverall', 'FlcK4'        , sedpar%flck4 )
-          call prop_get(sed_ptr, 'SedimentOverall', 'FlcD0'        , sedpar%flcd0 )
-          call prop_get(sed_ptr, 'SedimentOverall', 'FlcR'         , sedpar%flcr  )
-          call prop_get(sed_ptr, 'SedimentOverall', 'FlWsmin'      , sedpar%flwsmin)
-       endif
-       !
        if (sedpar%stress_strain_relation) then
           !
           ! Check version number of slurry input file
@@ -686,17 +654,6 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           !
           if (istat==0) allocate (sedpar%phiclay   (nmlb:nmub            ,kmax), stat = istat)
           if (istat==0) allocate (sedpar%phisand   (nmlb:nmub            ,kmax), stat = istat)
-          !
-          ! Bingham model parameters
-          !
-          if (sedpar%stress_strain_relation) then
-             call prop_get(sed_ptr, 'SedimentOverall', 'bin_cvisco'   , sedpar%bin_cvisco  )
-             call prop_get(sed_ptr, 'SedimentOverall', 'bin_cnvisco'  , sedpar%bin_cnvisco )
-             call prop_get(sed_ptr, 'SedimentOverall', 'bin_abingh'   , sedpar%bin_abingh  )
-             call prop_get(sed_ptr, 'SedimentOverall', 'pow_bng_mix'  , sedpar%pow_bng_mix )
-             call prop_get(sed_ptr, 'SedimentOverall', 'pow_bng_silt' , sedpar%pow_bng_silt) 
-             call prop_get(sed_ptr, 'SedimentOverall', 'pow_rich_zaki' , sedpar%pow_rich_zaki)          
-          endif
           !
           ! Some output parameters
           !
@@ -1714,41 +1671,10 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
        txtput1 = 'Critical fluff layer coverage factor'
        write (lundia, '(2a,f12.6)') txtput1,':', sc_flcf
     endif
-    !
-    if (sedpar%falflc) then
-       txtput1 = 'Fall velocity Winterwerp 2004'
-       write (lundia, '(a)') txtput1
-       txtput1 = 'FlcNf_floc   '
-       write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flcnf_floc
-       txtput1 = 'FlcK2   '
-       write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flck2
-       txtput1 = 'FlcK3   '
-       write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flck3
-       txtput1 = 'FlcK4   '
-       write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flck4
-       txtput1 = 'FlcD0   '
-       write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flcd0
-       txtput1 = 'FlcR    '
-       write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flcR
-       txtput1 = 'FlWsmin '
-       write (lundia, '(a,a,f12.6)') txtput1,':',sedpar%flwsmin
-    endif
 
     if (sedpar%stress_strain_relation) then
        txtput1 = 'Non-Newtonian rheological model used'
        write (lundia, '(a)') txtput1
-       txtput1 = 'bin_cvisco'
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%bin_cvisco
-       txtput1 = 'bin_cnvisco'
-       write (lundia, '(a,a,e14.6)') txtput1,':',sedpar%bin_cnvisco
-       txtput1 = 'bin_abingh'
-       write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%bin_abingh
-       txtput1 = 'pow_bng_mix'
-       write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%pow_bng_mix
-       txtput1 = 'pow_bng_silt'
-       write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%pow_bng_silt
-       txtput1 = 'pow_rich_zaki'
-       write (lundia, '(a,a,f14.6)') txtput1,':',sedpar%pow_rich_zaki       
     endif
     !
     if (sedpar%flnrd(0) /= ' ') then

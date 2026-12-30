@@ -649,20 +649,6 @@ module morphology_data_module
       real(fp) :: difparam ! scaling factor for near-bed susp. sed. diffusion, only applied if strictly positive
       !
       ! Slurry:
-      real(fp) :: pow_bng_mix !  power in yield stress Bingham viscosity mixture, Uittenbogaard and Talmon (2014)
-      real(fp) :: pow_bng_silt !  power in yield stress Bingham viscosity fines,   Uittenbogaard and Talmon (2014)
-      real(fp) :: pow_rich_zaki !  power in fall velocity sand (hindered settling)
-      real(fp) :: flcnf
-      real(fp) :: flcnf_floc
-      real(fp) :: flck2 !  k2    parameter winterwerp 2004
-      real(fp) :: flck3 !  k3    parameter winterwerp 2004
-      real(fp) :: flck4 !  k4    parameter winterwerp 2004
-      real(fp) :: flcd0 !  d0    parameter winterwerp 2004
-      real(fp) :: flcr !  r     parameter winterwerp 2004
-      real(fp) :: flwsmin !  wsmin parameter winterwerp 2004
-      real(fp) :: bin_cvisco !  proportionality coefficient for Bingham stress depending on Volume concentration
-      real(fp) :: bin_cnvisco !  power of volume concentration yielding particle-particle viscosity
-      real(fp) :: bin_abingh !  relaxation coefficient for equivalent viscosity in Bingham model
       real(fp) :: shbotmin !  minimum height for the bottom layers (sum of all bottom layers)
       real(fp) :: sdzbot !  layer thickness at bed for sediment transport routine
       real(fp) :: sdzintfc !  layer thickness ot the interface
@@ -768,7 +754,6 @@ module morphology_data_module
       logical :: anymud ! Flag to indicate whether a mud fraction is included in the simulation.
       logical :: bsskin ! Flag to indicate whether a bed stress should be computed according to Soulsby 2004
       logical :: spatial_d50 ! Flag to indicate whether the model uses spatially varying D50
-      logical :: falflc ! Flag to indicate whether the fall velocity is computed according to winterwerp 2004 or not
       logical :: stress_strain_relation ! Flag to indicate whether a non-Newtonina rheological model should be used. This flag replaces the bingham flag
       logical :: shear_settling ! Flag to indicate whether the fall velocity of sand is computed according to the shear settling formulation (dependent on mud concentration)
       logical :: vmudToVicuv ! True: Add min(vicmud,cellsize) to vicuv, only when stress_strain_relation = true
@@ -1431,20 +1416,6 @@ contains
       sedpar%flsdia = ' '
       sedpar%flsmdc = ' '
       sedpar%flspmc = ' '
-      sedpar%flcnf = 0.0_fp
-      sedpar%pow_bng_mix = 0.0_fp
-      sedpar%pow_bng_silt = 0.0_fp
-      sedpar%pow_rich_zaki = 0.0_fp
-      sedpar%flcnf_floc = 0.0_fp
-      sedpar%flck2 = 0.0_fp
-      sedpar%flck3 = 0.0_fp
-      sedpar%flck4 = 0.0_fp
-      sedpar%flcd0 = 0.0_fp
-      sedpar%flcr = 0.0_fp
-      sedpar%flwsmin = 0.0_fp
-      sedpar%bin_cvisco = 0.0_fp
-      sedpar%bin_cnvisco = 0.0_fp
-      sedpar%bin_abingh = 0.0_fp
       sedpar%shbotmin = 0.0_fp
       sedpar%sdzbot = 0.0_fp
       sedpar%sdzintfc = 0.0_fp
