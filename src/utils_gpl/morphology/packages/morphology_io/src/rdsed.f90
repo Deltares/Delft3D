@@ -44,8 +44,8 @@ contains
 
 subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
                & lsedtot   ,lstsci    ,ltur      ,namcon    ,iopsus    , &
-               & nmlb      ,nmub      ,filsed    ,sed_ptr   , &
-               & sedpar    ,trapar    ,griddim   )
+               & nmlb      ,nmub      ,kmax      ,filsed    ,sed_ptr   , &
+               & slu_ptr   ,sedpar    ,trapar    ,griddim   )
 !!--description-----------------------------------------------------------------
 !
 ! Read sediment parameters from an input file
@@ -81,6 +81,7 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
     integer                            , pointer :: nmudfrac
     integer                            , pointer :: sc_mudfac
     logical          , dimension(:)    , pointer :: cmpupdfrac
+    integer                            , pointer :: rheologymodel
     real(fp)         , dimension(:)    , pointer :: tpsnumber
     real(fp)         , dimension(:)    , pointer :: rhosol
     real(fp)         , dimension(:,:,:), pointer :: logseddia
@@ -101,6 +102,14 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
     real(fp)         , dimension(:)    , pointer :: tcguni
     real(fp)         , dimension(:)    , pointer :: mudcnt
     real(fp)         , dimension(:)    , pointer :: pmcrit
+    real(fp)         , dimension(:,:)  , pointer :: rhocf
+    real(fp)         , dimension(:,:)  , pointer :: cfvic
+    real(fp)         , dimension(:,:)  , pointer :: cfmu
+    real(fp)         , dimension(:,:)  , pointer :: xmu
+    real(fp)         , dimension(:,:)  , pointer :: cfty
+    real(fp)         , dimension(:,:)  , pointer :: cftau
+    real(fp)         , dimension(:,:)  , pointer :: tyield
+    real(fp)         , dimension(:,:)  , pointer :: taubh
     integer          , dimension(:)    , pointer :: nseddia
     integer          , dimension(:)    , pointer :: sedtyp
     integer          , dimension(:)    , pointer :: tratyp
@@ -145,8 +154,10 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
     integer                                  , intent(out) :: iopsus
     integer                                  , intent(in)  :: nmlb
     integer                                  , intent(in)  :: nmub
+    integer                                  , intent(in)  :: kmax
     character(len=*)                         , intent(in)  :: filsed
     type(tree_data)                          , pointer     :: sed_ptr
+    type(tree_data)                          , pointer     :: slu_ptr
     type(sedpar_type)                        , pointer     :: sedpar
     type(trapar_type)                        , pointer     :: trapar
     type(griddimtype)             , target   , intent(in)  :: griddim
@@ -191,6 +202,7 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
 !
     csoil                => sedpar%csoil
     mdcuni               => sedpar%mdcuni
+    rheologymodel        => sedpar%rheologymodel
     kssilt               => sedpar%kssilt
     kssand               => sedpar%kssand
     sc_cmf1              => sedpar%sc_cmf1
@@ -249,6 +261,7 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
     fmttmp   = 'formatted'
     !
     istat = 0
+    !
     if (.not. associated(sedpar%sedd50)) then
        !
        ! allocation of namsed, rhosol, sedtyp and tratyp have been allocated in count_sed routine
@@ -287,6 +300,8 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
        !
        if (istat==0) allocate (sedpar%namclay   (          max(1,lsed)), stat = istat)
        if (istat==0) allocate (sedpar%flocsize  (          max(1,lsed)), stat = istat)
+       !
+       ! Allocation of arrays rhocf and cfvic is after reading the value of parameter stress_strain_relation
        !
        if (istat/=0) then
           errmsg = 'RDSED: memory alloc error'
@@ -403,6 +418,11 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           nmudfrac = nmudfrac + 1
        endif
     enddo
+    !
+    ! Slurry
+    !
+    sedpar%shear_settling = .false.
+    sedpar%vicThresh     = 1.0e10_fp
     !
     ! Check version number of sed input file
     !
@@ -608,6 +628,166 @@ subroutine rdsed(lundia    ,error     ,lsal      ,ltem      ,lsed      , &
           endif
           !
           call prop_get(sed_ptr, 'SedimentOverall', 'CritFluffFactor', sc_flcf)
+       endif
+       !
+       if (sedpar%stress_strain_relation) then
+          !
+          ! Check version number of slurry input file
+          !
+          versionstring = ' '
+          call prop_get(slu_ptr, 'SlurryFileInformation', 'FileVersion', versionstring)
+          if (versionstring /= '01.00') then
+             errmsg = 'Unexpected version number of Slurry file. Expecting "01.00"'
+             call write_error(errmsg, unit=lundia)
+             error = .true.
+             return
+          endif
+          !
+          ! The stressStrainRelation flag can disable the slurry code path even when a slurry file is specified.
+          !
+          call prop_get(slu_ptr, 'Slurry', 'stressStrainRelation', sedpar%stress_strain_relation)
+       endif
+       !
+       if (sedpar%stress_strain_relation) then
+          !
+          if (istat==0) allocate (sedpar%phiclay   (nmlb:nmub            ,kmax), stat = istat)
+          if (istat==0) allocate (sedpar%phisand   (nmlb:nmub            ,kmax), stat = istat)
+          !
+          ! Some output parameters
+          !
+          allocate (sedpar%xmu   (nmlb:nmub,kmax), stat = istat)
+          allocate (sedpar%tyield(nmlb:nmub,kmax), stat = istat)
+          allocate (sedpar%taubh (nmlb:nmub,kmax), stat = istat)
+          xmu           => sedpar%xmu
+          tyield        => sedpar%tyield
+          taubh         => sedpar%taubh
+          xmu   (:,:) = -999.0_fp
+          tyield(:,:) = -999.0_fp
+          taubh (:,:) = -999.0_fp
+          !
+          ! Slurry
+          !
+          call prop_get(slu_ptr, 'Slurry', 'shearSettling', sedpar%shear_settling)
+          call prop_get(slu_ptr, 'Slurry', 'vicThresh'    , sedpar%vicThresh)
+          !
+          ! Rheology (Jill Hanssen's work)
+          !
+          allocate (sedpar%rhocf (nmlb:nmub,kmax), stat = istat)
+          allocate (sedpar%cfvic (nmlb:nmub,kmax), stat = istat)
+          allocate (sedpar%cfmu  (nmlb:nmub,kmax), stat = istat)
+          allocate (sedpar%cfty  (nmlb:nmub,kmax), stat = istat)
+          allocate (sedpar%cftau (nmlb:nmub,kmax), stat = istat)
+          rhocf         => sedpar%rhocf
+          cfvic         => sedpar%cfvic
+          cfmu          => sedpar%cfmu
+          cfty          => sedpar%cfty
+          cftau         => sedpar%cftau
+          rhocf (:,:) = -999.0_fp
+          cfvic (:,:) = -999.0_fp
+          cfmu  (:,:) = -999.0_fp
+          cfty  (:,:) = -999.0_fp
+          cftau (:,:) = -999.0_fp
+          !
+          ! Shear settling
+          !
+          sedpar%SluSettParam1 = 1.0_fp
+          call prop_get(slu_ptr, 'Slurry', 'SluSettParam1', sedpar%SluSettParam1)
+          sedpar%SluSettParam2 = 2.0_fp
+          call prop_get(slu_ptr, 'Slurry', 'SluSettParam2', sedpar%SluSettParam2)
+          sedpar%Shearsettle_w_opt = 1  !% Arno's formula 1, Han's formula 2;
+          call prop_get(slu_ptr, 'Slurry', 'Shearsettle_w_opt', sedpar%Shearsettle_w_opt)
+          select case (sedpar%Shearsettle_w_opt)
+          case (1)
+             call write_warning('Settling velocity formula of Talmon is used!', unit=lundia)
+          case (2)
+             call write_warning('Settling velocity formula of Winterwerp is used!', unit=lundia)
+          case default
+             call write_error('Value of keyword "Shearsettle_w_opt" must be equal to 1 or 2.', unit=lundia)
+             error = .true.
+             return
+          end select
+          !
+          ! Rheology
+          !
+          rec = 'dummy'
+          rheologymodel = RHEOLOGY_DEFAULT
+          call prop_get(slu_ptr, 'Slurry', 'rheology', rec)
+          call str_lower(rec)
+          if (rec /= 'dummy') then
+             if (rec == 'winterwerp_kranenburg') then
+                rheologymodel = RHEOLOGY_WINTERWERP_KRANENBURG
+             elseif (rec == 'jacobs_vankesteren') then
+                rheologymodel = RHEOLOGY_JACOBS_VANKESTEREN
+             elseif (rec == 'thomas') then
+                rheologymodel = RHEOLOGY_THOMAS
+             else
+                errmsg = 'Value of keyword "rheology" must be equal to "Winterwerp_Kranenburg", "Jacobs_vanKesteren" or "Thomas"'
+                call write_error(errmsg, unit=lundia)
+                error = .true.
+                return
+             endif
+          endif
+          !
+          ! rheologymodel= Winterwerp_Kranenburg: Read related parameters
+          !
+          if (rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
+             sedpar%rheo_phisim = 0.6_fp
+             call prop_get(slu_ptr, 'Winterwerp_Kranenburg', 'phisim', sedpar%rheo_phisim)
+             sedpar%rheo_ayield = 729884.0_fp
+             call prop_get(slu_ptr, 'Winterwerp_Kranenburg', 'ayield', sedpar%rheo_ayield)
+             sedpar%rheo_frcdim = 2.6426_fp
+             call prop_get(slu_ptr, 'Winterwerp_Kranenburg', 'frcdim', sedpar%rheo_frcdim)
+             sedpar%rheo_bety = 0.2752_fp
+             call prop_get(slu_ptr, 'Winterwerp_Kranenburg', 'bety', sedpar%rheo_bety)
+             sedpar%rheo_avic = 931.86_fp
+             call prop_get(slu_ptr, 'Winterwerp_Kranenburg', 'avic', sedpar%rheo_avic)
+             sedpar%rheo_powa = 3.65_fp
+             call prop_get(slu_ptr, 'Winterwerp_Kranenburg', 'powa', sedpar%rheo_powa)
+             sedpar%rheo_betv = 0.2752_fp
+             call prop_get(slu_ptr, 'Winterwerp_Kranenburg', 'betv', sedpar%rheo_betv)
+             sedpar%rheo_shrco = 5.0e6_fp
+             call prop_get(slu_ptr, 'Winterwerp_Kranenburg', 'shrco', sedpar%rheo_shrco)
+          endif
+          !
+          ! rheologymodel= Jacobs_vanKesteren: Read related parameters
+          !
+          if (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
+             sedpar%rheo_phisim = 0.6_fp
+             call prop_get(slu_ptr, 'Jacobs_vanKesteren', 'phisim', sedpar%rheo_phisim)
+             sedpar%rheo_ayield = 4.167_fp
+             call prop_get(slu_ptr, 'Jacobs_vanKesteren', 'ayield', sedpar%rheo_ayield)
+             sedpar%rheo_powyie = -0.14_fp
+             call prop_get(slu_ptr, 'Jacobs_vanKesteren', 'powyie', sedpar%rheo_powyie)
+             sedpar%rheo_bety = 0.2752_fp
+             call prop_get(slu_ptr, 'Jacobs_vanKesteren', 'bety', sedpar%rheo_bety)
+             sedpar%rheo_avic = 0.043_fp
+             call prop_get(slu_ptr, 'Jacobs_vanKesteren', 'avic', sedpar%rheo_avic)
+             sedpar%rheo_powvic = -0.73_fp
+             call prop_get(slu_ptr, 'Jacobs_vanKesteren', 'powvic', sedpar%rheo_powvic)
+             sedpar%rheo_betv = 0.2752_fp
+             call prop_get(slu_ptr, 'Jacobs_vanKesteren', 'betv', sedpar%rheo_betv)
+             sedpar%rheo_shrco = 5000.0_fp
+             call prop_get(slu_ptr, 'Jacobs_vanKesteren', 'shrco', sedpar%rheo_shrco)
+          endif
+          !
+          ! rheologymodel= Thomas: Read related parameters
+          !
+          if (rheologymodel == RHEOLOGY_THOMAS) then
+             sedpar%rheo_phisim = 0.6_fp
+             call prop_get(slu_ptr, 'Thomas', 'phisim', sedpar%rheo_phisim)
+             sedpar%rheo_ayield = 7.45E5_fp
+             call prop_get(slu_ptr, 'Thomas', 'ayield', sedpar%rheo_ayield)
+             sedpar%rheo_powyie = 5.61_fp
+             call prop_get(slu_ptr, 'Thomas', 'powyie', sedpar%rheo_powyie)
+             sedpar%rheo_yieldk = 1.5_fp
+             call prop_get(slu_ptr, 'Thomas', 'yieldk', sedpar%rheo_yieldk)
+             sedpar%rheo_bvic = 17.7_fp
+             call prop_get(slu_ptr, 'Thomas', 'bvic', sedpar%rheo_bvic)
+             sedpar%rheo_visck = 1.25_fp
+             call prop_get(slu_ptr, 'Thomas', 'visck', sedpar%rheo_visck)
+             sedpar%rheo_shrco = 5000.0_fp
+             call prop_get(slu_ptr, 'Thomas', 'shrco', sedpar%rheo_shrco)
+          endif
        endif
        !
        do l = 1, lsedtot
@@ -1253,7 +1433,7 @@ end subroutine opensedfil
 
 
 subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
-                 & iopsus    ,sedpar    ,trapar    ,cmpupd    )
+                 & iopsus    ,rhow      ,ag        ,sedpar    ,trapar    ,cmpupd    )
 !!--description-----------------------------------------------------------------
 !
 ! Report sediment parameter to diag file
@@ -1276,6 +1456,8 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
     integer                                                :: lundia  !< Unit number of diagnostic file
     logical                                  , intent(in)  :: cmpupd  !< Indicates whether main flag for bed composition updating is switched on
     logical                                  , intent(out) :: error   !< Flag=TRUE if an error is encountered
+    real(fp), intent(in) :: rhow !< water density [kg/m3]
+    real(fp), intent(in) :: ag !< acceleration of gravity [m/s2]
     type(sedpar_type)                        , pointer     :: sedpar
     type(trapar_type)                        , pointer     :: trapar
 !
@@ -1333,6 +1515,8 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
     real(fp)                  :: logsedd50
     real(fp)                  :: rmissval
     real(fp)                  :: xxinv               !< Help var. [1/xx or 1/(1-xx) in log unif distrib.]
+    real(fp)                  :: taubin
+    real(fp)                  :: sedsg       ! Temporary storage for geometric standard deviation
     real(fp)                  :: xm
     logical                   :: cmpupdall           !< flag indicating whether bed composition is updated for all fractions
     character(45)             :: txtput1
@@ -1494,6 +1678,12 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
        txtput1 = 'Critical fluff layer coverage factor'
        write (lundia, '(2a,f12.6)') txtput1,':', sc_flcf
     endif
+
+    if (sedpar%stress_strain_relation) then
+       txtput1 = 'Non-Newtonian rheological model used'
+       write (lundia, '(a)') txtput1
+    endif
+    !
     if (sedpar%flnrd(0) /= ' ') then
        txtput1 = '1D nodal relations for bed/total load'
        write (lundia, '(3a)') txtput1, ':  ', trim(sedpar%flnrd(0))
@@ -1996,12 +2186,80 @@ subroutine echosed(lundia    ,error     ,lsed      ,lsedtot   , &
              write (lundia, '(2a,i0,a)') txtput1, ':  UNKNOWN (',iform_settle(l),')'
           end select
        endif
-
+       !
        if (sedpar%flnrd(l) /= ' ') then
           txtput1 = '  1D nodal relations for bed/total load'
           write (lundia, '(3a)') txtput1, ':  ', trim(sedpar%flnrd(l))
        endif
     enddo
+    if (sedpar%shear_settling) then
+       write (lundia, '(a)') 'SLURRY: Fall velocity of sand is computed according to the shear settling formulation (dependent on mud concentration)'
+    endif
+    !
+    ! Rheology
+    !
+    if (sedpar%stress_strain_relation) then
+       txtput1 = 'rheology'
+       txtput2 = 'not specified'
+       if (sedpar%rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
+          txtput2 = 'Winterwerp_Kranenburg'
+       elseif (sedpar%rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
+          txtput2 = 'Jacobs_vanKesteren'
+       elseif (sedpar%rheologymodel == RHEOLOGY_THOMAS) then
+          txtput2 = 'Thomas'
+       endif
+       write (lundia, '(3a)') txtput1, ': ', trim(txtput2)
+       if (sedpar%rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
+          txtput1 = '  phisim'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_phisim
+          txtput1 = '  ayield'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_ayield
+          txtput1 = '  frcdim'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_frcdim
+          txtput1 = '  bety'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_bety
+          txtput1 = '  avic'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_avic
+          txtput1 = '  powa'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_powa
+          txtput1 = '  betv'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_betv
+          txtput1 = '  shrco'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_shrco
+       elseif (sedpar%rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
+          txtput1 = '  phisim'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_phisim
+          txtput1 = '  ayield'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_ayield
+          txtput1 = '  powyie'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_powyie
+          txtput1 = '  bety'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_bety
+          txtput1 = '  avic'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_avic
+          txtput1 = '  powvic'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_powvic
+          txtput1 = '  betv'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_betv
+          txtput1 = '  shrco'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_shrco
+       elseif (sedpar%rheologymodel == RHEOLOGY_THOMAS) then
+          txtput1 = '  phisim'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_phisim
+          txtput1 = '  ayield'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_ayield
+          txtput1 = '  powyie'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_powyie
+          txtput1 = '  yieldk'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_yieldk
+          txtput1 = '  bvic'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_bvic
+          txtput1 = '  visck'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_visck
+          txtput1 = '  shrco'
+          write (lundia, '(2a,e12.4)') txtput1, ':', sedpar%rheo_shrco
+       endif
+    endif
     !
     write (lundia, '(a)') '*** End    of sediment input'
     write (lundia, *)

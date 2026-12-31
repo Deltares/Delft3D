@@ -1,0 +1,579 @@
+subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
+                & lsed      ,icx       ,icy       , &
+                & kcs       ,kfs       ,dudz      ,dvdz      ,u1        , &
+                & v1        ,vicmud    ,thick     ,rhowat    ,rho       , &
+                & r1        ,dps       ,s1        ,gdp       )
+!----- GPL ---------------------------------------------------------------------
+!
+!  Copyright (C)  Stichting Deltares, 2011-2023.                                
+!                                                                               
+!  This program is free software: you can redistribute it and/or modify         
+!  it under the terms of the GNU General Public License as published by         
+!  the Free Software Foundation version 3.                                      
+!                                                                               
+!  This program is distributed in the hope that it will be useful,              
+!  but WITHOUT ANY WARRANTY; without even the implied warranty of               
+!  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the                
+!  GNU General Public License for more details.                                 
+!                                                                               
+!  You should have received a copy of the GNU General Public License            
+!  along with this program.  If not, see <http://www.gnu.org/licenses/>.        
+!                                                                               
+!  contact: delft3d.support@deltares.nl                                         
+!  Stichting Deltares                                                           
+!  P.O. Box 177                                                                 
+!  2600 MH Delft, The Netherlands                                               
+!                                                                               
+!  All indications and logos of, and references to, "Delft3D" and "Deltares"    
+!  are registered trademarks of Stichting Deltares, and remain the property of  
+!  Stichting Deltares. All rights reserved.                                      
+!                                                                               
+!-------------------------------------------------------------------------------
+!
+!
+!!--description-----------------------------------------------------------------
+!
+!             Module: Subroutine BNGHAM
+!           Function: Copied from subroutine STRENGTH
+!
+!                     Equivalent kinematic viscosity of fluid mud
+!                     Eq. B.33 in Ph.D. Thesis of Han Winterwerp.
+!
+!        Method used: VICMUD is defined at layer interfaces of the
+!               Date: 1-05-2006
+!                     15-8-2014  Correction for more than 1 fraction (cohesive and/or non-cohesive)
+!                                index 1 replaced by lsed 
+!         Initial Programmer: R.E. Uittenbogaard in prototype in 1DV.
+!
+!!--pseudo code and references--------------------------------------------------
+! NONE
+!!--declarations----------------------------------------------------------------
+    use precision
+    use m_mathconstants, only: EPS_FP
+    use globaldata
+    use sediment_basics_module
+    use morphology_data_module
+    !
+    implicit none
+    !
+    type(globdat),target :: gdp
+    !
+    ! The following list of pointer parameters is used to point inside the gdp structure
+    !
+    integer                           , pointer :: lundia
+    integer                           , pointer :: rheologymodel
+    integer         , dimension(:)    , pointer :: sedtyp
+    real(fp)                          , pointer :: power
+    real(fp)        , dimension(:)    , pointer :: rhosol
+    real(fp)        , dimension(:,:)  , pointer :: rhocf
+    real(fp)        , dimension(:,:)  , pointer :: cfvic
+    real(fp)        , dimension(:,:)  , pointer :: cfmu
+    real(fp)        , dimension(:,:)  , pointer :: xmu
+    real(fp)        , dimension(:,:)  , pointer :: cfty
+    real(fp)        , dimension(:,:)  , pointer :: cftau
+    real(fp)        , dimension(:,:)  , pointer :: tyield
+    real(fp)        , dimension(:,:)  , pointer :: taubh
+    real(fp)                          , pointer :: frcdim
+    real(fp)                          , pointer :: powa
+    real(fp)                          , pointer :: phisim
+    real(fp)                          , pointer :: betv
+    real(fp)                          , pointer :: bety
+    real(fp)                          , pointer :: ayield
+    real(fp)                          , pointer :: yieldk
+    real(fp)                          , pointer :: watmu
+    real(fp)                          , pointer :: avic
+    real(fp)                          , pointer :: bvic
+    real(fp)                          , pointer :: visck
+    real(fp)                          , pointer :: shrco
+    real(fp)        , dimension(:,:)  , pointer :: phiclay
+    real(fp)        , dimension(:,:)  , pointer :: phisand
+    !
+! Global variables
+!
+    integer                                                 , intent(in)  :: j      !  Begin pointer for arrays which have been transformed into 1D arrays. Due to the shift in the 2nd (M-) index, J = -2*NMAX + 1
+    integer                                                 , intent(in)  :: kmax   !  Description and declaration in iidim.f90
+    integer                                                 , intent(in)  :: lsed   !  Description and declaration in iidim.f90
+    integer                                                 , intent(in)  :: icx    !  Description and declaration in iidim.f90
+    integer                                                 , intent(in)  :: icy    !  Description and declaration in iidim.f90
+    integer                                                 , intent(in)  :: lstsci !  Description and declaration in iidim.f90
+    integer                                                 , intent(in)  :: nmmax  !  Description and declaration in dimens.igs
+    integer                                                 , intent(in)  :: nmmaxj !  Description and declaration in dimens.igs
+    integer , dimension(gdp%d%nmlb:gdp%d%nmub)              , intent(in)  :: kcs    !  Description and declaration in iidim.f90
+    integer , dimension(gdp%d%nmlb:gdp%d%nmub)              , intent(in)  :: kfs    !  Description and declaration in iidim.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax, lstsci), intent(in)  :: r1     !  Description and declaration in esm_alloc_real.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: vicmud
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: dudz   !  Description and declaration in rjdim.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: dvdz   !  Description and declaration in rjdim.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: u1     !  Description and declaration in rjdim.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: v1     !  Description and declaration in rjdim.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: rhowat !  Description and declaration in rjdim.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: rho    !  Description and declaration in esm_alloc_real.f90
+    real(fp), dimension(kmax)                               , intent(in)  :: thick  !  Description and declaration in rjdim.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)              , intent(in)  :: s1
+    real(hp), dimension(gdp%d%nmlb:gdp%d%nmub)              , intent(in)  :: dps
+!
+! Local variables
+!
+    integer                             :: ised
+    integer                             :: istat
+    integer                             :: k
+    integer                             :: k0
+    integer                             :: ku
+    integer                             :: kd
+    integer                             :: lst
+    integer                             :: nm
+    integer                             :: nmd
+    integer                             :: ndm
+    integer                             :: nmu
+    integer                             :: num
+    integer                             :: claycnt
+    integer                             :: silcnt
+    integer                             :: sandcnt
+    real(fp)                            :: actcl
+    real(fp)                            :: cl1
+    real(fp)                            :: cl2
+    real(fp)                            :: h1
+    real(fp)                            :: depth
+    real(fp)                            :: mass_conc_clay
+    real(fp)                            :: mass_conc_sand
+    real(fp)                            :: powyie        ! Corresponds with "beta_y" in Hugo's overview
+    real(fp)                            :: powvic
+    real(fp)                            :: powshr
+    real(fp)                            :: rhosol_clay
+    real(fp)                            :: rhosol_sand
+    real(fp)                            :: rhoclay
+    real(fp)                            :: rhosand
+    real(fp)                            :: rhosolids
+    real(fp)                            :: visbin
+    real(fp)                            :: taubin
+    real(fp)                            :: cgel
+    real(fp)                            :: ts
+    real(fp)                            :: volk
+    !real(fp)                            :: wku
+    !real(fp)                            :: wkk
+    real(fp)                            :: wlo
+    real(fp)                            :: conlin     ! Corresponds with "lambda" in Hugo's overview
+    real(fp)                            :: shear
+    real(fp)                            :: solfri
+    real(fp)                            :: ssinvi
+    real(fp)                            :: ssinyi
+    real(fp)                            :: xmu1
+    real(fp)                            :: xmu2
+    real(fp)                            :: xmu3
+    real(fp)                            :: xmusol
+    real(fp)                            :: xmuwat
+    real(fp)                            :: cffrci
+    real(fp)                            :: siinyi
+    real(fp)                            :: siinvi
+    real(fp)                            :: rhocfi
+    real(fp)                            :: actyiei
+    real(fp)                            :: cfactyi
+    real(fp)                            :: cfactvi
+    real(fp)                            :: actvii
+    real(fp)                            :: cfmuwa
+    real(fp)                            :: cfmuso
+    real(fp)                            :: cl3
+    real(fp)                            :: cfclin
+    real(fp)                            :: cfsafi
+    real(fp)                            :: phicli
+    real(fp)                            :: cfty1
+    real(fp)                            :: ty1
+    real(fp)                            :: safri
+    real(fp)                            :: phisoi
+    real(fp)                            :: part1
+    real(fp)                            :: part2
+    real(fp), dimension(:), allocatable :: rhoint
+    real(fp), dimension(:), allocatable :: zkcs
+    real(fp), dimension(:), allocatable :: zkw
+    real(fp), dimension(:), allocatable :: wup
+    real(fp), dimension(:), allocatable :: volcon
+    real(fp), dimension(:), allocatable :: phisol
+    real(fp), dimension(:), allocatable :: solfrac
+    real(fp), dimension(:), allocatable :: ssinfy
+    real(fp), dimension(:), allocatable :: ssinfv
+    real(fp), dimension(:), allocatable :: cffrc
+    real(fp), dimension(:), allocatable :: siinfy
+    real(fp), dimension(:), allocatable :: siinfv
+    real(fp), dimension(:), allocatable :: cfsafr
+    real(fp), dimension(:), allocatable :: safrc
+    real(fp), dimension(:), allocatable :: actyie
+    real(fp), dimension(:), allocatable :: actvic
+    real(fp), dimension(:), allocatable :: cfacty
+    real(fp), dimension(:), allocatable :: cfactv
+!
+!! executable statements -------------------------------------------------------
+!
+    lundia              => gdp%gdinout%lundia
+    rheologymodel       => gdp%gdsedpar%rheologymodel
+    sedtyp              => gdp%gdsedpar%sedtyp
+    rhosol              => gdp%gdsedpar%rhosol
+    rhocf               => gdp%gdsedpar%rhocf
+    cfvic               => gdp%gdsedpar%cfvic
+    cfmu                => gdp%gdsedpar%cfmu
+    xmu                 => gdp%gdsedpar%xmu
+    cfty                => gdp%gdsedpar%cfty
+    cftau               => gdp%gdsedpar%cftau
+    tyield              => gdp%gdsedpar%tyield
+    taubh               => gdp%gdsedpar%taubh
+    frcdim              => gdp%gdsedpar%rheo_frcdim
+    powa                => gdp%gdsedpar%rheo_powa
+    phisim              => gdp%gdsedpar%rheo_phisim
+    betv                => gdp%gdsedpar%rheo_betv
+    bety                => gdp%gdsedpar%rheo_bety
+    ayield              => gdp%gdsedpar%rheo_ayield
+    yieldk              => gdp%gdsedpar%rheo_yieldk
+    watmu               => gdp%gdsedpar%rheo_watmu
+    avic                => gdp%gdsedpar%rheo_avic
+    bvic                => gdp%gdsedpar%rheo_bvic
+    visck               => gdp%gdsedpar%rheo_visck
+    shrco               => gdp%gdsedpar%rheo_shrco
+    phiclay             => gdp%gdsedpar%phiclay
+    phisand             => gdp%gdsedpar%phisand
+    !
+    allocate(rhoint  (0:kmax), stat=istat)
+    allocate(zkcs    (1:kmax), stat=istat)
+    allocate(zkw     (0:kmax), stat=istat)
+    allocate(wup     (0:kmax), stat=istat)
+    allocate(volcon  (0:kmax), stat=istat)
+    allocate(phisol  (0:kmax), stat=istat)
+    allocate(solfrac (0:kmax), stat=istat)
+    allocate(ssinfy  (0:kmax), stat=istat)
+    allocate(ssinfv  (0:kmax), stat=istat)
+    allocate(cffrc   (0:kmax), stat=istat)
+    allocate(siinfy  (0:kmax), stat=istat)
+    allocate(siinfv  (0:kmax), stat=istat)
+    allocate(cfsafr  (0:kmax), stat=istat)
+    allocate(safrc   (0:kmax), stat=istat)
+    allocate(actyie  (0:kmax), stat=istat)
+    allocate(actvic  (0:kmax), stat=istat)
+    allocate(cfacty  (0:kmax), stat=istat)
+    allocate(cfactv  (0:kmax), stat=istat)
+    !
+    lst = max(gdp%d%lsal,gdp%d%ltem)
+    !
+    ! Carrier fluid is based on water and cohesive sediments:
+    ! Use arrays rhocf and cfvic
+    ! See Jill::unesco and Jill::cflvic
+    !
+    do nm =1, nmmax
+       do k = 1, kmax
+          rhocf(nm,k) = rhowat(nm,k)
+       enddo
+    enddo
+    cfvic = 0.0_fp
+    !
+    if (rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
+       powyie = 2.0_fp / (3.0_fp-frcdim)
+       powvic = 2.0_fp * (powa+1.0_fp) / 3.0_fp
+       powshr = ((powa+1.0_fp)*(3.0_fp-frcdim)) / 3.0_fp
+       cl1    = 1.0_fp/3.0_fp
+    elseif (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
+       powyie = gdp%gdsedpar%rheo_powyie
+       powvic = gdp%gdsedpar%rheo_powvic
+       cl1    = 1.0_fp/3.0_fp
+    elseif (rheologymodel == RHEOLOGY_THOMAS) then
+       powyie = gdp%gdsedpar%rheo_powyie
+       !
+       ! Is this correct? Yes, it seems correct: The carrierfluid does not contain sand
+       cfsafr = 0.0_fp
+    endif
+    !
+    rhosol_clay = 0.0_fp
+    rhosol_sand = 0.0_fp
+    claycnt   = 0
+    silcnt    = 0
+    sandcnt   = 0
+    do ised = 1, lsed
+       if (sedtyp(ised) == SEDTYP_SAND) then
+          sandcnt = sandcnt + 1
+          rhosol_sand = rhosol_sand + rhosol(ised)
+       endif
+       if (sedtyp(ised) == SEDTYP_CLAY) then
+          claycnt = claycnt + 1
+          rhosol_clay = rhosol_clay + rhosol(ised)
+       endif
+    enddo
+    rhosol_sand = rhosol_sand / real(max(1,sandcnt),fp)
+    rhosol_clay = rhosol_clay / real(max(1,claycnt),fp)
+    !
+    do nm =1, nmmax
+      nmu = nm + icx
+      num = nm + icy
+      nmd = nm - icx
+      ndm = nm - icy
+
+      if (kfs(nm)==1 .and. kcs(nm)<=2) then
+        !
+        !
+        ! Define z-levels of w-points in the conventional Sigma system:
+        ! ZKW(0)= free surface and ZKW(Kmax) = bottom
+        !
+        h1         = max(s1(nm)+real(dps(nm),fp),0.01_fp)
+        zkw(0)     = s1(nm)
+        do k = 1,kmax
+           zkw(k)  = zkw(k-1)-thick(k)*h1
+        enddo
+        zkw(kmax) = -real(dps(nm),fp) ! for accuracy only
+        !
+        ! Define z-levels of concentration-points
+        !
+        zkcs(1)    = s1(nm)-0.5*thick(1)*h1
+        do k = 2,kmax
+           zkcs(k)  = zkcs(k-1)-0.5*(thick(k)+thick(k-1))*h1
+        enddo
+        !
+        do k = 1, kmax
+           ! Stress following Bingham model for mud
+           !
+           vicmud(nm,0)    = 0.0_fp
+           !
+           ku  = min(k+1, kmax)
+           wup(k)  = thick(k) / (thick(k)+thick(ku))
+           wlo  = 1.0_fp - wup(k)
+           if (k == kmax) then
+              mass_conc_clay   = 0.0_fp
+              mass_conc_sand   = 0.0_fp
+              rhoint(kmax) = rho(nm,kmax)
+              do ised = 1, lsed
+                 if (sedtyp(ised) == SEDTYP_SAND) then
+                    mass_conc_sand = mass_conc_sand + r1(nm,kmax,lst+ised)
+                 endif
+                 if (sedtyp(ised) == SEDTYP_CLAY) then
+                    mass_conc_clay = mass_conc_clay + r1(nm,kmax,lst+ised)
+                    !
+                    ! Contribution of this clay constituent to the density of the carrier fluid
+                    !
+                    rhocf(nm,k) = rhocf(nm,k) + r1(nm,kmax,lst+ised) * (1.0_fp - rhowat(nm,kmax)/rhosol(ised))
+                 endif
+              enddo
+              ! based on no slip condition at the bed
+              dudz(nm,kmax) = 2.0_fp * u1(nm,kmax) / (thick(kmax)*h1)
+              dvdz(nm,kmax) = 2.0_fp * v1(nm,kmax) / (thick(kmax)*h1)
+           else
+              !
+              ! k /= kmax
+              !
+              mass_conc_clay = 0.0_fp
+              mass_conc_sand = 0.0_fp
+              do ised = 1, lsed
+                 if (sedtyp(ised) == SEDTYP_SAND) then
+                    mass_conc_sand = mass_conc_sand + wlo*r1(nm,k,lst+ised) + wup(k)*r1(nm,ku,lst+ised)
+                 endif
+                 if (sedtyp(ised) == SEDTYP_CLAY) then
+                    mass_conc_clay = mass_conc_clay + wlo*r1(nm,k,lst+ised) + wup(k)*r1(nm,ku,lst+ised)
+                    !
+                    ! Contribution of this clay constituent to the density of the carrier fluid
+                    !
+                    rhocf(nm,k) = rhocf(nm,k) + (wlo*r1(nm,k,lst+ised)+wup(k)*r1(nm,ku,lst+ised)) * (1.0_fp - rhowat(nm,k)/rhosol(ised))
+                 endif
+              enddo
+              !
+              ! Linear interpolation of RHOWAT in Concentration points in the conventional U-Sigma system
+              ! to w-point of the convential U-Sigma system:
+              !
+              rhoint(k)   = wlo*rho(nm,k) + wup(k)*rho(nm,ku)
+           endif
+           !
+           mass_conc_clay = max (0.0_fp,mass_conc_clay)
+           mass_conc_sand = max (0.0_fp,mass_conc_sand)
+           !
+           ! clayint/rhosol_clay => Jill::unesco::phicl
+           ! sandint/rhosol_sand => Jill::unesco::phisa
+           !
+           phiclay(nm,k) = mass_conc_clay / max(rhosol_clay , EPS_FP)
+           phisand(nm,k) = mass_conc_sand / max(rhosol_sand , EPS_FP)
+           ! the Bingham model including viscosity of the mixture:
+           !
+           ! volcon => Jill::mudvic::phiss
+           !
+           volcon(k) = 0.0_fp
+           if (sandcnt > 0) then
+              volcon(k) = volcon(k) + phisand(nm,k)
+           endif
+           phisol(k) = volcon(k)
+           if (claycnt > 0) then
+              phisol(k) = phisol(k) + phiclay(nm,k)
+           endif
+        enddo !k-loop
+        !
+        do k = 1, kmax
+           if (rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
+              solfrac(k) = phiclay(nm,k) / (1.0_fp-volcon(k))
+              !
+              ! Linear concentration sand
+              !
+              if (volcon(k) == 0) then
+                  conlin = 0
+              else
+                 cl2 = ((phisim/volcon(k))**cl1) - 1.0_fp
+                 conlin = 1.0_fp / cl2
+              endif
+              ssinfy(k) = exp(bety*conlin)
+              ssinfv(k) = exp(betv*conlin)
+              cffrc(k)  = phiclay(nm,k)
+              siinfy(k) = 1.0_fp
+              siinfv(k) = 1.0_fp
+           elseif (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
+              ! next line differs from RHEOLOGY_WINTERWERP_KRANENBURG
+              solfrac(k) = (1.0_fp-phisol(k)) / phiclay(nm,k)
+              !
+              ! Linear concentration sand
+              !
+              if (volcon(k) == 0) then
+                 conlin = 0
+              else
+                 cl2 = ((phisim/volcon(k))**cl1) - 1.0_fp
+                 conlin = 1.0_fp / cl2
+              endif
+              ssinfy(k) = exp(bety*conlin)
+              ssinfv(k) = exp(betv*conlin)
+              !
+              rhoclay   = phiclay(nm,k) / (phiclay(nm,k)+phisand(nm,k)) * rhosol_clay
+              rhosand   = phisand(nm,k) / (phiclay(nm,k)+phisand(nm,k)) * rhosol_sand
+              rhosolids = rhoclay + rhosand
+              ! next line differs from RHEOLOGY_WINTERWERP_KRANENBURG
+              cffrc(k)  = (1.0_fp-phiclay(nm,k)) / phiclay(nm,k)
+              siinfy(k) = 1.0_fp
+              siinfv(k) = 1.0_fp
+           elseif (rheologymodel == RHEOLOGY_THOMAS) then
+              safrc(k) = phisand(nm,k) / phisol(k)
+           endif
+        enddo !k-loop
+        !
+        do k = 1, kmax
+           kd = max(1,k)
+           ku = min(k+1,kmax)
+           wlo = 1.0_fp - wup(ku)
+           !
+           solfri = solfrac(kd)*wlo + solfrac(ku)*wup(ku)
+           ssinyi = ssinfy (kd)*wlo + ssinfy (ku)*wup(ku)
+           ssinvi = ssinfv (kd)*wlo + ssinfv (ku)*wup(ku)
+           if (rheologymodel == RHEOLOGY_THOMAS) then
+              cfsafi       = cfsafr (   kd)*wlo + cfsafr (   ku)*wup(ku)
+              safri        = safrc  (   kd)*wlo + safrc  (   ku)*wup(ku)
+              phicli       = phiclay(nm,kd)*wlo + phiclay(nm,ku)*wup(ku)
+              phisoi       = phisol    (kd)*wlo + phisol    (ku)*wup(ku)
+              cfty1        = ayield * ((1.0_fp-cfsafi)*(phicli/(1.0_fp-cfsafi*phicli)))**powyie
+              cfty(nm,k)   = cfty1  * ((1.0_fp-((cfsafi*phicli)/(yieldk*phisim))))**(-2.5_fp)
+              ty1          = ayield * ((1.0_fp-safri)*(phisoi/(1.0_fp-safri*phisoi)))**powyie
+              tyield(nm,k) = ty1    * ((1.0_fp-((safri*phisoi)/(yieldk*phisim))))**(-2.5_fp)
+           else
+              !
+              ! RHEOLOGY_WINTERWERP_KRANENBURG or RHEOLOGY_JACOBS_VANKESTEREN
+              !
+              cffrci = cffrc   (kd)*wlo + cffrc   (ku)*wup(ku)
+              siinyi = siinfy  (kd)*wlo + siinfy  (ku)*wup(ku)
+              if (rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
+                 tyield(nm,k) = ayield*ssinyi*solfri**powyie  ! solfri is different
+                 cfty(nm,k)   = ayield*siinyi*cffrci**powyie
+              elseif (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
+                 tyield(nm,k) = ayield*ssinyi*solfri**powyie   ! solfri is different 
+                 cfty(nm,k)   = ayield*siinyi*cffrci**powyie
+              endif
+              siinvi = siinfv  (kd)*wlo + siinfv  (ku)*wup(ku)
+           endif
+           rhocfi = rhocf(nm,kd)*wlo + rhocf(nm,ku)*wup(ku)
+           !
+           part1=0.5*(dudz(nm,k)+dudz(nmd,k))
+           part2=0.5*(dvdz(nm,k)+dvdz(ndm,k))
+           shear = sqrt(part1**2+part2**2) 
+           if (shear < 1.0e-10_fp) then
+              if (rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
+                 vicmud(nm,k) = 1.0e4_fp
+                 xmuwat       = ssinvi * watmu 
+                 xmusol       = ssinvi * avic * (solfri**powvic) * (shear**(-powshr))
+                 xmu(nm,k)    = xmuwat + xmusol
+                 taubh(nm,k)  = tyield(nm,k) 
+              elseif (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
+                 vicmud(nm,k) = 1.0e4_fp
+                 xmuwat       = ssinvi * watmu
+                 xmusol       = ssinvi * avic * (solfri**powvic)
+                 xmu(nm,k)    = xmuwat + xmusol
+                 taubh(nm,k)  = tyield(nm,k) 
+              elseif (rheologymodel == RHEOLOGY_THOMAS) then
+                 vicmud(nm,k) = 1.0e4_fp
+                 xmu1       = ((cfsafi*phicli)/(1.0_fp-phicli)) / (1.0_fp+((phicli)/(1.0_fp-phicli)))
+                 xmu2       = 1.0_fp - xmu1*(1.0_fp/(visck*phisim))
+                 xmu3       = (xmu2)**(-2.5_fp)
+                 cfmu(nm,k) = (1.0_fp/10.0_fp) * (xmu3) * exp((bvic*(1.0_fp-cfsafi)*(phicli)/(1.0_fp-phicli)))
+              endif
+              cfvic (nm,k) = 1.0e4_fp
+           else
+              if (rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
+                 xmuwat       = ssinvi * watmu 
+                 xmusol       = ssinvi * avic * (solfri**powvic) * (shear**(-powshr))
+                 xmu(nm,k)    = xmuwat + xmusol
+                 taubh(nm,k)  = tyield(nm,k) * (1-exp(-shrco*shear)) + xmu(nm,k)* shear      
+                 vicmud(nm,k) = taubh(nm,k) / shear      
+                 vicmud(nm,k) = vicmud(nm,k) / rhoint(k)
+              elseif (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
+                 xmuwat       = ssinvi * watmu
+                 xmusol       = ssinvi * avic * (solfri**powvic)
+                 xmu(nm,k)    = xmuwat + xmusol
+                 taubh(nm,k)  = tyield(nm,k) * (1-exp(-shrco*shear)) + xmu(nm,k)*shear
+                 vicmud(nm,k) = taubh(nm,k) / shear      
+                 vicmud(nm,k) = vicmud(nm,k) / rhoint(k)
+              elseif (rheologymodel == RHEOLOGY_THOMAS) then
+                 xmu1         = ((safri*phisoi)/(1.0_fp-phisoi)) / (1.0_fp+((phisoi)/(1.0_fp-phisoi)))
+                 xmu2         = 1.0_fp - xmu1*(1.0_fp/(visck*phisim))
+                 xmu3         = (xmu2)**(-2.5_fp)  
+                 xmu(nm,k)    = (1.0_fp/10.0_fp) * (xmu3) * exp((bvic*(1.0_fp-safri)*(phisoi)/(1.0_fp-phisoi)))
+                 taubh(nm,k)  = tyield(nm,k) * (1-exp(-shrco*shear)) + xmu(nm,k)*shear
+                 vicmud(nm,k) = taubh(nm,k) / shear      
+                 vicmud(nm,k) = vicmud(nm,k) / rhoint(k)
+              endif
+              if (rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
+                 cfmuwa     = siinvi * watmu 
+                 cfmuso     = siinvi * avic * (cffrci**powvic) * (shear**(-powshr))
+                 cfmu(nm,k) = cfmuwa + cfmuso
+              elseif (rheologymodel == RHEOLOGY_JACOBS_VANKESTEREN) then
+                 cfmuwa     = siinvi * watmu  
+                 cfmuso     = siinvi * avic * (cffrci**powvic) ! viscosity solid total sediment
+                 cfmu(nm,k) = cfmuwa + cfmuso
+              elseif (rheologymodel == RHEOLOGY_THOMAS) then
+                 xmu1       = ((cfsafi*phicli)/(1.0_fp-phicli)) / (1.0_fp+((phicli)/(1.0_fp-phicli)))
+                 xmu2       = 1.0_fp - xmu1*(1.0_fp/(visck*phisim))
+                 xmu3       = (xmu2)**(-2.5_fp)
+                 cfmu(nm,k) = (1.0_fp/10.0_fp) * (xmu3) * exp((bvic*(1.0_fp-cfsafi)*(phicli)/(1.0_fp-phicli)))
+              endif
+              cftau(nm,k) = cfty(nm,k) * (1-exp(-shrco*shear)) + cfmu(nm,k)* shear
+              ! Divide cfmu by shear to write the correct value to output
+              cfmu(nm,k)  = cfmu(nm,k)  / shear   ! carrier fluid dynamic viscosity
+              cfvic(nm,k) = cftau(nm,k) / shear   ! carrier fluid apparent viscosity
+              cfvic(nm,k) = cfvic(nm,k) / rhocfi  ! carrier fluid apparent viscosity/density = kinematic viscosity
+           endif
+        enddo !k-loop
+        !
+        do k = 1, kmax
+           !
+           ! CHECK NAN's
+           !
+           if (isnan(vicmud(nm,k))) then
+              write (lundia,'(a,3i5,3f10.3)') '*** ERROR: vicmud NaN:',nm,k,nm+icx, &
+              & vicmud(nm,k),h1,s1(nm) + dps(nm)
+              call d3stop(1, gdp)
+           endif
+        enddo !k-loop  
+       endif ! KFS-check
+    enddo  ! nm-loop
+    !
+    deallocate(rhoint , stat=istat)
+    deallocate(zkcs   , stat=istat)
+    deallocate(zkw    , stat=istat)
+    deallocate(wup    , stat=istat)
+    deallocate(volcon , stat=istat)
+    deallocate(phisol , stat=istat)
+    deallocate(solfrac, stat=istat)
+    deallocate(ssinfy , stat=istat)
+    deallocate(ssinfv , stat=istat)
+    deallocate(cffrc  , stat=istat)
+    deallocate(siinfy , stat=istat)
+    deallocate(siinfv , stat=istat)
+    deallocate(cfsafr , stat=istat)
+    deallocate(safrc  , stat=istat)
+    deallocate(actyie , stat=istat)
+    deallocate(actvic , stat=istat)
+    deallocate(cfactv , stat=istat)
+    deallocate(cfacty , stat=istat)
+    !
+end subroutine bngham

@@ -7,6 +7,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
                 & icx       ,icy       ,lundia    ,dps       ,s0        , &
                 & umean     ,vmean     ,z0urou    ,z0vrou    ,kfu       , &
                 & kfv       ,zmodel    ,kfsmx0    ,kfsmn0    ,dzs0      , &
+                & dudz      ,dvdz      , &
                 & taubmx    ,lstsci    ,rich      ,gdp       )
 !----- GPL ---------------------------------------------------------------------
 !                                                                               
@@ -49,7 +50,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
 !!--declarations----------------------------------------------------------------
     use precision
     use m_mathconstants, only: ee
-    use sediment_basics_module, only: SEDTYP_CLAY
+    use sediment_basics_module, only: SEDTYP_CLAY, SEDTYP_SILT
     use morphology_data_module
     use flocculation, only: get_tshear_tdiss
     use globaldata
@@ -70,6 +71,12 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     real(fp)         , dimension(:,:)  , pointer :: dss
     real(fp)           , dimension(:)  , pointer :: sedd50
     real(fp)           , dimension(:)  , pointer :: sedd50fld
+    real(fp)        , dimension(:,:)   , pointer :: rhocf
+    real(fp)        , dimension(:,:)   , pointer :: cfvic
+    real(fp)        , dimension(:,:)   , pointer :: phiclay
+    real(fp)        , dimension(:,:)   , pointer :: phisand
+    integer                            , pointer :: Shearsettle_w_opt
+    real(fp)                           , pointer :: phisim
     integer            , dimension(:)  , pointer :: sedtyp
     !
     real(fp)                           , pointer :: timsec
@@ -86,6 +93,8 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     integer            , dimension(:)  , pointer :: dll_integers
     real(hp)           , dimension(:)  , pointer :: dll_reals
     character(256)     , dimension(:)  , pointer :: dll_strings
+    logical                            , pointer :: stress_strain_relation
+    logical                            , pointer :: shear_settling
 !
 ! Global variables
 !
@@ -106,6 +115,8 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     integer   , dimension(gdp%d%nmlb:gdp%d%nmub)            , intent(in)  :: kfsmn0 !  Description and declaration in iidim.f90
     integer   , dimension(gdp%d%nmlb:gdp%d%nmub)            , intent(in)  :: kfsmx0 !  Description and declaration in iidim.f90
     logical                                                 , intent(in)  :: zmodel !  Description and declaration in procs.igs
+    real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)    , intent(in)  :: dudz   !  Description and declaration in rjdim.f90
+    real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)    , intent(in)  :: dvdz   !  Description and declaration in rjdim.f90
     real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)      , intent(in)  :: dzs0   !  Description and declaration in rjdim.f90
     real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax, lsed)            :: ws     !  Description and declaration in esm_alloc_real.f90
     real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)      , intent(in)  :: rhowat !  Description and declaration in esm_alloc_real.f90
@@ -144,8 +155,12 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     integer                     :: nmd
     integer                     :: m
     logical                     :: error
-    real(fp)                    :: cclay
+    real(fp)                    :: mc_clay ! mass concentration clay
+    real(fp)                    :: mc_silt ! mass concentration silt
+    real(fp)                    :: mc_sand ! mass concentration sand
     real(fp)                    :: chezy
+    real(fp)                    :: dudzint
+    real(fp)                    :: dvdzint
     real(fp)                    :: ctot
     real(fp)                    :: fl
     real(fp)                    :: h0
@@ -155,6 +170,11 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     real(fp)                    :: sag
     real(fp)                    :: salint
     real(fp)                    :: temint
+    real(fp)                    :: shearint
+    real(fp)                    :: rhocfint
+    real(fp)                    :: cfvicint
+    real(fp)                    :: phiclayint
+    real(fp)                    :: phisandint
     real(fp)                    :: tka
     real(fp)                    :: tkb
     real(fp)                    :: tkt
@@ -178,6 +198,9 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     vonkar              => gdp%gdphysco%vonkar
     !
     vicmol              => gdp%gdphysco%vicmol
+    stress_strain_relation => gdp%gdsedpar%stress_strain_relation
+    shear_settling       => gdp%gdsedpar%shear_settling
+    sedtyp              => gdp%gdsedpar%sedtyp
     csoil               => gdp%gdsedpar%csoil
     rhosol              => gdp%gdsedpar%rhosol
     dss                 => gdp%gdsedpar%dss
@@ -199,6 +222,13 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     dll_integers        => gdp%gdtrapar%dll_integers_settle
     dll_reals           => gdp%gdtrapar%dll_reals_settle
     dll_strings         => gdp%gdtrapar%dll_strings_settle
+    rhocf               => gdp%gdsedpar%rhocf
+    cfvic               => gdp%gdsedpar%cfvic
+    phiclay             => gdp%gdsedpar%phiclay
+    phisand             => gdp%gdsedpar%phisand
+    phisim              => gdp%gdsedpar%rheo_phisim
+    Shearsettle_w_opt   => gdp%gdsedpar%Shearsettle_w_opt
+    lst = max(gdp%d%lsal, gdp%d%ltem)
     !
     allocate (localpar (gdp%gdtrapar%npar), stat = istat)
     !
@@ -258,6 +288,14 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
           !
           ! Input parameters are passed via dll_reals/integers/strings-arrays
           !
+          if (stress_strain_relation) then
+             dudzint  = 0.5_fp * (dudz(nm,kbe) + dudz(nm,kab))
+             dvdzint  = 0.5_fp * (dvdz(nm,kbe) + dvdz(nm,kab))
+             shearint = sqrt(dudzint**2 + dvdzint**2)
+          else
+             shearint = -999.0_fp
+          endif
+          !
           if (lsal > 0) then
              salint = max(0.0_fp, (tka*r0(nm, kbe, lsal) + tkb*r0(nm, kab, lsal)  ) / tkt )
           else
@@ -289,6 +327,19 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              tur_eps = -999.0_fp
           endif
           !
+          if (stress_strain_relation) then
+             ! Only use data from the cell below (downwind approach)
+             rhocfint = rhocf(nm,kbe)
+             cfvicint = cfvic(nm,kbe)
+             phiclayint = phiclay(nm,kbe)
+             phisandint = phisand(nm,kbe)
+          else
+             rhocfint = -999.0_fp
+             cfvicint = -999.0_fp
+             phiclayint = -999.0_fp
+             phisandint = -999.0_fp
+          endif
+          !
           if (kmax == 0) then ! 2D
              call get_tshear_tdiss( tshear, tur_eps, rhoint, taub = taubmx(nm), waterdepth = h0, vonkar = vonkar )
           elseif (ltur == 0) then ! algebraic or constant
@@ -307,11 +358,20 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
           endif
           !
           ctot = 0.0_fp
-          cclay = 0.0_fp
+          mc_clay = 0.0_fp
+          mc_silt = 0.0_fp
+          mc_sand = 0.0_fp
           do l = 1, lsed
              ll = lst + l
              ctot = ctot + r0(nm, k, ll)
-             if (sedtyp(l) == SEDTYP_CLAY) cclay = cclay + r0(nm, k, ll)
+             select case (sedtyp(l))
+                case (SEDTYP_CLAY)
+                   mc_clay = mc_clay + r0(nm, k, ll)
+                case (SEDTYP_SILT)
+                   mc_silt = mc_silt + r0(nm, k, ll)
+                case default
+                   mc_sand = mc_sand + r0(nm, k, ll)
+             end select
           enddo
           !
           do l = 1, lsed
@@ -327,6 +387,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
                 error = .true.
                 return
              endif
+             dll_reals(:) = -999.0_hp
              dll_reals(WS_RP_TIME ) = real(timsec ,hp)
              dll_reals(WS_RP_ULOC ) = real(u      ,hp)
              dll_reals(WS_RP_VLOC ) = real(v      ,hp)
@@ -336,6 +397,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              dll_reals(WS_RP_RHOWT) = real(rhoint ,hp)
              dll_reals(WS_RP_CFRCB) = real(r0(nm,kbe,ll),hp)
              dll_reals(WS_RP_CTOT ) = real(ctot   ,hp)
+!            dll_reals(WS_RP_CTOTA) = real(aak(nm,kab),hp)
              dll_reals(WS_RP_KTUR ) = real(tur_k  ,hp)
              dll_reals(WS_RP_EPTUR) = real(tur_eps,hp)
              if (sedd50(l)<0.0_fp) then
@@ -353,7 +415,20 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              dll_reals(WS_RP_VMEAN) = real(vm        ,hp)
              dll_reals(WS_RP_CHEZY) = real(chezy     ,hp)
              dll_reals(WS_RP_SHTUR) = real(tshear    ,hp)
-             dll_reals(WS_RP_CCLAY) = real(cclay     ,hp)
+             dll_reals(WS_RP_CCLAY) = real(mc_clay   ,hp)
+             dll_reals(WS_RP_RHOCF) = real(rhocfint   ,hp)
+             dll_reals(WS_RP_CFVIC) = real(cfvicint   ,hp)
+             dll_reals(WS_RP_PHICL) = real(phiclayint ,hp)
+             dll_reals(WS_RP_PHISA) = real(phisandint ,hp)
+             dll_reals(WS_RP_SHR  ) = real(shearint   ,hp)
+             !
+             if (stress_strain_relation) then
+                dll_reals(WS_RP_MCCLAY) = real(mc_clay, hp)
+                dll_reals(WS_RP_MCSILT) = real(mc_silt, hp)
+                dll_reals(WS_RP_MCSAND) = real(mc_sand, hp)
+                dll_reals(WS_RP_FOROPT) = real(Shearsettle_w_opt ,hp)
+                dll_reals(WS_RP_PHISIM) = real(phisim ,hp)
+             endif
              !
              if (max_integers < WS_MAX_IP) then
                 write(errmsg,'(a,a,a)') 'Insufficient space to pass integer values to settling routine.'
@@ -377,9 +452,15 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              dll_strings(WS_SP_RUNID) = gdp%runid
              dll_strings(WS_SP_USRFL) = dll_usrfil(l)
              !
-             call eqsettle(dll_function(l), dll_handle(l), max_integers, max_reals, max_strings, &
-                         & dll_integers, dll_reals, dll_strings, lundia, iform_settle(l),  &
-                         & localpar, gdp%gdtrapar%npar, wsloc, error)
+             if (stress_strain_relation .and. shear_settling .and. sedtyp(l) /= SEDTYP_CLAY) then
+                 call shearsettle(dll_function(l), dll_handle(l), max_integers, max_reals, max_strings    , &
+                                & dll_integers, dll_reals , dll_strings , lundia   , iform_settle(l), &
+                                & localpar    , gdp%gdtrapar%npar       , wsloc    , error)
+             else
+                call eqsettle(dll_function(l), dll_handle(l), max_integers, max_reals, max_strings    , &
+                            & dll_integers, dll_reals , dll_strings , lundia   , iform_settle(l), &
+                            & localpar    , gdp%gdtrapar%npar       , wsloc    , error          )
+             endif
              if (error) call d3stop(1, gdp)
              !
              ws(nm, k, l) = wsloc

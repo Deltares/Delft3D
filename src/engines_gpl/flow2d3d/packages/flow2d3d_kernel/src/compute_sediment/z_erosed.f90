@@ -560,6 +560,14 @@ subroutine z_erosed(nmmax     ,kmax      ,icx       ,icy       ,lundia    , &
     !
     allocate (localpar (npar), stat = istat)
     !
+    if (gdp%gdsedpar%stress_strain_relation) then
+       do l = 1, lsed
+          seddif(:, :, l) = dicww(:, :)
+          kmxsed(:, l) = kfsmin(:)
+       enddo
+       return
+    endif
+    !
     if (varyingmorfac .and. icall==1) then
        call updmorfac(gdp%gdmorpar, timhr, julday)
     endif

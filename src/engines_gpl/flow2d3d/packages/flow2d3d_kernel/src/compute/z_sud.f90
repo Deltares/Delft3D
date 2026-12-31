@@ -20,7 +20,7 @@ subroutine z_sud(j         ,nmmaxj    ,nmmax     ,kmax      ,mmax      , &
                & patm      ,fcorio    ,tgfsep    ,drhodx    ,zk        , &
                & p0        ,crbc      ,idry      ,porosu    ,ubrlsu    , &
                & pship     ,diapl     ,rnpl      ,cfurou    ,precip    , &
-               & ustokes   ,gdp       ) 
+               & ustokes   ,vicmud    ,gdp       )
 !----- GPL ---------------------------------------------------------------------
 !                                                                               
 !  Copyright (C)  Stichting Deltares, 2011-2026.                                
@@ -203,6 +203,7 @@ subroutine z_sud(j         ,nmmaxj    ,nmmax     ,kmax      ,mmax      , &
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)                    :: windsu  !  Description and declaration in esm_alloc_real.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)                    :: wsu     !  Description and declaration in esm_alloc_real.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)                    :: wsbodyu !  Description and declaration in esm_alloc_real.f90
+    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)            :: vicmud  !  Description and declaration in esm_alloc_real.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)            :: qzk     !  Description and declaration in esm_alloc_real.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)            :: vicww   !  Description and declaration in esm_alloc_real.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)            :: w1      !  Description and declaration in esm_alloc_real.f90
@@ -371,7 +372,7 @@ subroutine z_sud(j         ,nmmaxj    ,nmmax     ,kmax      ,mmax      , &
                & disch     ,umdis     ,kspu      ,mnksrc    ,dismmt    , &
                & aak       ,bbk       ,cck       ,ddk       ,bbka      , &
                & bbkc      ,vicuv     ,vnu2d     ,vicww     ,tgfsep    , &
-               & drhodx    ,wsu       ,wsbodyu   ,taubpu    ,taubsu    ,rxx       , &
+               & vicmud    ,drhodx    ,wsu       ,wsbodyu   ,taubpu    ,taubsu    ,rxx       , &
                & rxy       ,windsu    ,patm      ,fcorio    ,p0        , &
                & tp        ,rlabda    ,dfu       ,deltau    ,fxw       , &
                & ubrlsu    ,pship     ,diapl     ,rnpl      ,cfurou    , &

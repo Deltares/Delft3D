@@ -100,7 +100,7 @@ contains
       integer :: k, kk, k1, k2, L, ll, i, istat, kb, kt
       logical :: error
 
-      real(kind=dp) :: cclay
+      real(kind=dp) :: mc_clay ! mass concentration clay
       real(kind=dp) :: chezy
       real(kind=dp) :: ctot
       real(kind=dp) :: h0
@@ -261,11 +261,11 @@ contains
             end if
             !
             ctot = 0.0_dp
-            cclay = 0.0_dp
+            mc_clay = 0.0_dp
             do ll = 1, lsed
                ctot = ctot + constituents(ised1 + ll - 1, kk)
                if (sedtyp(ll) == SEDTYP_CLAY) then
-                  cclay = cclay + constituents(ised1 + ll - 1, kk)
+                  mc_clay = mc_clay + constituents(ised1 + ll - 1, kk)
                end if
             end do
             !
@@ -309,7 +309,7 @@ contains
                dll_reals(WS_RP_VMEAN) = real(vm, hp)
                dll_reals(WS_RP_CHEZY) = real(chezy, hp)
                dll_reals(WS_RP_SHTUR) = real(tshear, hp)
-               dll_reals(WS_RP_CCLAY) = real(cclay, hp)
+               dll_reals(WS_RP_CCLAY) = real(mc_clay, hp)
                !
                if (max_integers < WS_MAX_IP) then
                   write (errmsg, '(a,a,a)') 'Insufficient space to pass integer values to settling routine.'

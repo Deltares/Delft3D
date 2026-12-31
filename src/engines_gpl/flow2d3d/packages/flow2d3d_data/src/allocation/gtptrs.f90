@@ -523,6 +523,7 @@ subroutine gtptrs(gdp)
     integer(pntrsize), pointer :: zwork
     integer(pntrsize), pointer :: zevap
     integer(pntrsize), pointer :: zprecp
+    integer(pntrsize), pointer :: vicmud
     integer , pointer :: lmax
     integer , pointer :: kc
     integer , pointer :: ndro
@@ -1009,6 +1010,7 @@ subroutine gtptrs(gdp)
     wrkc3      => gdp%gdaddress%wrkc3
     wrkc4      => gdp%gdaddress%wrkc4
     zwork      => gdp%gdaddress%zwork
+    vicmud     => gdp%gdr_i_ch%vicmud
     lmax       => gdp%d%lmax
     kc         => gdp%d%kc
     ndro       => gdp%d%ndro
@@ -1459,6 +1461,10 @@ subroutine gtptrs(gdp)
     !
     diapl      = gtrpnt('diapl' ,gdp)
     rnpl       = gtrpnt('rnpl'  ,gdp)
+    !
+    ! Define pointers for Slurry
+    !
+    vicmud     = gtrpnt('vicmud',gdp)
     !
     ! definition of work array pointers in include file 'ADDRESS.INC'
     !

@@ -274,6 +274,7 @@ type gd_r_i_ch
        integer(pntrsize) :: v1         !  Description and declaration in esm_alloc_real.f90
        integer(pntrsize) :: vicuv      !  Description and declaration in esm_alloc_real.f90
        integer(pntrsize) :: vicww      !  Description and declaration in esm_alloc_real.f90
+       integer(pntrsize) :: vicmud     !  Description and declaration in esm_alloc_real.f90
        integer(pntrsize) :: vmdis      !  Description and declaration in esm_alloc_real.f90
        integer(pntrsize) :: vmean      !  Description and declaration in esm_alloc_real.f90
        integer(pntrsize) :: vmnflc     !  Description and declaration in esm_alloc_real.f90
