@@ -662,34 +662,4 @@ subroutine esm_alloc_int(lundia, error, zmodel, gdp)
        error = .true.
        call prterr(lundia    ,'G920'    ,'esm_alloc_int'   )
     endif
-
-contains
-
-    !> Allocate an FSM integer array and initialize it when allocation succeeds.
-    subroutine esm_alloc(name, length, value, status, gdp)
-       use globaldata
-       include 'fsm.i'
-       !
-       character(*), intent(in) :: name !< FSM pointer name
-       integer, intent(in) :: length !< Number of integer elements
-       integer, intent(in) :: value !< Initial value for each element
-       integer, intent(out) :: status !< Return status from mkipnt
-       type(globdat),target :: gdp
-
-       integer(pntrsize), external :: gtipnt
-
-       status = mkipnt(name, length, gdp)
-       if (status > -9) then
-          call initialize_integer_array(ibuf(gtipnt(name, gdp)), length, value)
-       endif
-    end subroutine esm_alloc
-
-    !> Set every element of an integer array to the specified value.
-    subroutine initialize_integer_array(array, length, value)
-       integer, intent(in) :: length !< Number of elements
-       integer, intent(in) :: value !< Value assigned to each element
-       integer, dimension(length), intent(out) :: array !< Array to initialize
-
-       array = value
-    end subroutine initialize_integer_array
 end subroutine esm_alloc_int
