@@ -1,5 +1,5 @@
 subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
-                & lsed      ,icx       ,icy       ,kfushr    ,kfvshr    , &
+                & lsed      ,icx       ,icy       , &
                 & kcs       ,kfs       ,dudz      ,dvdz      ,u1        , &
                 & v1        ,vicmud    ,thick     ,rhowat    ,rho       , &
                 & r1        ,dps       ,s1        ,clyint    ,sltint    , &
@@ -105,8 +105,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: vicmud
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: dudz   !  Description and declaration in rjdim.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                    :: dvdz   !  Description and declaration in rjdim.f90
-    integer , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)      , intent(out) :: kfushr  !  U-point shear mask
-    integer , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)      , intent(out) :: kfvshr  !  V-point shear mask
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: u1     !  Description and declaration in rjdim.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: v1     !  Description and declaration in rjdim.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub, kmax)        , intent(in)  :: rhowat !  Description and declaration in rjdim.f90
@@ -184,10 +182,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     real(fp)                            :: ty1
     real(fp)                            :: safri
     real(fp)                            :: phisoi
-    real(fp)                            :: shear_u
-    real(fp)                            :: shear_v
-    real(fp)                            :: tyield_u
-    real(fp)                            :: tyield_v
     real(fp)                            :: part1
     real(fp)                            :: part2
     real(fp), dimension(:), allocatable :: rhoint
@@ -258,8 +252,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     allocate(cfactv  (0:kmax), stat=istat)
     !
     lst = max(gdp%d%lsal,gdp%d%ltem)
-    kfushr = 1
-    kfvshr = 1
     !
     ! Carrier fluid is based on water and cohesive sediments:
     ! Use arrays rhocf and cfvic
@@ -573,35 +565,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
            endif
         enddo !k-loop  
        endif ! KFS-check
-    enddo  ! nm-loop
-    !
-    ! baroclinic term
-    !
-    do nm = 1,nmmax  
-       nmu=nm+icx
-       num=nm+icy  
-       if (kfs(nm)*kfs(nmu)==1) then
-          do k = 1, kmax
-             shear_u  = min(vicmud(nm,k),vicmud(nmu,k))*dudz(nm,k)**2
-             tyield_u = 0.5_fp*(tyield(nm,k)+tyield(nmu,k))
-              if (tyield_u > shear_u) then
-                 kfushr(nm,k) = 0
-             else
-                kfushr(nm,k) = 1
-             endif    
-          enddo !k-loop  
-       endif ! two neighbouring cells are wet
-       if (kfs(nm) *kfs(num)==1) then
-         do k = 1,kmax
-             shear_v  = min(vicmud(nm,k),vicmud(num,k))* dvdz(nm,k)**2
-             tyield_v = 0.5_fp*(tyield(nm,k)+tyield(num,k))
-             if (tyield_v > shear_v) then
-                 kfvshr(nm,k) = 0
-             else
-                kfvshr(nm,k) = 1
-             endif
-          enddo !k-loop  
-       endif ! two neighbouring cells are wet
     enddo  ! nm-loop
     !
     deallocate(rhoint , stat=istat)

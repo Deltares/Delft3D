@@ -514,8 +514,6 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     integer(pntrsize)                    , pointer :: kspu
     integer(pntrsize)                    , pointer :: kspv
     integer(pntrsize)                    , pointer :: kstp
-    integer(pntrsize)                    , pointer :: kfushr
-    integer(pntrsize)                    , pointer :: kfvshr
     integer(pntrsize)                    , pointer :: mnbar
     integer(pntrsize)                    , pointer :: mnbnd
     integer(pntrsize)                    , pointer :: mndro
@@ -1092,8 +1090,6 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     kspu                => gdp%gdr_i_ch%kspu
     kspv                => gdp%gdr_i_ch%kspv
     kstp                => gdp%gdr_i_ch%kstp
-    kfushr              => gdp%gdr_i_ch%kfushr
-    kfvshr              => gdp%gdr_i_ch%kfvshr
     mnbar               => gdp%gdr_i_ch%mnbar
     mnbnd               => gdp%gdr_i_ch%mnbnd
     mndro               => gdp%gdr_i_ch%mndro
@@ -1592,7 +1588,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
        if (stress_strain_relation) then
          call timer_start(timer_trisol_rest, gdp)
          call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
-                   & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                   & lsed      ,icx       ,icy       , &
                    & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                    & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
                    & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
@@ -1747,8 +1743,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
               & r(wrkb1)  ,r(wrkb2)  ,r(wrkb3)  ,r(wrkb4)  ,r(wrkb5)  , &
               & r(wrkb6)  ,r(wrkb7)  ,r(wrkb8)  ,r(wrkb9)  ,r(wrkb10) , &
               & r(wrkb11) ,r(wrkb12) ,r(wrkb13) ,r(wrkb14) ,r(wrkb15) , &
-              & r(wrkb16) ,sbkol     ,r(precip) ,r(vicmud) ,i(kfushr) , &
-              & i(kfvshr) ,gdp       )
+              & r(wrkb16) ,sbkol     ,r(precip) ,r(vicmud) ,gdp       )
        call timer_stop(timer_1stadi, gdp)
        if (roller) then
           !
@@ -2002,7 +1997,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
              if (stress_strain_relation) then
                 call timer_start(timer_trisol_rest, gdp)
                 call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
-                          & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                          & lsed      ,icx       ,icy       , &
                           & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                           & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
                           & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
@@ -2659,7 +2654,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
        if (stress_strain_relation) then
          call timer_start(timer_trisol_rest, gdp)
          call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
-                   & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                   & lsed      ,icx       ,icy       , &
                    & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                    & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
                    & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
@@ -2796,7 +2791,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
               & r(wrkb1)  ,r(wrkb2)  ,r(wrkb3)  ,r(wrkb4)  ,r(wrkb5)  , &
               & r(wrkb6)  ,r(wrkb7)  ,r(wrkb8)  ,r(wrkb9)  ,r(wrkb10) , &
               & r(wrkb11) ,r(wrkb12) ,r(wrkb13) ,r(wrkb14) ,r(wrkb15) , &
-              & r(wrkb16) ,sbkol     ,r(precip) ,r(vicmud) ,i(kfushr) ,i(kfvshr) ,gdp       )
+              & r(wrkb16) ,sbkol     ,r(precip) ,r(vicmud) ,gdp       )
        call timer_stop(timer_2ndadi, gdp)
        if (roller) then
           !
@@ -3149,7 +3144,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
              if (stress_strain_relation) then
                 call timer_start(timer_trisol_rest, gdp)
                 call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
-                   & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                   & lsed      ,icx       ,icy       , &
                    & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                    & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
                    & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &

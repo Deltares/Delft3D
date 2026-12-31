@@ -356,18 +356,6 @@ subroutine esm_alloc_int(lundia, error, zmodel, gdp)
     ierr = mkipnt(pntnam, max(1, nmaxddb*mmaxddb*kmax*kfacz), gdp)
     if (ierr <= -9) goto 9999
     !
-    ! Slurry shear masks at U- and V-point layer interfaces.
-    ! 0: yield strength exceeds the computed shear indicator; 1: otherwise.
-    ! Initialized to 1, including when slurry is inactive.
-    !
-    pntnam = 'kfushr'
-    call esm_alloc(pntnam, nmaxddb*mmaxddb*(kmax + 1), 1, ierr, gdp)  ! (nmaxddb, mmaxddb, 0:kmax)
-    if (ierr <= -9) goto 9999
-    !
-    pntnam = 'kfvshr'
-    call esm_alloc(pntnam, nmaxddb*mmaxddb*(kmax + 1), 1, ierr, gdp)  ! (nmaxddb, mmaxddb, 0:kmax)
-    if (ierr <= -9) goto 9999
-    !
     ! arrays for: diffusivity
     !
     pntnam = 'idifu'         !  Work space, Identification if numerical diffusive flux is added

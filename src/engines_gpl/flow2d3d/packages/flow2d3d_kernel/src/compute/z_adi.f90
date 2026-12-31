@@ -30,7 +30,7 @@ subroutine z_adi(stage     ,j         ,nmmaxj    ,nmmax     ,kmax      , &
                & p0        ,crbc      ,hu0       ,hv0       ,wrkb11    , &
                & wrkb12    ,wrkb13    ,wrkb14    ,pship     ,diapl     , &
                & rnpl      ,sbkol     ,cfurou    ,cfvrou    ,r0        , &
-               & lstsci    ,precip    ,vicmud    ,kfushr    ,kfvshr    ,gdp       )
+               & lstsci    ,precip    ,vicmud    ,gdp       )
 !----- GPL ---------------------------------------------------------------------
 !                                                                               
 !  Copyright (C)  Stichting Deltares, 2011-2026.                                
@@ -130,8 +130,6 @@ subroutine z_adi(stage     ,j         ,nmmaxj    ,nmmax     ,kmax      , &
     integer, dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)     :: kspv    !  Description and declaration in esm_alloc_int.f90
     integer, dimension(gdp%d%nmlb:gdp%d%nmub, kmax)       :: kadu    !  Description and declaration in esm_alloc_int.f90
     integer, dimension(gdp%d%nmlb:gdp%d%nmub, kmax)       :: kadv    !  Description and declaration in esm_alloc_int.f90
-    integer, dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)     :: kfushr  !  Description and declaration in esm_alloc_int.f90
-    integer, dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)     :: kfvshr  !  Description and declaration in esm_alloc_int.f90
     integer, dimension(gdp%d%nmlb:gdp%d%nmub, kmax)       :: kcscut  !  Description and declaration in esm_alloc_int.f90
     integer, dimension(gdp%d%nmlb:gdp%d%nmub, kmax)       :: kcu45   !  Description and declaration in esm_alloc_int.f90
     integer, dimension(gdp%d%nmlb:gdp%d%nmub, kmax)       :: kcv45   !  Description and declaration in esm_alloc_int.f90
@@ -306,7 +304,7 @@ subroutine z_adi(stage     ,j         ,nmmaxj    ,nmmax     ,kmax      , &
                 & icy       ,nsrc      ,kcs       ,kcv45     ,kcscut      , &
                 & kcv       ,kfv       ,kfvz0     ,kfvmn0    ,kfvmx0      , &
                 & kfu       ,kfuz0     ,kfumn0    ,kfumx0    ,dzu0        , &
-                & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    ,kfvshr    ,kfushr    , &
+                & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    , &
                 & v0        ,u0        ,w1        ,hv        ,hu          ,dzv0        ,dzs0      , &
                 & gvv       ,guu       ,guv       ,gvu       ,gsqs        , &
                 & gvd       ,gud       ,gvz       ,guz       ,gsqiv       , &
@@ -378,7 +376,7 @@ subroutine z_adi(stage     ,j         ,nmmaxj    ,nmmax     ,kmax      , &
                 & patm      ,fcorio    ,tgfsep    ,drhodx    ,zk        , &
                 & p0        ,crbc(1, 1),idry      ,porosu    ,ubrlsu    , &
                 & pship     ,diapl     ,rnpl      ,cfurou    ,precip    , &
-                & ustokes   ,vicmud    ,kfushr    ,kfvshr    ,gdp       )
+                & ustokes   ,vicmud    ,gdp       )
        call timer_stop(timer_1stsud, gdp)
        call timer_stop(timer_sud, gdp)
        !
@@ -499,7 +497,7 @@ subroutine z_adi(stage     ,j         ,nmmaxj    ,nmmax     ,kmax      , &
                 & icy       ,nsrc      ,kcs       ,kcu45     ,kcscut      , &
                 & kcu       ,kfu       ,kfuz0     ,kfumn0    ,kfumx0      , &
                 & kfv       ,kfvz0     ,kfvmn0    ,kfvmx0    ,dzv0        , &
-                & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    ,kfushr    ,kfvshr    , &
+                & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    , &
                 & u0        ,v0        ,w1        ,hu        ,hv          ,dzu0        ,dzs0          , &
                 & guu       ,gvv       ,gvu       ,guv       ,gsqs        , &
                 & gud       ,gvd       ,guz       ,gvz       ,gsqiu       , &
@@ -564,7 +562,7 @@ subroutine z_adi(stage     ,j         ,nmmaxj    ,nmmax     ,kmax      , &
                 & patm      ,fcorio    ,tgfsep    ,drhody    ,zk        , &
                 & p0        ,crbc(1, norow + 1)   ,idry      ,porosv    ,ubrlsv       , &
                 & pship     ,diapl     ,rnpl      ,cfvrou    ,precip    , &
-                & vstokes   ,vicmud    ,kfvshr    ,kfushr    ,gdp       )
+                & vstokes   ,vicmud    ,gdp       )
        call timer_stop(timer_2ndsud, gdp)
        call timer_stop(timer_sud, gdp)
        !

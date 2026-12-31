@@ -420,8 +420,6 @@ function getpointer(pntnam, gdp)
     integer(pntrsize) , pointer :: kcscut
     integer(pntrsize) , pointer :: kcu45
     integer(pntrsize) , pointer :: kcv45
-    integer(pntrsize) , pointer :: kfushr
-    integer(pntrsize) , pointer :: kfvshr
     integer(pntrsize) , pointer :: disint
     integer(pntrsize) , pointer :: dismmt
     integer(pntrsize) , pointer :: nambar
@@ -784,8 +782,6 @@ function getpointer(pntnam, gdp)
     kcscut     => gdp%gdr_i_ch%kcscut
     kcu45      => gdp%gdr_i_ch%kcu45
     kcv45      => gdp%gdr_i_ch%kcv45
-    kfushr     => gdp%gdr_i_ch%kfushr
-    kfvshr     => gdp%gdr_i_ch%kfvshr
     disint     => gdp%gdr_i_ch%disint
     dismmt     => gdp%gdr_i_ch%dismmt
     nambar     => gdp%gdr_i_ch%nambar
@@ -1457,10 +1453,6 @@ function getpointer(pntnam, gdp)
        returnval = kzu
     case ('kzv')
        returnval = kzv
-    case ('kfushr')
-       returnval = kfushr
-    case ('kfvshr')
-       returnval = kfvshr
     case ('mnbar')
        returnval = mnbar
     case ('mnbnd')

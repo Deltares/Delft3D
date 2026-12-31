@@ -367,8 +367,6 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
     integer(pntrsize)                    , pointer :: kcscut
     integer(pntrsize)                    , pointer :: kcu45
     integer(pntrsize)                    , pointer :: kcv45
-    integer(pntrsize)                    , pointer :: kfushr
-    integer(pntrsize)                    , pointer :: kfvshr
     integer(pntrsize)                    , pointer :: nob
     integer(pntrsize)                    , pointer :: disint
     integer(pntrsize)                    , pointer :: dismmt
@@ -768,8 +766,6 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
     kcscut              => gdp%gdr_i_ch%kcscut
     kcu45               => gdp%gdr_i_ch%kcu45
     kcv45               => gdp%gdr_i_ch%kcv45
-    kfushr               => gdp%gdr_i_ch%kfushr
-    kfvshr               => gdp%gdr_i_ch%kfvshr
     nob                 => gdp%gdr_i_ch%nob
     disint              => gdp%gdr_i_ch%disint
     dismmt              => gdp%gdr_i_ch%dismmt
@@ -1159,7 +1155,7 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
                  & r(z0urou) ,r(z0vrou) ,r(bruvai) ,r(rich)   ,r(dudz)   , &
                  & r(dvdz)   ,r(wrkb3)  ,r(wrkb4)  ,gdp       )
        call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
-                 & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                 & lsed      ,icx       ,icy       , &
                  & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                  & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
                  & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &

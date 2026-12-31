@@ -2,7 +2,7 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
                & icy       ,nsrc      ,kcs       ,kcs45     ,kcscut    , &
                & kcu       ,kfu       ,kfuz0     ,kfumn0    ,kfumx0    , &
                & kfv       ,kfvz0     ,kfvmn0    ,kfvmx0    ,dzv0      , &
-               & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    ,kfushr    ,kfvshr    , &
+               & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    , &
                & u0        ,v0        ,w0        ,hu        ,hv        ,dzu0      ,dzs0      , &
                & guu       ,gvv       ,gvu       ,guv       ,gsqs      , &
                & gud       ,gvd       ,guz       ,gvz       ,gsqiu     , &
@@ -148,8 +148,6 @@ subroutine z_uzd(j         ,nmmaxj    ,nmmax     ,kmax      ,icx       , &
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: kfs     !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)          , intent(in) :: kfsmn0  !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)          , intent(in) :: kfsmx0  !  Description and declaration in esm_alloc_int.f90
-    integer     , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)  , intent(in) :: kfushr  !  Description and declaration in esm_alloc_int.f90
-    integer     , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)  , intent(in) :: kfvshr  !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: kfu     !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: kfumn0  !  Description and declaration in esm_alloc_int.f90
     integer     , dimension(gdp%d%nmlb:gdp%d%nmub)                       :: kfumx0  !  Description and declaration in esm_alloc_int.f90

@@ -440,8 +440,6 @@ subroutine gtptrs(gdp)
     integer(pntrsize), pointer :: kzs
     integer(pntrsize), pointer :: kzu
     integer(pntrsize), pointer :: kzv
-    integer(pntrsize), pointer :: kfushr
-    integer(pntrsize), pointer :: kfvshr
     integer(pntrsize), pointer :: mnbar
     integer(pntrsize), pointer :: mnbnd
     integer(pntrsize), pointer :: mndro
@@ -962,8 +960,6 @@ subroutine gtptrs(gdp)
     kcscut     => gdp%gdr_i_ch%kcscut
     kcu45      => gdp%gdr_i_ch%kcu45
     kcv45      => gdp%gdr_i_ch%kcv45
-    kfushr     => gdp%gdr_i_ch%kfushr
-    kfvshr     => gdp%gdr_i_ch%kfvshr
     disint     => gdp%gdr_i_ch%disint
     dismmt     => gdp%gdr_i_ch%dismmt
     nambar     => gdp%gdr_i_ch%nambar
@@ -1085,8 +1081,6 @@ subroutine gtptrs(gdp)
     kzs        = gtipnt('kzs'   , gdp)
     kzu        = gtipnt('kzu'   , gdp)
     kzv        = gtipnt('kzv'   , gdp)
-    kfushr     = gtipnt('kfushr'   , gdp)
-    kfvshr     = gtipnt('kfvshr'   , gdp)
     mnbar      = gtipnt('mnbar' , gdp)
     mnbnd      = gtipnt('MNBND' , gdp)
     mndro      = gtipnt('mndro' , gdp)

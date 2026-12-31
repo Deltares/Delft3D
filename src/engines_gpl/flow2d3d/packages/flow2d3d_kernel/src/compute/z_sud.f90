@@ -20,7 +20,7 @@ subroutine z_sud(j         ,nmmaxj    ,nmmax     ,kmax      ,mmax      , &
                & patm      ,fcorio    ,tgfsep    ,drhodx    ,zk        , &
                & p0        ,crbc      ,idry      ,porosu    ,ubrlsu    , &
                & pship     ,diapl     ,rnpl      ,cfurou    ,precip    , &
-               & ustokes   ,vicmud    ,kfushr    ,kfvshr    ,gdp       ) 
+               & ustokes   ,vicmud    ,gdp       )
 !----- GPL ---------------------------------------------------------------------
 !                                                                               
 !  Copyright (C)  Stichting Deltares, 2011-2026.                                
@@ -139,8 +139,6 @@ subroutine z_sud(j         ,nmmaxj    ,nmmax     ,kmax      ,mmax      , &
     integer    , dimension(gdp%d%nmlb:gdp%d%nmub)                 :: kfvmn0 !  Description and declaration in iidim.f90
     integer    , dimension(gdp%d%nmlb:gdp%d%nmub)                 :: kfvmx0  !  Description and declaration in esm_alloc_int.f90
     integer    , dimension(gdp%d%nmlb:gdp%d%nmub)                 :: kfv     !  Description and declaration in esm_alloc_int.f90
-    integer    , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)         :: kfushr  !  Description and declaration in esm_alloc_int.f90
-    integer    , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)         :: kfvshr  !  Description and declaration in esm_alloc_int.f90
     integer    , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)         :: kspu    !  Description and declaration in esm_alloc_int.f90
     integer    , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)           :: kfsz0   !  Description and declaration in esm_alloc_int.f90
     integer    , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)           :: kfuz0   !  Description and declaration in esm_alloc_int.f90
@@ -367,7 +365,7 @@ subroutine z_sud(j         ,nmmaxj    ,nmmax     ,kmax      ,mmax      , &
                & icy       ,nsrc      ,kcs       ,kcs45     ,kcscut    , &
                & kfu       ,kfuz0     ,kfumn0    ,kfumx0    ,kfv       , &
                & kfvz0     ,kfvmn0    ,kfvmx0    ,dzv0      ,dzs0      , &
-               & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    ,kcu       ,kfushr    ,kfvshr    , &
+               & kfs       ,kfsz0     ,kfsmn0    ,kfsmx0    ,kcu       , &
                & u0        ,v1        ,w1        ,hu        ,hv        ,dzu0      , &
                & guu       ,gvv       ,gvu       ,guv       ,gsqs      , &
                & gud       ,gvd       ,guz       ,gvz       ,gsqiu     , &

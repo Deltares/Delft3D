@@ -3,7 +3,7 @@ recursive subroutine uzd(icreep    ,dpdksi    ,s0        ,u0        , &
              & hu        ,hv        ,guu       ,gvv       ,gvu       ,guv       ,gsqs      , &
              & gvd       ,gud       ,gvz       ,gsqiu     ,qxk       ,qyk       , &
              & disch     ,umdis     ,dismmt    ,mnksrc    ,kcu       , &
-             & kcs       ,kfu       ,kfv       ,kfs       ,kfushr    ,kfvshr    , &
+             & kcs       ,kfu       ,kfv       ,kfs       , &
              & kspu      ,kadu      ,kadv      ,norow     ,icx       ,icy       , &
              & irocol    ,j         ,nmmaxj    ,nmmax     ,kmax      , &
              & nsrc      ,lsecfl    ,lstsci    ,betac     ,nst       , &
@@ -157,8 +157,6 @@ recursive subroutine uzd(icreep    ,dpdksi    ,s0        ,u0        , &
     integer   , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)              :: kspu    !  Description and declaration in esm_alloc_int.f90
     integer   , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)  , intent(in)  :: kadu    !  Description and declaration in esm_alloc_int.f90
     integer   , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)  , intent(in)  :: kadv    !  Description and declaration in esm_alloc_int.f90
-    integer , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)  , intent(in)  :: kfushr  !  Description and declaration in esm_alloc_int.f90
-    integer , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)  , intent(in)  :: kfvshr  !  Description and declaration in esm_alloc_int.f90
     real(fp)                                                          :: betac   !  Description and declaration in tricom.igs
     real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub)                      :: deltau  !  Description and declaration in esm_alloc_real.f90
     real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub)                      :: dfu     !  Description and declaration in esm_alloc_real.f90
@@ -1465,7 +1463,7 @@ recursive subroutine uzd(icreep    ,dpdksi    ,s0        ,u0        , &
               & hu        ,hv        ,guu       ,gvv       ,gvu       ,guv       ,gsqs      , &
               & gvd       ,gud       ,gvz       ,gsqiu     ,qxk       ,qyk       , &
               & disch     ,umdis     ,dismmt    ,mnksrc    ,kcu       , &
-              & kcs       ,kfu       ,kfv       ,kfs       ,kfushr    ,kfvshr    , &
+              & kcs       ,kfu       ,kfv       ,kfs       , &
               & kspu      ,kadu      ,kadv      ,norow     ,icx       ,icy       , &
               & irocol    ,j         ,nmmaxj    ,nmmax     ,kmax      , &
               & nsrc      ,lsecfl    ,lstsci    ,betac     ,nst       , &

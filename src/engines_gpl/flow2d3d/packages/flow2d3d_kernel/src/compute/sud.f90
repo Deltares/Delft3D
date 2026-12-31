@@ -22,7 +22,7 @@ subroutine sud(dischy    ,nst       ,icreep    ,betac     ,mmax      , &
              & cc        ,dd        ,tetau     ,aak       ,bbk       , &
              & cck       ,ddk       ,d0        ,d0k       ,bbka      , &
              & bbkc      ,ua        ,ub        ,soumud    ,            &
-             & precip    ,ustokes   ,kfushr    ,kfvshr    ,gdp       )
+             & precip    ,ustokes   ,gdp       )
 !----- GPL ---------------------------------------------------------------------
 !                                                                               
 !  Copyright (C)  Stichting Deltares, 2011-2026.                                
@@ -147,8 +147,6 @@ subroutine sud(dischy    ,nst       ,icreep    ,betac     ,mmax      , &
     integer      , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)                     :: kspu    !  Description and declaration in esm_alloc_int.f90
     integer      , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)                       :: kadu    !  Description and declaration in esm_alloc_int.f90
     integer      , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)                       :: kadv    !  Description and declaration in esm_alloc_int.f90
-    integer      , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax) , intent(in)        :: kfushr  !  Description and declaration in esm_alloc_int.f90
-    integer      , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax) , intent(in)        :: kfvshr  !  Description and declaration in esm_alloc_int.f90
     real(fp)                                                                    :: betac   !  Description and declaration in tricom.igs
     real(fp)     , dimension(12, norow)                                         :: crbc    !  Description and declaration in esm_alloc_real.f90
     real(fp)     , dimension(4, norow)                                          :: circ2d  !  Description and declaration in esm_alloc_real.f90
@@ -387,7 +385,7 @@ subroutine sud(dischy    ,nst       ,icreep    ,betac     ,mmax      , &
              & windsu    ,patm      ,fcorio    ,ubrlsu    ,uwtypu    , &
              & hkru      ,pship     ,tgfsep    ,dteu      ,ua        , &
              & ub        ,ustokes   ,.false.   ,u1        ,s1        , &
-             & kfushr    ,kfvshr    ,gdp       )
+             & gdp       )
     call timer_stop(timer_sud_cucnp, gdp)
     !
     ! INITIALISATION OF ITERATION OVER CONTINUITY EQUATION
@@ -1055,7 +1053,7 @@ subroutine sud(dischy    ,nst       ,icreep    ,betac     ,mmax      , &
                 & windsu    ,patm      ,fcorio    ,ubrlsu    ,uwtypu    , &
                 & hkru      ,pship     ,tgfsep    ,dteu      ,ua        , &
                 & ub        ,ustokes   ,.true.    ,u1        ,s1        , &
-                & kfushr    ,kfvshr    ,gdp       )
+                & gdp       )
        call timer_stop(timer_sud_cucnp, gdp)
     endif
 end subroutine sud

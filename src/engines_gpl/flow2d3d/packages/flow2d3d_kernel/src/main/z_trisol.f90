@@ -445,8 +445,6 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     integer(pntrsize)                    , pointer :: kspu
     integer(pntrsize)                    , pointer :: kspv
     integer(pntrsize)                    , pointer :: kstp
-    integer(pntrsize)                    , pointer :: kfushr
-    integer(pntrsize)                    , pointer :: kfvshr
     integer(pntrsize)                    , pointer :: mnbar
     integer(pntrsize)                    , pointer :: mnbnd
     integer(pntrsize)                    , pointer :: mndro
@@ -919,8 +917,6 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     kspu                => gdp%gdr_i_ch%kspu
     kspv                => gdp%gdr_i_ch%kspv
     kstp                => gdp%gdr_i_ch%kstp
-    kfushr              => gdp%gdr_i_ch%kfushr
-    kfvshr              => gdp%gdr_i_ch%kfvshr
     mnbar               => gdp%gdr_i_ch%mnbar
     mnbnd               => gdp%gdr_i_ch%mnbnd
     mndro               => gdp%gdr_i_ch%mndro
@@ -1363,7 +1359,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
        if (stress_strain_relation) then
           call timer_start(timer_trisol_rest, gdp)
           call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
-                    & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                    & lsed      ,icx       ,icy       , &
                     & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                     & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
                     & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
@@ -1494,7 +1490,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                 & r(p0)     ,r(crbc)   ,r(hu0)    ,r(hv0)    ,r(wrkb11) , &
                 & r(wrkb12) ,r(wrkb13) ,r(wrkb14) ,r(pship)  ,r(diapl)  , &
                 & r(rnpl)   ,sbkol     ,r(cfurou) ,r(cfvrou) ,r(r0)     , &
-                & lstsci    ,r(precip)  ,r(vicmud) ,i(kfushr) ,i(kfvshr) ,gdp       )
+                & lstsci    ,r(precip)  ,r(vicmud) ,gdp       )
        call timer_stop(timer_1stadi, gdp)
        !
        ! Calculate tau_bottom values using local 'updated' values for
@@ -1679,7 +1675,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
              if (stress_strain_relation) then
                 call timer_start(timer_trisol_rest, gdp)
                 call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
-                          & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                          & lsed      ,icx       ,icy       , &
                           & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                           & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
                           & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
@@ -2306,7 +2302,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                 & r(p0)     ,r(crbc)   ,r(hu0)    ,r(hv0)    ,r(wrkb11) , &
                 & r(wrkb12) ,r(wrkb13) ,r(wrkb14) ,r(pship)  ,r(diapl)  , &
                 & r(rnpl)   ,sbkol     ,r(cfurou) ,r(cfvrou) ,r(r0)     , &
-                & lstsci    ,r(precip)  ,r(vicmud) ,i(kfushr) ,i(kfvshr) ,gdp       )
+                & lstsci    ,r(precip)  ,r(vicmud) ,gdp       )
        call timer_stop(timer_2ndadi, gdp)
        !
        ! Calculate tau_bottom values using local values for HU and HV
@@ -2491,7 +2487,7 @@ subroutine z_trisol(dischy    ,solver    ,icreep    ,ithisc    , &
              if (stress_strain_relation) then
                 call timer_start(timer_trisol_rest, gdp)
                 call bngham(jstart    ,nmmaxj    ,kmax      ,nmmax       ,lstsci      , &
-                          & lsed      ,icx       ,icy       ,i(kfushr),i(kfvshr), &
+                          & lsed      ,icx       ,icy       , &
                           & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                           & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
                           & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &

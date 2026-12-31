@@ -31,7 +31,7 @@ subroutine adi(dischy    ,solver    ,icreep    ,stage     ,nst       , &
              & wrkb6     ,wrkb7     ,wrkb8     ,wrkb9     ,wrkb10    , &
              & wrkb11    ,wrkb12    ,wrkb13    ,wrkb14    ,wrkb15    , &
              & wrkb16    ,sbkol     ,precip    , &
-             & vicmud    ,kfushr    ,kfvshr    ,gdp       )
+             & vicmud    ,gdp       )
 !----- GPL ---------------------------------------------------------------------
 !                                                                               
 !  Copyright (C)  Stichting Deltares, 2011-2026.                                
@@ -123,8 +123,6 @@ subroutine adi(dischy    ,solver    ,icreep    ,stage     ,nst       , &
     integer    , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax)    :: kspv    !  Description and declaration in esm_alloc_int.f90
     integer    , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)      :: kadu    !  Description and declaration in esm_alloc_int.f90
     integer    , dimension(gdp%d%nmlb:gdp%d%nmub, kmax)      :: kadv    !  Description and declaration in esm_alloc_int.f90
-    integer    , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax) , intent(in)  :: kfushr    !  Description and declaration in esm_alloc_int.f90
-    integer    , dimension(gdp%d%nmlb:gdp%d%nmub, 0:kmax) , intent(in)  :: kfvshr    !  Description and declaration in esm_alloc_int.f90
     logical                                                  :: sbkol   !  Description and declaration in procs.igs
     logical                                                  :: zmodel  !  Description and declaration in procs.igs
     real(fp)                                                 :: betac   !  Description and declaration in tricom.igs
@@ -312,7 +310,7 @@ subroutine adi(dischy    ,solver    ,icreep    ,stage     ,nst       , &
               & hv        ,hu        ,gvv       ,guu       ,guv       ,gvu       ,gsqs      , &
               & gud       ,gvd       ,guz       ,gsqiv     ,qyk       ,qxk       , &
               & disch     ,vmdis     ,dismmt    ,mnksrc    ,kcv       , &
-              & kcs       ,kfv       ,kfu       ,kfs       ,kfvshr    ,kfushr    , &
+              & kcs       ,kfv       ,kfu       ,kfs       , &
               & kspv      ,kadv      ,kadu      ,nocol     ,icx       ,icy       , &
               & irocol(1, norow + 1) ,j         ,nmmaxj    ,nmmax     ,kmax      , &
               & nsrc      ,lsecfl    ,lstsci    ,betac     ,nst       , &
@@ -387,7 +385,7 @@ subroutine adi(dischy    ,solver    ,icreep    ,stage     ,nst       , &
               & wrka7     ,wrka8     ,wrka15    ,wrkb1     ,wrkb2     , &
               & wrkb3     ,wrkb4     ,wrkb5     ,wrkb6     ,wrkb7     , &
               & wrkb8     ,wrkb15    ,wrkb16    ,soumud    , &
-              & precip    ,ustokes   ,kfushr    ,kfvshr    ,gdp       )
+              & precip    ,ustokes   ,gdp       )
        call timer_stop(timer_1stsud, gdp)
        call timer_stop(timer_sud, gdp)
        !
@@ -473,7 +471,7 @@ subroutine adi(dischy    ,solver    ,icreep    ,stage     ,nst       , &
               & hu        ,hv        ,guu       ,gvv       ,gvu       ,guv       ,gsqs      , &
               & gvd       ,gud       ,gvz       ,gsqiu     ,qxk       ,qyk       , &
               & disch     ,umdis     ,dismmt    ,mnksrc    ,kcu       , &
-              & kcs       ,kfu       ,kfv       ,kfs       ,kfushr    ,kfvshr    , &
+              & kcs       ,kfu       ,kfv       ,kfs       , &
               & kspu      ,kadu      ,kadv      ,norow     ,icx       ,icy       , &
               & irocol    ,j         ,nmmaxj    ,nmmax     ,kmax      , &
               & nsrc      ,lsecfl    ,lstsci    ,betac     ,nst       , &
@@ -545,7 +543,7 @@ subroutine adi(dischy    ,solver    ,icreep    ,stage     ,nst       , &
               & wrka7     ,wrka8     ,wrka16    ,wrkb1     ,wrkb2     , &
               & wrkb3     ,wrkb4     ,wrkb5     ,wrkb6     ,wrkb7     , &
               & wrkb8     ,wrkb15    ,wrkb16    ,soumud    ,            &
-              & precip    ,vstokes   ,kfvshr    ,kfushr    ,gdp       )
+              & precip    ,vstokes   ,gdp       )
        call timer_stop(timer_2ndsud, gdp)
        call timer_stop(timer_sud, gdp)
        !
