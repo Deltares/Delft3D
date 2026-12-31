@@ -7,7 +7,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
                 & icx       ,icy       ,lundia    ,dps       ,s0        , &
                 & umean     ,vmean     ,z0urou    ,z0vrou    ,kfu       , &
                 & kfv       ,zmodel    ,kfsmx0    ,kfsmn0    ,dzs0      , &
-                & dudz      ,dvdz      ,clyint    ,sltint    ,sndint    , &
+                & dudz      ,dvdz      , &
                 & taubmx    ,lstsci    ,rich      ,gdp       )
 !----- GPL ---------------------------------------------------------------------
 !                                                                               
@@ -50,7 +50,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
 !!--declarations----------------------------------------------------------------
     use precision
     use m_mathconstants, only: ee
-    use sediment_basics_module, only: SEDTYP_CLAY
+    use sediment_basics_module, only: SEDTYP_CLAY, SEDTYP_SILT
     use morphology_data_module
     use flocculation, only: get_tshear_tdiss
     use globaldata
@@ -136,9 +136,6 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     real(fp)  , dimension(kmax)                             , intent(in)  :: thick  !  Description and declaration in esm_alloc_real.f90
     real(fp)                                                , intent(in)  :: saleqs    
     real(fp)                                                , intent(in)  :: temeqs    
-    real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub)                          :: clyint
-    real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub)                          :: sltint
-    real(fp)  , dimension(gdp%d%nmlb:gdp%d%nmub)                          :: sndint
 !
 ! Local variables
 !
@@ -158,7 +155,9 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
     integer                     :: nmd
     integer                     :: m
     logical                     :: error
-    real(fp)                    :: cclay
+    real(fp)                    :: mc_clay ! mass concentration clay
+    real(fp)                    :: mc_silt ! mass concentration silt
+    real(fp)                    :: mc_sand ! mass concentration sand
     real(fp)                    :: chezy
     real(fp)                    :: dudzint
     real(fp)                    :: dvdzint
@@ -359,11 +358,20 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
           endif
           !
           ctot = 0.0_fp
-          cclay = 0.0_fp
+          mc_clay = 0.0_fp
+          mc_silt = 0.0_fp
+          mc_sand = 0.0_fp
           do l = 1, lsed
              ll = lst + l
              ctot = ctot + r0(nm, k, ll)
-             if (sedtyp(l) == SEDTYP_CLAY) cclay = cclay + r0(nm, k, ll)
+             select case (sedtyp(l))
+                case (SEDTYP_CLAY)
+                   mc_clay = mc_clay + r0(nm, k, ll)
+                case (SEDTYP_SILT)
+                   mc_silt = mc_silt + r0(nm, k, ll)
+                case default
+                   mc_sand = mc_sand + r0(nm, k, ll)
+             end select
           enddo
           !
           do l = 1, lsed
@@ -407,7 +415,7 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              dll_reals(WS_RP_VMEAN) = real(vm        ,hp)
              dll_reals(WS_RP_CHEZY) = real(chezy     ,hp)
              dll_reals(WS_RP_SHTUR) = real(tshear    ,hp)
-             dll_reals(WS_RP_CCLAY) = real(cclay     ,hp)
+             dll_reals(WS_RP_CCLAY) = real(mc_clay   ,hp)
              dll_reals(WS_RP_RHOCF) = real(rhocfint   ,hp)
              dll_reals(WS_RP_CFVIC) = real(cfvicint   ,hp)
              dll_reals(WS_RP_PHICL) = real(phiclayint ,hp)
@@ -415,9 +423,9 @@ subroutine fallve(kmax      ,nmmax     ,lsal      ,ltem      ,lsed      , &
              dll_reals(WS_RP_SHR  ) = real(shearint   ,hp)
              !
              if (stress_strain_relation) then
-                dll_reals(WS_RP_CLYINT) = real(clyint(nm) ,hp)
-                dll_reals(WS_RP_SLTINT) = real(sltint(nm) ,hp)
-                dll_reals(WS_RP_SNDINT) = real(sndint(nm) ,hp)
+                dll_reals(WS_RP_MCCLAY) = real(mc_clay, hp)
+                dll_reals(WS_RP_MCSILT) = real(mc_silt, hp)
+                dll_reals(WS_RP_MCSAND) = real(mc_sand, hp)
                 dll_reals(WS_RP_FOROPT) = real(Shearsettle_w_opt ,hp)
                 dll_reals(WS_RP_PHISIM) = real(phisim ,hp)
              endif

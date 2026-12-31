@@ -2549,22 +2549,6 @@ subroutine esm_alloc_real(lundia, error, gdp)
     pntnam = 'vicmud'          !  Global data
     ierr = mkfpnt(pntnam, nmaxddb*mmaxddb*(kmax+1), gdp)
     if (ierr <= - 9) goto 9999
-    !                           clayint(nmaxddb ,mmaxddb )
-    !
-    pntnam = 'clyint'          !  Global data
-    ierr = mkfpnt(pntnam, nmaxddb*mmaxddb, gdp)
-    if (ierr <= - 9) goto 9999
-    !                           siltint(nmaxddb ,mmaxddb )
-    !
-    pntnam = 'sltint'          !  Global data
-    ierr = mkfpnt(pntnam, nmaxddb*mmaxddb, gdp)
-    if (ierr <= - 9) goto 9999
-    !
-    !                           sandint(nmaxddb ,mmaxddb )
-    !
-    pntnam = 'sndint'          !  Global data
-    ierr = mkfpnt(pntnam, nmaxddb*mmaxddb, gdp)
-    if (ierr <= - 9) goto 9999
     !
     ! END arrays for: Slurry
     !

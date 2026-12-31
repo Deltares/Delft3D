@@ -569,9 +569,6 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     logical                              , pointer :: dryrun
     logical                              , pointer :: eulerisoglm
     integer(pntrsize)                    , pointer :: typbnd
-    integer(pntrsize)                    , pointer :: clyint
-    integer(pntrsize)                    , pointer :: sltint
-    integer(pntrsize)                    , pointer :: sndint
     type(trachy_type)          , pointer :: gdtrachy
 !
     include 'tri-dyn.igd'
@@ -1136,9 +1133,6 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
     dryrun              => gdp%gdtmpfil%dryrun
     nrcmp               => gdp%gdtfzeta%nrcmp
     typbnd              => gdp%gdr_i_ch%typbnd
-    clyint              => gdp%gdr_i_ch%clyint
-    sltint              => gdp%gdr_i_ch%sltint
-    sndint              => gdp%gdr_i_ch%sndint
     gdtrachy            => gdp%gdtrachy
     !
     icx     = 0
@@ -1591,8 +1585,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                    & lsed      ,icx       ,icy       , &
                    & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                    & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
-                   & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
-                   & r(sndint),gdp       )
+                   & r(r1)     ,d(dps)    ,r(s1)     ,gdp       )
          call timer_stop(timer_trisol_rest, gdp)
        endif
        !
@@ -2000,8 +1993,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                           & lsed      ,icx       ,icy       , &
                           & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                           & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
-                          & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
-                          & r(sndint),gdp       )                
+                          & r(r1)     ,d(dps)    ,r(s1)     ,gdp       )
                 call timer_stop(timer_trisol_rest, gdp)
              endif
              call timer_start(timer_fallve, gdp)
@@ -2014,7 +2006,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                        & icx       ,icy       ,lundia    ,d(dps)    ,r(s0)     , &
                        & r(umean)  ,r(vmean)  ,r(z0urou) ,r(z0vrou) ,i(kfu)    , &
                        & i(kfv)    ,zmodel    ,i(kfsmx0) ,i(kfsmn0) ,r(dzs0)   , &
-                       & r(dudz)   ,r(dvdz)   ,r(clyint) ,r(sltint) ,r(sndint) , &
+                       & r(dudz)   ,r(dvdz)   , &
                        & r(taubmx) ,lstsci    ,r(rich)   ,gdp       )        
              call timer_stop(timer_fallve, gdp)
           endif
@@ -2657,8 +2649,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                    & lsed      ,icx       ,icy       , &
                    & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                    & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
-                   & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
-                   & r(sndint),gdp       )
+                   & r(r1)     ,d(dps)    ,r(s1)     ,gdp       )
          call timer_stop(timer_trisol_rest, gdp)
        endif
        !
@@ -3147,8 +3138,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                    & lsed      ,icx       ,icy       , &
                    & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                    & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
-                   & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
-                   & r(sndint) ,gdp       )
+                   & r(r1)     ,d(dps)    ,r(s1)     ,gdp       )
                 call timer_stop(timer_trisol_rest, gdp)
              endif
              call timer_start(timer_fallve, gdp)
@@ -3161,7 +3151,7 @@ subroutine trisol(dischy    ,solver    ,icreep    ,ithisc    , &
                        & icx       ,icy       ,lundia    ,d(dps)    ,r(s0)     , &
                        & r(umean)  ,r(vmean)  ,r(z0urou) ,r(z0vrou) ,i(kfu)    , &
                        & i(kfv)    ,zmodel    ,i(kfsmx0) ,i(kfsmn0) ,r(dzs0)   , &
-                       & r(dudz)   ,r(dvdz)   ,r(clyint) ,r(sltint) ,r(sndint) , &
+                       & r(dudz)   ,r(dvdz)   , &
                        & r(taubmx) ,lstsci    ,r(rich)   ,gdp       )
              call timer_stop(timer_fallve, gdp)
           endif

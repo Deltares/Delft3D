@@ -121,54 +121,54 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
    !
    call initrafrm(lundia, error, lsedtot, gdp%gdtrapar)
    if (.not.error) then
-   !
-   ! Read name of sediment input file
-   !
-   filsed = ' '
-   call prop_get(gdp%mdfile_ptr, '*', 'Filsed', filsed)
-   !
-   ! Sediment input has been placed in input_tree in subroutine dimsedconst
-   ! get pointer
-   !
-   call tree_get_node_by_name( gdp%input_tree, 'Sediment Input', sed_ptr )
-   !
-   ! Read name of slurry input file
-   !
-   filslu = ' '
-   call prop_get(gdp%mdfile_ptr, '*', 'Filslu', filslu)
-   if (filslu /= ' ') then
       !
-      ! Create slurry branch in input tree
+      ! Read name of sediment input file
       !
-      call tree_create_node(gdp%input_tree, 'Slurry Input', slu_ptr )
-      call tree_put_data(slu_ptr, transfer(trim(filslu),node_value), 'STRING' )
+      filsed = ' '
+      call prop_get(gdp%mdfile_ptr, '*', 'Filsed', filsed)
       !
-      ! Put slu-file in input tree
+      ! Sediment input has been placed in input_tree in subroutine dimsedconst
+      ! get pointer
       !
-      call prop_file('ini', trim(filslu), slu_ptr, istat)
-      if (istat /= 0) then
-         select case (istat)
-         case(1)
-            call write_error(FILE_NOT_FOUND//trim(filslu), unit=lundia)
-         case(3)
-            call write_error(PREMATURE_EOF//trim(filslu), unit=lundia)
-         case default
-            call write_error(FILE_READ_ERROR//trim(filslu), unit=lundia)
-         endselect
-         error = .true.
-         return
+      call tree_get_node_by_name( gdp%input_tree, 'Sediment Input', sed_ptr )
+      !
+      ! Read name of slurry input file
+      !
+      filslu = ' '
+      call prop_get(gdp%mdfile_ptr, '*', 'Filslu', filslu)
+      if (filslu /= ' ') then
+         !
+         ! Create slurry branch in input tree
+         !
+         call tree_create_node(gdp%input_tree, 'Slurry Input', slu_ptr )
+         call tree_put_data(slu_ptr, transfer(trim(filslu),node_value), 'STRING' )
+         !
+         ! Put slu-file in input tree
+         !
+         call prop_file('ini', trim(filslu), slu_ptr, istat)
+         if (istat /= 0) then
+            select case (istat)
+            case(1)
+               call write_error(FILE_NOT_FOUND//trim(filslu), unit=lundia)
+            case(3)
+               call write_error(PREMATURE_EOF//trim(filslu), unit=lundia)
+            case default
+               call write_error(FILE_READ_ERROR//trim(filslu), unit=lundia)
+            endselect
+            error = .true.
+            return
+         end if
+         gdp%gdsedpar%stress_strain_relation = .true.
+      else
+         gdp%gdsedpar%stress_strain_relation = .false.
       end if
-      gdp%gdsedpar%stress_strain_relation = .true.
-   else
-      gdp%gdsedpar%stress_strain_relation = .false.
-   end if
-   !
-   ! Read data from that file
-   !
-   call rdsed(lundia, error, lsal, ltem, lsed, &
-            & lsedtot, lstsci, ltur, namcon, iopsus, &
-            & gdp%d%nmlb,gdp%d%nmub,gdp%d%kmax,filsed, sed_ptr, &
-            & slu_ptr, gdp%gdsedpar,gdp%gdtrapar, gdp%griddim)
+      !
+      ! Read data from that file
+      !
+      call rdsed(lundia, error, lsal, ltem, lsed, &
+               & lsedtot, lstsci, ltur, namcon, iopsus, &
+               & gdp%d%nmlb,gdp%d%nmub,gdp%d%kmax,filsed, sed_ptr, &
+               & slu_ptr, gdp%gdsedpar,gdp%gdtrapar, gdp%griddim)
    end if
    if (.not.error) then
       !
@@ -179,17 +179,17 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
       !
       ! Create Morphology branch in input tree
       !
-      call tree_create_node(gdp%input_tree, 'Morphology Input', mor_ptr )
-      call tree_put_data(mor_ptr, transfer(trim(filmor),node_value), 'STRING' )
+      call tree_create_node(gdp%input_tree, 'Morphology Input', mor_ptr)
+      call tree_put_data(mor_ptr, transfer(trim(filmor),node_value), 'STRING')
       !
       ! Read data from that file
       !
       call rdmor(lundia, error, filmor, lsec, lsedtot, &
                & lsed, nmaxus, nto, lfbedfrm, &
                & nambnd, gdp%gdinttim%julday, mor_ptr, gdp%gdsedpar, &
-                 &gdp%gdmorpar, fwfacmor, gdp%gdmorlyr, gdp%griddim, ag)
-      end if
-      if (.not.error) then
+               & gdp%gdmorpar, fwfacmor, gdp%gdmorlyr, gdp%griddim, ag)
+   end if
+   if (.not.error) then
       !
       ! FWFac is independent of sediment transport. Use the value historically
       ! specified in mor file only if it hasn't been specified in the mdf file.
@@ -227,7 +227,7 @@ subroutine rdsedmortra(lundia, error, lsal, ltem, lsed, &
       call setpardef(ipardef, rpardef, NPARDEF, -4, 5, gdp%gdmorpar%epspar)
       !
       call rdtrafrm(lundia, error, filtrn, lsedtot, &
-                    & ipardef, rpardef, gdp%gdtrapar, &
+                  & ipardef, rpardef, gdp%gdtrapar, &
                   & gdp%gdmorpar%moroutput%sedpar, &
                   & gdp%gdsedpar%sedtyp, filsed, gdp%gdsedpar%sedblock, &
                   & gdp%griddim, gdp%gdinttim%julday, gdp%gdsedpar%max_mud_sedtyp)

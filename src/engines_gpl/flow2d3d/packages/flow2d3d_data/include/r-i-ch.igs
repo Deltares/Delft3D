@@ -377,10 +377,6 @@ type gd_r_i_ch
        integer(pntrsize) :: zairp      !  Description and declaration in esm_alloc_real.f90
        integer(pntrsize) :: zprecp     !  Description and declaration in esm_alloc_real.f90
        integer(pntrsize) :: zevap      !  Description and declaration in esm_alloc_real.f90
-! real slurry:
-       integer(pntrsize) :: clyint    !  Description and declaration in esm_alloc_real.f90
-       integer(pntrsize) :: sltint    !  Description and declaration in esm_alloc_real.f90
-       integer(pntrsize) :: sndint    !  Description and declaration in esm_alloc_real.f90
 ! real z-layer:
        integer(pntrsize) :: drhodx     !  Description and declaration in esm_alloc_real.f90
        integer(pntrsize) :: drhody     !  Description and declaration in esm_alloc_real.f90

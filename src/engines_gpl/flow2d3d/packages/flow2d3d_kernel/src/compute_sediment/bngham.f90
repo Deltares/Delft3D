@@ -2,8 +2,7 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
                 & lsed      ,icx       ,icy       , &
                 & kcs       ,kfs       ,dudz      ,dvdz      ,u1        , &
                 & v1        ,vicmud    ,thick     ,rhowat    ,rho       , &
-                & r1        ,dps       ,s1        ,clyint    ,sltint    , &
-                & sndint    ,gdp       )
+                & r1        ,dps       ,s1        ,gdp       )
 !----- GPL ---------------------------------------------------------------------
 !
 !  Copyright (C)  Stichting Deltares, 2011-2023.                                
@@ -112,9 +111,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     real(fp), dimension(kmax)                               , intent(in)  :: thick  !  Description and declaration in rjdim.f90
     real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)              , intent(in)  :: s1
     real(hp), dimension(gdp%d%nmlb:gdp%d%nmub)              , intent(in)  :: dps
-    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)                            :: clyint
-    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)                            :: sltint
-    real(fp), dimension(gdp%d%nmlb:gdp%d%nmub)                            :: sndint
 !
 ! Local variables
 !
@@ -138,6 +134,8 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
     real(fp)                            :: cl2
     real(fp)                            :: h1
     real(fp)                            :: depth
+    real(fp)                            :: mass_conc_clay
+    real(fp)                            :: mass_conc_sand
     real(fp)                            :: powyie        ! Corresponds with "beta_y" in Hugo's overview
     real(fp)                            :: powvic
     real(fp)                            :: powshr
@@ -263,7 +261,6 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
        enddo
     enddo
     cfvic = 0.0_fp
-    clyint = 0.0_fp
     !
     if (rheologymodel == RHEOLOGY_WINTERWERP_KRANENBURG) then
        powyie = 2.0_fp / (3.0_fp-frcdim)
@@ -334,16 +331,15 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
            wup(k)  = thick(k) / (thick(k)+thick(ku))
            wlo  = 1.0_fp - wup(k)
            if (k == kmax) then
-              clyint(nm)   = 0.0_fp
-              sltint(nm)    = 0.0_fp
-              sndint(nm)   = 0.0_fp
+              mass_conc_clay   = 0.0_fp
+              mass_conc_sand   = 0.0_fp
               rhoint(kmax) = rho(nm,kmax)
               do ised = 1, lsed
                  if (sedtyp(ised) == SEDTYP_SAND) then
-                    sndint(nm) = sndint(nm) + r1(nm,kmax,lst+ised)
+                    mass_conc_sand = mass_conc_sand + r1(nm,kmax,lst+ised)
                  endif
                  if (sedtyp(ised) == SEDTYP_CLAY) then
-                    clyint(nm) = clyint(nm) + r1(nm,kmax,lst+ised)
+                    mass_conc_clay = mass_conc_clay + r1(nm,kmax,lst+ised)
                     !
                     ! Contribution of this clay constituent to the density of the carrier fluid
                     !
@@ -357,15 +353,14 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
               !
               ! k /= kmax
               !
-              clyint(nm) = 0.0_fp
-              sltint(nm) = 0.0_fp
-              sndint(nm) = 0.0_fp
+              mass_conc_clay = 0.0_fp
+              mass_conc_sand = 0.0_fp
               do ised = 1, lsed
                  if (sedtyp(ised) == SEDTYP_SAND) then
-                    sndint(nm) = sndint(nm) + wlo*r1(nm,k,lst+ised) + wup(k)*r1(nm,ku,lst+ised)
+                    mass_conc_sand = mass_conc_sand + wlo*r1(nm,k,lst+ised) + wup(k)*r1(nm,ku,lst+ised)
                  endif
                  if (sedtyp(ised) == SEDTYP_CLAY) then
-                    clyint(nm) = clyint(nm) + wlo*r1(nm,k,lst+ised) + wup(k)*r1(nm,ku,lst+ised)
+                    mass_conc_clay = mass_conc_clay + wlo*r1(nm,k,lst+ised) + wup(k)*r1(nm,ku,lst+ised)
                     !
                     ! Contribution of this clay constituent to the density of the carrier fluid
                     !
@@ -379,19 +374,14 @@ subroutine bngham(j         ,nmmaxj    ,kmax      ,nmmax     ,lstsci    , &
               rhoint(k)   = wlo*rho(nm,k) + wup(k)*rho(nm,ku)
            endif
            !
-           ! copilot flags the following exit as leaving the upper-layer rheology undefined, but
-           ! we're working from k = 1,kmax so from surface to bed (sigma) and it could stop
-           ! too early ... what should clyint, sltint (not computed at all), and sndint be?
-           ! if ( clyint(nm) <= EPS_FP) exit  ! if clay concentration close to zero, exit from the loop.
-           clyint(nm)   = max (0.0_fp,clyint(nm))
-           sltint(nm)   = max (0.0_fp,sltint(nm))
-           sndint(nm)   = max (0.0_fp,sndint(nm))
+           mass_conc_clay = max (0.0_fp,mass_conc_clay)
+           mass_conc_sand = max (0.0_fp,mass_conc_sand)
            !
            ! clayint/rhosol_clay => Jill::unesco::phicl
            ! sandint/rhosol_sand => Jill::unesco::phisa
            !
-           phiclay(nm,k) = clyint(nm) / max(rhosol_clay , EPS_FP)
-           phisand(nm,k) = sndint(nm) / max(rhosol_sand , EPS_FP)
+           phiclay(nm,k) = mass_conc_clay / max(rhosol_clay , EPS_FP)
+           phisand(nm,k) = mass_conc_sand / max(rhosol_sand , EPS_FP)
            ! the Bingham model including viscosity of the mixture:
            !
            ! volcon => Jill::mudvic::phiss

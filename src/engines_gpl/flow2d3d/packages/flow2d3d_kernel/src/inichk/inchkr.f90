@@ -395,9 +395,6 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
     logical                              , pointer :: spatial_bedform
     real(fp), dimension(:,:)             , pointer :: dxx
     character(12)                        , pointer :: tkemod
-    integer(pntrsize)                    , pointer :: clyint
-    integer(pntrsize)                    , pointer :: sltint
-    integer(pntrsize)                    , pointer :: sndint
     
     type(trachy_type)          , pointer :: gdtrachy
 !
@@ -792,9 +789,6 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
     dryflc              => gdp%gdnumeco%dryflc
     gdtrachy            => gdp%gdtrachy
     dxx                 => gdp%gderosed%dxx
-    clyint              => gdp%gdr_i_ch%clyint
-    sltint              => gdp%gdr_i_ch%sltint
-    sndint              => gdp%gdr_i_ch%sndint
     !
     icx     = 0
     icy     = 0
@@ -1158,8 +1152,7 @@ subroutine inchkr(lundia    ,error     ,runid     ,timhr     ,dischy    , &
                  & lsed      ,icx       ,icy       , &
                  & i(kcs)    ,i(kfs)    ,r(dudz )  ,r(dvdz )    ,r(u1)       , &
                  & r(v1)     ,r(vicmud) ,r(thick)  ,r(rhowat)   ,r(rho)      , &
-                 & r(r1)     ,d(dps)    ,r(s1)     ,r(clyint)   ,r(sltint)   , &
-                 & r(sndint) ,gdp       )       
+                 & r(r1)     ,d(dps)    ,r(s1)     ,gdp       )       
     endif
     !
     ! Z_DENGRA: compute DRHODX/DRHODY terms (only in Z-MODEL)

@@ -89,14 +89,14 @@ subroutine wrthis(lundia    ,error     ,filename  ,selhis    ,ithisc    , &
     type (flwoutputtype)            , pointer :: flwoutput
     integer                         , pointer :: ktemp
     logical                         , pointer :: free_convec 
-    real(fp)      , dimension(:)    , pointer :: zqeva_out   
-    real(fp)      , dimension(:)    , pointer :: zqco_out    
-    real(fp)      , dimension(:)    , pointer :: zqbl_out    
-    real(fp)      , dimension(:)    , pointer :: zqin_out    
-    real(fp)      , dimension(:)    , pointer :: zqnet_out   
-    real(fp)      , dimension(:)    , pointer :: zhlc_out    
-    real(fp)      , dimension(:)    , pointer :: zhfree_out  
-    real(fp)      , dimension(:)    , pointer :: zefree_out  
+    real(fp)      , dimension(:)    , pointer :: zqeva_out  
+    real(fp)      , dimension(:)    , pointer :: zqco_out  
+    real(fp)      , dimension(:)    , pointer :: zqbl_out   
+    real(fp)      , dimension(:)    , pointer :: zqin_out   
+    real(fp)      , dimension(:)    , pointer :: zqnet_out  
+    real(fp)      , dimension(:)    , pointer :: zhlc_out   
+    real(fp)      , dimension(:)    , pointer :: zhfree_out 
+    real(fp)      , dimension(:)    , pointer :: zefree_out 
 !
 ! Global variables
 !

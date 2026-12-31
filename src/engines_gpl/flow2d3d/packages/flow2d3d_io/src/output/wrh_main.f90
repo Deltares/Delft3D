@@ -299,7 +299,7 @@ subroutine wrh_main(lundia    ,error     ,selhis    ,grdang    ,dtsec     , &
     zprecp              => gdp%gdr_i_ch%zprecp
     zevap               => gdp%gdr_i_ch%zevap
     hydprs              => gdp%gdr_i_ch%hydprs
-   vicmud              => gdp%gdr_i_ch%vicmud
+    vicmud              => gdp%gdr_i_ch%vicmud
     dudz                => gdp%gdr_i_ch%dudz
     dvdz                => gdp%gdr_i_ch%dvdz
     kfsmin              => gdp%gdr_i_ch%kfsmin

@@ -432,9 +432,6 @@ function getpointer(pntnam, gdp)
     integer(pntrsize) , pointer :: typbnd
     integer(pntrsize) , pointer :: zkfs
     integer(pntrsize) , pointer :: vicmud
-    integer(pntrsize) , pointer :: clyint
-    integer(pntrsize) , pointer :: sltint
-    integer(pntrsize) , pointer :: sndint
 !
 ! Result
 !
@@ -836,9 +833,6 @@ function getpointer(pntnam, gdp)
     wrkc4      => gdp%gdaddress%wrkc4
     zwork      => gdp%gdaddress%zwork
     vicmud     => gdp%gdr_i_ch%vicmud
-    clyint     => gdp%gdr_i_ch%clyint
-    sltint     => gdp%gdr_i_ch%sltint
-    sndint     => gdp%gdr_i_ch%sndint
 !
     arrayname:select case (pntnam)
     case ('alfas')
@@ -1523,12 +1517,6 @@ function getpointer(pntnam, gdp)
        returnval = zkfs
     case ('vicmud')
        returnval = vicmud
-    case ('clyint')
-       returnval = clyint
-    case ('sltint')
-       returnval = sltint
-    case ('sndint')
-       returnval = sndint
 !
     case ('iwrk1')
        returnval = iwrk1

@@ -200,9 +200,9 @@ module morphology_data_module
    integer, parameter, public :: WS_RP_PHISI = 29
    integer, parameter, public :: WS_RP_PHISA = 30
    integer, parameter, public :: WS_RP_SHR = 31
-   integer, parameter, public :: WS_RP_CLYINT= 32
-   integer, parameter, public :: WS_RP_SLTINT= 33
-   integer, parameter, public :: WS_RP_SNDINT= 34
+   integer, parameter, public :: WS_RP_MCCLAY= 32
+   integer, parameter, public :: WS_RP_MCSILT= 33
+   integer, parameter, public :: WS_RP_MCSAND= 34
    integer, parameter, public :: WS_RP_FOROPT= 35
    integer, parameter, public :: WS_RP_PHISIM= 36 
    integer, parameter, public :: WS_MAX_RP = 36

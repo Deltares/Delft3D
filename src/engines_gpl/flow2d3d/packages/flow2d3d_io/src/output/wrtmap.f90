@@ -61,7 +61,6 @@ subroutine wrtmap(lundia    ,error     ,filename  ,selmap    ,itmapc    , &
     use globaldata
     use wrtarray, only: wrtarray_nm, wrtarray_nm_2d, wrtarray_nmk, wrtarray_nmkl, wrtarray_nmkli, wrtarray_nmkl_ptr, wrtvar
     use netcdf
-    use morphology_data_module
     !
     implicit none
     !

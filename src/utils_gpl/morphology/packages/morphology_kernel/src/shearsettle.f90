@@ -99,8 +99,8 @@ subroutine shearsettle(dll_function, dll_handle, max_integers, max_reals, max_st
     rhocf      = real(dll_reals(WS_RP_RHOCF),fp)
     cfvic      = real(dll_reals(WS_RP_CFVIC),fp)
     !
-    clayint    = real(dll_reals(WS_RP_CLYINT),fp)
-    sandint    = real(dll_reals(WS_RP_SNDINT),fp)
+    clayint    = real(dll_reals(WS_RP_MCCLAY),fp)
+    sandint    = real(dll_reals(WS_RP_MCSAND),fp)
     phisim     = real(dll_reals(WS_RP_PHISIM),fp)
     Shearsettle_w_opt = real(dll_reals(WS_RP_FOROPT),fp)
     !
